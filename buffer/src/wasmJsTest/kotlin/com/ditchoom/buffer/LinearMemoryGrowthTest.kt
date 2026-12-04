@@ -135,27 +135,37 @@ class LinearMemoryGrowthTest {
 class GrowthStepRuleTest {
     @Test
     fun aBlockThatMostlyFitsNeedsOnlyItsShortfall() {
-        assertEquals(10 * PAGES_PER_MIB, LinearMemoryAllocator.pagesMissing(170 * MIB, 160 * MIB))
+        assertEquals(SHORTFALL_MIB * PAGES_PER_MIB, LinearMemoryAllocator.pagesMissing(BLOCK_MIB * MIB, FREE_MIB * MIB))
     }
 
     @Test
     fun theShortfallRoundsUpToAWholePage() {
-        assertEquals(1, LinearMemoryAllocator.pagesMissing(160 * MIB + 8, 160 * MIB))
-        assertEquals(2, LinearMemoryAllocator.pagesMissing(PAGE + 8, 0))
+        assertEquals(1, LinearMemoryAllocator.pagesMissing(FREE_MIB * MIB + PAST_A_BOUNDARY, FREE_MIB * MIB))
+        assertEquals(2, LinearMemoryAllocator.pagesMissing(PAGE + PAST_A_BOUNDARY, 0))
     }
 
     @Test
     fun anEmptyTopNeedsTheWholeBlock() {
-        assertEquals(3, LinearMemoryAllocator.pagesMissing(3 * PAGE, 0))
+        assertEquals(WHOLE_PAGES, LinearMemoryAllocator.pagesMissing(WHOLE_PAGES * PAGE, 0))
     }
 
     @Test
     fun aBlockThatFitsNeedsNothing() {
         assertEquals(0, LinearMemoryAllocator.pagesMissing(PAGE, PAGE))
-        assertEquals(0, LinearMemoryAllocator.pagesMissing(8, PAGE))
+        assertEquals(0, LinearMemoryAllocator.pagesMissing(PAST_A_BOUNDARY, PAGE))
     }
 
     private companion object {
+        /** The failure seen: 160 MiB free at the top of the pool, a 170 MiB block, 10 MiB short. */
+        const val FREE_MIB = 160
+        const val BLOCK_MIB = 170
+        const val SHORTFALL_MIB = BLOCK_MIB - FREE_MIB
+
+        /** A few bytes past a page boundary, which must cost one more whole page. */
+        const val PAST_A_BOUNDARY = 8
+
+        /** A block of whole pages with nothing free above it. */
+        const val WHOLE_PAGES = 3
         const val PAGE = 64 * 1024
         const val MIB = 1024 * 1024
         const val PAGES_PER_MIB = MIB / PAGE
