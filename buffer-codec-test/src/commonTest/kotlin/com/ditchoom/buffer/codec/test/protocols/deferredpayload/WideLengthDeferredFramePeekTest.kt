@@ -6,6 +6,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.Frame
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.readFrame
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
@@ -82,7 +83,7 @@ class WideLengthDeferredFramePeekTest {
         val stream = StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN)
         try {
             stream.append(encoded)
-            assertEquals(value, WideLengthDeferredFrameCodec.readFrame(stream))
+            assertEquals(Frame.Value(value), WideLengthDeferredFrameCodec.readFrame(stream))
         } finally {
             stream.release()
         }

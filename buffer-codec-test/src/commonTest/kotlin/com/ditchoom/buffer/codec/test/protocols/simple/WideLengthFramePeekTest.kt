@@ -7,6 +7,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.Frame
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.MaxFrameBytesKey
 import com.ditchoom.buffer.codec.PeekResult
@@ -16,7 +17,6 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -85,7 +85,7 @@ class WideLengthFramePeekTest {
         // `PeekResult.Incomplete(requiredBytes)`, a v7 change.
         val stream = streamOf(frameBytes(8u * 1024u * 1024u))
         try {
-            assertNull(WideLengthFrameCodec.readFrame(stream))
+            assertEquals(Frame.NeedsMoreData, WideLengthFrameCodec.readFrame(stream))
         } finally {
             stream.release()
         }
@@ -109,8 +109,8 @@ class WideLengthFramePeekTest {
         // The same frame decodes once the ceiling admits it.
         val raised = streamOf(frame)
         try {
-            val decoded = WideLengthFrameCodec.readFrame(raised, DecodeContext.Empty.with(MaxFrameBytesKey, 64))
-            assertEquals("hi", decoded?.payload)
+            val decoded = WideLengthFrameCodec.readFrame(raised, DecodeContext.Empty.with(MaxFrameBytesKey, 64)) { it.payload }
+            assertEquals(Frame.Value("hi"), decoded)
         } finally {
             raised.release()
         }
@@ -119,10 +119,10 @@ class WideLengthFramePeekTest {
     @Test
     fun readFrameWaitsForAnIncompleteFrameUnderTheCeiling() {
         // Declared size is legal; the body simply has not arrived yet. This must
-        // stay `null` ("append more bytes and retry"), not throw.
+        // stay `NeedsMoreData` ("append more bytes and retry"), not throw.
         val stream = streamOf(frameBytes(64u))
         try {
-            assertNull(WideLengthFrameCodec.readFrame(stream))
+            assertEquals(Frame.NeedsMoreData, WideLengthFrameCodec.readFrame(stream))
         } finally {
             stream.release()
         }
@@ -145,9 +145,9 @@ class WideLengthFramePeekTest {
                 stream.append(one)
                 val decoded = WideLengthFrameCodec.readFrame(stream)
                 if (i < total - 1) {
-                    assertNull(decoded, "frame completed early after ${i + 1}/$total bytes")
+                    assertEquals(Frame.NeedsMoreData, decoded, "frame completed early after ${i + 1}/$total bytes")
                 } else {
-                    assertEquals(value, decoded)
+                    assertEquals(Frame.Value(value), decoded)
                 }
             }
             assertTrue(stream.available() == 0, "the completed frame was consumed")

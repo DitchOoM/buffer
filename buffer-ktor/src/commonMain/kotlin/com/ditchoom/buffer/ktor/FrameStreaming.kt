@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Encoder
+import com.ditchoom.buffer.codec.Frame
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.readFrame
 import com.ditchoom.buffer.kotlinxio.copyToPlatformBuffer
@@ -56,8 +57,9 @@ public fun <T> ByteReadChannel.decodeFrames(
                 if (incoming.exhausted()) break
                 processor.append(incoming.copyToPlatformBuffer(pool, frameByteOrder))
                 while (true) {
-                    val frame = codec.readFrame(processor, context) ?: break
-                    emit(frame)
+                    val frame = codec.readFrame(processor, context)
+                    if (frame !is Frame.Value) break
+                    emit(frame.value)
                 }
             }
         } finally {

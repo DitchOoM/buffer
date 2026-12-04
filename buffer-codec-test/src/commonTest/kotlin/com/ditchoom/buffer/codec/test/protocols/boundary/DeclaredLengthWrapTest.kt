@@ -7,6 +7,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.Decoder
+import com.ditchoom.buffer.codec.Frame
 import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.MaxFrameBytesKey
@@ -22,7 +23,6 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 
 /**
  * A bounding length is a number the peer chose. Its frame total must be
@@ -138,7 +138,7 @@ class DeclaredLengthWrapTest {
     fun boundedFrameAtAndPastTheConfiguredCeiling() {
         val ceiling = DecodeContext.Empty.with(MaxFrameBytesKey, 64)
         withStream(boundedFrame(58, body = 58)) { stream ->
-            assertEquals(58, BoundedFrameCodec.readFrame(stream, ceiling)?.length?.toInt())
+            assertEquals(Frame.Value(58), BoundedFrameCodec.readFrame(stream, ceiling) { it.length.toInt() })
         }
         withStream(boundedFrame(59, body = 59)) { stream ->
             val thrown = assertFailsWith<FrameTooLargeException> { BoundedFrameCodec.readFrame(stream, ceiling) }
@@ -198,14 +198,14 @@ class DeclaredLengthWrapTest {
         val frame = bytes(0x04, 0x03, 0x01, 0x02, 0x03)
         withStream(frame) { stream ->
             assertEquals(PeekResult.Complete(5), Http3FrameSettingsCodec.peekFrameSize(stream))
-            assertEquals(3uL, Http3FrameSettingsCodec.readFrame(stream)?.length)
+            assertEquals(Frame.Value(3uL), Http3FrameSettingsCodec.readFrame(stream) { it.length })
         }
     }
 
     @Test
     fun aStreamWithNothingAfterAnUnderCeilingDeclarationWaits() {
         withStream(boundedFrame(16, body = 1)) { stream ->
-            assertNull(BoundedFrameCodec.readFrame(stream))
+            assertEquals(Frame.NeedsMoreData, BoundedFrameCodec.readFrame(stream))
         }
     }
 }

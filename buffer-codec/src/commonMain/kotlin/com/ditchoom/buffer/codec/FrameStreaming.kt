@@ -5,6 +5,7 @@ import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.jvm.JvmInline
 
 private const val MAX_ENCODE_CAPACITY = 1 shl 30 // 1 GiB safety ceiling
 
@@ -69,33 +70,50 @@ private fun grownCapacityOrRethrow(
     return minOf(capacity * 2, MAX_ENCODE_CAPACITY)
 }
 
+/** What [readFrame] found in a stream: a whole frame's decoded value, or not enough bytes yet. */
+public sealed interface Frame<out T> {
+    /** A whole frame was decoded (and consumed); [value] is the decoder's answer, which may itself be null. */
+    @JvmInline
+    public value class Value<out T>(
+        public val value: T,
+    ) : Frame<T>
+
+    /** The stream does not hold a whole frame yet. Nothing was consumed: append more bytes and retry. */
+    public data object NeedsMoreData : Frame<Nothing>
+}
+
 /**
- * Reads the next complete frame from [stream], or returns `null` when the stream does not yet hold
- * a whole frame (either the framing header hasn't arrived, or the header is present but the body is
- * still incomplete). A `null` return is the streaming loop's signal to pull more transport bytes,
- * [StreamProcessor.append] them, and retry.
- *
- * Uses this codec's generated [FrameDetector.peekFrameSize] to size the frame without consuming
- * bytes, then decodes exactly that many via [StreamProcessor.readBufferScoped] so the sliced frame
- * is released back to the pool after [Decoder.decode] returns.
- *
- * The declared frame size is checked against [MaxFrameBytesKey] (defaulting to
- * [DEFAULT_MAX_FRAME_BYTES]) before any bytes are sliced. This is the only bound on how much a
- * streaming loop will accumulate: a peer that declares a frame far larger than it intends to send
- * would otherwise have the caller buffer transport bytes indefinitely, waiting for a frame that
- * never completes. The check rejects non-positive sizes for the same reason — a codec whose
- * `peekFrameSize` arithmetic overflowed must not reach [StreamProcessor.readBufferScoped].
- *
- * @throws IllegalStateException if this codec does not participate in frame detection
- *   ([PeekResult.NoFraming]) — i.e. its wire format has no determinable frame size. Such a codec
- *   cannot drive a streaming loop; frame it explicitly (e.g. a length prefix) instead.
- * @throws FrameTooLargeException if the declared frame size exceeds the ceiling in effect or is
- *   not a positive byte count.
+ * Reads the next complete frame from [stream] as an owned value. See the scoped overload for the rules;
+ * this is that overload with a block that keeps the value, so use it only with a decoder whose values do
+ * not point into the frame's bytes.
  */
 public fun <T> Codec<T>.readFrame(
     stream: StreamProcessor,
     context: DecodeContext = DecodeContext.Empty,
-): T? =
+): Frame<T> = readFrame(stream, context) { it }
+
+/**
+ * Decodes the next complete frame in [stream] and runs [block] on the value while the frame's bytes are
+ * still held, so a decoder that returns views into them is safe here. Answers [Frame.Value] with what
+ * [block] returned, or [Frame.NeedsMoreData] with nothing consumed: append more transport bytes and retry.
+ *
+ * The frame is sized by this codec's [FrameDetector.peekFrameSize] without consuming bytes, checked
+ * against [MaxFrameBytesKey] (default [DEFAULT_MAX_FRAME_BYTES]) before anything is sliced, and then
+ * decoded from exactly that many bytes, which return to the pool when [block] returns. The ceiling is
+ * what bounds a streaming loop: a peer declaring a frame it never sends would otherwise be buffered
+ * without end. A non-positive size is rejected for the same reason (a peek whose arithmetic overflowed).
+ *
+ * @throws IllegalStateException if this codec does not participate in frame detection
+ *   ([PeekResult.NoFraming]): a wire format with no determinable frame size cannot drive a streaming
+ *   loop. Frame it explicitly (a length prefix, for one).
+ * @throws FrameTooLargeException if the declared frame size exceeds the ceiling in effect or is not a
+ *   positive byte count.
+ */
+public fun <T, R> Codec<T>.readFrame(
+    stream: StreamProcessor,
+    context: DecodeContext = DecodeContext.Empty,
+    block: (T) -> R,
+): Frame<R> =
     when (val peek = peekFrameSize(stream)) {
         is PeekResult.Complete -> {
             val maxFrameBytes = context[MaxFrameBytesKey] ?: DEFAULT_MAX_FRAME_BYTES
@@ -103,12 +121,12 @@ public fun <T> Codec<T>.readFrame(
                 throw FrameTooLargeException(declaredBytes = peek.bytes, maxBytes = maxFrameBytes)
             }
             if (stream.available() < peek.bytes) {
-                null
+                Frame.NeedsMoreData
             } else {
-                stream.readBufferScoped(peek.bytes) { decode(this, context) }
+                Frame.Value(stream.readBufferScoped(peek.bytes) { block(decode(this, context)) })
             }
         }
-        PeekResult.NeedsMoreData -> null
+        PeekResult.NeedsMoreData -> Frame.NeedsMoreData
         PeekResult.NoFraming ->
             throw IllegalStateException(
                 "Codec ${this::class.simpleName} does not support frame detection " +
