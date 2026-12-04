@@ -152,8 +152,6 @@ actual fun compress(
         CompressionResult.Failure("Compression failed: ${e.message}", e)
     } catch (e: IllegalStateException) {
         CompressionResult.Failure("Compression failed: ${e.message}", e)
-    } catch (e: IllegalArgumentException) {
-        CompressionResult.Failure("Compression failed: ${e.message}", e)
     }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -174,8 +172,6 @@ actual fun decompress(
     } catch (e: CompressionException) {
         CompressionResult.Failure("Decompression failed: ${e.message}", e)
     } catch (e: IllegalStateException) {
-        CompressionResult.Failure("Decompression failed: ${e.message}", e)
-    } catch (e: IllegalArgumentException) {
         CompressionResult.Failure("Decompression failed: ${e.message}", e)
     }
 

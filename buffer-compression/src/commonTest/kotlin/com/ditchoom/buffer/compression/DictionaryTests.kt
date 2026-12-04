@@ -22,6 +22,8 @@ class DictionaryTests {
     // patterns), just small enough to keep tests fast.
     private val topicDictionary = "topic=sensors/livingroom/temperature;unit=celsius;value="
 
+    private val otherDictionary = "a different preset dictionary that the stream was not compressed with"
+
     private fun sampleMessage(i: Int) = "$topicDictionary${20 + (i % 10)}.${i % 10}C;seq=$i"
 
     // =========================================================================
@@ -122,6 +124,25 @@ class DictionaryTests {
         // loudly (Z_NEED_DICT / needsDictionary with nothing to apply) rather than
         // silently produce garbage.
         val decompressed = decompress(compressed.buffer, CompressionAlgorithm.Deflate)
+        assertIs<CompressionResult.Failure>(decompressed)
+    }
+
+    @Test
+    fun mismatchedDictionaryFailsToDecompressDeflate() {
+        if (!supportsSyncCompression || !CompressionAlgorithm.Deflate.supportsDictionary()) return
+
+        val compressed =
+            compress(
+                sampleMessage(1).toReadBuffer(),
+                CompressionAlgorithm.Deflate,
+                dictionary = topicDictionary.toReadBuffer(),
+            )
+        assertIs<CompressionResult.Success>(compressed)
+
+        // zlib checks the dictionary's Adler-32 against the stream header, so a different
+        // dictionary is the stream's fault, reported like any other bad input.
+        val decompressed =
+            decompress(compressed.buffer, CompressionAlgorithm.Deflate, dictionary = otherDictionary.toReadBuffer())
         assertIs<CompressionResult.Failure>(decompressed)
     }
 

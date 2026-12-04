@@ -64,8 +64,6 @@ actual fun compress(
         CompressionResult.Failure("Compression failed: ${e.message}", e)
     } catch (e: IOException) {
         CompressionResult.Failure("Compression failed: ${e.message}", e)
-    } catch (e: IllegalArgumentException) {
-        CompressionResult.Failure("Compression failed: ${e.message}", e)
     }
 
 actual fun decompress(
@@ -105,7 +103,5 @@ actual fun decompress(
     } catch (e: DataFormatException) {
         CompressionResult.Failure("Decompression failed: ${e.message}", e)
     } catch (e: IOException) {
-        CompressionResult.Failure("Decompression failed: ${e.message}", e)
-    } catch (e: IllegalArgumentException) {
         CompressionResult.Failure("Decompression failed: ${e.message}", e)
     }
