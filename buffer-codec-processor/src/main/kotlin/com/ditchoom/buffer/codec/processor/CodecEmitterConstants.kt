@@ -87,6 +87,7 @@ internal val DISPATCH_VALUE_RETURN_KINDS =
 internal val READ_BUFFER_CN = ClassName("com.ditchoom.buffer", "ReadBuffer")
 internal val WRITE_BUFFER_CN = ClassName("com.ditchoom.buffer", "WriteBuffer")
 internal val PLATFORM_BUFFER_CN = ClassName("com.ditchoom.buffer", "PlatformBuffer")
+internal val BUFFER_UNDERFLOW_CN = ClassName("com.ditchoom.buffer", "BufferUnderflowException")
 internal val BUFFER_FACTORY_CN = ClassName("com.ditchoom.buffer", "BufferFactory")
 internal val BUFFER_FACTORY_DEFAULT_MN =
     MemberName("com.ditchoom.buffer", "Default")

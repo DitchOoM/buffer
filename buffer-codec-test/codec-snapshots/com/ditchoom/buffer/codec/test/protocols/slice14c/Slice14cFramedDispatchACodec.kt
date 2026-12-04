@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec.test.protocols.slice14c
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.BufferUnderflowException
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.codec.DecodeContext
@@ -13,7 +14,6 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
-import kotlin.Throwable
 
 public object Slice14cFramedDispatchACodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14cFramedDispatch.A {
@@ -72,11 +72,8 @@ public object Slice14cFramedDispatchACodec : FrameDetector {
       val __framingPeekStart = __framingPeek.position()
       val __framingLength = try {
         MqttRemainingLengthCodec.decode(__framingPeek, DecodeContext.Empty)
-      } catch (__e: Throwable) {
-        when (__e::class.simpleName) {
-          "BufferUnderflowException", "IndexOutOfBoundsException", "ArrayIndexOutOfBoundsException" -> return PeekResult.NeedsMoreData
-          else -> throw __e
-        }
+      } catch (__e: BufferUnderflowException) {
+        return PeekResult.NeedsMoreData
       }
       val __framingPrefixWidth = __framingPeek.position() - __framingPeekStart
       val __total = declaredFrameBytes(1 + __framingPrefixWidth, __framingLength.toLong())

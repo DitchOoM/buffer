@@ -1,0 +1,77 @@
+package com.ditchoom.buffer.codec.test.protocols.peekfault
+
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.BufferUnderflowException
+import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.codec.DecodeContext
+import com.ditchoom.buffer.codec.DecodeException
+import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedEncoder
+import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.declaredFrameBytes
+import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.Int
+
+public object FaultyFramedCodec : FrameDetector {
+  public fun decode(buffer: ReadBuffer, context: DecodeContext): FaultyFramed {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = FaultyLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw DecodeException(
+            fieldPath = "FaultyFramed.@FramedBy",
+            bufferPosition = buffer.position(),
+            expected = "a fully-buffered " + __framingLength + "-byte framed body",
+            actual = buffer.remaining().toString() + " bytes available",
+          )
+    }
+    FaultyLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val value = buffer.readUByte()
+      if (buffer.position() != __framingBound) {
+        throw DecodeException(
+              fieldPath = "FaultyFramed.@FramedBy",
+              bufferPosition = buffer.position(),
+              expected = "body to consume " + __framingLength + " bytes",
+              actual = (buffer.position() - __framingStart).toString() + " bytes",
+            )
+      }
+      FaultyFramed(value = value)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
+  public fun encode(
+    `value`: FaultyFramed,
+    context: EncodeContext,
+    factory: BufferFactory,
+  ): ReadBuffer = FramedEncoder.encode(
+    factory = factory,
+    framingCodec = FaultyLengthCodec,
+    context = context,
+  ) { buffer ->
+    buffer.writeUByte(value.value)
+  }
+
+  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
+    val __framingPeek = stream.peekBuffer(baseOffset + 0, 5) ?: return PeekResult.NeedsMoreData
+    try {
+      val __framingPeekStart = __framingPeek.position()
+      val __framingLength = try {
+        FaultyLengthCodec.decode(__framingPeek, DecodeContext.Empty)
+      } catch (__e: BufferUnderflowException) {
+        return PeekResult.NeedsMoreData
+      }
+      val __framingPrefixWidth = __framingPeek.position() - __framingPeekStart
+      val __total = declaredFrameBytes(0 + __framingPrefixWidth, __framingLength.toLong())
+      return if (stream.available() - baseOffset >= __total) PeekResult.Complete(__total) else PeekResult.NeedsMoreData
+    } finally {
+      (__framingPeek as? PlatformBuffer)?.freeNativeMemory()
+    }
+  }
+}

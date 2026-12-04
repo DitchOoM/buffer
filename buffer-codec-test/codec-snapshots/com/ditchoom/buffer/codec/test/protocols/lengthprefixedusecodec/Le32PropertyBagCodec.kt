@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.BufferUnderflowException
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
@@ -16,7 +17,6 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.usecodecscalar.Le32LengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
-import kotlin.Throwable
 
 public object Le32PropertyBagCodec : Codec<Le32PropertyBag> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Le32PropertyBag {
@@ -101,11 +101,8 @@ public object Le32PropertyBagCodec : Codec<Le32PropertyBag> {
       val __propertiesPriorPos = __propertiesPeekView.position()
       val __propertiesLength = try {
         Le32LengthCodec.decode(__propertiesPeekView, DecodeContext.Empty)
-      } catch (__e: Throwable) {
-        when (__e::class.simpleName) {
-          "BufferUnderflowException", "IndexOutOfBoundsException", "ArrayIndexOutOfBoundsException" -> return PeekResult.NeedsMoreData
-          else -> throw __e
-        }
+      } catch (__e: BufferUnderflowException) {
+        return PeekResult.NeedsMoreData
       }
       val __propertiesWidth = __propertiesPeekView.position() - __propertiesPriorPos
       val __total = declaredFrameBytes(0 + __propertiesWidth, __propertiesLength.toLong())

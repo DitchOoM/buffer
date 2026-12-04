@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
+import com.ditchoom.buffer.BufferUnderflowException
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -14,7 +15,6 @@ import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 import kotlin.Short
-import kotlin.Throwable
 import kotlin.ULong
 
 public object U64BoundedFrameCodec : Codec<U64BoundedFrame> {
@@ -70,11 +70,8 @@ public object U64BoundedFrameCodec : Codec<U64BoundedFrame> {
       val __lengthPriorPos = __lengthPeekView.position()
       val length = try {
         Be64LengthCodec.decode(__lengthPeekView, DecodeContext.Empty)
-      } catch (__e: Throwable) {
-        when (__e::class.simpleName) {
-          "BufferUnderflowException", "IndexOutOfBoundsException", "ArrayIndexOutOfBoundsException" -> return PeekResult.NeedsMoreData
-          else -> throw __e
-        }
+      } catch (__e: BufferUnderflowException) {
+        return PeekResult.NeedsMoreData
       }
       val __lengthWidth = __lengthPeekView.position() - __lengthPriorPos
       val __total = declaredFrameBytes(2 + __lengthWidth, length)

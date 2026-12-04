@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.codec.processor
 
-import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
@@ -961,18 +960,7 @@ internal fun buildFramedByDispatchOnPeekFun(shape: DispatchShape): FunSpec {
         framedBy.codecClassName,
         DECODE_CONTEXT_CN,
     )
-    body.nextControlFlow("catch (__e: %T)", ClassName("kotlin", "Throwable"))
-    body.beginControlFlow("when (__e::class.simpleName)")
-    body.addStatement(
-        "%S, %S, %S -> return %T.NeedsMoreData",
-        "BufferUnderflowException",
-        "IndexOutOfBoundsException",
-        "ArrayIndexOutOfBoundsException",
-        PEEK_RESULT_CN,
-    )
-    body.addStatement("else -> throw __e")
-    body.endControlFlow()
-    body.endControlFlow()
+    addPeekUnderflowCatch(body)
     body.addStatement(
         "val __framingPrefixWidth = __framingPeek.position() - __framingPeekStart",
     )

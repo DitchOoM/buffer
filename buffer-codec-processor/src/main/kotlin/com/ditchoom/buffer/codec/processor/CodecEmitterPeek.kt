@@ -412,26 +412,7 @@ internal fun appendPeekUseCodecScalar(
         peekViewVar,
         DECODE_CONTEXT_CN,
     )
-    // Catch the underflow exception cross-platform via simpleName
-    // whitelist: JVM `java.nio.BufferUnderflowException` (extends
-    // RuntimeException, NOT IndexOutOfBoundsException), JS/WASM/
-    // Native `IndexOutOfBoundsException` / `ArrayIndexOutOfBoundsException`.
-    // Any other exception (e.g. the codec's own DecodeException for
-    // malformed wire) propagates — the stream genuinely has bad
-    // data and the caller should observe it, not loop on
-    // NeedsMoreData.
-    body.nextControlFlow("catch (__e: %T)", ClassName("kotlin", "Throwable"))
-    body.beginControlFlow("when (__e::class.simpleName)")
-    body.addStatement(
-        "%S, %S, %S -> return %T.NeedsMoreData",
-        "BufferUnderflowException",
-        "IndexOutOfBoundsException",
-        "ArrayIndexOutOfBoundsException",
-        PEEK_RESULT_CN,
-    )
-    body.addStatement("else -> throw __e")
-    body.endControlFlow()
-    body.endControlFlow()
+    addPeekUnderflowCatch(body)
     val widthVar = "__${field.name}Width"
     body.addStatement("val %L = %L.position() - %L", widthVar, peekViewVar, priorPosVar)
     body.addStatement(
@@ -534,18 +515,7 @@ internal fun appendPeekBoundingDynamicPrior(
         peekViewVar,
         DECODE_CONTEXT_CN,
     )
-    body.nextControlFlow("catch (__e: %T)", ClassName("kotlin", "Throwable"))
-    body.beginControlFlow("when (__e::class.simpleName)")
-    body.addStatement(
-        "%S, %S, %S -> return %T.NeedsMoreData",
-        "BufferUnderflowException",
-        "IndexOutOfBoundsException",
-        "ArrayIndexOutOfBoundsException",
-        PEEK_RESULT_CN,
-    )
-    body.addStatement("else -> throw __e")
-    body.endControlFlow()
-    body.endControlFlow()
+    addPeekUnderflowCatch(body)
     val widthVar = "__${field.name}Width"
     body.addStatement("val %L = %L.position() - %L", widthVar, peekViewVar, priorPosVar)
     body.addStatement(
@@ -714,18 +684,7 @@ internal fun appendPeekLengthPrefixedUseCodecList(
         peekViewVar,
         DECODE_CONTEXT_CN,
     )
-    body.nextControlFlow("catch (__e: %T)", ClassName("kotlin", "Throwable"))
-    body.beginControlFlow("when (__e::class.simpleName)")
-    body.addStatement(
-        "%S, %S, %S -> return %T.NeedsMoreData",
-        "BufferUnderflowException",
-        "IndexOutOfBoundsException",
-        "ArrayIndexOutOfBoundsException",
-        PEEK_RESULT_CN,
-    )
-    body.addStatement("else -> throw __e")
-    body.endControlFlow()
-    body.endControlFlow()
+    addPeekUnderflowCatch(body)
     val widthVar = "__${field.name}Width"
     body.addStatement("val %L = %L.position() - %L", widthVar, peekViewVar, priorPosVar)
     body.addStatement(
@@ -1337,4 +1296,17 @@ internal fun appendPeekPrefixAssembly(
             if (shiftBits == 0) byteName else "($byteName shl $shiftBits)"
         }
     body.addStatement("val %L = (%L).toUInt()", prefixVar, parts.joinToString(" or "))
+}
+
+/**
+ * Closes the `val x = try { <length decode> }` a peek opened over a view of the bytes on hand. A
+ * buffer underflow ([BUFFER_UNDERFLOW_CN], the one type every platform's read past the limit throws)
+ * means the prefix has not all arrived: [PeekResult] `NeedsMoreData`. Anything else, including a
+ * length codec's own `IndexOutOfBoundsException` or `DecodeException`, is a fault in bytes that are
+ * already here and propagates, so the streaming loop does not wait forever for data that will not fix it.
+ */
+internal fun addPeekUnderflowCatch(body: CodeBlock.Builder) {
+    body.nextControlFlow("catch (__e: %T)", BUFFER_UNDERFLOW_CN)
+    body.addStatement("return %T.NeedsMoreData", PEEK_RESULT_CN)
+    body.endControlFlow()
 }
