@@ -45,7 +45,20 @@ sealed interface PeekResult {
     data object NoFraming : PeekResult
 }
 
-/** Writes [T] to a [WriteBuffer]. */
+/**
+ * Writes [T] to a [WriteBuffer], starting at its position.
+ *
+ * Every encoder meets four rules, which the code that runs it relies on:
+ *
+ * 1. [encode] may run more than once for one value (a retry in more room). It must not change the
+ *    value, and it writes the same bytes each time: reading a buffer-valued field must not move it.
+ * 2. [encode] never suspends and never blocks. It runs on the caller's thread, which may be the main
+ *    thread.
+ * 3. [wireSize] returning [WireSize.Exact] is a promise. Writing a different count is the encoder's
+ *    bug, and callers that check report it as [WireSizeMismatchException].
+ * 4. A transport runs encoders on the sending caller's thread, never on its own I/O loop thread, so
+ *    one slow encoder cannot stall every other connection.
+ */
 interface Encoder<in T> {
     fun encode(
         buffer: WriteBuffer,
