@@ -854,3 +854,25 @@ dokka {
         reportUndocumented.set(false)
     }
 }
+
+// Raw JMH entry over the JVM benchmark build, for profilers kotlinx-benchmark does not expose
+// (-prof gc for bytes allocated per op). Example:
+//   ./gradlew :buffer:jmh -PjmhArgs="Chain.*Benchmark -f 2 -wi 3 -i 5 -prof gc -rf json -rff out.json"
+tasks.register<JavaExec>("jmh") {
+    group = "benchmark"
+    dependsOn("jvmBenchmarkBenchmarkJar")
+    val benchmark = kotlin.jvm().compilations.getByName("benchmark")
+    dependsOn("compileJava21KotlinJvm")
+    // java21 classes first, as in jvmFfmTest: on JDK 21+ BufferFactory.Default is then FFM-backed,
+    // what the multi-release jar gives users there.
+    classpath =
+        kotlin
+            .jvm()
+            .compilations["java21"]
+            .output
+            .classesDirs +
+        files(tasks.named("jvmBenchmarkBenchmarkJar").map { it.outputs.files }) +
+        benchmark.runtimeDependencyFiles!!
+    mainClass.set(project.findProperty("jmhMain") as String? ?: "org.openjdk.jmh.Main")
+    args = (project.findProperty("jmhArgs") as String?)?.split(" ")?.filter { it.isNotBlank() } ?: emptyList()
+}
