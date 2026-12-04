@@ -388,6 +388,51 @@ class ChainedWriteBufferTests {
         chain.release()
         assertEquals(1, pool.stats().currentPoolSize)
     }
+
+    @Test
+    fun aSeekBackPatchAcrossALinkBoundaryThenAppendMatchesContiguous() {
+        fun encode(buffer: WriteBuffer) {
+            buffer.writeByte(1)
+            val lengthAt = buffer.position()
+            buffer.writeInt(0) // placeholder, as a generated codec writes a fixed-width length
+            val bodyAt = buffer.position()
+            buffer.writeText("body ü€😀 across links")
+            val end = buffer.position()
+            buffer.position(lengthAt)
+            buffer.writeInt(end - bodyAt)
+            buffer.position(end)
+            buffer.writeLong(-7)
+        }
+        for (lead in 0..17) {
+            val chain = ChainedWriteBuffer(smallPool())
+            repeat(lead) { chain.writeByte(9) }
+            encode(chain)
+            val expected =
+                contiguous {
+                    repeat(lead) { _ -> it.writeByte(9) }
+                    encode(it)
+                }
+            assertContentEquals(expected, chain.handOutBytes(), "lead=$lead")
+            chain.release()
+        }
+    }
+
+    @Test
+    fun seeksPastTheEndOrNegativeAreRefused() {
+        val chain = ChainedWriteBuffer(smallPool())
+        repeat(20) { chain.writeByte(1) }
+        assertFailsWith<BufferOverflowException> { chain.position(21) }
+        assertFailsWith<IllegalArgumentException> { chain.position(-1) }
+        chain.position(18)
+        assertFailsWith<ChainStateException.NotAtEnd> { chain.reserve(2) }
+        chain.writeShort(0x0203)
+        assertFailsWith<IndexOutOfBoundsException> {
+            chain.writeByte(4)
+            chain.position() // the staged byte reaches its place, which is past the end
+            chain.position(20)
+        }
+        chain.release()
+    }
 }
 
 private fun ChainedWriteBuffer.links(): Int =

@@ -44,6 +44,12 @@ class ChainedWriteBuffer(
     private val noChunk = PooledBuffer(BufferFactory.managed().allocate(0), pool)
     private var current: PooledBuffer = noChunk
     private var currentLink = -1
+
+    // The tail link; `current` is it except while a seek-back patch writes through `stage`.
+    private var tail: PooledBuffer = noChunk
+    private val stage = PooledBuffer(BufferFactory.managed().allocate(Long.SIZE_BYTES), pool)
+    private var patchAt = 0
+    private var patchEnd = 0
     private var swap = false
     private var phase = Phase.Writing
 
@@ -84,11 +90,46 @@ class ChainedWriteBuffer(
     /** Largest move [settle] makes to close a gap inside a link; above it the link is split. */
     internal var gapCloseLimit = DEFAULT_GAP_CLOSE_LIMIT
 
-    override fun position(): Int = if (segments == 0) 0 else closedBytes + current.position() - segStart[segments - 1]
+    override fun position(): Int = if (phase == Phase.Patching) patchAt + stage.position() else end()
 
-    /** Only the current position is accepted: the chain is append-only; patch with `set`. */
+    private fun end(): Int = if (segments == 0) 0 else closedBytes + tail.position() - segStart[segments - 1]
+
+    /**
+     * Seeks back to overwrite bytes already written (a fixed-width back-patch); writes then
+     * overwrite and may not pass the end. Seeking to the end resumes appending. Past the end is a
+     * [com.ditchoom.buffer.BufferOverflowException]; a negative position an [IllegalArgumentException].
+     */
     override fun position(newPosition: Int) {
-        if (newPosition != position()) throw UnsupportedOperationException("ChainedWriteBuffer is append-only")
+        if (phase == Phase.Sealed) throw ChainStateException.SealedChain()
+        val end = if (phase == Phase.Patching) patchEnd else end()
+        if (phase == Phase.Patching) flushStage()
+        when {
+            newPosition == end -> if (phase == Phase.Patching) endPatch()
+            newPosition < 0 -> throw IllegalArgumentException("negative position $newPosition")
+            newPosition > end -> throw com.ditchoom.buffer.BufferOverflowException("position $newPosition is past the end $end")
+            else -> {
+                if (phase == Phase.Writing) {
+                    patchEnd = end
+                    phase = Phase.Patching
+                    current = stage
+                    swap = stage.byteOrder != byteOrder
+                    resolveSink(stage)
+                }
+                patchAt = newPosition
+            }
+        }
+    }
+
+    private fun flushStage() {
+        val staged = stage.position()
+        for (i in 0 until staged) setWritten(patchAt + i, stage[i])
+        patchAt += staged
+        stage.resetForWrite()
+    }
+
+    private fun endPatch() {
+        phase = Phase.Writing
+        useChunk(tail, currentLink)
     }
 
     /** [maxBytes]: writes past it are counted and reported by [seal], not thrown. */
@@ -101,6 +142,7 @@ class ChainedWriteBuffer(
     /** Ends the value. Writes are refused until [release] or [resetForWrite]. */
     fun seal(): ChainSeal {
         if (depth != 0) throw ChainStateException.PrefixOpen(depth)
+        if (phase == Phase.Patching) position(patchEnd)
         if (phase == Phase.Writing) {
             phase = Phase.Sealed
             if (segments > 0) {
@@ -233,8 +275,17 @@ class ChainedWriteBuffer(
         index: Int,
         byte: Byte,
     ): WriteBuffer {
-        if (phase != Phase.Writing) throw ChainStateException.SealedChain()
-        if (index !in 0 until position()) throw IndexOutOfBoundsException("index $index outside 0 until ${position()}")
+        if (phase == Phase.Sealed) throw ChainStateException.SealedChain()
+        if (phase == Phase.Patching) flushStage()
+        setWritten(index, byte)
+        return this
+    }
+
+    private fun setWritten(
+        index: Int,
+        byte: Byte,
+    ) {
+        if (index !in 0 until end()) throw IndexOutOfBoundsException("index $index outside 0 until ${end()}")
         var offset = index
         for (k in 0 until segments) {
             val length = endOf(k) - segStart[k]
@@ -242,7 +293,7 @@ class ChainedWriteBuffer(
                 val link = links[segLink[k]]
                 if (link !is PooledBuffer) throw UnsupportedOperationException("a borrowed link is read-only")
                 link[segStart[k] + offset] = byte
-                return this
+                return
             }
             offset -= length
         }
@@ -277,6 +328,7 @@ class ChainedWriteBuffer(
      * this call are the body [bytesAfter] measures. The gap never spans two links.
      */
     fun reserve(maxWidth: Int): PrefixSlot {
+        if (phase == Phase.Patching) throw ChainStateException.NotAtEnd(patchAt + stage.position(), patchEnd)
         if (maxWidth < 1) throw ChainStateException.PrefixTooLarge(maxWidth, 1)
         if (current.remaining() < maxWidth) advance()
         if (current.remaining() < maxWidth) throw ChainStateException.PrefixTooLarge(maxWidth, current.remaining())
@@ -333,6 +385,7 @@ class ChainedWriteBuffer(
         width: Int,
     ): WriteBuffer {
         val d = slot.depth
+        if (phase == Phase.Patching) throw ChainStateException.NotAtEnd(patchAt + stage.position(), patchEnd)
         if (d != depth - 1) throw ChainStateException.PrefixOutOfOrder(d, depth - 1)
         if (width < 0 || width > slotMax[d]) throw ChainStateException.PrefixTooLarge(width, slotMax[d])
         val chunk = links[segLink[slotSegment[d]]] as PooledBuffer
@@ -444,7 +497,7 @@ class ChainedWriteBuffer(
     @PublishedApi
     internal fun beginHandOut(): Int {
         when (phase) {
-            Phase.Writing -> throw ChainStateException.NotSealed()
+            Phase.Writing, Phase.Patching -> throw ChainStateException.NotSealed()
             Phase.Sealed -> if (position() > maxBytes) throw ChainStateException.SealedTooLarge(position(), maxBytes)
         }
         return nextNonEmpty(0)
@@ -473,11 +526,11 @@ class ChainedWriteBuffer(
 
     // ===== Internals =====
 
-    private enum class Phase { Writing, Sealed }
+    private enum class Phase { Writing, Patching, Sealed }
 
     private enum class Sink { Array, Address, Generic }
 
-    private fun endOf(k: Int): Int = if (k == segments - 1) current.position() else segEnd[k]
+    private fun endOf(k: Int): Int = if (k == segments - 1) tail.position() else segEnd[k]
 
     private fun nextNonEmpty(from: Int): Int {
         var k = from
@@ -497,7 +550,14 @@ class ChainedWriteBuffer(
     }
 
     private fun advance() {
-        if (phase != Phase.Writing) throw ChainStateException.SealedChain()
+        when (phase) {
+            Phase.Sealed -> throw ChainStateException.SealedChain()
+            Phase.Patching -> {
+                flushStage() // the stage is full: its bytes go to their place, and it takes the next ones
+                return
+            }
+            Phase.Writing -> Unit
+        }
         val written = position()
         if (segments > 0) closeTail()
         if (segments > 0 && written >= maxBytes) {
@@ -523,8 +583,13 @@ class ChainedWriteBuffer(
         index: Int,
     ) {
         current = chunk
+        tail = chunk
         currentLink = index
         swap = chunk.byteOrder != byteOrder
+        resolveSink(chunk)
+    }
+
+    private fun resolveSink(chunk: PooledBuffer) {
         val managed = chunk.managedMemoryAccess
         val address = if (managed == null) addressOf(chunk) else 0L
         when {
@@ -592,6 +657,7 @@ class ChainedWriteBuffer(
 
     private fun clearState() {
         current = noChunk
+        tail = noChunk
         currentLink = -1
         swap = false
         phase = Phase.Writing
@@ -758,6 +824,12 @@ sealed class ChainStateException(
 
     /** A write after [ChainedWriteBuffer.seal]; release or reset the chain first. */
     class SealedChain : ChainStateException("chain is sealed")
+
+    /** A prefix was reserved or settled at [position] while seeked back from the [end]. */
+    class NotAtEnd(
+        val position: Int,
+        val end: Int,
+    ) : ChainStateException("at $position, not at the end $end")
 
     /** Links were requested before [ChainedWriteBuffer.seal]. */
     class NotSealed : ChainStateException("chain is not sealed")
