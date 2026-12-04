@@ -70,7 +70,7 @@ class BufferedByteSourceTest {
             assertIs<ReadResult.Data>(read)
             assertEquals(2 + 64, read.buffer.remaining())
             assertEquals(streamType, decodeQuicVarInt(read.buffer))
-            assertEquals(ReadResult.End, source.read())
+            assertEquals(ReadResult.End.PeerFinished, source.read())
         }
 
     @Test
@@ -131,7 +131,7 @@ class BufferedByteSourceTest {
             assertIs<ReadResult.Data>(readPayload)
             assertSame(payload, readPayload.buffer, "payload chunk is ownership-transferred, not copied")
             assertEquals(1L, counting.allocationCount, "reads after peek allocate nothing")
-            assertEquals(ReadResult.End, source.read())
+            assertEquals(ReadResult.End.PeerFinished, source.read())
         }
 
     @Test
@@ -140,8 +140,8 @@ class BufferedByteSourceTest {
             val channel = Channel<ReadBuffer>(Channel.UNLIMITED)
             channel.close()
             val source = BufferedByteSource(ChannelByteSource(channel))
-            assertEquals(ReadResult.End, source.peek(8))
-            assertEquals(ReadResult.End, source.read())
+            assertEquals(ReadResult.End.PeerFinished, source.peek(8))
+            assertEquals(ReadResult.End.PeerFinished, source.read())
         }
 
     @Test
@@ -159,7 +159,7 @@ class BufferedByteSourceTest {
             val read = source.read()
             assertIs<ReadResult.Data>(read)
             assertEquals(1, read.buffer.remaining())
-            assertEquals(ReadResult.End, source.read())
+            assertEquals(ReadResult.End.PeerFinished, source.read())
         }
 
     @Test
@@ -217,6 +217,6 @@ class BufferedByteSourceTest {
             assertEquals(0L, counting.allocationCount, "classification must not allocate")
             assertEquals(0L, counting.wrapCount, "classification must not wrap")
             assertTrue(counting.allocatedBytes == 0L)
-            assertEquals(ReadResult.End, accepted.read())
+            assertEquals(ReadResult.End.PeerFinished, accepted.read())
         }
 }

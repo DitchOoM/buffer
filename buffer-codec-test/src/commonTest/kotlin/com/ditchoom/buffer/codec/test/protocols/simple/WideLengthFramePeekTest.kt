@@ -109,7 +109,8 @@ class WideLengthFramePeekTest {
         // The same frame decodes once the ceiling admits it.
         val raised = streamOf(frame)
         try {
-            val decoded = WideLengthFrameCodec.readFrame(raised, DecodeContext.Empty.with(MaxFrameBytesKey, 64)) { it.payload }
+            val raisedCeiling = DecodeContext.Empty.with(MaxFrameBytesKey, 64)
+            val decoded = WideLengthFrameCodec.readFrame(raised, raisedCeiling) { it.payload }
             assertEquals(Frame.Value("hi"), decoded)
         } finally {
             raised.release()

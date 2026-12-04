@@ -128,15 +128,37 @@ interface ByteStream : ByteSource, ByteSink {
 for request/response shapes, and `UntilClosed` (maps to `Duration.INFINITE`) for persistent
 streams whose liveness is delegated to the transport's idle-timeout.
 
-`read()` returns a `ReadResult`, which distinguishes a clean close from a peer reset:
+`read()` returns a `ReadResult`: the bytes, or how the receive side ended. A reset carries the
+peer's code when the transport has one (QUIC), `ResetCode.None` when it does not (a TCP RST):
 
 ```kotlin
 when (val result = stream.read()) {
     is ReadResult.Data -> process(result.buffer)
-    ReadResult.End     -> { /* peer closed gracefully */ }
-    ReadResult.Reset   -> { /* peer forcibly reset the connection */ }
+    ReadResult.End.PeerFinished -> { /* peer closed gracefully */ }
+    is ReadResult.End.PeerReset -> { /* peer aborted; result.code says why */ }
 }
 ```
+
+### Typed messages over a byte stream
+
+`typed(codec)` frames and decodes with a buffer-codec `Codec<T>`. Receiving is a pull, and the end
+is a value, never an exception:
+
+```kotlin
+val typed = stream.typed(CommandCodec)          // TypedStream<Command>
+typed.send(Command.Ping(1))                     // encoded into one buffer the sender reuses
+
+when (val got = typed.receive { it }) {         // the block runs while the frame's bytes are held
+    is Received.Value -> handle(got.value)
+    ReadResult.End.PeerFinished -> done()
+    is ReadResult.End.PeerReset -> aborted(got.code)
+}
+
+val end: ReadResult.End = typed.receiveEach { handle(it) }   // every message, then how it ended
+```
+
+A `Flow` cannot say how it ended, so `typed()` offers none; wrap `receiveEach` in `flow { }` and
+decide there what a reset means for the collector.
 
 `write()` returns `BytesWritten` (a value class wrapping the count). `writeGathered()`
 writes several buffers in one call — useful for header + payload without concatenating.

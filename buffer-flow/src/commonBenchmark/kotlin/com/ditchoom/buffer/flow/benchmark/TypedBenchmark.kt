@@ -38,6 +38,7 @@ import kotlin.time.Duration
  * message), [MESSAGES] messages per operation, for a fixed-size ([LongFrame], `Exact`) and a
  * variable-size ([TextFrame], `BackPatch`) codec.
  */
+@Suppress("MagicNumber") // wire layouts of the two fixture codecs
 @State(Scope.Benchmark)
 @Warmup(iterations = 3)
 @Measurement(iterations = 5)
@@ -77,7 +78,7 @@ open class TypedBenchmark {
     fun receiveExact(): Long =
         runBlocking {
             var sum = 0L
-            OneChunkSource(longWire).typed(LongFrame).receive().collect { sum += it }
+            OneChunkSource(longWire).typed(LongFrame).receiveEach { sum += it }
             sum
         }
 
@@ -85,7 +86,7 @@ open class TypedBenchmark {
     fun receiveBackPatch(): Int =
         runBlocking {
             var chars = 0
-            OneChunkSource(textWire).typed(TextFrame).receive().collect { chars += it.length }
+            OneChunkSource(textWire).typed(TextFrame).receiveEach { chars += it.length }
             chars
         }
 
@@ -129,7 +130,7 @@ open class TypedBenchmark {
         override val readPolicy: ReadPolicy get() = ReadPolicy.UntilClosed
 
         override suspend fun read(deadline: Duration): ReadResult {
-            if (delivered) return ReadResult.End
+            if (delivered) return ReadResult.End.PeerFinished
             delivered = true
             return ReadResult.Data(wire.slice())
         }
@@ -192,7 +193,8 @@ open class TypedBenchmark {
         ): PeekResult {
             if (stream.available() - baseOffset < 2) return PeekResult.NeedsMoreData
             val total = 2 + (stream.peekShort(baseOffset).toInt() and 0xFFFF)
-            return if (stream.available() - baseOffset >= total) PeekResult.Complete(total) else PeekResult.NeedsMoreData
+            val whole = stream.available() - baseOffset >= total
+            return if (whole) PeekResult.Complete(total) else PeekResult.NeedsMoreData
         }
     }
 

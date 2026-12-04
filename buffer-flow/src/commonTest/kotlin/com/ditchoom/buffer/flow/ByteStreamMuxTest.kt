@@ -36,7 +36,7 @@ class ByteStreamMuxTest {
             assertEquals("world", client.read().text())
 
             client.close()
-            assertEquals(ReadResult.End, server.read())
+            assertEquals(ReadResult.End.PeerFinished, server.read())
         }
 
     @Test
@@ -51,7 +51,7 @@ class ByteStreamMuxTest {
             sink.write(textBuffer("fire-and-forget"))
             sink.close()
             assertEquals("fire-and-forget", source.read().text())
-            assertEquals(ReadResult.End, source.read())
+            assertEquals(ReadResult.End.PeerFinished, source.read())
         }
 
     @Test

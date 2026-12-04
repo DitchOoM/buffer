@@ -40,8 +40,8 @@ class BufferedByteSource(
 ) : ByteSource {
     private val lookAhead = ArrayDeque<ReadBuffer>()
 
-    /** Terminal result ([ReadResult.End] or [ReadResult.Reset]) seen while filling; sticky. */
-    private var terminal: ReadResult? = null
+    /** The end seen while filling; sticky. */
+    private var terminal: ReadResult.End? = null
 
     override val isOpen: Boolean get() = lookAhead.isNotEmpty() || upstream.isOpen
 
@@ -57,7 +57,7 @@ class BufferedByteSource(
      * or the deadline is exhausted. Returns:
      * - [ReadResult.Data] with `min(n, available)` bytes if any bytes are buffered — check
      *   `buffer.remaining()`, a clean EOF after fewer than [n] bytes yields a short peek;
-     * - [ReadResult.End] / [ReadResult.Reset] if the stream terminated with nothing buffered.
+     * - the [ReadResult.End] if the stream terminated with nothing buffered.
      *
      * A later [read] re-delivers the same bytes; peeking is idempotent.
      */
@@ -68,7 +68,7 @@ class BufferedByteSource(
         require(n > 0) { "peek length must be positive, was $n" }
         fillLookAhead(n, deadline)
         val available = buffered()
-        if (available == 0) return terminal ?: ReadResult.End
+        if (available == 0) return terminal ?: ReadResult.End.PeerFinished
         val length = minOf(n, available)
         val head = lookAhead.first()
         return if (head.remaining() >= length) {
@@ -123,7 +123,7 @@ class BufferedByteSource(
                 }
             when (val result = upstream.read(budget)) {
                 is ReadResult.Data -> if (result.buffer.hasRemaining()) lookAhead.addLast(result.buffer)
-                ReadResult.End, ReadResult.Reset -> terminal = result
+                is ReadResult.End -> terminal = result
             }
         }
     }

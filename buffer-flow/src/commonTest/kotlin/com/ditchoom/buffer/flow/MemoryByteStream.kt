@@ -26,7 +26,7 @@ internal class ChannelByteSource(
             val buffer = result.getOrNull()
             return when {
                 buffer != null -> ReadResult.Data(buffer)
-                result.isClosed -> ReadResult.End
+                result.isClosed -> ReadResult.End.PeerFinished
                 else -> throw result.exceptionOrNull() ?: IllegalStateException("receive failed")
             }
         }

@@ -5,8 +5,30 @@ title: Migration Guide
 
 # Migration Guide
 
-This guide covers breaking changes between major releases. The [v5 → v6](#v5-v6)
-section is newest; the v4 → v5 and v3 → v4 guides follow below.
+This guide covers breaking changes between major releases. The [v6 → v7](#v6-v7)
+section is newest; the older guides follow below.
+
+## v6 → v7 {#v6-v7}
+
+**Stream ends are values.** `ReadResult.End` is now the sealed group of ends:
+`ReadResult.End.PeerFinished` (was `ReadResult.End`) and `ReadResult.End.PeerReset(code)` (was
+`ReadResult.Reset`), where `code` is `ResetCode.Code(value)` or `ResetCode.None` for a transport
+whose reset has no code. A `ByteSource` that sees a QUIC RESET_STREAM returns its code here.
+
+**`typed()` pulls.** `ByteSource.typed(codec)` returns a `TypedSource<T>` and `ByteStream.typed(codec)`
+a `TypedStream<T>` (was `Receiver<T>` / `Connection<T>`). `receive { value -> }` decodes the next
+message and runs the block while its bytes are held, answering `Received.Value(result)` or the
+`ReadResult.End`. `receiveEach { }` delivers every message and returns the end.
+`ByteStreamResetException` is gone: a reset is `ReadResult.End.PeerReset`. The send half encodes into
+one kept buffer instead of a fresh one per message, and an encoder that states `WireSize.Exact(n)` and
+writes another count fails with `WireSizeMismatchException`.
+
+**`readFrame` answers `Frame<T>`**: `Frame.Value(value)` or `Frame.NeedsMoreData` (was a nullable `T`,
+which could not carry a frame that decodes to null). An overload `readFrame(stream, context) { value -> }`
+runs the block while the frame's bytes are held.
+
+**Generated `peekFrameSize`** treats only `BufferUnderflowException` as "needs more data". Any other
+exception from a length codec, `IndexOutOfBoundsException` included, now propagates.
 
 ## v5 → v6 {#v5-v6}
 
