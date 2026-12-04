@@ -569,6 +569,22 @@ class LinearBuffer(
         return this
     }
 
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) {
+        checkNotFreed()
+        writeRange(source, sourceOffset, length) { unwrapped ->
+            if (unwrapped is LinearBuffer) {
+                moveWithinLinearMemory(unwrapped.baseOffset + sourceOffset, baseOffset + positionValue, length)
+                positionValue += length
+            } else {
+                copyRangeByIndex(source, sourceOffset, length)
+            }
+        }
+    }
+
     override fun write(buffer: ReadBuffer) {
         checkNotFreed()
         val size = buffer.remaining()
@@ -705,4 +721,36 @@ class LinearBuffer(
     override fun equals(other: Any?): Boolean = bufferEquals(this, other)
 
     override fun hashCode(): Int = bufferHashCode(this)
+}
+
+/**
+ * memmove inside linear memory with wasm loads and stores: no JS boundary, no typed-array views.
+ * Copies backward when the destination overlaps the source from above.
+ */
+private fun moveWithinLinearMemory(
+    src: Int,
+    dst: Int,
+    length: Int,
+) {
+    if (dst > src && dst < src + length) {
+        var i = length
+        while (i >= Long.SIZE_BYTES) {
+            i -= Long.SIZE_BYTES
+            Pointer((dst + i).toUInt()).storeLong(Pointer((src + i).toUInt()).loadLong())
+        }
+        while (i > 0) {
+            i--
+            Pointer((dst + i).toUInt()).storeByte(Pointer((src + i).toUInt()).loadByte())
+        }
+    } else {
+        var i = 0
+        while (length - i >= Long.SIZE_BYTES) {
+            Pointer((dst + i).toUInt()).storeLong(Pointer((src + i).toUInt()).loadLong())
+            i += Long.SIZE_BYTES
+        }
+        while (i < length) {
+            Pointer((dst + i).toUInt()).storeByte(Pointer((src + i).toUInt()).loadByte())
+            i++
+        }
+    }
 }

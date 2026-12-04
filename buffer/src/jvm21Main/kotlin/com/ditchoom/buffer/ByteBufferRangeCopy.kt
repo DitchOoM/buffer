@@ -1,0 +1,17 @@
+@file:Suppress("unused") // Loaded at runtime via multi-release JAR, not referenced directly
+
+package com.ditchoom.buffer
+
+import java.nio.ByteBuffer
+
+// JDK 16+ bulk absolute put (shadows the eight-bytes-at-a-time version in jvmMain via the
+// multi-release JAR): one intrinsic copy, neither position moves, nothing allocated.
+internal fun copyByteBufferRange(
+    src: ByteBuffer,
+    srcIndex: Int,
+    dst: ByteBuffer,
+    dstIndex: Int,
+    length: Int,
+) {
+    dst.put(dstIndex, src, srcIndex, length)
+}

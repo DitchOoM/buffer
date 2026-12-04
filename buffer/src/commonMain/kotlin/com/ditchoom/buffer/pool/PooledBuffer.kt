@@ -338,6 +338,15 @@ internal class PooledBuffer(
         inner.write(buffer)
     }
 
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) {
+        checkNotFreed()
+        inner.write(source, sourceOffset, length)
+    }
+
     // ========================================================================
     // WriteBuffer — absolute writes
     // ========================================================================

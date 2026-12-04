@@ -1776,6 +1776,7 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun write (I)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun write (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
+	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun write (S)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun write ([B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun write ([BII)Lcom/ditchoom/buffer/WriteBuffer;

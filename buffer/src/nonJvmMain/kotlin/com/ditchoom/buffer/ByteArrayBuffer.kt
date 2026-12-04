@@ -327,6 +327,19 @@ class ByteArrayBuffer(
         return this
     }
 
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) = writeRange(source, sourceOffset, length) { unwrapped ->
+        if (unwrapped is NativeMemoryAccess) {
+            UnsafeMemory.copyMemoryToArray(unwrapped.nativeAddress + sourceOffset, data, offset + positionValue, length)
+            positionValue += length
+        } else {
+            copyRangeByIndex(source, sourceOffset, length)
+        }
+    }
+
     override fun write(buffer: ReadBuffer) {
         val size = buffer.remaining()
         if (size == 0) return

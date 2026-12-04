@@ -574,6 +574,22 @@ abstract class BaseJvmBuffer(
         }
     }
 
+    // A heap source is one array put; any other JVM source is an absolute ByteBuffer-to-ByteBuffer
+    // copy, so no address (and no --add-opens) is needed and nothing is allocated.
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) = writeRange(source, sourceOffset, length) { unwrapped ->
+        if (unwrapped is BaseJvmBuffer) {
+            val pos = position()
+            copyByteBufferRange(unwrapped.byteBuffer, sourceOffset, byteBuffer, pos, length)
+            position(pos + length)
+        } else {
+            copyRangeByIndex(source, sourceOffset, length)
+        }
+    }
+
     /**
      * Optimized XOR mask using ByteBuffer getLong/putLong with forced BIG_ENDIAN.
      */

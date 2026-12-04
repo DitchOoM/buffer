@@ -435,6 +435,27 @@ interface WriteBuffer : PositionBuffer {
     fun write(buffer: ReadBuffer)
 
     /**
+     * Copies [length] bytes of [source], starting at its absolute index [sourceOffset], to this
+     * buffer's position and advances this buffer's position by [length]. Never moves [source]: its
+     * position and limit are unchanged, so the same view can be sized, written again or retried.
+     *
+     * Source and destination ranges must not overlap (e.g. [source] is a slice of this buffer); an
+     * overlapping copy's result is unspecified.
+     *
+     * No intermediate copy on any platform: the bytes go straight from [source]'s array or address
+     * to this buffer's (allocation-free on the JVM).
+     *
+     * @throws BufferUnderflowException if `[sourceOffset, sourceOffset + length)` is not inside
+     *   `[0, source.limit())`; nothing is written.
+     * @throws BufferOverflowException if [length] exceeds [remaining]; nothing is written.
+     */
+    fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) = writeRange(source, sourceOffset, length) { copyRangeByIndex(source, sourceOffset, length) }
+
+    /**
      * Fills the remaining space in this buffer with the specified byte value.
      *
      * Uses optimized bulk writes (8 bytes at a time) when possible.
