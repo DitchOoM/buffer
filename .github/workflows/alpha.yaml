@@ -5,8 +5,9 @@ name: "Publish 7.0 alpha"
 #
 # The build, validation and signing/upload are the release path's own reusable workflows (build-linux, build-apple,
 # validate-artifacts, publish-to-central) with the same secrets; only the version differs, and it is fixed here
-# instead of coming from Maven Central. With dry_run (the default) everything runs except the upload and the tag,
-# and the coordinates that would be published are printed.
+# instead of coming from Maven Central. With dry_run (the default) everything runs except the upload, and the
+# coordinates that would be published are printed. A real run uploads the bundle as USER_MANAGED: it stops at
+# VALIDATED in the Central Portal and is published by hand there (Deployments, Publish). Tag it after publishing.
 
 on:
   workflow_dispatch:
@@ -149,7 +150,7 @@ jobs:
     if: inputs.dry_run == false
     uses: ./.github/workflows/publish-to-central.yaml
     with:
-      publishing-type: AUTOMATIC
+      publishing-type: USER_MANAGED
       version: ${{ needs.plan.outputs.version }}
     secrets:
       GPG_KEY_CONTENTS: ${{ secrets.GPG_KEY_CONTENTS }}
@@ -157,24 +158,20 @@ jobs:
       MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
       MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
 
-  tag:
-    name: "Tag the prerelease"
+  handoff:
+    name: "Publish it by hand"
     needs: [plan, publish]
     if: inputs.dry_run == false && needs.publish.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write # gh release create makes the tag through the REST API (a pushed tag is refused: workflow files)
     steps:
-      - name: Create the prerelease and its tag
+      - name: Say what is left
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           set -euo pipefail
-          gh release create "v${VERSION}" \
-            --repo="$GITHUB_REPOSITORY" \
-            --target="$GITHUB_SHA" \
-            --prerelease \
-            --title="v${VERSION}" \
-            --notes="**Maven Central:** [com.ditchoom:buffer:${VERSION}](https://central.sonatype.com/artifact/com.ditchoom/buffer/${VERSION})"
+          {
+            echo "### \`${VERSION}\` is VALIDATED in the Central Portal, not yet published"
+            echo "Publish it at https://central.sonatype.com/publishing/deployments (deployment \`buffer-${VERSION}\`),"
+            echo "then tag it: \`gh release create v${VERSION} --target ${GITHUB_SHA} --prerelease --title v${VERSION}\`"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
