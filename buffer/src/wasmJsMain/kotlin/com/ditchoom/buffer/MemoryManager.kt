@@ -406,6 +406,11 @@ object LinearMemoryAllocator {
     /**
      * Grow the pool so it can satisfy an [aligned]-byte allocation, in [GROWTH_PAGES]-page steps.
      *
+     * Claims only what the free space at the top of the pool is short of ([pagesMissing]), so a
+     * block that mostly fits does not count its whole size against the ceiling. Loops because a
+     * grant that is not adjacent to the pool re-bases it ([claimPages]), which leaves less free than
+     * was counted; the next pass then grows the new region contiguously.
+     *
      * Deliberately its own function, called from a cold branch: see the note on [allocateOffset] for
      * why that placement is what keeps the Kotlin/WASM optimizer bug away, and [initializeMemory] for
      * the precedent this follows.
@@ -413,21 +418,33 @@ object LinearMemoryAllocator {
      * @return true if the pool can now satisfy [aligned] bytes
      */
     private fun growMemory(aligned: Int): Boolean {
-        val neededPages = (aligned + PAGE_SIZE - 1) / PAGE_SIZE
-        // Offsets are Ints, so the pool cannot usefully extend past Int.MAX_VALUE; and it must stay
-        // under the configured ceiling. Whichever binds first caps this step.
-        val addressablePages = (Int.MAX_VALUE / PAGE_SIZE) - (heapEnd / PAGE_SIZE)
-        val underCeilingPages = (LinearMemoryConfig.maxSizeMB * PAGES_PER_MB) - (poolBytes / PAGE_SIZE)
-        val allowedPages = if (underCeilingPages < addressablePages) underCeilingPages else addressablePages
-
-        var granted = false
-        if (allowedPages >= neededPages) {
+        var granted = true
+        while (granted && heapEnd - nextOffset < aligned) {
+            val neededPages = pagesMissing(aligned, heapEnd - nextOffset)
+            // Offsets are Ints, so the pool cannot usefully extend past Int.MAX_VALUE; and it must
+            // stay under the configured ceiling. Whichever binds first caps this step.
+            val addressablePages = (Int.MAX_VALUE / PAGE_SIZE) - (heapEnd / PAGE_SIZE)
+            val underCeilingPages = (LinearMemoryConfig.maxSizeMB * PAGES_PER_MB) - (poolBytes / PAGE_SIZE)
+            val allowedPages = if (underCeilingPages < addressablePages) underCeilingPages else addressablePages
             var pages = if (neededPages > GROWTH_PAGES) neededPages else GROWTH_PAGES
             // Take a partial step if that is all the cap allows.
             if (pages > allowedPages) pages = allowedPages
-            granted = claimPages(pages)
+            granted = allowedPages >= neededPages && claimPages(pages)
         }
         return granted
+    }
+
+    /**
+     * Pages an [aligned]-byte block still needs when [freeBytes] are already free at the top of the
+     * pool: the shortfall, rounded up to whole pages. A pure function so the rule is testable
+     * whatever state the process-wide pool is in (see [poolBaseFor]).
+     */
+    internal fun pagesMissing(
+        aligned: Int,
+        freeBytes: Int,
+    ): Int {
+        val shortfall = aligned - freeBytes
+        return if (shortfall <= 0) 0 else (shortfall - 1) / PAGE_SIZE + 1
     }
 
     /**
