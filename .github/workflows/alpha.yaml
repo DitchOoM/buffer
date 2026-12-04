@@ -1,0 +1,180 @@
+name: "Publish 7.0 alpha"
+
+# Publishes com.ditchoom:buffer 7.0.0-alphaNN (and every module the normal release publishes) by hand. Manual dispatch
+# only: there is no push, pull_request or schedule trigger, and merged.yaml's label-driven release is untouched.
+#
+# The build, validation and signing/upload are the release path's own reusable workflows (build-linux, build-apple,
+# validate-artifacts, publish-to-central) with the same secrets; only the version differs, and it is fixed here
+# instead of coming from Maven Central. With dry_run (the default) everything runs except the upload and the tag,
+# and the coordinates that would be published are printed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      alpha:
+        description: "Alpha number, two digits (07 publishes 7.0.0-alpha07)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build and validate, print the coordinates, upload nothing and tag nothing"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Same group as merged.yaml: an alpha never overlaps a release, so neither reads Central mid-publish.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: "Plan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - name: Validate inputs
+        id: plan
+        env:
+          ALPHA: ${{ inputs.alpha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ALPHA" =~ ^[0-9]{2}$ ]]; then
+            echo "::error::alpha must be two digits (for example 07); got '${ALPHA}'"
+            exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ] && [ "$REF" != "refs/heads/integrate/7.0" ]; then
+            echo "::error::a real publish runs only from integrate/7.0; this run is on ${REF}. Dispatch it there, or set dry_run."
+            exit 1
+          fi
+          version="7.0.0-alpha${ALPHA}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+          # Central never accepts a second upload of a version, so refuse it now rather than after a 40-minute build.
+          # Only a 404 proves the version is free; any other status (including a 5xx) is not an answer.
+          pom="https://repo1.maven.org/maven2/com/ditchoom/buffer/${version}/buffer-${version}.pom"
+          status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$pom" || true)"
+          case "$status" in
+            404) ;;
+            200)
+              echo "::error::${version} is already on Maven Central; pick the next alpha number."
+              exit 1
+              ;;
+            *)
+              echo "::error::could not tell whether ${version} is on Maven Central (HTTP ${status:-none} from ${pom}); re-run."
+              exit 1
+              ;;
+          esac
+
+          mode=$([ "$DRY_RUN" = "true" ] && echo "dry run, nothing uploaded" || echo "PUBLISH to Maven Central")
+          echo "### 7.0 alpha: \`${version}\` (${mode})" >> "$GITHUB_STEP_SUMMARY"
+
+  build-linux:
+    needs: plan
+    uses: ./.github/workflows/build-linux.yaml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      clean-publish: ${{ !inputs.dry_run }}
+
+  build-apple:
+    needs: plan
+    uses: ./.github/workflows/build-apple.yaml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      clean-publish: ${{ !inputs.dry_run }}
+
+  validate:
+    needs: [plan, build-linux, build-apple]
+    uses: ./.github/workflows/validate-artifacts.yaml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  coordinates:
+    name: "Coordinates"
+    needs: [plan, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download merged artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: maven-local-merged
+          path: merged
+
+      # An alpha must never be anyone's `latest.release`: every .module of a prerelease has to say "milestone".
+      - name: Check every module is marked milestone
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' module; do
+            count=$((count + 1))
+            if ! grep -q '"org.gradle.status": "milestone"' "$module"; then
+              echo "::error::${module} is not marked milestone"
+              exit 1
+            fi
+          done < <(find merged/com/ditchoom -path "*/${VERSION}/*.module" -print0)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::no .module files found for ${VERSION}"
+            exit 1
+          fi
+          echo "${count} modules marked milestone"
+
+      - name: Print the coordinates
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          verb=$([ "$DRY_RUN" = "true" ] && echo "would publish" || echo "will publish")
+          {
+            echo "### Coordinates this run ${verb}"
+            echo '```'
+            for dir in merged/com/ditchoom/*/"${VERSION}"; do
+              [ -d "$dir" ] && echo "com.ditchoom:$(basename "$(dirname "$dir")"):${VERSION}"
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: "Publish"
+    needs: [plan, validate, coordinates]
+    if: inputs.dry_run == false
+    uses: ./.github/workflows/publish-to-central.yaml
+    with:
+      publishing-type: AUTOMATIC
+      version: ${{ needs.plan.outputs.version }}
+    secrets:
+      GPG_KEY_CONTENTS: ${{ secrets.GPG_KEY_CONTENTS }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+
+  tag:
+    name: "Tag the prerelease"
+    needs: [plan, publish]
+    if: inputs.dry_run == false && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # gh release create makes the tag through the REST API (a pushed tag is refused: workflow files)
+    steps:
+      - name: Create the prerelease and its tag
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "v${VERSION}" \
+            --repo="$GITHUB_REPOSITORY" \
+            --target="$GITHUB_SHA" \
+            --prerelease \
+            --title="v${VERSION}" \
+            --notes="**Maven Central:** [com.ditchoom:buffer:${VERSION}](https://central.sonatype.com/artifact/com.ditchoom/buffer/${VERSION})"
