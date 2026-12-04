@@ -123,3 +123,41 @@ class LinearMemoryGrowthTest {
         private const val SMALL_OVERSHOOT_BYTES = 4 * MIB
     }
 }
+
+/**
+ * How much a growth step asks for, as a pure rule: the process-wide pool's state depends on every
+ * test that ran before, so only the rule itself can be pinned to exact numbers.
+ *
+ * The pool used to ask for the whole block, not its shortfall. With 160 MiB free at the top of a
+ * 161 MiB pool under a 256 MiB ceiling, a 170 MiB block needs 10 MiB more, but the request counted
+ * 170 MiB against 95 MiB of headroom and failed with OutOfMemoryError.
+ */
+class GrowthStepRuleTest {
+    @Test
+    fun aBlockThatMostlyFitsNeedsOnlyItsShortfall() {
+        assertEquals(10 * PAGES_PER_MIB, LinearMemoryAllocator.pagesMissing(170 * MIB, 160 * MIB))
+    }
+
+    @Test
+    fun theShortfallRoundsUpToAWholePage() {
+        assertEquals(1, LinearMemoryAllocator.pagesMissing(160 * MIB + 8, 160 * MIB))
+        assertEquals(2, LinearMemoryAllocator.pagesMissing(PAGE + 8, 0))
+    }
+
+    @Test
+    fun anEmptyTopNeedsTheWholeBlock() {
+        assertEquals(3, LinearMemoryAllocator.pagesMissing(3 * PAGE, 0))
+    }
+
+    @Test
+    fun aBlockThatFitsNeedsNothing() {
+        assertEquals(0, LinearMemoryAllocator.pagesMissing(PAGE, PAGE))
+        assertEquals(0, LinearMemoryAllocator.pagesMissing(8, PAGE))
+    }
+
+    private companion object {
+        const val PAGE = 64 * 1024
+        const val MIB = 1024 * 1024
+        const val PAGES_PER_MIB = MIB / PAGE
+    }
+}
