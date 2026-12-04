@@ -273,26 +273,19 @@ class ChainedWriteBufferTests {
     }
 
     @Test
-    fun handedOutSlicesKeepTheirChunksUntilReleased() {
+    fun linksAreLentNotRetained() {
+        // One owner: release returns every link at once; nothing a consumer did during the
+        // hand-out keeps a link out of the pool (no public retain, so no leak to find later).
         val pool = smallPool()
         val chain = ChainedWriteBuffer(pool)
         repeat(40) { chain.writeByte(it.toByte()) }
-        val slices = mutableListOf<PlatformBuffer>()
+        val read = BufferFactory.managed().allocate(40)
         chain.seal()
-        chain.forEachLink { slices += it.slice() as PlatformBuffer }
-        assertEquals(3, slices.size)
+        chain.forEachLink { read.write(it) }
         chain.release()
-        assertEquals(0, pool.stats().currentPoolSize, "slices still reference every chunk")
-        val read = ByteArray(40)
-        var offset = 0
-        for (slice in slices) {
-            val n = slice.remaining()
-            slice.readByteArray(n).copyInto(read, offset)
-            offset += n
-        }
-        assertContentEquals(ByteArray(40) { it.toByte() }, read)
-        slices.forEach { it.freeNativeMemory() }
         assertEquals(3, pool.stats().currentPoolSize)
+        read.resetForRead()
+        assertContentEquals(ByteArray(40) { it.toByte() }, read.readByteArray(40))
     }
 
     @Test
@@ -359,15 +352,29 @@ class ChainedWriteBufferTests {
     }
 
     @Test
-    fun aGapWithMoreThanTheLimitAfterItSplitsTheLinkInstead() {
+    fun aGapWhoseSmallerSideIsOverTheLimitSplitsTheLinkInstead() {
         val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096))
         chain.gapCloseLimit = 50
-        chain.writeByte(7)
+        repeat(60) { chain.writeByte(7) }
+        val inner = chain.reserve(4)
+        repeat(100) { chain.writeByte(it.toByte()) }
+        chain.settle(inner, 1) { it.writeByte(100) }
+        val expected = ByteArray(60) { 7 } + byteArrayOf(100) + ByteArray(100) { it.toByte() }
+        assertContentEquals(expected, chain.handOutBytes())
+        assertEquals(2, chain.links())
+        chain.release()
+    }
+
+    @Test
+    fun theSmallerSideMovesSoTheBodyStaysPut() {
+        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096))
+        chain.gapCloseLimit = 50
+        chain.writeByte(7) // one byte before the gap, a hundred after: the one byte moves
         val inner = chain.reserve(4)
         repeat(100) { chain.writeByte(it.toByte()) }
         chain.settle(inner, 1) { it.writeByte(100) }
         assertContentEquals(byteArrayOf(7, 100) + ByteArray(100) { it.toByte() }, chain.handOutBytes())
-        assertEquals(2, chain.links())
+        assertEquals(1, chain.links())
         chain.release()
     }
 

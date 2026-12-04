@@ -79,7 +79,10 @@ internal class LockFreeBufferPool(
         byteOrder: ByteOrder,
     ): PlatformBuffer = factory.wrap(array, byteOrder)
 
-    override fun acquire(minSize: Int): ReadWriteBuffer {
+    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(acquireRaw(minSize), this)
+
+    /** A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. */
+    internal fun acquireRaw(minSize: Int): PlatformBuffer {
         totalAllocations.update { it + 1 }
         val size = maxOf(minSize, defaultBufferSize)
 
@@ -99,7 +102,7 @@ internal class LockFreeBufferPool(
                 buffer?.freeNativeMemory()
                 allocateOrReclaim { factory.allocate(BufferSizeClass.roundUp(size)) }
             }
-        return PooledBuffer(raw, this)
+        return raw
     }
 
     override fun release(buffer: ReadWriteBuffer) {

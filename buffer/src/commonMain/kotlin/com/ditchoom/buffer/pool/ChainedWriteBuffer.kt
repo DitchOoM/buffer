@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.PlatformBuffer
@@ -33,7 +34,7 @@ import kotlin.jvm.JvmInline
  *
  * One owner, one writer. Links lent by [forEachLink] are valid only during the call.
  */
-@Suppress("TooManyFunctions") // the member count is WriteBuffer's, not a design choice
+@Suppress("TooManyFunctions", "LargeClass") // the member count is WriteBuffer's, not a design choice
 class ChainedWriteBuffer(
     private val pool: BufferPool,
     override val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
@@ -41,13 +42,16 @@ class ChainedWriteBuffer(
 ) : WriteBuffer {
     // Links in order: pooled chunks this chain owns, or slices of borrowed buffers ([linkBorrowed]).
     private val links = ArrayList<ReadBuffer>()
-    private val noChunk = PooledBuffer(BufferFactory.managed().allocate(0), pool)
-    private var current: PooledBuffer = noChunk
+
+    // Which links are borrowed slices; every other link is a raw chunk this chain owns and returns.
+    private var borrowed = BooleanArray(INITIAL_SEGMENTS)
+    private val noChunk = BufferFactory.managed().allocate(0)
+    private var current: PlatformBuffer = noChunk
     private var currentLink = -1
 
     // The tail link; `current` is it except while a seek-back patch writes through `stage`.
-    private var tail: PooledBuffer = noChunk
-    private val stage = PooledBuffer(BufferFactory.managed().allocate(Long.SIZE_BYTES), pool)
+    private var tail: PlatformBuffer = noChunk
+    private val stage = BufferFactory.managed().allocate(Long.SIZE_BYTES)
     private var patchAt = 0
     private var patchEnd = 0
     private var swap = false
@@ -99,6 +103,7 @@ class ChainedWriteBuffer(
      * overwrite and may not pass the end. Seeking to the end resumes appending. Past the end is a
      * [com.ditchoom.buffer.BufferOverflowException]; a negative position an [IllegalArgumentException].
      */
+    @Suppress("ThrowsCount") // sealed, negative, past the end: three distinct refusals
     override fun position(newPosition: Int) {
         if (phase == Phase.Sealed) throw ChainStateException.SealedChain()
         val end = if (phase == Phase.Patching) patchEnd else end()
@@ -106,7 +111,7 @@ class ChainedWriteBuffer(
         when {
             newPosition == end -> if (phase == Phase.Patching) endPatch()
             newPosition < 0 -> throw IllegalArgumentException("negative position $newPosition")
-            newPosition > end -> throw com.ditchoom.buffer.BufferOverflowException("position $newPosition is past the end $end")
+            newPosition > end -> throw BufferOverflowException("position $newPosition is past the end $end")
             else -> {
                 if (phase == Phase.Writing) {
                     patchEnd = end
@@ -156,12 +161,12 @@ class ChainedWriteBuffer(
 
     /** Empties the chain, keeping its first link for the next value and returning the rest. */
     override fun resetForWrite() {
-        val first = links.firstOrNull()
-        if (first !is PooledBuffer || discardLink == 0) {
+        if (links.isEmpty() || borrowed[0] || discardLink == 0) {
             release()
             return
         }
-        while (links.size > 1) free(links.removeAt(links.size - 1))
+        while (links.size > 1) free(links.size - 1)
+        val first = links[0] as PlatformBuffer
         clearState()
         first.resetForWrite()
         useChunk(first, 0)
@@ -170,8 +175,7 @@ class ChainedWriteBuffer(
 
     /** Returns every link to the pool once. The chain is writable again; the next write acquires. */
     fun release() {
-        for (k in links.indices) free(links[k])
-        links.clear()
+        while (links.isNotEmpty()) free(links.size - 1)
         clearState()
     }
 
@@ -249,7 +253,7 @@ class ChainedWriteBuffer(
         buffer.position(buffer.limit())
         val resumeAt = current.position()
         closeTail()
-        links.add(view)
+        addLink(view, isBorrowed = true)
         openSegment(links.size - 1, 0)
         segEnd[segments - 1] = length
         closedBytes += length
@@ -291,8 +295,8 @@ class ChainedWriteBuffer(
             val length = endOf(k) - segStart[k]
             if (offset < length) {
                 val link = links[segLink[k]]
-                if (link !is PooledBuffer) throw UnsupportedOperationException("a borrowed link is read-only")
-                link[segStart[k] + offset] = byte
+                if (borrowed[segLink[k]]) throw UnsupportedOperationException("a borrowed link is read-only")
+                (link as PlatformBuffer)[segStart[k] + offset] = byte
                 return
             }
             offset -= length
@@ -327,6 +331,7 @@ class ChainedWriteBuffer(
      * Leaves a gap of [maxWidth] bytes for a prefix [settle] writes later; the bytes written after
      * this call are the body [bytesAfter] measures. The gap never spans two links.
      */
+    @Suppress("ThrowsCount") // seeked back, too wide, no link wide enough
     fun reserve(maxWidth: Int): PrefixSlot {
         if (phase == Phase.Patching) throw ChainStateException.NotAtEnd(patchAt + stage.position(), patchEnd)
         if (maxWidth < 1) throw ChainStateException.PrefixTooLarge(maxWidth, 1)
@@ -379,6 +384,7 @@ class ChainedWriteBuffer(
         commitPrefix(slot, width)
     }
 
+    @Suppress("ThrowsCount") // seeked back, out of order, too wide
     @PublishedApi
     internal fun openPrefix(
         slot: PrefixSlot,
@@ -388,7 +394,7 @@ class ChainedWriteBuffer(
         if (phase == Phase.Patching) throw ChainStateException.NotAtEnd(patchAt + stage.position(), patchEnd)
         if (d != depth - 1) throw ChainStateException.PrefixOutOfOrder(d, depth - 1)
         if (width < 0 || width > slotMax[d]) throw ChainStateException.PrefixTooLarge(width, slotMax[d])
-        val chunk = links[segLink[slotSegment[d]]] as PooledBuffer
+        val chunk = links[segLink[slotSegment[d]]] as PlatformBuffer
         savedPosition = current.position()
         chunk.setLimit(chunk.capacity)
         chunk.position(slotGapEnd[d] - width)
@@ -416,15 +422,17 @@ class ChainedWriteBuffer(
     /** Restores the link [openPrefix] bounded; the slot stays open. */
     @PublishedApi
     internal fun abandonPrefix(slot: PrefixSlot) {
-        val chunk = links[segLink[slotSegment[slot.depth]]] as PooledBuffer
+        val chunk = links[segLink[slotSegment[slot.depth]]] as PlatformBuffer
         chunk.setLimit(chunk.capacity)
         current.position(savedPosition)
     }
 
-    // Moves the bytes of segment s's link that follow the unused part of a gap back over it, so the
-    // segment before continues into s without a split. Headroom (no segment before in this link)
-    // needs no move; a move larger than gapCloseLimit leaves the split.
-    @Suppress("ReturnCount") // each early return is one reason the gap stays: headroom, other link, too far
+    // Closes the unused part of a settled gap inside a link by moving whichever side of it is
+    // smaller: the run of bytes right before it forward, or the bytes after it in this link back.
+    // Moving the run before forward grows an open outer gap instead, so nested prefixes collapse
+    // into the outermost headroom without touching the body. A gap at the front of its link is
+    // headroom already; a move larger than gapCloseLimit leaves the link split.
+    @Suppress("ReturnCount") // each early return is one reason the gap stays
     private fun closeGap(
         s: Int,
         gapStart: Int,
@@ -434,12 +442,45 @@ class ChainedWriteBuffer(
         if (delta == 0 || s == 0) return
         val link = segLink[s]
         if (segLink[s - 1] != link || segEnd[s - 1] != gapStart) return
+        var first = s - 1
+        while (first > 0 && segLink[first - 1] == link && segEnd[first - 1] == segStart[first]) first--
         var last = s
         while (last + 1 < segments && segLink[last + 1] == link) last++
-        val end = endOf(last)
-        if (end - prefixStart > gapCloseLimit) return
-        val chunk = links[link] as PooledBuffer
-        moveBack(chunk, prefixStart, end, delta)
+        val before = gapStart - segStart[first]
+        val after = endOf(last) - prefixStart
+        if (minOf(before, after) > gapCloseLimit) return
+        val chunk = links[link] as PlatformBuffer
+        if (before <= after) moveRunForward(chunk, first, s, delta) else moveRestBack(chunk, s, last, delta)
+    }
+
+    // Segments [first, s) move forward by delta; an open slot among them gets the wider gap.
+    private fun moveRunForward(
+        chunk: PlatformBuffer,
+        first: Int,
+        s: Int,
+        delta: Int,
+    ) {
+        moveBytes(chunk, segStart[first], segEnd[s - 1], delta)
+        for (k in first until s) {
+            segStart[k] += delta
+            segEnd[k] += delta
+        }
+        for (d in 0 until depth) {
+            if (slotSegment[d] in first until s) {
+                slotGapEnd[d] += delta
+                slotMax[d] += delta
+            }
+        }
+    }
+
+    // Segments [s, last] move back by delta; if the last is the tail, so does the write position.
+    private fun moveRestBack(
+        chunk: PlatformBuffer,
+        s: Int,
+        last: Int,
+        delta: Int,
+    ) {
+        moveBytes(chunk, segStart[s], endOf(last), -delta)
         for (k in s..last) {
             segStart[k] -= delta
             if (k != segments - 1) segEnd[k] -= delta
@@ -447,17 +488,24 @@ class ChainedWriteBuffer(
         if (last == segments - 1) current.position(current.position() - delta)
     }
 
-    private fun moveBack(
-        chunk: PooledBuffer,
+    // Moves bytes [from, to) of chunk by shift, overlap-safe.
+    private fun moveBytes(
+        chunk: PlatformBuffer,
         from: Int,
         to: Int,
-        delta: Int,
+        shift: Int,
     ) {
-        if (chunk === current && sink == Sink.Array) {
-            sinkArray.copyInto(sinkArray, sinkArrayOffset + from - delta, sinkArrayOffset + from, sinkArrayOffset + to)
-            return
+        if (from == to) return
+        val managed = chunk.managedMemoryAccess
+        if (managed != null) {
+            val a = managed.backingArray
+            val o = managed.arrayOffset
+            a.copyInto(a, o + from + shift, o + from, o + to)
+        } else if (shift > 0) {
+            for (i in to - 1 downTo from) chunk[i + shift] = chunk[i]
+        } else {
+            for (i in from until to) chunk[i + shift] = chunk[i]
         }
-        for (i in from until to) chunk[i - delta] = chunk[i]
     }
 
     // ===== Hand-out =====
@@ -507,7 +555,7 @@ class ChainedWriteBuffer(
     internal fun runView(k: Int): ReadBuffer {
         runEnd = runEndFrom(k)
         val link = links[segLink[k]]
-        link.setLimit(if (link is PooledBuffer) link.capacity else segEnd[runEnd - 1])
+        link.setLimit(if (borrowed[segLink[k]]) segEnd[runEnd - 1] else (link as PlatformBuffer).capacity)
         link.position(segStart[k])
         link.setLimit(segEnd[runEnd - 1])
         return link
@@ -563,23 +611,23 @@ class ChainedWriteBuffer(
         if (segments > 0 && written >= maxBytes) {
             // Too large already: count the rest in one reused link instead of holding it.
             if (discardLink < 0) {
-                links.add(pool.acquire(MIN_LINK_BYTES) as PooledBuffer)
+                addLink(pool.acquireLink(MIN_LINK_BYTES), isBorrowed = false)
                 discardLink = links.size - 1
             }
-            val discard = links[discardLink] as PooledBuffer
+            val discard = links[discardLink] as PlatformBuffer
             discard.resetForWrite()
             useChunk(discard, discardLink)
             openSegment(discardLink, 0)
             return
         }
-        val chunk = pool.acquire(MIN_LINK_BYTES) as PooledBuffer
-        links.add(chunk)
+        val chunk = pool.acquireLink(MIN_LINK_BYTES)
+        addLink(chunk, isBorrowed = false)
         useChunk(chunk, links.size - 1)
         openSegment(links.size - 1, 0)
     }
 
     private fun useChunk(
-        chunk: PooledBuffer,
+        chunk: PlatformBuffer,
         index: Int,
     ) {
         current = chunk
@@ -589,7 +637,7 @@ class ChainedWriteBuffer(
         resolveSink(chunk)
     }
 
-    private fun resolveSink(chunk: PooledBuffer) {
+    private fun resolveSink(chunk: PlatformBuffer) {
         val managed = chunk.managedMemoryAccess
         val address = if (managed == null) addressOf(chunk) else 0L
         when {
@@ -609,7 +657,7 @@ class ChainedWriteBuffer(
     // A JVM direct buffer reports its address only when java.nio is opened to this module; without
     // that, reading it throws. Ask once per chain and keep to the generic path after a refusal.
     @Suppress("TooGenericExceptionCaught", "SwallowedException", "ReturnCount")
-    private fun addressOf(chunk: PooledBuffer): Long {
+    private fun addressOf(chunk: PlatformBuffer): Long {
         if (!addressesReadable) return 0L
         val native = chunk.nativeMemoryAccess ?: return 0L
         return try {
@@ -620,9 +668,24 @@ class ChainedWriteBuffer(
         }
     }
 
-    private fun free(link: ReadBuffer) {
-        // Owned chunks return to the pool; a borrowed slice drops its reference (a no-op unless pooled).
-        (link as? PlatformBuffer)?.freeNativeMemory()
+    private fun addLink(
+        link: ReadBuffer,
+        isBorrowed: Boolean,
+    ) {
+        if (links.size == borrowed.size) borrowed = borrowed.copyOf(links.size * 2)
+        borrowed[links.size] = isBorrowed
+        links.add(link)
+    }
+
+    // Removes and frees link [index]: an owned chunk goes back to the pool raw, exactly once (it
+    // leaves the list here); a borrowed slice drops its reference (a no-op unless pooled).
+    private fun free(index: Int) {
+        val link = links.removeAt(index)
+        if (borrowed[index]) {
+            (link as? PlatformBuffer)?.freeNativeMemory()
+        } else {
+            pool.release(link as PlatformBuffer)
+        }
     }
 
     private fun closeTail() {

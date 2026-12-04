@@ -270,3 +270,13 @@ inline fun <T> withPool(
         pool.clear()
     }
 }
+
+/**
+ * A pooled chunk with no [PooledBuffer] wrapper, returned with [BufferPool.release] exactly once.
+ * For owners that track their chunks themselves ([ChainedWriteBuffer]): no per-acquire allocation.
+ */
+internal fun BufferPool.acquireLink(minSize: Int): PlatformBuffer =
+    when (this) {
+        is SingleThreadedBufferPool -> acquireRaw(minSize)
+        is LockFreeBufferPool -> acquireRaw(minSize)
+    }
