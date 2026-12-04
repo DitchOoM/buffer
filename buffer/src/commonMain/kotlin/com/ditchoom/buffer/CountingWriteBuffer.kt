@@ -67,4 +67,13 @@ internal class CountingWriteBuffer : WriteBuffer {
         count += remaining
         buffer.position(buffer.position() + remaining)
     }
+
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) {
+        source.checkAbsoluteReadRange(sourceOffset, length)
+        count += length
+    }
 }

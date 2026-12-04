@@ -42,12 +42,14 @@ class ByteArrayBuffer(
     override fun position(): Int = positionValue
 
     override fun position(newPosition: Int) {
+        checkPositionBounds(newPosition, limitValue)
         positionValue = newPosition
     }
 
     override fun limit(): Int = limitValue
 
     override fun setLimit(limit: Int) {
+        checkLimitBounds(limit, capacity)
         limitValue = limit
     }
 
@@ -323,6 +325,19 @@ class ByteArrayBuffer(
         bytes.copyInto(data, this.offset + positionValue, offset, offset + length)
         positionValue += length
         return this
+    }
+
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) = writeRange(source, sourceOffset, length) { unwrapped ->
+        if (unwrapped is NativeMemoryAccess) {
+            UnsafeMemory.copyMemoryToArray(unwrapped.nativeAddress + sourceOffset, data, offset + positionValue, length)
+            positionValue += length
+        } else {
+            copyRangeByIndex(source, sourceOffset, length)
+        }
     }
 
     override fun write(buffer: ReadBuffer) {

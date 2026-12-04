@@ -33,6 +33,7 @@ import platform.posix.free
 import platform.posix.malloc
 import platform.posix.memchr
 import platform.posix.memcmp
+import platform.posix.memmove
 import platform.posix.memset
 
 /**
@@ -114,12 +115,14 @@ class NativeBuffer private constructor(
     override fun position(): Int = positionValue
 
     override fun position(newPosition: Int) {
+        checkPositionBounds(newPosition, limitValue)
         positionValue = newPosition
     }
 
     override fun limit(): Int = limitValue
 
     override fun setLimit(limit: Int) {
+        checkLimitBounds(limit, capacity)
         limitValue = limit
     }
 
@@ -411,6 +414,27 @@ class NativeBuffer private constructor(
         UnsafeMemory.copyMemoryFromArray(bytes, offset, nativeAddress + positionValue, length)
         positionValue += length
         return this
+    }
+
+    // memmove, not memcpy: the source may be this buffer or a view of it.
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) {
+        checkOpen()
+        writeRange(source, sourceOffset, length) { unwrapped ->
+            if (unwrapped is NativeMemoryAccess) {
+                memmove(
+                    (nativeAddress + positionValue).toCPointer<ByteVar>(),
+                    (unwrapped.nativeAddress + sourceOffset).toCPointer<ByteVar>(),
+                    length.convert(),
+                )
+                positionValue += length
+            } else {
+                copyRangeByIndex(source, sourceOffset, length)
+            }
+        }
     }
 
     override fun write(buffer: ReadBuffer) {
@@ -805,12 +829,14 @@ private class NativeBufferSlice(
     override fun position(): Int = positionValue
 
     override fun position(newPosition: Int) {
+        checkPositionBounds(newPosition, limitValue)
         positionValue = newPosition
     }
 
     override fun limit(): Int = limitValue
 
     override fun setLimit(limit: Int) {
+        checkLimitBounds(limit, capacity)
         limitValue = limit
     }
 
@@ -1074,6 +1100,27 @@ private class NativeBufferSlice(
         UnsafeMemory.copyMemoryFromArray(bytes, offset, baseAddress + positionValue, length)
         positionValue += length
         return this
+    }
+
+    // memmove, not memcpy: the source may be this buffer or a view of it.
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) {
+        checkOpen()
+        writeRange(source, sourceOffset, length) { unwrapped ->
+            if (unwrapped is NativeMemoryAccess) {
+                memmove(
+                    (baseAddress + positionValue).toCPointer<ByteVar>(),
+                    (unwrapped.nativeAddress + sourceOffset).toCPointer<ByteVar>(),
+                    length.convert(),
+                )
+                positionValue += length
+            } else {
+                copyRangeByIndex(source, sourceOffset, length)
+            }
+        }
     }
 
     override fun write(buffer: ReadBuffer) {

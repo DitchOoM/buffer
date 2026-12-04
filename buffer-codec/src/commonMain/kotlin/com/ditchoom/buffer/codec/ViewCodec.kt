@@ -18,8 +18,9 @@ package com.ditchoom.buffer.codec
  *    protocols (HTTP/3 DATA/HEADERS payloads, QPACK field sections)
  *    already place on their frame readers. Nothing is allocated and
  *    nothing needs freeing beyond the source buffer's own lifecycle.
- *  - **encode** must be non-consuming (restore the view's position after
- *    copying) so a value can be size-checked and re-encoded.
+ *  - **encode** must not move the view (copy it with
+ *    `buffer.write(view, view.position(), view.remaining())`), so a value
+ *    can be size-checked and re-encoded.
  *
  * When the decoded value must *outlive* the source buffer, this is the
  * wrong tool — use a [Payload]-marked type over an [OwnedBytesHandle]

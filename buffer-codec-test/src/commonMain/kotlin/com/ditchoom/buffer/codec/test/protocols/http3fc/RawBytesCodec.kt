@@ -14,9 +14,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * fields: decode yields a zero-copy **view** over the bounded region
  * (`readBytes(remaining)` — lifetime tied to the source buffer, the
  * HTTP/3-style contract where the payload is consumed before the frame
- * buffer is recycled); encode is **non-destructive** (the payload's
- * position is restored after copying, so a frame can be size-checked and
- * re-encoded without its payload draining).
+ * buffer is recycled); encode **never moves the payload** (an absolute
+ * range copy), so a frame can be size-checked and re-encoded without its
+ * payload draining.
  *
  * Contrast with [com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec],
  * which copies into a consumer-owned buffer on decode — the right contract
@@ -33,9 +33,7 @@ object RawBytesCodec : ViewCodec<ReadBuffer> {
         value: ReadBuffer,
         context: EncodeContext,
     ) {
-        val savedPosition = value.position()
-        buffer.write(value)
-        value.position(savedPosition)
+        buffer.write(value, value.position(), value.remaining())
     }
 
     override fun wireSize(

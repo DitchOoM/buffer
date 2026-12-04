@@ -636,6 +636,15 @@ internal class TrackedSlice(
         inner.write(buffer)
     }
 
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) {
+        checkNotReleased()
+        inner.write(source, sourceOffset, length)
+    }
+
     // ========================================================================
     // WriteBuffer — absolute writes
     // ========================================================================

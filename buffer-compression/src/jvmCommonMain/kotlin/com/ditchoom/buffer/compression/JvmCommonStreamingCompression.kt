@@ -263,8 +263,20 @@ private fun Deflater.setDictionaryFrom(dictionary: ByteBuffer) {
     setDictionary(data)
 }
 
-/** See [Deflater.setDictionaryFrom]. */
+/**
+ * See [Deflater.setDictionaryFrom]. `Inflater.setDictionary` throws a bare
+ * [IllegalArgumentException] when the dictionary's Adler-32 does not match the stream header; that
+ * is bad input, so it becomes the [CompressionException] the zlib backends raise for it.
+ */
 private fun Inflater.setDictionaryFrom(dictionary: ByteBuffer) {
+    try {
+        setDictionaryOrThrowMismatch(dictionary)
+    } catch (mismatch: IllegalArgumentException) {
+        throw CompressionException("Dictionary does not match the one the stream was compressed with", mismatch)
+    }
+}
+
+private fun Inflater.setDictionaryOrThrowMismatch(dictionary: ByteBuffer) {
     dictionary.rewind()
     try {
         setDictionary(dictionary)

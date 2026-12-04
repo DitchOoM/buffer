@@ -168,6 +168,16 @@ internal class GrowableWriteBuffer : WriteBuffer {
         requireInner().write(buffer)
     }
 
+    override fun write(
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) {
+        // Grow only for a range the source holds; otherwise the inner write throws without growing.
+        if (sourceOffset >= 0 && length >= 0 && sourceOffset <= source.limit() - length) ensureCapacity(length)
+        requireInner().write(source, sourceOffset, length)
+    }
+
     override fun set(
         index: Int,
         byte: Byte,
