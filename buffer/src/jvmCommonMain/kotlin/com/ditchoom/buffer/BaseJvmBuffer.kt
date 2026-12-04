@@ -32,6 +32,7 @@ abstract class BaseJvmBuffer(
     }
 
     override fun setLimit(limit: Int) {
+        checkLimitBounds(limit, capacity)
         buffer.limit(limit)
     }
 
@@ -709,6 +710,7 @@ abstract class BaseJvmBuffer(
     }
 
     override fun position(newPosition: Int) {
+        checkPositionBounds(newPosition, buffer.limit())
         buffer.position(newPosition)
     }
 

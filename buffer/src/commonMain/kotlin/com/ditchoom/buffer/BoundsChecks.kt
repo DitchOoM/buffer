@@ -46,36 +46,43 @@ internal fun WriteBuffer.checkIndexBounds(
 }
 
 /**
- * Validates a proposed limit against the buffer's capacity, matching JVM
- * `ByteBuffer.limit(newLimit)` semantics: `0 <= limit <= capacity`. Throws
- * [IllegalArgumentException] otherwise. Critical on Apple/native buffers, where
- * primitive reads use raw pointer arithmetic and `NSData.subdataWithRange:` raises
- * an uncatchable NSRangeException — a too-large limit would otherwise produce
- * silent OOB reads or crash the K/N process.
+ * Validates a proposed limit: `0 <= limit <= capacity`, in one unsigned comparison (a negative limit
+ * reads as larger than any capacity). Throws [IllegalArgumentException] for a negative limit, which
+ * is a caller's arithmetic bug, and [BufferOverflowException] for one past the capacity, the same
+ * signal as a write past the end. On Apple/native buffers a too-large limit would otherwise let raw
+ * pointer reads run past the allocation.
  */
 internal fun checkLimitBounds(
     limit: Int,
     capacity: Int,
 ) {
-    if (limit < 0 || limit > capacity) {
-        throw IllegalArgumentException(
-            "limit out of bounds: limit=$limit capacity=$capacity",
-        )
-    }
+    if (limit.toUInt() > capacity.toUInt()) limitOutOfBounds(limit, capacity)
 }
 
 /**
- * Validates a proposed position against the current limit, matching JVM
- * `ByteBuffer.position(newPosition)` semantics: `0 <= position <= limit`. Throws
- * [IllegalArgumentException] otherwise.
+ * Validates a seek: `0 <= position <= limit`, in one unsigned comparison. Throws
+ * [IllegalArgumentException] for a negative position and [BufferOverflowException] for one past the
+ * limit.
  */
 internal fun checkPositionBounds(
     position: Int,
     limit: Int,
 ) {
-    if (position < 0 || position > limit) {
-        throw IllegalArgumentException(
-            "position out of bounds: position=$position limit=$limit",
-        )
-    }
+    if (position.toUInt() > limit.toUInt()) positionOutOfBounds(position, limit)
+}
+
+private fun limitOutOfBounds(
+    limit: Int,
+    capacity: Int,
+): Nothing {
+    require(limit >= 0) { "negative limit: $limit" }
+    throw BufferOverflowException("limit $limit is past the capacity $capacity")
+}
+
+private fun positionOutOfBounds(
+    position: Int,
+    limit: Int,
+): Nothing {
+    require(position >= 0) { "negative position: $position" }
+    throw BufferOverflowException("position $position is past the limit $limit")
 }

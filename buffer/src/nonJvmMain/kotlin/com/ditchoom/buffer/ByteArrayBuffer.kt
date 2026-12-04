@@ -42,12 +42,14 @@ class ByteArrayBuffer(
     override fun position(): Int = positionValue
 
     override fun position(newPosition: Int) {
+        checkPositionBounds(newPosition, limitValue)
         positionValue = newPosition
     }
 
     override fun limit(): Int = limitValue
 
     override fun setLimit(limit: Int) {
+        checkLimitBounds(limit, capacity)
         limitValue = limit
     }
 
