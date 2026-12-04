@@ -336,6 +336,13 @@ benchmark {
             iterationTime = 500
             iterationTimeUnit = "ms"
         }
+        register("typed") {
+            include("TypedBenchmark")
+            warmups = 3
+            iterations = 5
+            iterationTime = 1000
+            iterationTimeUnit = "ms"
+        }
     }
 }
 
