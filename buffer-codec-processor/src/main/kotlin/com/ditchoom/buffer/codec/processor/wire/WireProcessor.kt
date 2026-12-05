@@ -43,6 +43,7 @@ class WireProcessor(
             }
         }
 
+        analyzer.contracts(resolver.getSymbolsWithAnnotation("$WIRE.WireContract").filterIsInstance<KSClassDeclaration>())
         val blocksBySchema = LinkedHashMap<String, BlockM>()
         for (decl in resolver.getSymbolsWithAnnotation("$WIRE.TagBlock").filterIsInstance<KSClassDeclaration>()) {
             val root = rootOf(decl, "TagBlock") ?: continue

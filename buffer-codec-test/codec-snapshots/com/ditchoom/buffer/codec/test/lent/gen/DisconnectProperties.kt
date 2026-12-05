@@ -35,35 +35,35 @@ public class DisconnectProperties private constructor(
     private val fixedBytes: Int =
         run {
             var n = 0
-            n += Interval.fold(sessionExpiry, { 0 }, { 5 })
+            n += IntervalWire.fold(sessionExpiry, { 0 }, { 5 })
             n
         }
 
     // One bit per text or binary tag present (declaration order among them).
     private val checkedTags: Int =
-        TextProperty.fold(reasonString, { 0 }, { 1 }) or
+        TextPropertyWire.fold(reasonString, { 0 }, { 1 }) or
             (if (userProperties.size > 0) 2 else 0) or
-            TextProperty.fold(serverReference, { 0 }, { 4 })
+            TextPropertyWire.fold(serverReference, { 0 }, { 4 })
 
     /** Content bytes, without the length prefix. Refuses what cannot be sent, before anything is written. */
     internal fun size(): Int {
         if (checkedTags == 0) return fixedBytes
         var n = fixedBytes
-        if (checkedTags and 1 != 0) n += TextProperty.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ReasonString) })
+        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ReasonString) })
         if (checkedTags and 2 != 0) {
             for (k in 0 until userProperties.size) {
                 n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
                     Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
             }
         }
-        if (checkedTags and 4 != 0) n += TextProperty.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ServerReference) })
+        if (checkedTags and 4 != 0) n += TextPropertyWire.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ServerReference) })
         return n
     }
 
     /** Writes the content [size] counted, in declaration order. */
     internal fun write(out: WriteBuffer) {
-        Interval.fold(sessionExpiry, {}, { out.writeByte(0x11); out.writeInt(it.toInt()) })
-        TextProperty.fold(reasonString, {}, {
+        IntervalWire.fold(sessionExpiry, {}, { out.writeByte(0x11); out.writeInt(it.toInt()) })
+        TextPropertyWire.fold(reasonString, {}, {
             val size = Mqtt5Frames.textSize1(it, WireField.ReasonString)
             out.writeByte(0x1F)
             out.writeShort(size.toShort())
@@ -80,7 +80,7 @@ public class DisconnectProperties private constructor(
             out.writeShort(valueSize.toShort())
             WireText.write(out, value, valueSize)
         }
-        TextProperty.fold(serverReference, {}, {
+        TextPropertyWire.fold(serverReference, {}, {
             val size = Mqtt5Frames.textSize1(it, WireField.ServerReference)
             out.writeByte(0x1C)
             out.writeShort(size.toShort())
@@ -89,7 +89,7 @@ public class DisconnectProperties private constructor(
     }
 
     public companion object {
-        public val None: DisconnectProperties = DisconnectProperties(Interval.Absent, TextProperty.Absent, UserProperties.Empty, TextProperty.Absent)
+        public val None: DisconnectProperties = DisconnectProperties(IntervalWire.Absent, TextPropertyWire.Absent, UserPropertiesWire.Empty, TextPropertyWire.Absent)
 
         /**
          * Checks the block whose length prefix is at absolute [lengthAt], ending no later than [end]: lengths,
@@ -203,11 +203,11 @@ public class DisconnectProperties private constructor(
                 i = lengthAt + lengthRead.length
                 end = i + lengthRead.value
             }
-            var sessionExpiry: Interval = Interval.Absent
-            var reasonString: TextProperty = TextProperty.Absent
+            var sessionExpiry: Interval = IntervalWire.Absent
+            var reasonString: TextProperty = TextPropertyWire.Absent
             var userPropertiesNames: ArrayList<String>? = null
             var userPropertiesValues: ArrayList<String>? = null
-            var serverReference: TextProperty = TextProperty.Absent
+            var serverReference: TextProperty = TextPropertyWire.Absent
             while (i < end) {
                 var id = input[i].toInt()
                 if (id >= 0) {
@@ -219,12 +219,12 @@ public class DisconnectProperties private constructor(
                 }
                 when (id) {
                     0x11 -> {
-                        sessionExpiry = Interval.fromWire(input.getInt(i).toLong() and 0xFFFF_FFFFL)
+                        sessionExpiry = IntervalWire.fromWire(input.getInt(i).toLong() and 0xFFFF_FFFFL)
                         i += 4
                     }
                     0x1F -> {
                         val length = (input.getShort(i).toInt() and 0xFFFF)
-                        reasonString = TextProperty.fromWire(WireText.read(input, i + 2, length))
+                        reasonString = TextPropertyWire.fromWire(WireText.read(input, i + 2, length))
                         i += 2 + length
                     }
                     0x26 -> {
@@ -239,7 +239,7 @@ public class DisconnectProperties private constructor(
                     }
                     0x1C -> {
                         val length = (input.getShort(i).toInt() and 0xFFFF)
-                        serverReference = TextProperty.fromWire(WireText.read(input, i + 2, length))
+                        serverReference = TextPropertyWire.fromWire(WireText.read(input, i + 2, length))
                         i += 2 + length
                     }
                     else -> i = end
@@ -248,7 +248,7 @@ public class DisconnectProperties private constructor(
             return DisconnectProperties(
                 sessionExpiry,
                 reasonString,
-                userPropertiesNames.let { names -> userPropertiesValues.let { values -> if (names != null && values != null) UserProperties.fromWire(names, values) else UserProperties.Empty } },
+                userPropertiesNames.let { names -> userPropertiesValues.let { values -> if (names != null && values != null) UserPropertiesWire.fromWire(names, values) else UserPropertiesWire.Empty } },
                 serverReference,
             )
         }

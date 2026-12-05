@@ -51,48 +51,48 @@ public class PublishProperties private constructor(
     private val fixedBytes: Int =
         run {
             var n = 0
-            n += PayloadFormat.fold(payloadFormat, { 0 }, { 2 })
-            n += Interval.fold(messageExpiry, { 0 }, { 5 })
-            n += TopicAlias.fold(topicAlias, { 0 }, { 3 })
+            n += PayloadFormatWire.fold(payloadFormat, { 0 }, { 2 })
+            n += IntervalWire.fold(messageExpiry, { 0 }, { 5 })
+            n += TopicAliasWire.fold(topicAlias, { 0 }, { 3 })
             for (k in 0 until subscriptionIdentifiers.size) n += 1 + Vbi.size(subscriptionIdentifiers[k])
             n
         }
 
     // One bit per text or binary tag present (declaration order among them).
     private val checkedTags: Int =
-        TextProperty.fold(responseTopic, { 0 }, { 1 }) or
-            BinaryProperty.fold(correlationData, { 0 }, { 2 }) or
+        TextPropertyWire.fold(responseTopic, { 0 }, { 1 }) or
+            BinaryPropertyWire.fold(correlationData, { 0 }, { 2 }) or
             (if (userProperties.size > 0) 4 else 0) or
-            TextProperty.fold(contentType, { 0 }, { 8 })
+            TextPropertyWire.fold(contentType, { 0 }, { 8 })
 
     /** Content bytes, without the length prefix. Refuses what cannot be sent, before anything is written. */
     internal fun size(): Int {
         if (checkedTags == 0) return fixedBytes
         var n = fixedBytes
-        if (checkedTags and 1 != 0) n += TextProperty.fold(responseTopic, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ResponseTopic) })
-        if (checkedTags and 2 != 0) n += BinaryProperty.fold(correlationData, { 0 }, { 3 + Mqtt5Frames.bytesSize(it, WireField.CorrelationData) })
+        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(responseTopic, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ResponseTopic) })
+        if (checkedTags and 2 != 0) n += BinaryPropertyWire.fold(correlationData, { 0 }, { 3 + Mqtt5Frames.bytesSize(it, WireField.CorrelationData) })
         if (checkedTags and 4 != 0) {
             for (k in 0 until userProperties.size) {
                 n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
                     Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
             }
         }
-        if (checkedTags and 8 != 0) n += TextProperty.fold(contentType, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ContentType) })
+        if (checkedTags and 8 != 0) n += TextPropertyWire.fold(contentType, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ContentType) })
         return n
     }
 
     /** Writes the content [size] counted, in declaration order. */
     internal fun write(out: WriteBuffer) {
-        PayloadFormat.fold(payloadFormat, {}, { out.writeByte(0x01); out.writeByte(it.toByte()) })
-        Interval.fold(messageExpiry, {}, { out.writeByte(0x02); out.writeInt(it.toInt()) })
-        TopicAlias.fold(topicAlias, {}, { out.writeByte(0x23); out.writeShort(it.toShort()) })
-        TextProperty.fold(responseTopic, {}, {
+        PayloadFormatWire.fold(payloadFormat, {}, { out.writeByte(0x01); out.writeByte(it.toByte()) })
+        IntervalWire.fold(messageExpiry, {}, { out.writeByte(0x02); out.writeInt(it.toInt()) })
+        TopicAliasWire.fold(topicAlias, {}, { out.writeByte(0x23); out.writeShort(it.toShort()) })
+        TextPropertyWire.fold(responseTopic, {}, {
             val size = Mqtt5Frames.textSize0(it, WireField.ResponseTopic)
             out.writeByte(0x08)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
         })
-        BinaryProperty.fold(correlationData, {}, {
+        BinaryPropertyWire.fold(correlationData, {}, {
             out.writeByte(0x09)
             out.writeShort(it.remaining().toShort())
             WireText.writeBytes(out, it)
@@ -112,7 +112,7 @@ public class PublishProperties private constructor(
             out.writeByte(0x0B)
             Vbi.write(out, subscriptionIdentifiers[k])
         }
-        TextProperty.fold(contentType, {}, {
+        TextPropertyWire.fold(contentType, {}, {
             val size = Mqtt5Frames.textSize1(it, WireField.ContentType)
             out.writeByte(0x03)
             out.writeShort(size.toShort())
@@ -121,7 +121,7 @@ public class PublishProperties private constructor(
     }
 
     public companion object {
-        public val None: PublishProperties = PublishProperties(PayloadFormat.Absent, Interval.Absent, TopicAlias.Absent, TextProperty.Absent, BinaryProperty.Absent, UserProperties.Empty, SubscriptionIdentifiers.Empty, TextProperty.Absent)
+        public val None: PublishProperties = PublishProperties(PayloadFormatWire.Absent, IntervalWire.Absent, TopicAliasWire.Absent, TextPropertyWire.Absent, BinaryPropertyWire.Absent, UserPropertiesWire.Empty, SubscriptionIdentifiersWire.Empty, TextPropertyWire.Absent)
 
         /**
          * Checks the block whose length prefix is at absolute [lengthAt], ending no later than [end]: lengths,
@@ -174,7 +174,7 @@ public class PublishProperties private constructor(
                         if (i + 1 > blockEnd) MqttFailures.lengthMismatch(message, WireField.PropertyIdentifier, blockEnd - at, i + 1 - at)
                         val v = input[i].toInt() and 0xFF
                         i += 1
-                        if (!PayloadFormat.accepts(v)) MqttFailures.invalidTagValue(id, v.toLong())
+                        if (!PayloadFormatWire.accepts(v)) MqttFailures.invalidTagValue(id, v.toLong())
                     }
                     0x02 -> {
                         if (seen and 0x4L != 0L) MqttFailures.duplicateTag(id)
@@ -269,16 +269,16 @@ public class PublishProperties private constructor(
                 i = lengthAt + lengthRead.length
                 end = i + lengthRead.value
             }
-            var payloadFormat: PayloadFormat = PayloadFormat.Absent
-            var messageExpiry: Interval = Interval.Absent
-            var topicAlias: TopicAlias = TopicAlias.Absent
-            var responseTopic: TextProperty = TextProperty.Absent
-            var correlationData: BinaryProperty = BinaryProperty.Absent
+            var payloadFormat: PayloadFormat = PayloadFormatWire.Absent
+            var messageExpiry: Interval = IntervalWire.Absent
+            var topicAlias: TopicAlias = TopicAliasWire.Absent
+            var responseTopic: TextProperty = TextPropertyWire.Absent
+            var correlationData: BinaryProperty = BinaryPropertyWire.Absent
             var userPropertiesNames: ArrayList<String>? = null
             var userPropertiesValues: ArrayList<String>? = null
             var subscriptionIdentifiersValues = IntArray(0)
             var subscriptionIdentifiersCount = 0
-            var contentType: TextProperty = TextProperty.Absent
+            var contentType: TextProperty = TextPropertyWire.Absent
             while (i < end) {
                 var id = input[i].toInt()
                 if (id >= 0) {
@@ -290,25 +290,25 @@ public class PublishProperties private constructor(
                 }
                 when (id) {
                     0x01 -> {
-                        payloadFormat = PayloadFormat.fromWire(input[i].toInt() and 0xFF)
+                        payloadFormat = PayloadFormatWire.fromWire(input[i].toInt() and 0xFF)
                         i += 1
                     }
                     0x02 -> {
-                        messageExpiry = Interval.fromWire(input.getInt(i).toLong() and 0xFFFF_FFFFL)
+                        messageExpiry = IntervalWire.fromWire(input.getInt(i).toLong() and 0xFFFF_FFFFL)
                         i += 4
                     }
                     0x23 -> {
-                        topicAlias = TopicAlias.fromWire((input.getShort(i).toInt() and 0xFFFF))
+                        topicAlias = TopicAliasWire.fromWire((input.getShort(i).toInt() and 0xFFFF))
                         i += 2
                     }
                     0x08 -> {
                         val length = (input.getShort(i).toInt() and 0xFFFF)
-                        responseTopic = TextProperty.fromWire(WireText.read(input, i + 2, length))
+                        responseTopic = TextPropertyWire.fromWire(WireText.read(input, i + 2, length))
                         i += 2 + length
                     }
                     0x09 -> {
                         val length = (input.getShort(i).toInt() and 0xFFFF)
-                        correlationData = BinaryProperty.fromWire(WireText.copy(input, i + 2, length))
+                        correlationData = BinaryPropertyWire.fromWire(WireText.copy(input, i + 2, length))
                         i += 2 + length
                     }
                     0x26 -> {
@@ -329,7 +329,7 @@ public class PublishProperties private constructor(
                     }
                     0x03 -> {
                         val length = (input.getShort(i).toInt() and 0xFFFF)
-                        contentType = TextProperty.fromWire(WireText.read(input, i + 2, length))
+                        contentType = TextPropertyWire.fromWire(WireText.read(input, i + 2, length))
                         i += 2 + length
                     }
                     else -> i = end
@@ -341,8 +341,8 @@ public class PublishProperties private constructor(
                 topicAlias,
                 responseTopic,
                 correlationData,
-                userPropertiesNames.let { names -> userPropertiesValues.let { values -> if (names != null && values != null) UserProperties.fromWire(names, values) else UserProperties.Empty } },
-                if (subscriptionIdentifiersCount == 0) SubscriptionIdentifiers.Empty else SubscriptionIdentifiers.fromWire(subscriptionIdentifiersValues.copyOf(subscriptionIdentifiersCount)),
+                userPropertiesNames.let { names -> userPropertiesValues.let { values -> if (names != null && values != null) UserPropertiesWire.fromWire(names, values) else UserPropertiesWire.Empty } },
+                if (subscriptionIdentifiersCount == 0) SubscriptionIdentifiersWire.Empty else SubscriptionIdentifiersWire.fromWire(subscriptionIdentifiersValues.copyOf(subscriptionIdentifiersCount)),
                 contentType,
             )
         }
@@ -352,7 +352,7 @@ public class PublishProperties private constructor(
             input: ReadBuffer,
             lengthAt: Int,
         ): TopicAlias {
-            if (input[lengthAt].toInt() == 0) return TopicAlias.Absent
+            if (input[lengthAt].toInt() == 0) return TopicAliasWire.Absent
             var i: Int
             val end: Int
             val length0 = input[lengthAt].toInt()
@@ -374,7 +374,7 @@ public class PublishProperties private constructor(
                     i += idRead.length
                 }
                 when (id) {
-                    0x23 -> return TopicAlias.fromWire((input.getShort(i).toInt() and 0xFFFF))
+                    0x23 -> return TopicAliasWire.fromWire((input.getShort(i).toInt() and 0xFFFF))
                     0x01 -> {
                         i += 1
                     }
@@ -394,10 +394,10 @@ public class PublishProperties private constructor(
                     0x0B -> {
                         i += Vbi.read(input, i, end).length
                     }
-                    else -> return TopicAlias.Absent
+                    else -> return TopicAliasWire.Absent
                 }
             }
-            return TopicAlias.Absent
+            return TopicAliasWire.Absent
         }
 
     }

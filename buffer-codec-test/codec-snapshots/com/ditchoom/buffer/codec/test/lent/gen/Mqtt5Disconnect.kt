@@ -24,7 +24,7 @@ public class Mqtt5Disconnect(
         val remaining: Long =
             when {
                 propertiesContent > 0 -> 0L + 0 + 1 + Vbi.size(propertiesContent) + propertiesContent
-                DisconnectReason.toWire(reason) != DisconnectReason.toWire(DisconnectReason.Default) -> 0L + 0 + 1
+                DisconnectReasonWire.toWire(reason) != DisconnectReasonWire.toWire(DisconnectReasonWire.Default) -> 0L + 0 + 1
                 else -> 0L + 0
             }
         return Mqtt5Frames.totalBytes(PacketType.Disconnect, remaining)
@@ -36,7 +36,7 @@ public class Mqtt5Disconnect(
         val remaining: Long =
             when {
                 propertiesContent > 0 -> 0L + 0 + 1 + Vbi.size(propertiesContent) + propertiesContent
-                DisconnectReason.toWire(reason) != DisconnectReason.toWire(DisconnectReason.Default) -> 0L + 0 + 1
+                DisconnectReasonWire.toWire(reason) != DisconnectReasonWire.toWire(DisconnectReasonWire.Default) -> 0L + 0 + 1
                 else -> 0L + 0
             }
         Mqtt5Frames.requireRoom(out, Mqtt5Frames.totalBytes(PacketType.Disconnect, remaining))
@@ -46,7 +46,7 @@ public class Mqtt5Disconnect(
         } else {
             Mqtt5Frames.writeHeader(out, fb, remaining.toInt())
         }
-        if (remaining > 0) out.writeByte((DisconnectReason.toWire(reason)).toByte())
+        if (remaining > 0) out.writeByte((DisconnectReasonWire.toWire(reason)).toByte())
         if (remaining > 1) {
             Vbi.write(out, propertiesContent)
             properties.write(out)
@@ -56,7 +56,7 @@ public class Mqtt5Disconnect(
     override fun toString(): String = "Mqtt5Disconnect($reason, $properties)"
 
     public companion object {
-        public val Normal: Mqtt5Disconnect = Mqtt5Disconnect(DisconnectReason.Default, DisconnectProperties.None)
+        public val Normal: Mqtt5Disconnect = Mqtt5Disconnect(DisconnectReasonWire.Default, DisconnectProperties.None)
 
         /** The packet at [input]'s position; checks every field. [Normal] for the shortest form, allocating nothing. */
         public fun decode(
@@ -76,13 +76,13 @@ public class Mqtt5Disconnect(
                 reason = (input[p].toInt() and 0xFF)
                 p += 1
             } else {
-                reason = DisconnectReason.toWire(DisconnectReason.Default)
+                reason = DisconnectReasonWire.toWire(DisconnectReasonWire.Default)
             }
             val propertiesAt = p
             if (p < bodyEnd) p = DisconnectProperties.validate(input, bodyStart, p, bodyEnd, PacketType.Disconnect)
             if (p != bodyEnd) MqttFailures.lengthMismatch(PacketType.Disconnect, WireField.PropertyLength, remaining, p - bodyStart)
-            if (reason == DisconnectReason.toWire(DisconnectReason.Default) && (propertiesAt >= bodyEnd || input[propertiesAt].toInt() == 0)) return Normal
-            return Mqtt5Disconnect(DisconnectReason.fromWire(reason), if (propertiesAt >= bodyEnd) DisconnectProperties.None else DisconnectProperties.read(input, propertiesAt))
+            if (reason == DisconnectReasonWire.toWire(DisconnectReasonWire.Default) && (propertiesAt >= bodyEnd || input[propertiesAt].toInt() == 0)) return Normal
+            return Mqtt5Disconnect(DisconnectReasonWire.fromWire(reason), if (propertiesAt >= bodyEnd) DisconnectProperties.None else DisconnectProperties.read(input, propertiesAt))
         }
     }
 }

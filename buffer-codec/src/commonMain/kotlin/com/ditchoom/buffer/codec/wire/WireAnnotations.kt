@@ -8,9 +8,10 @@ import kotlin.reflect.KClass
  * and every byte of their bodies. Rules that span two or more fields stay hand-written in a
  * [Check] hook.
  *
- * Value types carried by a field follow structural contracts on their companion (called by name
- * from generated code, so the compiler checks them). They are not generic interfaces: an override
- * of a generic `fromWire(raw): T` returns a boxed value class on the JVM.
+ * A value type carried by a field has a structural contract: the members below, on the
+ * [WireContract] object declared for it beside the schemas (called by name from generated code, so
+ * the compiler checks them). They are not generic interfaces: an override of a generic
+ * `fromWire(raw): T` returns a boxed value class on the JVM.
  *
  * - [FlagBits] field `T`: `fromWire(bits: Int): T`, `toWire(value: T): Int`, optional
  *   `accepts(bits: Int): Boolean`. Bits are passed in place (masked, not shifted).
@@ -22,10 +23,24 @@ import kotlin.reflect.KClass
  * - [Tag] scalar value `T` (U8/U16/Vbi take `Int`, U32 takes `Long`): `Absent: T`,
  *   `fromWire(raw): T`, `fold(value: T, absent: () -> R, present: (raw) -> R): R`, optional
  *   `accepts(raw): Boolean`. Text and binary tags the same with `String` / `ReadBuffer`.
- * - [Repeated] Vbi tag: `Empty`, `fromWire(values: IntArray)`, instance `size` and `get(index)`.
- * - [Repeated] text-pair tag: `Empty`, `fromWire(names: List<String>, values: List<String>)`,
- *   instance `size`, `name(index)`, `value(index)`.
+ * - [Repeated] Vbi tag: `Empty`, `fromWire(values: IntArray)`; the value type's own `size` and
+ *   `get(index)`.
+ * - [Repeated] text-pair tag: `Empty`, `fromWire(names: List<String>, values: List<String>)`; the
+ *   value type's own `size`, `name(index)`, `value(index)`.
  */
+
+/**
+ * The wire contract of the value type [of]: an `internal object` beside the schemas holding the
+ * members listed above. It reaches the type only through what the type already gives its codec (an
+ * opt-in or module-internal entry point), so an unchecked `fromWire` or a raw `toWire` never joins
+ * the type's public API. A public contract, two for one type, or a field type with none is a compile
+ * error.
+ */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.SOURCE)
+annotation class WireContract(
+    val of: KClass<*>,
+)
 
 /**
  * A family of packets framed as `[type << 4 | flags][variable byte integer length][body]` (the

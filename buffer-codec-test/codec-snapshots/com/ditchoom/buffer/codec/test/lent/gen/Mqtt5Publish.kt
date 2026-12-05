@@ -28,8 +28,8 @@ public value class Mqtt5PublishHead internal constructor(
     private val flags: Int get() = ((bits ushr 60) and 0xFL).toInt()
     private val remainingLength: Int get() = ((bits ushr 0) and 0xFFFFFFFL).toInt()
     private val headerBytes: Int get() = 1 + Vbi.size(remainingLength)
-    public val delivery: Delivery get() = Delivery.fromWire(flags and 14, ((bits ushr 44) and 0xFFFFL).toInt())
-    public val retain: Retain get() = Retain.fromWire(flags and 1)
+    public val delivery: Delivery get() = DeliveryWire.fromWire(flags and 14, ((bits ushr 44) and 0xFFFFL).toInt())
+    public val retain: Retain get() = RetainWire.fromWire(flags and 1)
     public val topicLength: Int get() = ((bits ushr 28) and 0xFFFFL).toInt()
 
     @PublishedApi internal val topicOffset: Int get() = headerBytes + 2
@@ -43,7 +43,7 @@ public value class Mqtt5PublishHead internal constructor(
         block: (ReadBuffer) -> R,
     ): R = lend(input, topicOffset, topicLength, block)
 
-    private val propertiesOffset: Int get() = topicOffset + topicLength + (if (Delivery.carries(flags and 14)) 2 else 0)
+    private val propertiesOffset: Int get() = topicOffset + topicLength + (if (DeliveryWire.carries(flags and 14)) 2 else 0)
 
     /** The topicAlias, read from the lent block. Allocates nothing. */
     public fun topicAlias(input: ReadBuffer): TopicAlias = PublishProperties.findTopicAlias(input, input.position() + propertiesOffset)
@@ -91,7 +91,7 @@ public object Mqtt5Publish {
         var p = frame.headerBytes
         if (available < p + 2) return p + 2
         p += 2 + (input.getShort(start + p).toInt() and 0xFFFF)
-        if (Delivery.carries(frame.flags and 14)) p += 2
+        if (DeliveryWire.carries(frame.flags and 14)) p += 2
         val read = Vbi.read(input, start + p, start + available)
         if (!read.complete) {
             if (read.malformed) MqttFailures.invalidVarint(WireField.PropertyLength)
@@ -121,7 +121,7 @@ public object Mqtt5Publish {
         val topicLength = (input.getShort(p).toInt() and 0xFFFF)
         val topicAt = p + 2
         p = topicAt + topicLength
-        val packetIdPresent = Delivery.carries(flags and 14)
+        val packetIdPresent = DeliveryWire.carries(flags and 14)
         val packetIdAt = p
         if (packetIdPresent) p += 2
         if (p > bodyEnd) MqttFailures.lengthMismatch(PacketType.Publish, WireField.PropertyLength, remaining, p + 1 - bodyStart)
@@ -147,7 +147,7 @@ public object Mqtt5Publish {
     ): Int {
         val topicBytes = Mqtt5Frames.textSize0(topic, WireField.TopicName)
         PublishTopicPresent.encode(topicBytes = topicBytes, properties = properties)
-        val packetIdPresent = Delivery.carries(Delivery.toWire(delivery))
+        val packetIdPresent = DeliveryWire.carries(DeliveryWire.toWire(delivery))
         val propertiesContent = if (properties === PublishProperties.None) 0 else properties.size()
         val remaining = 0L + 2 + topicBytes + (if (packetIdPresent) 2 else 0) + Vbi.size(propertiesContent) + propertiesContent + payloadBytes
         return Mqtt5Frames.totalBytes(PacketType.Publish, remaining)
@@ -188,12 +188,12 @@ public object Mqtt5Publish {
     ) {
         val topicBytes = Mqtt5Frames.textSize0(topic, WireField.TopicName)
         PublishTopicPresent.encode(topicBytes = topicBytes, properties = properties)
-        val packetIdPresent = Delivery.carries(Delivery.toWire(delivery))
+        val packetIdPresent = DeliveryWire.carries(DeliveryWire.toWire(delivery))
         val propertiesContent = if (properties === PublishProperties.None) 0 else properties.size()
         val remaining = 0L + 2 + topicBytes + (if (packetIdPresent) 2 else 0) + Vbi.size(propertiesContent) + propertiesContent + payloadBytes
         val total = Mqtt5Frames.totalBytes(PacketType.Publish, remaining)
         Mqtt5Frames.requireRoom(out, total - payloadBytes + roomForPayload)
-        val fb = 0x30 or Delivery.toWire(delivery) or Retain.toWire(retain)
+        val fb = 0x30 or DeliveryWire.toWire(delivery) or RetainWire.toWire(retain)
         if (remaining < 128) {
             out.writeInt((fb shl 24) or (remaining.toInt() shl 16) or (topicBytes and 0xFFFF))
         } else if (remaining < 16_384) {
@@ -206,7 +206,7 @@ public object Mqtt5Publish {
             out.writeShort((topicBytes).toShort())
         }
         WireText.write(out, topic, topicBytes)
-        if (packetIdPresent) out.writeShort((Delivery.carried(delivery)).toShort())
+        if (packetIdPresent) out.writeShort((DeliveryWire.carried(delivery)).toShort())
         if (propertiesContent == 0) {
             out.writeByte(0)
         } else {

@@ -321,13 +321,6 @@ sealed interface PubAckReason : ReasonCode {
         private val table = ReasonTables.build { it is PubAckReason }
 
         fun of(raw: Int): PubAckReason = table[raw and 0xFF] as PubAckReason
-
-        // generator contract (@Scalar @Tail)
-        val Default: PubAckReason get() = ReasonCode.Success
-
-        fun fromWire(raw: Int): PubAckReason = of(raw)
-
-        fun toWire(value: PubAckReason): Int = value.raw
     }
 }
 
@@ -376,13 +369,6 @@ sealed interface DisconnectReason : ReasonCode {
         private val table = ReasonTables.build { it is DisconnectReason }
 
         fun of(raw: Int): DisconnectReason = table[raw and 0xFF] as DisconnectReason
-
-        // generator contract (@Scalar @Tail)
-        val Default: DisconnectReason get() = ReasonCode.NormalDisconnection
-
-        fun fromWire(raw: Int): DisconnectReason = of(raw)
-
-        fun toWire(value: DisconnectReason): Int = value.raw
     }
 }
 

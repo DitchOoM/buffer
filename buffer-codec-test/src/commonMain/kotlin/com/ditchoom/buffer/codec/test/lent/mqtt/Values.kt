@@ -85,11 +85,6 @@ value class PacketId private constructor(
 
         @MqttCodecInternals
         fun unchecked(value: Int): PacketId = PacketId(value)
-
-        // generator contract (@Scalar)
-        fun fromWire(raw: Int): PacketId = PacketId(raw)
-
-        fun toWire(value: PacketId): Int = value.value
     }
 }
 
@@ -146,38 +141,16 @@ value class Delivery private constructor(
         fun exactlyOnce(id: PacketId): Delivery = Delivery((2 shl 16) or id.value)
 
         /** From a PUBLISH first byte's low nibble and its identifier (0 for QoS 0). */
+        @MqttCodecInternals
         fun fromWire(
             flags: Int,
             id: Int,
         ): Delivery = Delivery((((flags ushr 1) and 0b11) shl 16) or (if (flags and 0b1000 != 0) DUP else 0) or id)
-
-        // generator contract (@FlagBits carrier): bits are the first byte's low nibble, in place
-        fun toWire(value: Delivery): Int = value.headerFlags()
-
-        fun accepts(bits: Int): Boolean {
-            val qos = (bits ushr 1) and 0b11
-            return qos != 3 && !(qos == 0 && bits and 0b1000 != 0)
-        }
-
-        fun carries(bits: Int): Boolean = bits and 0b0110 != 0
-
-        fun carried(value: Delivery): Int = value.packetIdUnchecked.value
     }
 }
 
 /** The RETAIN flag of a PUBLISH (§3.3.1.3). */
-enum class Retain {
-    Retained,
-    NotRetained,
-    ;
-
-    // generator contract (@FlagBits)
-    companion object {
-        fun fromWire(bits: Int): Retain = if (bits != 0) Retained else NotRetained
-
-        fun toWire(value: Retain): Int = if (value == Retained) 1 else 0
-    }
-}
+enum class Retain { Retained, NotRetained }
 
 /** The Session Present flag of a CONNACK (§3.2.2.2). */
 enum class SessionPresent { Present, Absent }

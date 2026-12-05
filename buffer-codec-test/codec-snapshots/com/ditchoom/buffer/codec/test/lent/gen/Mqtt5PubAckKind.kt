@@ -19,8 +19,8 @@ import kotlin.jvm.JvmInline
 public value class Mqtt5PublishAck internal constructor(
     private val bits: Int,
 ) {
-    public val packetId: PacketId get() = PacketId.fromWire(((bits ushr 0) and 0xFFFF))
-    public val reason: PubAckReason get() = PubAckReason.fromWire(((bits ushr 16) and 0xFF))
+    public val packetId: PacketId get() = PacketIdWire.fromWire(((bits ushr 0) and 0xFFFF))
+    public val reason: PubAckReason get() = PubAckReasonWire.fromWire(((bits ushr 16) and 0xFF))
 
     override fun toString(): String = "Mqtt5PublishAck($packetId, $reason)"
 }
@@ -55,7 +55,7 @@ public enum class Mqtt5PubAckKind(
             reason = (input[p].toInt() and 0xFF)
             p += 1
         } else {
-            reason = PubAckReason.toWire(PubAckReason.Default)
+            reason = PubAckReasonWire.toWire(PubAckReasonWire.Default)
         }
         val propertiesAt = p
         if (p < bodyEnd) p = AckProperties.validate(input, bodyStart, p, bodyEnd, type)
@@ -86,7 +86,7 @@ public enum class Mqtt5PubAckKind(
         val remaining: Long =
             when {
                 propertiesContent > 0 -> 0L + 2 + 1 + Vbi.size(propertiesContent) + propertiesContent
-                PubAckReason.toWire(reason) != PubAckReason.toWire(PubAckReason.Default) -> 0L + 2 + 1
+                PubAckReasonWire.toWire(reason) != PubAckReasonWire.toWire(PubAckReasonWire.Default) -> 0L + 2 + 1
                 else -> 0L + 2
             }
         return Mqtt5Frames.totalBytes(type, remaining)
@@ -103,23 +103,23 @@ public enum class Mqtt5PubAckKind(
         val remaining: Long =
             when {
                 propertiesContent > 0 -> 0L + 2 + 1 + Vbi.size(propertiesContent) + propertiesContent
-                PubAckReason.toWire(reason) != PubAckReason.toWire(PubAckReason.Default) -> 0L + 2 + 1
+                PubAckReasonWire.toWire(reason) != PubAckReasonWire.toWire(PubAckReasonWire.Default) -> 0L + 2 + 1
                 else -> 0L + 2
             }
         Mqtt5Frames.requireRoom(out, Mqtt5Frames.totalBytes(type, remaining))
         val fb = firstByte
         if (remaining < 128) {
-            out.writeInt((fb shl 24) or (remaining.toInt() shl 16) or (PacketId.toWire(packetId) and 0xFFFF))
+            out.writeInt((fb shl 24) or (remaining.toInt() shl 16) or (PacketIdWire.toWire(packetId) and 0xFFFF))
         } else if (remaining < 16_384) {
             val r = remaining.toInt()
-            val lead = PacketId.toWire(packetId)
+            val lead = PacketIdWire.toWire(packetId)
             out.writeInt((fb shl 24) or (((r and 0x7F) or 0x80) shl 16) or ((r ushr 7) shl 8) or ((lead ushr 8) and 0xFF))
             out.writeByte(lead.toByte())
         } else {
             Mqtt5Frames.writeHeader(out, fb, remaining.toInt())
-            out.writeShort((PacketId.toWire(packetId)).toShort())
+            out.writeShort((PacketIdWire.toWire(packetId)).toShort())
         }
-        if (remaining > 2) out.writeByte((PubAckReason.toWire(reason)).toByte())
+        if (remaining > 2) out.writeByte((PubAckReasonWire.toWire(reason)).toByte())
         if (remaining > 3) {
             Vbi.write(out, propertiesContent)
             properties.write(out)

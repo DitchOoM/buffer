@@ -5,17 +5,6 @@ import kotlin.jvm.JvmInline
 
 /** An optional string property: [Absent], or [Present] with its text. Absent and empty differ on the wire. */
 sealed interface TextProperty {
-    // generator contract (@Tag Text)
-    companion object {
-        fun fromWire(text: String): TextProperty = Present(text)
-
-        inline fun <R> fold(
-            value: TextProperty,
-            absent: () -> R,
-            present: (String) -> R,
-        ): R = if (value is Present) present(value.text) else absent()
-    }
-
     object Absent : TextProperty {
         override fun toString(): String = "Absent"
     }
@@ -29,17 +18,6 @@ sealed interface TextProperty {
 
 /** An optional binary property: [Absent], or [Present] with bytes the codec never moves. */
 sealed interface BinaryProperty {
-    // generator contract (@Tag Binary)
-    companion object {
-        fun fromWire(bytes: ReadBuffer): BinaryProperty = Present(bytes)
-
-        inline fun <R> fold(
-            value: BinaryProperty,
-            absent: () -> R,
-            present: (ReadBuffer) -> R,
-        ): R = if (value is Present) present(value.bytes) else absent()
-    }
-
     object Absent : BinaryProperty {
         override fun toString(): String = "Absent"
     }
@@ -87,15 +65,6 @@ value class Interval private constructor(
         }
 
         internal fun wire(seconds: Long): Interval = Interval(seconds)
-
-        // generator contract (@Tag U32)
-        fun fromWire(raw: Long): Interval = Interval(raw)
-
-        inline fun <R> fold(
-            value: Interval,
-            absent: () -> R,
-            present: (Long) -> R,
-        ): R = value.fold(absent, present)
     }
 }
 
@@ -121,17 +90,6 @@ value class TopicAlias private constructor(
         }
 
         internal fun wire(alias: Int): TopicAlias = TopicAlias(alias)
-
-        // generator contract (@Tag U16)
-        val Absent: TopicAlias get() = None
-
-        fun fromWire(raw: Int): TopicAlias = TopicAlias(raw)
-
-        inline fun <R> fold(
-            value: TopicAlias,
-            absent: () -> R,
-            present: (Int) -> R,
-        ): R = value.fold(absent, present)
     }
 }
 
@@ -206,26 +164,7 @@ value class ReceiveMaximum private constructor(
 }
 
 /** Payload Format Indicator (§3.3.2.3.2). */
-enum class PayloadFormat {
-    Unspecified,
-    Utf8,
-    ;
-
-    // generator contract (@Tag U8)
-    companion object {
-        val Absent: PayloadFormat get() = Unspecified
-
-        fun fromWire(raw: Int): PayloadFormat = if (raw == 1) Utf8 else Unspecified
-
-        fun accepts(raw: Int): Boolean = raw <= 1
-
-        inline fun <R> fold(
-            value: PayloadFormat,
-            absent: () -> R,
-            present: (Int) -> R,
-        ): R = if (value == Utf8) present(1) else absent()
-    }
-}
+enum class PayloadFormat { Unspecified, Utf8 }
 
 /** A capability the server announces in CONNACK; absence means [Available]. */
 enum class Availability { Available, NotAvailable }
@@ -268,12 +207,6 @@ class UserProperties private constructor(
             names: List<String>,
             values: List<String>,
         ): UserProperties = UserProperties(names.toTypedArray(), values.toTypedArray())
-
-        // generator contract (@Tag TextPair @Repeated)
-        fun fromWire(
-            names: List<String>,
-            values: List<String>,
-        ): UserProperties = UserProperties(names.toTypedArray(), values.toTypedArray())
     }
 }
 
@@ -293,8 +226,5 @@ class SubscriptionIdentifiers private constructor(
         val Empty: SubscriptionIdentifiers = SubscriptionIdentifiers(IntArray(0))
 
         internal fun of(ids: IntArray): SubscriptionIdentifiers = SubscriptionIdentifiers(ids)
-
-        // generator contract (@Tag Vbi @Repeated)
-        fun fromWire(values: IntArray): SubscriptionIdentifiers = SubscriptionIdentifiers(values)
     }
 }

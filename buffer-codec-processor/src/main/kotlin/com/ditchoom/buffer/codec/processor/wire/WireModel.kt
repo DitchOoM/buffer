@@ -2,12 +2,15 @@ package com.ditchoom.buffer.codec.processor.wire
 
 import com.google.devtools.ksp.getDeclaredFunctions
 import com.google.devtools.ksp.getDeclaredProperties
+import com.google.devtools.ksp.getVisibility
 import com.google.devtools.ksp.processing.KSPLogger
+import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.Visibility
 
 /*
  * The lent-head schema model: what the analyzer reads off `com.ditchoom.buffer.codec.wire`
@@ -72,6 +75,7 @@ internal sealed interface FieldM {
     class Flag(
         override val name: String,
         val type: String,
+        val contract: String,
         val mask: Int,
         val hasAccepts: Boolean,
     ) : FieldM {
@@ -97,6 +101,7 @@ internal sealed interface FieldM {
         override val name: String,
         override val tag: String,
         val type: String,
+        val contract: String,
         val width: WidthM,
         val nonZero: Boolean,
         val tail: Boolean,
@@ -145,6 +150,7 @@ internal class TagM(
     val kind: TagKindM,
     val name: String,
     val type: String,
+    val contract: String,
     val repeated: Boolean,
     val find: Boolean,
     val nonZero: Boolean,
@@ -267,14 +273,50 @@ internal class WireAnalyzer(
         return TextRule(mask(str(a, "encodingForbids")), mask(str(a, "forbids")))
     }
 
-    private fun companionHas(
-        type: KSType,
-        function: String,
-    ): Boolean {
-        val d = type.declaration as? KSClassDeclaration ?: return false
-        val companion = d.declarations.filterIsInstance<KSClassDeclaration>().firstOrNull { it.isCompanionObject } ?: return false
-        return companion.getDeclaredFunctions().any { it.simpleName.asString() == function }
+    /** Value type -> its [WireContract] object, read once per round by [contracts]. */
+    private val contractOf = HashMap<String, KSClassDeclaration>()
+
+    /**
+     * Reads the `@WireContract` objects. Each must be an `internal object` (a public one would publish
+     * the unchecked conversions it holds), one per value type.
+     */
+    fun contracts(decls: Sequence<KSClassDeclaration>) {
+        for (decl in decls) {
+            val name = decl.simpleName.asString()
+            val of = type(annotation(decl, "WireContract")!!, "of")
+            when {
+                decl.classKind != ClassKind.OBJECT || decl.isCompanionObject ->
+                    error("@WireContract $name: a contract is an `internal object`, not a ${decl.classKind}", decl)
+                decl.getVisibility() != Visibility.INTERNAL ->
+                    error(
+                        "@WireContract $name is ${decl.getVisibility().name.lowercase()}: a contract is `internal`, so the " +
+                            "conversions it holds stay out of $of's public API and the generated code can still call them",
+                        decl,
+                    )
+                contractOf.containsKey(of) ->
+                    error("@WireContract $name: $of already has the contract ${contractOf.getValue(of).simpleName.asString()}", decl)
+                else -> contractOf[of] = decl
+            }
+        }
     }
+
+    /** The contract object of [p]'s type, reporting a missing one against [at]. */
+    private fun contract(
+        p: KSPropertyDeclaration,
+        at: KSClassDeclaration,
+    ): KSClassDeclaration? {
+        val type = fqn(p)
+        return contractOf[type] ?: run {
+            error(
+                "${at.simpleName.asString()}.${p.simpleName.asString()}: $type has no wire contract; declare " +
+                    "`@WireContract(${type.substringAfterLast('.')}::class) internal object` beside the schemas",
+                at,
+            )
+            null
+        }
+    }
+
+    private fun KSClassDeclaration.has(function: String): Boolean = getDeclaredFunctions().any { it.simpleName.asString() == function }
 
     private fun fqn(p: KSPropertyDeclaration): String =
         p.type
@@ -293,8 +335,9 @@ internal class WireAnalyzer(
         val tags =
             decl
                 .getDeclaredProperties()
-                .map { p ->
+                .mapNotNull { p ->
                     val t = prop(p, "Tag") ?: error("block ${decl.simpleName.asString()}: ${p.simpleName.asString()} has no @Tag")
+                    val contract = contract(p, decl) ?: return@mapNotNull null
                     val kind = TagKindM.valueOf(enumName(t, "kind", "U8"))
                     val rule = rule(p)
                     if ((kind == TagKindM.Text || kind == TagKindM.TextPair) && rule == null) {
@@ -305,13 +348,14 @@ internal class WireAnalyzer(
                         kind = kind,
                         name = p.simpleName.asString(),
                         type = fqn(p),
+                        contract = contract.qualifiedName!!.asString(),
                         repeated = prop(p, "Repeated") != null,
                         find = prop(p, "Find") != null,
                         nonZero = prop(p, "NonZero") != null,
                         field = str(t, "field").ifEmpty { tagField },
                         pairValueField = str(t, "pairValueField"),
                         rule = rule,
-                        hasAccepts = companionHas(p.type.resolve(), "accepts"),
+                        hasAccepts = contract.has("accepts"),
                     )
                 }.toList()
         for (tag in tags) {
@@ -359,14 +403,16 @@ internal class WireAnalyzer(
             val nonZero = prop(p, "NonZero") != null
             val tail = prop(p, "Tail") != null
             val flagBits = prop(p, "FlagBits")
-            val type = p.type.resolve()
             val typeName = fqn(p)
             val field: FieldM =
                 when {
                     flagBits != null -> {
                         val from = int(flagBits, "from")
                         val w = int(flagBits, "width")
-                        FieldM.Flag(name, typeName, ((1 shl w) - 1) shl from, companionHas(type, "accepts")).also { flags[name] = it }
+                        val contract = contract(p, decl) ?: return null
+                        FieldM
+                            .Flag(name, typeName, contract.qualifiedName!!.asString(), ((1 shl w) - 1) shl from, contract.has("accepts"))
+                            .also { flags[name] = it }
                     }
                     prop(p, "CarriedBy") != null -> {
                         val carrier = flags[str(prop(p, "CarriedBy")!!, "carrier")]
@@ -383,7 +429,10 @@ internal class WireAnalyzer(
                     }
                     typeName == "$WIRE.LentBytes" -> FieldM.LentBytes(name)
                     blocksBySchema.containsKey(typeName) -> FieldM.Block(name, blocksBySchema.getValue(typeName), tail)
-                    prop(p, "Scalar") != null -> FieldM.Scalar(name, tag, typeName, width(prop(p, "Scalar")!!), nonZero, tail)
+                    prop(p, "Scalar") != null -> {
+                        val contract = contract(p, decl) ?: return null
+                        FieldM.Scalar(name, tag, typeName, contract.qualifiedName!!.asString(), width(prop(p, "Scalar")!!), nonZero, tail)
+                    }
                     else -> {
                         error(
                             "${decl.simpleName.asString()}.$name: no wire shape (@FlagBits, @Scalar, @Lent text/bytes, a @TagBlock schema)",
@@ -415,6 +464,9 @@ internal class WireAnalyzer(
         )
     }
 
+    /** Every file the root's output reads, contracts included, so incremental KSP hands them all back when one changes. */
     fun sources(root: RootM): List<KSFile> =
-        (listOf(root.decl) + root.packets.map { it.decl } + root.blocks.map { it.decl }).mapNotNull { it.containingFile }
+        (listOf(root.decl) + root.packets.map { it.decl } + root.blocks.map { it.decl } + contractOf.values)
+            .mapNotNull { it.containingFile }
+            .distinct()
 }

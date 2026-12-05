@@ -5,7 +5,6 @@ package com.ditchoom.buffer.codec.test.lent.gen
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.test.lent.mqtt.Delivery
 import com.ditchoom.buffer.codec.test.lent.mqtt.PacketType
 import com.ditchoom.buffer.codec.test.lent.mqtt.WireField
 import com.ditchoom.buffer.codec.wire.FixedHeader
@@ -30,7 +29,7 @@ public object Mqtt5Frames {
                 val flags = first and 0x0F
                 val accepted =
                     when (first ushr 4) {
-                        3 -> Delivery.accepts(flags and 14)
+                        3 -> DeliveryWire.accepts(flags and 14)
                         4 -> flags == 0
                         5 -> flags == 0
                         14 -> flags == 0
