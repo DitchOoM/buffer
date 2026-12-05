@@ -150,7 +150,6 @@ class EncodeIntoAgreementTest {
         label: String,
         write: (WriteBuffer) -> Unit,
     ) {
-
         // At an offset, twice in a row: the frame starts at position() and leaves it past the end.
         val offset = heap.allocate(3 + 2 * expected.size)
         offset.writeByte(1)
