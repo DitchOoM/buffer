@@ -62,11 +62,15 @@ class BufferSlotsLincheckTest {
             for (buffer in drained) {
                 val id = tokens.indexOfFirst { it === buffer }
                 cached[id]++
-                check(tokenBucket.get(id) == bucket) { "buffer $id was offered to bucket ${tokenBucket.get(id)} but cached on $bucket" }
+                check(tokenBucket.get(id) == bucket) {
+                    "buffer $id was offered to bucket ${tokenBucket.get(id)} but cached on $bucket"
+                }
             }
             drained.asReversed().forEach { check(slots.offer(bucket, it)) { "a drained buffer found no slot" } }
         }
-        check(takenFromTheWrongBucket.get() == 0) { "${takenFromTheWrongBucket.get()} take(s) returned another bucket's buffer" }
+        check(takenFromTheWrongBucket.get() == 0) {
+            "${takenFromTheWrongBucket.get()} take(s) returned another bucket's buffer"
+        }
         for (id in 0 until MAX_OFFERS) {
             check(cached[id] + taken.get(id) == accepted.get(id)) {
                 "buffer $id: accepted ${accepted.get(id)}x, but cached ${cached[id]}x and taken ${taken.get(id)}x"

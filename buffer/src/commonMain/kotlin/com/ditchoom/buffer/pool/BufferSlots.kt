@@ -80,16 +80,16 @@ internal class BufferSlots(
         return item
     }
 
+    /** An empty slot: this bucket's spare, else another bucket's, else one never used before. */
     private fun emptySlotFor(bucket: Int): Int {
-        val own = pop(spares[bucket])
-        if (own != NO_SLOT) return own
-        for (other in spares.indices) {
-            val stolen = pop(spares[other])
-            if (stolen != NO_SLOT) return stolen
+        var slot = pop(spares[bucket])
+        var other = 0
+        while (slot == NO_SLOT && other < spares.size) slot = pop(spares[other++])
+        if (slot == NO_SLOT) {
+            slot = pop(neverUsed)
+            if (slot != NO_SLOT) raiseHighWater(slot + 1)
         }
-        val fresh = pop(neverUsed)
-        if (fresh != NO_SLOT) raiseHighWater(fresh + 1)
-        return fresh
+        return slot
     }
 
     /** Buffers cached right now; a snapshot that concurrent [offer]s and [take]s may already have changed. */
@@ -158,12 +158,14 @@ internal class BufferSlots(
 /** The end of a stack. Never escapes [BufferSlots]: `offer` and `take` report it as false/null. */
 private const val NO_SLOT = -1
 
-private const val EMPTY_HEAD: Long = -1L and 0xFFFF_FFFFL
+private const val LOW_32_BITS = 0xFFFF_FFFFL
+
+private const val EMPTY_HEAD: Long = NO_SLOT.toLong() and LOW_32_BITS
 
 private fun packHead(
     stamp: Int,
     top: Int,
-): Long = (stamp.toLong() shl Int.SIZE_BITS) or (top.toLong() and 0xFFFF_FFFFL)
+): Long = (stamp.toLong() shl Int.SIZE_BITS) or (top.toLong() and LOW_32_BITS)
 
 private fun stampOf(head: Long): Int = (head ushr Int.SIZE_BITS).toInt()
 
