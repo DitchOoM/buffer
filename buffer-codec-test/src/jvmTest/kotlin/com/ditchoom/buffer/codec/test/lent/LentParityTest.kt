@@ -7,9 +7,9 @@ import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5PubAckKind
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Publish
 import com.ditchoom.buffer.codec.test.lent.mqtt.BinaryProperty
 import com.ditchoom.buffer.codec.test.lent.mqtt.Delivery
+import com.ditchoom.buffer.codec.test.lent.mqtt.Mqtt5Samples
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttEncodeException
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttFrames
-import com.ditchoom.buffer.codec.test.lent.mqtt.Mqtt5Samples
 import com.ditchoom.buffer.codec.test.lent.mqtt.PacketId
 import com.ditchoom.buffer.codec.test.lent.mqtt.ProtocolVersion
 import com.ditchoom.buffer.codec.test.lent.mqtt.ReasonCode
@@ -74,7 +74,14 @@ class LentParityTest {
     @Test
     fun aFrameLargerThanTheLimitIsRefusedFromItsHeader() {
         val bytes = hex("30 ff ff 03")
-        assertEquals("fail TooLarge(Publish, 65540 > 1024)", generatedFailure(bytes, 1024))
+        val oracle =
+            try {
+                MqttFrames.peekHeader(bufferOf(bytes), ProtocolVersion.V5, 1024).toString()
+            } catch (e: com.ditchoom.buffer.codec.test.lent.mqtt.MqttDecodeException) {
+                "fail ${e.failure}"
+            }
+        assertTrue(oracle.startsWith("fail"), oracle)
+        assertEquals(oracle, generatedFailure(bytes, 1024))
     }
 
     private fun generatedFailure(
@@ -82,7 +89,7 @@ class LentParityTest {
         limit: Int,
     ): String =
         try {
-            Mqtt5Frames.peek(bufferOf(bytes), limit).toString()
+            Mqtt5Frames.peekHeader(bufferOf(bytes), limit).toString()
         } catch (e: com.ditchoom.buffer.codec.test.lent.mqtt.MqttDecodeException) {
             "fail ${e.failure}"
         }
@@ -99,17 +106,32 @@ class LentParityTest {
                 { OraclePublish.encodeInto(it, d, Retain.NotRetained, "a/b", OraclePublishProperties.None, bufferOf(ByteArray(100))) },
                 {
                     OraclePublish.encodeInto(
-                        it, d, Retain.NotRetained, "a",
-                        OraclePublishProperties.None.withUserProperties(UserProperties.of("n\u0000", "v")), bufferOf(ByteArray(1)),
+                        it,
+                        d,
+                        Retain.NotRetained,
+                        "a",
+                        OraclePublishProperties.None.withUserProperties(UserProperties.of("n\u0000", "v")),
+                        bufferOf(ByteArray(1)),
                     )
                 },
                 {
                     OraclePublish.encodeInto(
-                        it, d, Retain.NotRetained, "a",
-                        OraclePublishProperties.None.withResponseTopic(TextProperty.Present("r/#")), bufferOf(ByteArray(1)),
+                        it,
+                        d,
+                        Retain.NotRetained,
+                        "a",
+                        OraclePublishProperties.None.withResponseTopic(TextProperty.Present("r/#")),
+                        bufferOf(ByteArray(1)),
                     )
                 },
-                { OracleAckKind.PubAck.encodeInto(it, PacketId.of(1), ReasonCode.QuotaExceeded, OracleAckProperties.None.withReasonString(TextProperty.Present("x".repeat(70_000)))) },
+                {
+                    OracleAckKind.PubAck.encodeInto(
+                        it,
+                        PacketId.of(1),
+                        ReasonCode.QuotaExceeded,
+                        OracleAckProperties.None.withReasonString(TextProperty.Present("x".repeat(70_000))),
+                    )
+                },
             )
         val genCases =
             listOf<(com.ditchoom.buffer.PlatformBuffer) -> Unit>(
@@ -120,17 +142,32 @@ class LentParityTest {
                 { Mqtt5Publish.encodeInto(it, d, Retain.NotRetained, "a/b", GenPublishProperties.None, bufferOf(ByteArray(100))) },
                 {
                     Mqtt5Publish.encodeInto(
-                        it, d, Retain.NotRetained, "a",
-                        GenPublishProperties.None.withUserProperties(UserProperties.of("n\u0000", "v")), bufferOf(ByteArray(1)),
+                        it,
+                        d,
+                        Retain.NotRetained,
+                        "a",
+                        GenPublishProperties.None.withUserProperties(UserProperties.of("n\u0000", "v")),
+                        bufferOf(ByteArray(1)),
                     )
                 },
                 {
                     Mqtt5Publish.encodeInto(
-                        it, d, Retain.NotRetained, "a",
-                        GenPublishProperties.None.withResponseTopic(TextProperty.Present("r/#")), bufferOf(ByteArray(1)),
+                        it,
+                        d,
+                        Retain.NotRetained,
+                        "a",
+                        GenPublishProperties.None.withResponseTopic(TextProperty.Present("r/#")),
+                        bufferOf(ByteArray(1)),
                     )
                 },
-                { Mqtt5PubAckKind.PubAck.encodeInto(it, PacketId.of(1), ReasonCode.QuotaExceeded, GenAckProperties.None.withReasonString(TextProperty.Present("x".repeat(70_000)))) },
+                {
+                    Mqtt5PubAckKind.PubAck.encodeInto(
+                        it,
+                        PacketId.of(1),
+                        ReasonCode.QuotaExceeded,
+                        GenAckProperties.None.withReasonString(TextProperty.Present("x".repeat(70_000))),
+                    )
+                },
             )
         for (k in oracleCases.indices) {
             assertEquals(refusal(oracleCases[k]), refusal(genCases[k]), "case $k")

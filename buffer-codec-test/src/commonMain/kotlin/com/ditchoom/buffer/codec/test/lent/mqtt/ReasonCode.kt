@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.codec.test.lent.mqtt
 
-
 /**
  * An MQTT 5.0 reason code (§2.4). Frozen: the 5.0 spec fixes the set, so these cases never grow.
  * Each packet type has its own sealed view holding only the codes the spec allows on it

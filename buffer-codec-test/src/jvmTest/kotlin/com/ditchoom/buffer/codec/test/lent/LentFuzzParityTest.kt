@@ -31,7 +31,11 @@ class LentFuzzParityTest {
             val oracle = oracleOutcome(input)
             assertEquals(oracle, generatedOutcome(input), "seed $seed: ${input.toHex()}")
             compared++
-            if (oracle.startsWith("fail")) refused++ else if (!oracle.startsWith("need")) decoded++
+            if (oracle.startsWith("fail")) {
+                refused++
+            } else if (!oracle.startsWith("need")) {
+                decoded++
+            }
         }
         assertTrue(compared > iterations / 2, "compared $compared")
         assertTrue(decoded > compared / 50 && refused > compared / 10, "decoded $decoded refused $refused of $compared")

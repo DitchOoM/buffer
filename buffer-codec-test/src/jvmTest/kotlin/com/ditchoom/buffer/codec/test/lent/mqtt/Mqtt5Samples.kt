@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.codec.test.lent.mqtt
 
-
 /** One encoded example of every 5.0 packet shape, with and without properties. */
 object Mqtt5Samples {
     private val id = PacketId.of(10)

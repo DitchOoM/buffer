@@ -30,8 +30,7 @@ class ConnectProperties private constructor(
     fun withMaximumPacketSize(v: MaximumPacketSize) = copy(maximumPacketSize = v)
 
     /** Throws [ValueOutOfRange] unless 0 to 65535. */
-    fun withTopicAliasMaximum(v: Int) =
-        copy(topicAliasMaximum = checkU16(v, ValueOutOfRange.Field.TopicAliasMaximum))
+    fun withTopicAliasMaximum(v: Int) = copy(topicAliasMaximum = checkU16(v, ValueOutOfRange.Field.TopicAliasMaximum))
 
     fun withResponseInformation(v: ResponseInformationRequest) = copy(responseInformation = v)
 
@@ -462,8 +461,7 @@ class ConnAckProperties private constructor(
     fun withAssignedClientIdentifier(v: TextProperty) = copy(assignedClientIdentifier = v)
 
     /** Throws [ValueOutOfRange] unless 0 to 65535. */
-    fun withTopicAliasMaximum(v: Int) =
-        copy(topicAliasMaximum = checkU16(v, ValueOutOfRange.Field.TopicAliasMaximum))
+    fun withTopicAliasMaximum(v: Int) = copy(topicAliasMaximum = checkU16(v, ValueOutOfRange.Field.TopicAliasMaximum))
 
     fun withReasonString(v: TextProperty) = copy(reasonString = v)
 
