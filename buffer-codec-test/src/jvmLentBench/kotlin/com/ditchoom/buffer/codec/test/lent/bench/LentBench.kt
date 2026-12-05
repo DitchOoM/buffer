@@ -45,45 +45,85 @@ private class Case(
     val runs: List<Pair<String, (ReadBuffer, PlatformBuffer) -> Unit>>,
 )
 
+/**
+ * Mixed: every case one after another in this JVM, as an app runs (shared JDK code such as
+ * `String.charAt` carries every earlier case's profile). Isolated: each case in a fresh JVM.
+ */
+private enum class Mode { Both, Mixed, Isolated }
+
 fun main(args: Array<String>) {
     val opts = args.associate { it.substringBefore('=') to it.substringAfter('=') }
     val n = opts["n"]?.toInt() ?: 10_000
     val rounds = opts["rounds"]?.toInt() ?: 21
     val warm = opts["warmup"]?.toInt() ?: 8
     val only = opts["only"]?.replace('_', ' ')
+    val cases = cases(n).withIndex().filter { only == null || it.value.name.contains(only) }
+    // A child of an isolated run measures the one case it was given.
+    opts["case"]?.toInt()?.let { index ->
+        measure(cases.single { it.index == index }.value, rounds, warm)
+        return
+    }
+    val mode = opts["mode"]?.let { m -> Mode.entries.single { it.name.equals(m, ignoreCase = true) } } ?: Mode.Both
     println("jvm=${System.getProperty("java.vm.version")} n=$n rounds=$rounds warmup=$warm")
-    for (case in cases(n)) {
-        if (only != null && !case.name.contains(only)) continue
-        val input = BufferFactory.Default.allocate(case.bytes.size)
-        input.writeBytes(case.bytes)
-        input.resetForRead()
-        val out = BufferFactory.Default.allocate(case.bytes.size * 2 + 1024)
-        val times = case.runs.associate { it.first to ArrayList<Double>() }
-        val bytes = case.runs.associate { it.first to ArrayList<Double>() }
-        for (r in 0 until warm + rounds) {
-            val order = case.runs.indices.map { case.runs[(it + r) % case.runs.size] }
-            for ((name, run) in order) {
-                input.position(0)
-                out.resetForWrite()
-                val a0 = threads.currentThreadAllocatedBytes
-                val t0 = System.nanoTime()
-                run(input, out)
-                val t1 = System.nanoTime()
-                val a1 = threads.currentThreadAllocatedBytes
-                if (r >= warm) {
-                    times.getValue(name).add((t1 - t0).toDouble() / case.count)
-                    bytes.getValue(name).add((a1 - a0).toDouble() / case.count)
-                }
-            }
-        }
-        println("== ${case.name} (${case.bytes.size / case.count} B/msg)")
-        for ((name, _) in case.runs) {
-            val t = times.getValue(name).sorted()
-            val b = bytes.getValue(name).sorted()
-            println("  %-14s %7.1f ns [%6.1f - %6.1f]   %6.1f B/msg".format(name, t[t.size / 2], t.first(), t.last(), b[b.size / 2]))
+    if (mode != Mode.Isolated) {
+        println("-- mixed: every case in this JVM")
+        for (case in cases) measure(case.value, rounds, warm)
+    }
+    if (mode != Mode.Mixed) {
+        println("-- isolated: each case in a fresh JVM")
+        val java =
+            ProcessHandle
+                .current()
+                .info()
+                .command()
+                .orElseThrow()
+        val jvmArgs = ManagementFactory.getRuntimeMXBean().inputArguments
+        for (case in cases) {
+            val command =
+                listOf(java) + jvmArgs +
+                    listOf("-cp", System.getProperty("java.class.path"), "com.ditchoom.buffer.codec.test.lent.bench.LentBenchKt") +
+                    args.filterNot { it.startsWith("mode=") } + "case=${case.index}"
+            val child = ProcessBuilder(command).redirectErrorStream(true).start()
+            child.inputStream.bufferedReader().forEachLine { if (it.startsWith("==") || it.startsWith("  ")) println(it) }
+            check(child.waitFor() == 0) { "isolated ${case.value.name}: exit ${child.exitValue()}" }
         }
     }
     if (sink == 42L) println(sink)
+}
+
+private fun measure(
+    case: Case,
+    rounds: Int,
+    warm: Int,
+) {
+    val input = BufferFactory.Default.allocate(case.bytes.size)
+    input.writeBytes(case.bytes)
+    input.resetForRead()
+    val out = BufferFactory.Default.allocate(case.bytes.size * 2 + 1024)
+    val times = case.runs.associate { it.first to ArrayList<Double>() }
+    val bytes = case.runs.associate { it.first to ArrayList<Double>() }
+    for (r in 0 until warm + rounds) {
+        val order = case.runs.indices.map { case.runs[(it + r) % case.runs.size] }
+        for ((name, run) in order) {
+            input.position(0)
+            out.resetForWrite()
+            val a0 = threads.currentThreadAllocatedBytes
+            val t0 = System.nanoTime()
+            run(input, out)
+            val t1 = System.nanoTime()
+            val a1 = threads.currentThreadAllocatedBytes
+            if (r >= warm) {
+                times.getValue(name).add((t1 - t0).toDouble() / case.count)
+                bytes.getValue(name).add((a1 - a0).toDouble() / case.count)
+            }
+        }
+    }
+    println("== ${case.name} (${case.bytes.size / case.count} B/msg)")
+    for ((name, _) in case.runs) {
+        val t = times.getValue(name).sorted()
+        val b = bytes.getValue(name).sorted()
+        println("  %-14s %7.1f ns [%6.1f - %6.1f]   %6.1f B/msg".format(name, t[t.size / 2], t.first(), t.last(), b[b.size / 2]))
+    }
 }
 
 private fun concat(

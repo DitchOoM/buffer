@@ -263,7 +263,7 @@ tasks.named<Test>("jvmTest") {
 }
 
 // Generated lent-head codecs against the hand-written oracle and a floor, interleaved:
-// ./gradlew :buffer-codec-test:lentBench [-PlentBenchArgs="rounds=21 only=PUBLISH"]
+// ./gradlew :buffer-codec-test:lentBench [-PlentBenchArgs="rounds=21 only=PUBLISH mode=both|mixed|isolated"]
 tasks.register<JavaExec>("lentBench") {
     val benchmark = kotlin.jvm().compilations.getByName("benchmark")
     dependsOn(benchmark.compileTaskProvider)
