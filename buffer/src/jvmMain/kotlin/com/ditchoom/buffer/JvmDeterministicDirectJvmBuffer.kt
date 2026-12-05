@@ -12,6 +12,6 @@ internal class JvmDeterministicDirectJvmBuffer(
     override fun slice(byteOrder: ByteOrder): PlatformBuffer =
         JvmDeterministicSliceBuffer(
             super.byteBuffer.slice().order(byteOrder.toJava()),
-            ::isFreed,
+            this,
         )
 }

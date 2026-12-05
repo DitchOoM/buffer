@@ -7,53 +7,35 @@ import java.nio.ByteBuffer
  *
  * The parent buffer owns the native memory; this slice only provides a view.
  * [freeNativeMemory] is a no-op. All data operations and [nativeAddress]/[nativeSize]
- * are guarded: they throw [IllegalStateException] if the parent has been freed,
- * preventing use of stale memory.
+ * are guarded: they throw [IllegalStateException] if the parent has been freed, preventing
+ * use of stale memory.
  *
  * This is the deterministic-buffer equivalent of [FfmSliceBuffer] (JVM 21+).
  *
- * @param byteBuffer sliced ByteBuffer view of the parent's native memory
- * @param isParentFreed returns true once the parent has freed its memory
  */
-abstract class DeterministicSliceBuffer(
-    byteBuffer: ByteBuffer,
-    internal val isParentFreed: () -> Boolean,
-) : BaseJvmBuffer(byteBuffer),
+abstract class DeterministicSliceBuffer :
+    BaseJvmBuffer,
     NativeMemoryAccess {
-    // Primitive boolean is JVM-default false during BaseJvmBuffer super-init,
-    // so the byteBuffer guard safely passes through during construction.
-    // Set to true after all fields are initialized.
-    @JvmField
-    internal var initialized: Boolean = false
+    constructor(byteBuffer: ByteBuffer, isParentFreed: () -> Boolean) :
+        super(byteBuffer, null, Lifetime.ParentState(isParentFreed))
 
-    init {
-        initialized = true
-    }
-
-    // --- byteBuffer guard: throws on ALL data operations after parent free ---
-
-    override val byteBuffer: ByteBuffer
-        get() {
-            if (initialized && isParentFreed()) {
-                throw IllegalStateException("Slice used after parent buffer freed")
-            }
-            return super.byteBuffer
-        }
+    /** A slice of [parent] (a deterministic buffer or another slice of one), sharing its lifetime. */
+    protected constructor(byteBuffer: ByteBuffer, parent: BaseJvmBuffer) : super(byteBuffer, parent)
 
     // --- NativeMemoryAccess ---
 
     /** Lazily resolved address of the sliced ByteBuffer's native memory region. */
-    private val sliceAddress: Long by lazy { getDirectBufferAddress(super.byteBuffer) }
+    private val sliceAddress: Long by lazy { getDirectBufferAddress(byteBuffer) }
 
     override val nativeAddress: Long
         get() {
-            if (isParentFreed()) throw IllegalStateException("Slice used after parent buffer freed")
+            checkAlive()
             return sliceAddress
         }
 
     override val nativeSize: Long
         get() {
-            if (isParentFreed()) throw IllegalStateException("Slice used after parent buffer freed")
+            checkAlive()
             return capacity.toLong()
         }
 

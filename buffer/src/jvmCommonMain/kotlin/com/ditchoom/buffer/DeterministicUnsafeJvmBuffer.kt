@@ -11,55 +11,48 @@ import java.nio.ByteBuffer
  * [BaseJvmBuffer]. Implements [CloseableBuffer] — callers must call [freeNativeMemory]
  * or use `buffer.use {}`.
  *
- * Use-after-free safety: overrides the [byteBuffer] getter to throw
- * [IllegalStateException] when [freed]. Since ALL data operations in [BaseJvmBuffer]
- * go through [byteBuffer], this single guard protects every read/write method.
+ * Use-after-free safety: its [BaseJvmBuffer.Lifetime.FreeFlag] makes every data operation
+ * (all of which go through [byteBuffer]) throw [IllegalStateException] once freed.
  * Metadata operations (position, limit, capacity) still work after free because
  * [BaseJvmBuffer] captures a separate `Buffer` reference at construction time.
  *
  * Slices return [DeterministicSliceBuffer] which does NOT implement [CloseableBuffer]
  * and checks the parent's freed state on [nativeAddress]/[nativeSize] access.
  */
-abstract class DeterministicUnsafeJvmBuffer(
+abstract class DeterministicUnsafeJvmBuffer private constructor(
     byteBuffer: ByteBuffer,
     internal val unsafeAddress: Long,
-) : BaseJvmBuffer(byteBuffer),
+    private val freeFlag: Lifetime.FreeFlag,
+) : BaseJvmBuffer(byteBuffer, null, freeFlag),
     NativeMemoryAccess,
     CloseableBuffer {
+    constructor(byteBuffer: ByteBuffer, unsafeAddress: Long) : this(byteBuffer, unsafeAddress, Lifetime.FreeFlag())
+
     init {
         require(byteBuffer.isDirect) { "DeterministicUnsafeJvmBuffer requires a direct ByteBuffer" }
     }
-
-    // --- byteBuffer guard: throws on ALL data operations after free ---
-
-    override val byteBuffer: ByteBuffer
-        get() {
-            if (freed) throw IllegalStateException("Buffer has been freed")
-            return super.byteBuffer
-        }
 
     // --- NativeMemoryAccess ---
 
     override val nativeAddress: Long
         get() {
-            if (freed) throw IllegalStateException("Buffer has been freed")
+            checkAlive()
             return unsafeAddress
         }
 
     override val nativeSize: Long
         get() {
-            if (freed) throw IllegalStateException("Buffer has been freed")
+            checkAlive()
             return capacity.toLong()
         }
 
     // --- CloseableBuffer ---
 
-    @Volatile private var freed = false
-    override val isFreed: Boolean get() = freed
+    override val isFreed: Boolean get() = !freeFlag.isAlive
 
     override fun freeNativeMemory() {
-        if (!freed) {
-            freed = true
+        if (freeFlag.isAlive) {
+            freeFlag.free()
             UnsafeAllocator.freeMemory(unsafeAddress)
         }
     }
@@ -67,8 +60,7 @@ abstract class DeterministicUnsafeJvmBuffer(
     // --- Slicing ---
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
-        // Check here too for a clear error message (vs generic byteBuffer guard)
-        if (freed) throw IllegalStateException("Buffer has been freed")
+        checkAlive()
         return sliceImpl(byteOrder)
     }
 

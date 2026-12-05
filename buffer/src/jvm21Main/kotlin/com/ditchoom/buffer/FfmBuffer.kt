@@ -24,84 +24,65 @@ import java.nio.ByteBuffer
  * @param segment The MemorySegment backing this buffer (shared Arena scope).
  * @param byteBuffer A global-scope ByteBuffer view for JDK API compatibility.
  */
-class FfmBuffer(
+class FfmBuffer private constructor(
     private val arena: Arena,
     val segment: MemorySegment,
     byteBuffer: ByteBuffer,
-) : BaseJvmBuffer(byteBuffer),
+    // The global-scope view outlives the Arena, so BaseJvmBuffer checks this flag on every data
+    // operation: after freeNativeMemory they throw IllegalStateException instead of touching
+    // freed memory.
+    private val freeFlag: Lifetime.FreeFlag,
+) : BaseJvmBuffer(byteBuffer, null, freeFlag),
     NativeMemoryAccess,
     CloseableBuffer {
+    constructor(arena: Arena, segment: MemorySegment, byteBuffer: ByteBuffer) :
+        this(arena, segment, byteBuffer, Lifetime.FreeFlag())
+
     override val isFreed: Boolean
         get() = !arena.scope().isAlive
 
-    /**
-     * The native memory address of the FFM MemorySegment.
-     * With assertions enabled, throws if the buffer has been freed.
-     */
+    /** The native memory address of the FFM MemorySegment. Throws [IllegalStateException] once freed. */
     override val nativeAddress: Long
         get() {
-            assertAlive()
+            checkAlive()
             return segment.address()
         }
 
-    /**
-     * The size of the native memory region in bytes.
-     * With assertions enabled, throws if the buffer has been freed.
-     */
+    /** The size of the native memory region in bytes. Throws [IllegalStateException] once freed. */
     override val nativeSize: Long
         get() {
-            assertAlive()
+            checkAlive()
             return segment.byteSize()
         }
 
-    private fun assertAlive() {
-        assert(arena.scope().isAlive) { "FfmBuffer used after freeNativeMemory()" }
-    }
-
     /**
-     * Frees the native memory by closing the Arena and invalidating the ByteBuffer view.
-     *
-     * After this call, the ByteBuffer's limit is set to 0, causing any subsequent
-     * read/write operation to throw [java.nio.BufferUnderflowException] or
-     * [java.nio.BufferOverflowException]. [BaseJvmBuffer] catches these and
-     * rethrows as [BufferUnderflowException] / [BufferOverflowException] —
-     * subclasses of the native nio types that carry a richer message. With
-     * assertions enabled (`-ea`), lifecycle methods ([resetForRead],
-     * [resetForWrite], [slice]) will throw [AssertionError] before the
-     * ByteBuffer check.
+     * Frees the native memory by closing the Arena. Afterwards every data operation, [nativeAddress],
+     * [nativeSize], [resetForRead], [resetForWrite] and [slice] throw [IllegalStateException], and so
+     * does every data operation on this buffer's slices ([FfmSliceBuffer]).
      *
      * This method is idempotent — calling it multiple times is safe.
-     *
-     * **Note:** Slices ([FfmSliceBuffer]) retain the arena-scoped segment for lifecycle
-     * checking via [FfmSliceBuffer.checkAlive], but use global-scope ByteBuffer views
-     * for JDK API compatibility.
      */
     override fun freeNativeMemory() {
         if (arena.scope().isAlive) {
+            // Closed first: a confined Arena closed from the wrong thread throws and stays alive.
             arena.close()
-            // Invalidate the ByteBuffer view so any subsequent access throws
-            // BufferUnderflowException/BufferOverflowException instead of
-            // silently accessing freed native memory.
-            val buf = byteBuffer as java.nio.Buffer
-            buf.position(0)
-            buf.limit(0)
+            freeFlag.free()
         }
     }
 
     override fun resetForRead() {
-        assertAlive()
+        checkAlive()
         super.resetForRead()
     }
 
     override fun resetForWrite() {
-        assertAlive()
+        checkAlive()
         super.resetForWrite()
     }
 
     override fun tryWriteUtf8ToNative(text: CharSequence): Boolean {
-        // After free the arena is closed and byteBuffer.limit is 0; fall back so the encoder path's
-        // limit=0 guard throws BufferOverflowException exactly as before (and we never read a closed
-        // segment's address). While alive, encode straight to the shared segment's native memory.
+        // After free, fall back so the base path's byteBuffer guard throws IllegalStateException (and we
+        // never write to a closed segment's address). While alive, encode straight to native memory.
         if (isFreed) return false
         position(encodeUtf8ToNative(text, position(), limit(), segment.address()))
         return true
@@ -135,14 +116,14 @@ class FfmBuffer(
     }
 
     /**
-     * Returns an [FfmSliceBuffer] slice with a global-scope ByteBuffer view.
-     * The slice retains the arena-scoped segment for lifecycle checking via [FfmSliceBuffer.checkAlive].
+     * Returns an [FfmSliceBuffer] with a global-scope ByteBuffer view. The slice keeps the
+     * arena-scoped segment, so it throws once this buffer is freed.
      */
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
-        assertAlive()
+        checkAlive()
         val slicedSegment = segment.asSlice(position().toLong(), remaining().toLong())
         val globalView = MemorySegment.ofAddress(slicedSegment.address()).reinterpret(slicedSegment.byteSize())
         val sliceByteBuffer = globalView.asByteBuffer().order(byteOrder.toJava())
-        return FfmSliceBuffer(slicedSegment, sliceByteBuffer)
+        return FfmSliceBuffer(slicedSegment, sliceByteBuffer, this)
     }
 }

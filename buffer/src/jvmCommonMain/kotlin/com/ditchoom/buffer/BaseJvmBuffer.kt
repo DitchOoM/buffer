@@ -9,10 +9,91 @@ import java.nio.CharBuffer
 // ByteBuffer.get/put(index, ...) and System.arraycopy; it is the most specific catchable
 // type here and is translated (with cause preserved) into the library's buffer exceptions.
 @Suppress("TooGenericExceptionCaught")
-abstract class BaseJvmBuffer(
-    open val byteBuffer: ByteBuffer,
-    val fileRef: RandomAccessFile? = null,
+abstract class BaseJvmBuffer protected constructor(
+    byteBuffer: ByteBuffer,
+    val fileRef: RandomAccessFile?,
+    protected val lifetime: Lifetime,
 ) : PlatformBuffer {
+    constructor(
+        byteBuffer: ByteBuffer,
+        fileRef: RandomAccessFile? = null,
+    ) : this(byteBuffer, fileRef, Lifetime.Unmanaged)
+
+    /** A view into [sliceOf]'s memory: freed when, and checked like, [sliceOf]. */
+    protected constructor(
+        byteBuffer: ByteBuffer,
+        sliceOf: BaseJvmBuffer,
+    ) : this(byteBuffer, null, sliceOf.lifetime)
+
+    /**
+     * Who frees the memory behind [byteBuffer]. Every data operation checks it, so a buffer whose
+     * memory was freed under it throws [IllegalStateException] instead of touching freed memory.
+     * Final classes only: the check is a type test and a field read, never a virtual call.
+     */
+    protected sealed class Lifetime {
+        /** GC-managed, or not ours to free: nothing to check. */
+        object Unmanaged : Lifetime()
+
+        /**
+         * Memory a deterministic buffer frees itself; [free] is called with the memory going.
+         *
+         * A plain field, not volatile: a free that happens-before a use (same thread, or handed over
+         * through any synchronization) is seen by it, and a free racing a use on another thread is
+         * outside the contract either way (it could land between the check and the access). A
+         * volatile read on every data operation measured about 7x slower reads on a slice.
+         */
+        class FreeFlag : Lifetime() {
+            private var freed = false
+
+            val isAlive: Boolean get() = !freed
+
+            fun free() {
+                freed = true
+            }
+
+            fun checkAlive() {
+                if (freed) throw IllegalStateException("Buffer used after its native memory was freed")
+            }
+        }
+
+        /** A slice made through a public constructor that only knows how to ask its parent. */
+        class ParentState(
+            private val isParentFreed: () -> Boolean,
+        ) : Lifetime() {
+            fun checkAlive() {
+                if (isParentFreed()) throw IllegalStateException("Slice used after parent buffer freed")
+            }
+        }
+    }
+
+    /** Throws [IllegalStateException] if this buffer's memory has been freed. */
+    protected fun checkAlive() {
+        if (lifetime !== Lifetime.Unmanaged) checkFreeable()
+    }
+
+    // Kept out of checkAlive so the unmanaged path every default buffer takes is one reference compare.
+    private fun checkFreeable() {
+        when (val l = lifetime) {
+            is Lifetime.FreeFlag -> l.checkAlive()
+            is Lifetime.ParentState -> l.checkAlive()
+            Lifetime.Unmanaged -> Unit
+        }
+    }
+
+    private val view: ByteBuffer = byteBuffer
+
+    /**
+     * The ByteBuffer every data operation goes through. The one getter in the hierarchy (left
+     * `open` only for binary compatibility; nothing in this library overrides it), so a call site
+     * that sees many buffer types still binds it statically: a field load and a reference compare,
+     * plus a type test and a plain field read for a deterministic buffer.
+     */
+    open val byteBuffer: ByteBuffer
+        get() {
+            checkAlive()
+            return view
+        }
+
     override val byteOrder =
         when (byteBuffer.order()) {
             java.nio.ByteOrder.BIG_ENDIAN -> ByteOrder.BIG_ENDIAN
