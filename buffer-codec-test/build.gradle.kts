@@ -114,10 +114,15 @@ kotlin {
         // the plugin's task wiring is covered by buffer-codec-gradle-plugin's TestKit tests.
         jvmTest.dependencies {
             implementation(project(":buffer-codec-schema"))
+            // LentApiSurfaceTest dumps public APIs exactly as the binary-compatibility-validator does.
+            implementation(libs.binary.compatibility.validator.api)
+            implementation(libs.kotlin.metadata.jvm)
+            implementation(libs.asm.tree)
         }
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
+            kotlin.srcDir("src/jvmLentBench/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
             }
@@ -244,6 +249,19 @@ tasks.named<Test>("jvmTest") {
         "update.snapshots",
         providers.systemProperty("update.snapshots").getOrElse("false"),
     )
+    // LentApiSurfaceTest and LentOracleDriftTest: the committed hand-written mqtt b9134f6 baselines and the oracle copy.
+    systemProperty(
+        "lent.baseline",
+        layout.projectDirectory
+            .dir("src/jvmTest/lent-baseline")
+            .asFile.absolutePath,
+    )
+    systemProperty(
+        "lent.oracle",
+        layout.projectDirectory
+            .dir("src/commonMain/kotlin/com/ditchoom/buffer/codec/test/lent/mqtt")
+            .asFile.absolutePath,
+    )
     // Wire-compat gate (CodecSchemaDriftGateTest): the freshly-generated aggregate descriptor and
     // the committed baseline. Shares the `update.snapshots` flag to re-accept the baseline.
     systemProperty(
@@ -259,4 +277,25 @@ tasks.named<Test>("jvmTest") {
             .file("src/codecSchema/codec-schema.txt")
             .asFile.absolutePath,
     )
+}
+
+// Generated lent-head codecs against the hand-written oracle and a floor, interleaved:
+// ./gradlew :buffer-codec-test:lentBench [-PlentBenchArgs="rounds=21 only=PUBLISH mode=both|mixed|isolated"]
+tasks.register<JavaExec>("lentBench") {
+    val benchmark = kotlin.jvm().compilations.getByName("benchmark")
+    dependsOn(benchmark.compileTaskProvider)
+    classpath = files(benchmark.output.allOutputs, benchmark.runtimeDependencyFiles)
+    mainClass.set("com.ditchoom.buffer.codec.test.lent.bench.LentBenchKt")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    providers.gradleProperty("lentBenchArgs").orNull?.let { args(it.split(' ')) }
+}
+
+// The same benchmark as a directory to run on another machine: java -cp 'lentbench/*' ...LentBenchKt
+tasks.register<Sync>("lentBenchDir") {
+    val benchmark = kotlin.jvm().compilations.getByName("benchmark")
+    dependsOn(benchmark.compileTaskProvider)
+    from(benchmark.runtimeDependencyFiles.filter { it.name.endsWith(".jar") })
+    from(benchmark.output.allOutputs.filter { it.isDirectory }) { into("classes") }
+    from(benchmark.runtimeDependencyFiles.filter { it.isDirectory }) { into("classes") }
+    into(layout.buildDirectory.dir("lentbench"))
 }
