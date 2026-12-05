@@ -445,6 +445,41 @@ open class ChainNestedBenchmark {
         return written
     }
 
+    /**
+     * Size-first as a codec does it when the sizes are not arithmetic: one recursive pass sizes
+     * each level (inner first), a second recursive pass writes. `exact` above is the floor no
+     * codec over a real message tree reaches: its sizes come from a flat loop over known numbers.
+     */
+    @Benchmark
+    fun exactRecursive(): Int {
+        val dest = pool.acquire(sizeLevel(depth))
+        writeLevel(dest, depth)
+        val written = dest.position()
+        pool.release(dest)
+        return written
+    }
+
+    private fun sizeLevel(level: Int): Int {
+        if (level == 0) return source.limit()
+        val inner = sizeLevel(level - 1)
+        sizes[level - 1] = inner
+        return 1 + quicVarintSize(inner.toLong()) + inner
+    }
+
+    private fun writeLevel(
+        dest: WriteBuffer,
+        level: Int,
+    ) {
+        if (level == 0) {
+            source.position(0)
+            dest.write(source)
+            return
+        }
+        dest.writeByte((level - 1).toByte())
+        dest.writeQuicVarint(sizes[level - 1].toLong())
+        writeLevel(dest, level - 1)
+    }
+
     private fun nested(chain: ChainedWriteBuffer): Int {
         encodeLevel(chain, depth)
         return chain.drain()
