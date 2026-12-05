@@ -147,36 +147,37 @@ class FfmBufferTest {
         buffer.writeInt(42)
         buffer.resetForRead()
         buffer.freeNativeMemory()
-        assertFailsWith<java.nio.BufferUnderflowException> { buffer.readInt() }
+        assertFailsWith<IllegalStateException> { buffer.readInt() }
     }
 
     @Test
     fun `writeInt after free throws`() {
         val buffer = createFfmBuffer(64)
         buffer.freeNativeMemory()
-        assertFailsWith<java.nio.BufferOverflowException> { buffer.writeInt(42) }
+        assertFailsWith<IllegalStateException> { buffer.writeInt(42) }
     }
 
     @Test
-    fun `resetForRead after free throws with assertions`() {
+    fun `resetForRead after free throws`() {
         val buffer = createFfmBuffer(64)
         buffer.writeInt(42)
         buffer.freeNativeMemory()
-        assertFailsWith<AssertionError> { buffer.resetForRead() }
+        assertFailsWith<IllegalStateException> { buffer.resetForRead() }
     }
 
     @Test
-    fun `resetForWrite after free throws with assertions`() {
+    fun `resetForWrite after free throws`() {
         val buffer = createFfmBuffer(64)
         buffer.freeNativeMemory()
-        assertFailsWith<AssertionError> { buffer.resetForWrite() }
+        assertFailsWith<IllegalStateException> { buffer.resetForWrite() }
     }
 
     @Test
-    fun `nativeAddress after free throws with assertions`() {
+    fun `nativeAddress and nativeSize after free throw`() {
         val buffer = createFfmBuffer(64)
         buffer.freeNativeMemory()
-        assertFailsWith<AssertionError> { buffer.nativeAddress }
+        assertFailsWith<IllegalStateException> { buffer.nativeAddress }
+        assertFailsWith<IllegalStateException> { buffer.nativeSize }
     }
 
     @Test
@@ -184,10 +185,7 @@ class FfmBufferTest {
         val buffer = createFfmBuffer(64)
         buffer.writeInt(42)
         buffer.freeNativeMemory()
-        // BaseJvmBuffer wraps the native IndexOutOfBoundsException as
-        // BufferUnderflowException for cross-platform consistency with
-        // ByteArrayBuffer / MutableDataBuffer / NativeBuffer absolute reads.
-        assertFailsWith<BufferUnderflowException> { buffer.get(0) }
+        assertFailsWith<IllegalStateException> { buffer.get(0) }
     }
 
     @Test
@@ -215,17 +213,21 @@ class FfmBufferTest {
     }
 
     @Test
-    fun `slice after parent free - nativeAddress throws but ByteBuffer reads succeed`() {
+    fun `slice after parent free - data operations throw instead of touching freed memory`() {
         val buffer = createFfmBuffer(64)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
         val slice = buffer.slice()
+        val sliceOfSlice = slice.slice()
         buffer.freeNativeMemory()
         val ffmSlice = assertIs<FfmSliceBuffer>(slice)
-        // nativeAddress/nativeSize still check scope
         assertFailsWith<IllegalStateException> { ffmSlice.nativeAddress }
-        // ByteBuffer reads succeed because global-scope views don't auto-invalidate
-        // (trade-off for JDK API compatibility — Deflater/Inflater/CRC32/NIO)
+        // The slice's ByteBuffer is a global-scope view the Arena close does not invalidate,
+        // so without the scope check these would read and write freed native memory.
+        assertFailsWith<IllegalStateException> { slice.readInt() }
+        assertFailsWith<IllegalStateException> { slice.get(0) }
+        assertFailsWith<IllegalStateException> { slice.writeInt(1) }
+        assertFailsWith<IllegalStateException> { sliceOfSlice.readInt() }
     }
 
     @Test
@@ -270,14 +272,13 @@ class FfmBufferTest {
     }
 
     @Test
-    fun `slice created from dead FfmSliceBuffer - nativeAddress throws`() {
+    fun `slicing a dead FfmSliceBuffer throws`() {
         val buffer = createFfmBuffer(64)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
         val slice = buffer.slice()
         buffer.freeNativeMemory()
-        val subSlice = slice.slice() as FfmSliceBuffer
-        assertFailsWith<IllegalStateException> { subSlice.nativeAddress }
+        assertFailsWith<IllegalStateException> { slice.slice() }
     }
 
     @Test
