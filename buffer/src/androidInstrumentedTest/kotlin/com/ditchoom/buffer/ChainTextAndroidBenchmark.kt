@@ -40,8 +40,14 @@ class ChainTextAndroidBenchmark(
         }
 
     @Test
-    fun chain() {
-        val pool = BufferPool(maxPoolSize = 512, defaultBufferSize = 16384)
+    fun chain() = chainInto(BufferFactory.Default)
+
+    // Heap links: the chain writes the backing array, not native memory through Unsafe.putByte.
+    @Test
+    fun chainHeap() = chainInto(BufferFactory.managed())
+
+    private fun chainInto(factory: BufferFactory) {
+        val pool = BufferPool(maxPoolSize = 512, defaultBufferSize = 16384, factory = factory)
         val chain = ChainedWriteBuffer(pool)
         benchmarkRule.measureRepeated {
             val slot = chain.reserve(4)
