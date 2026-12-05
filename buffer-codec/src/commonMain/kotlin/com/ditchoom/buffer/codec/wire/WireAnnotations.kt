@@ -36,6 +36,7 @@ import kotlin.reflect.KClass
  * @param fields the enum naming each field in failures; every [Field.name] is one of it.
  * @param failures an `object` implementing [DecodeFailures] over [messages] and [fields].
  * @param encodeFailures an `object` implementing [EncodeFailures] over [messages] and [fields].
+ * @param lengthField the [fields] entry naming the frame length in failures.
  * @param maxLength the largest body length the frame carries.
  */
 @Target(AnnotationTarget.CLASS)
@@ -46,6 +47,7 @@ annotation class Frame(
     val fields: KClass<out Enum<*>>,
     val failures: KClass<*>,
     val encodeFailures: KClass<*>,
+    val lengthField: String,
     val maxLength: Int = Vbi.MAX_VALUE,
 )
 
