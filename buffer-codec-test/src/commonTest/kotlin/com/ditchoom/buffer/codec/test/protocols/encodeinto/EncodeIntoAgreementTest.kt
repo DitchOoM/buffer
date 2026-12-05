@@ -115,10 +115,20 @@ class EncodeIntoAgreementTest {
 
     private fun ReadBuffer.bytes(): ByteArray = copyToByteArray(remaining())
 
-    /** Writes [write] into every destination shape and checks each against [expected]. */
+    /** Which destination shapes [assertIntoMatches] writes into. */
+    private enum class Destinations {
+        /** Exact capacity, at an offset twice, a chain, and one byte short. */
+        Every,
+
+        /** Exact capacity and one byte short: a multi-MiB body, kept inside the JS test timeout. */
+        ExactAndShort,
+    }
+
+    /** Writes [write] into each destination shape and checks each against [expected]. */
     private fun assertIntoMatches(
         expected: ByteArray,
         label: String,
+        destinations: Destinations = Destinations.Every,
         write: (WriteBuffer) -> Unit,
     ) {
         // Exact capacity: no slack is needed.
@@ -127,6 +137,19 @@ class EncodeIntoAgreementTest {
         assertEquals(expected.size, exact.position(), "$label: position after encodeInto")
         exact.resetForRead()
         assertContentEquals(expected, exact.bytes(), "$label: exact-capacity bytes")
+        if (destinations == Destinations.Every) assertOffsetAndChainMatch(expected, label, write)
+
+        // One byte short: the frame does not fit.
+        if (expected.isNotEmpty()) {
+            assertFailsWith<BufferOverflowException>("$label: one byte short") { write(heap.allocate(expected.size - 1)) }
+        }
+    }
+
+    private fun assertOffsetAndChainMatch(
+        expected: ByteArray,
+        label: String,
+        write: (WriteBuffer) -> Unit,
+    ) {
 
         // At an offset, twice in a row: the frame starts at position() and leaves it past the end.
         val offset = heap.allocate(3 + 2 * expected.size)
@@ -139,8 +162,9 @@ class EncodeIntoAgreementTest {
         offset.position(3)
         assertContentEquals(expected + expected, offset.bytes(), "$label: back-to-back at an offset")
 
-        // Into a chain: encodeInto takes any WriteBuffer.
-        val pool = BufferPool(defaultBufferSize = 64)
+        // Into a chain: encodeInto takes any WriteBuffer. Small links put boundaries inside every
+        // part; capped at ~64 links so a multi-MiB body stays cheap on the JS runtimes.
+        val pool = BufferPool(defaultBufferSize = maxOf(CHAIN_LINK_BYTES, expected.size / CHAIN_MAX_LINKS))
         val chain = ChainedWriteBuffer(pool)
         try {
             write(chain)
@@ -152,22 +176,18 @@ class EncodeIntoAgreementTest {
         } finally {
             chain.release()
         }
-
-        // One byte short: the frame does not fit.
-        if (expected.isNotEmpty()) {
-            assertFailsWith<BufferOverflowException>("$label: one byte short") { write(heap.allocate(expected.size - 1)) }
-        }
     }
 
     private fun mqttAgrees(
         packet: MqttPacket<Blob>,
         context: EncodeContext = EncodeContext.Empty,
         label: String = packet.toString().take(60),
+        destinations: Destinations = Destinations.Every,
     ) {
         val expected = exactMqtt.encode(packet, context, heap).bytes()
         HandMqtt.encode(packet, context)?.let { assertContentEquals(it, expected, "$label: hand vs old encode") }
-        assertIntoMatches(expected, "$label (exact payload codec)") { exactMqtt.encodeInto(it, packet, context) }
-        assertIntoMatches(expected, "$label (unsized payload codec)") { unsizedMqtt.encodeInto(it, packet, context) }
+        assertIntoMatches(expected, "$label (exact payload codec)", destinations) { exactMqtt.encodeInto(it, packet, context) }
+        assertIntoMatches(expected, "$label (unsized payload codec)", destinations) { unsizedMqtt.encodeInto(it, packet, context) }
     }
 
     @Test
@@ -224,9 +244,17 @@ class EncodeIntoAgreementTest {
     @Test
     fun remainingLengthWidthEdgesAgree() {
         // Body = 2 (topic prefix) + 1 (topic) + payload: each edge of the 1..4-byte varint.
-        for (body in intArrayOf(0, 3, 127, 128, 16_383, 16_384, 2_097_151, 2_097_152)) {
-            if (body < 3) continue
+        for (body in intArrayOf(3, 127, 128, 16_383, 16_384)) {
             mqttAgrees(MqttPacket.Publish(topic = "t", payload = blob(body - 3)), label = "body=$body")
+        }
+    }
+
+    @Test
+    fun fourByteRemainingLengthEdgeAgrees() {
+        // The 3-to-4-byte varint edge needs a 2 MiB body; its own test, so it has its own time budget.
+        for (body in intArrayOf(2_097_151, 2_097_152)) {
+            val packet = MqttPacket.Publish(topic = "t", payload = blob(body - 3))
+            mqttAgrees(packet, label = "body=$body", destinations = Destinations.ExactAndShort)
         }
     }
 
@@ -367,7 +395,7 @@ class EncodeIntoAgreementTest {
             label: String,
             old: ReadBuffer,
             into: (WriteBuffer) -> Unit,
-        ) = assertIntoMatches(old.bytes(), label, into)
+        ) = assertIntoMatches(old.bytes(), label, write = into)
 
         val fixed = Slice14bFramedFrameFixed(payload = 7u, tail = 0x1234u)
         check("14b fixed", Slice14bFramedFrameFixedCodec.encode(fixed, ctx, heap)) {
@@ -526,3 +554,7 @@ private object HandMqtt {
         return (out + body).toByteArray()
     }
 }
+
+private const val CHAIN_LINK_BYTES = 64
+
+private const val CHAIN_MAX_LINKS = 64
