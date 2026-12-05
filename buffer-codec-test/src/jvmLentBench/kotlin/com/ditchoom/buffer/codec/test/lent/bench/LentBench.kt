@@ -50,7 +50,7 @@ fun main(args: Array<String>) {
     val n = opts["n"]?.toInt() ?: 10_000
     val rounds = opts["rounds"]?.toInt() ?: 21
     val warm = opts["warmup"]?.toInt() ?: 8
-    val only = opts["only"]
+    val only = opts["only"]?.replace('_', ' ')
     println("jvm=${System.getProperty("java.vm.version")} n=$n rounds=$rounds warmup=$warm")
     for (case in cases(n)) {
         if (only != null && !case.name.contains(only)) continue

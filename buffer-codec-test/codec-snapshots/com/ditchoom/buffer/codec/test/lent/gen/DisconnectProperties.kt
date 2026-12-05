@@ -31,16 +31,32 @@ public class DisconnectProperties private constructor(
 
     override fun toString(): String = "DisconnectProperties($sessionExpiry, $reasonString, $userProperties, $serverReference)"
 
+    // Bytes of the scalar and varint tags, which nothing can refuse: counted once, here.
+    private val fixedBytes: Int =
+        run {
+            var n = 0
+            n += Interval.fold(sessionExpiry, { 0 }, { 5 })
+            n
+        }
+
+    // One bit per text or binary tag present (declaration order among them).
+    private val checkedTags: Int =
+        TextProperty.fold(reasonString, { 0 }, { 1 }) or
+            (if (userProperties.size > 0) 2 else 0) or
+            TextProperty.fold(serverReference, { 0 }, { 4 })
+
     /** Content bytes, without the length prefix. Refuses what cannot be sent, before anything is written. */
     internal fun size(): Int {
-        var n = 0
-        n += Interval.fold(sessionExpiry, { 0 }, { 5 })
-        n += TextProperty.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ReasonString) })
-        for (k in 0 until userProperties.size) {
-            n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
-                Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
+        if (checkedTags == 0) return fixedBytes
+        var n = fixedBytes
+        if (checkedTags and 1 != 0) n += TextProperty.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ReasonString) })
+        if (checkedTags and 2 != 0) {
+            for (k in 0 until userProperties.size) {
+                n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
+                    Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
+            }
         }
-        n += TextProperty.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ServerReference) })
+        if (checkedTags and 4 != 0) n += TextProperty.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ServerReference) })
         return n
     }
 
@@ -86,25 +102,39 @@ public class DisconnectProperties private constructor(
             end: Int,
             message: PacketType,
         ): Int {
-            if (lengthAt < end && input[lengthAt].toInt() == 0) return lengthAt + 1
-            val lengthRead = Vbi.read(input, lengthAt, end)
-            if (!lengthRead.complete) {
-                if (lengthRead.malformed) MqttFailures.invalidVarint(WireField.PropertyLength)
-                MqttFailures.lengthMismatch(message, WireField.PropertyLength, end - bodyStart, lengthAt - bodyStart + lengthRead.needed)
+            // one-byte lengths and identifiers (all of MQTT's) take no varint call
+            val length0 = if (lengthAt < end) input[lengthAt].toInt() else -1
+            if (length0 == 0) return lengthAt + 1
+            var i: Int
+            val blockEnd: Int
+            if (length0 > 0) {
+                i = lengthAt + 1
+                blockEnd = i + length0
+            } else {
+                val lengthRead = Vbi.read(input, lengthAt, end)
+                if (!lengthRead.complete) {
+                    if (lengthRead.malformed) MqttFailures.invalidVarint(WireField.PropertyLength)
+                    MqttFailures.lengthMismatch(message, WireField.PropertyLength, end - bodyStart, lengthAt - bodyStart + lengthRead.needed)
+                }
+                i = lengthAt + lengthRead.length
+                blockEnd = i + lengthRead.value
             }
-            var i = lengthAt + lengthRead.length
-            val blockEnd = i + lengthRead.value
             if (blockEnd > end) MqttFailures.lengthMismatch(message, WireField.PropertyLength, end - bodyStart, blockEnd - bodyStart)
             val at = i
             var seen = 0L
             while (i < blockEnd) {
-                val idRead = Vbi.read(input, i, blockEnd)
-                if (!idRead.complete) {
-                    if (idRead.malformed) MqttFailures.invalidVarint(WireField.PropertyIdentifier)
-                    MqttFailures.lengthMismatch(message, WireField.PropertyIdentifier, blockEnd - at, blockEnd - at + 1)
+                var id = input[i].toInt()
+                if (id >= 0) {
+                    i++
+                } else {
+                    val idRead = Vbi.read(input, i, blockEnd)
+                    if (!idRead.complete) {
+                        if (idRead.malformed) MqttFailures.invalidVarint(WireField.PropertyIdentifier)
+                        MqttFailures.lengthMismatch(message, WireField.PropertyIdentifier, blockEnd - at, blockEnd - at + 1)
+                    }
+                    id = idRead.value
+                    i += idRead.length
                 }
-                val id = idRead.value
-                i += idRead.length
                 when (id) {
                     0x11 -> {
                         if (seen and 0x20000L != 0L) MqttFailures.duplicateTag(id)
@@ -162,18 +192,31 @@ public class DisconnectProperties private constructor(
             lengthAt: Int,
         ): DisconnectProperties {
             if (input[lengthAt].toInt() == 0) return None
-            val lengthRead = Vbi.read(input, lengthAt, lengthAt + 4)
-            var i = lengthAt + lengthRead.length
-            val end = i + lengthRead.value
+            var i: Int
+            val end: Int
+            val length0 = input[lengthAt].toInt()
+            if (length0 > 0) {
+                i = lengthAt + 1
+                end = i + length0
+            } else {
+                val lengthRead = Vbi.read(input, lengthAt, lengthAt + 4)
+                i = lengthAt + lengthRead.length
+                end = i + lengthRead.value
+            }
             var sessionExpiry: Interval = Interval.Absent
             var reasonString: TextProperty = TextProperty.Absent
             var userPropertiesNames: ArrayList<String>? = null
             var userPropertiesValues: ArrayList<String>? = null
             var serverReference: TextProperty = TextProperty.Absent
             while (i < end) {
-                val idRead = Vbi.read(input, i, end)
-                val id = idRead.value
-                i += idRead.length
+                var id = input[i].toInt()
+                if (id >= 0) {
+                    i++
+                } else {
+                    val idRead = Vbi.read(input, i, end)
+                    id = idRead.value
+                    i += idRead.length
+                }
                 when (id) {
                     0x11 -> {
                         sessionExpiry = Interval.fromWire(input.getInt(i).toLong() and 0xFFFF_FFFFL)

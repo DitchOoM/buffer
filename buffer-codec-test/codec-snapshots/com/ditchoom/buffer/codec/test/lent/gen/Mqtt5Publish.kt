@@ -52,7 +52,10 @@ public value class Mqtt5PublishHead internal constructor(
     public fun properties(input: ReadBuffer): PublishProperties = PublishProperties.read(input, input.position() + propertiesOffset)
 
     private fun propertiesEnd(input: ReadBuffer): Int {
-        val read = Vbi.read(input, input.position() + propertiesOffset, input.position() + propertiesOffset + 4)
+        val at = input.position() + propertiesOffset
+        val length0 = input[at].toInt()
+        if (length0 >= 0) return propertiesOffset + 1 + length0
+        val read = Vbi.read(input, at, at + 4)
         return propertiesOffset + read.length + read.value
     }
 
@@ -193,6 +196,11 @@ public object Mqtt5Publish {
         val fb = 0x30 or Delivery.toWire(delivery) or Retain.toWire(retain)
         if (remaining < 128) {
             out.writeInt((fb shl 24) or (remaining.toInt() shl 16) or (topicBytes and 0xFFFF))
+        } else if (remaining < 16_384) {
+            val r = remaining.toInt()
+            val lead = topicBytes
+            out.writeInt((fb shl 24) or (((r and 0x7F) or 0x80) shl 16) or ((r ushr 7) shl 8) or ((lead ushr 8) and 0xFF))
+            out.writeByte(lead.toByte())
         } else {
             Mqtt5Frames.writeHeader(out, fb, remaining.toInt())
             out.writeShort((topicBytes).toShort())

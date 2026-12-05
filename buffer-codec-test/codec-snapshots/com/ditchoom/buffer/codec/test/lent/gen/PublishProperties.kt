@@ -47,20 +47,37 @@ public class PublishProperties private constructor(
 
     override fun toString(): String = "PublishProperties($payloadFormat, $messageExpiry, $topicAlias, $responseTopic, $correlationData, $userProperties, $subscriptionIdentifiers, $contentType)"
 
+    // Bytes of the scalar and varint tags, which nothing can refuse: counted once, here.
+    private val fixedBytes: Int =
+        run {
+            var n = 0
+            n += PayloadFormat.fold(payloadFormat, { 0 }, { 2 })
+            n += Interval.fold(messageExpiry, { 0 }, { 5 })
+            n += TopicAlias.fold(topicAlias, { 0 }, { 3 })
+            for (k in 0 until subscriptionIdentifiers.size) n += 1 + Vbi.size(subscriptionIdentifiers[k])
+            n
+        }
+
+    // One bit per text or binary tag present (declaration order among them).
+    private val checkedTags: Int =
+        TextProperty.fold(responseTopic, { 0 }, { 1 }) or
+            BinaryProperty.fold(correlationData, { 0 }, { 2 }) or
+            (if (userProperties.size > 0) 4 else 0) or
+            TextProperty.fold(contentType, { 0 }, { 8 })
+
     /** Content bytes, without the length prefix. Refuses what cannot be sent, before anything is written. */
     internal fun size(): Int {
-        var n = 0
-        n += PayloadFormat.fold(payloadFormat, { 0 }, { 2 })
-        n += Interval.fold(messageExpiry, { 0 }, { 5 })
-        n += TopicAlias.fold(topicAlias, { 0 }, { 3 })
-        n += TextProperty.fold(responseTopic, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ResponseTopic) })
-        n += BinaryProperty.fold(correlationData, { 0 }, { 3 + Mqtt5Frames.bytesSize(it, WireField.CorrelationData) })
-        for (k in 0 until userProperties.size) {
-            n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
-                Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
+        if (checkedTags == 0) return fixedBytes
+        var n = fixedBytes
+        if (checkedTags and 1 != 0) n += TextProperty.fold(responseTopic, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ResponseTopic) })
+        if (checkedTags and 2 != 0) n += BinaryProperty.fold(correlationData, { 0 }, { 3 + Mqtt5Frames.bytesSize(it, WireField.CorrelationData) })
+        if (checkedTags and 4 != 0) {
+            for (k in 0 until userProperties.size) {
+                n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
+                    Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
+            }
         }
-        for (k in 0 until subscriptionIdentifiers.size) n += 1 + Vbi.size(subscriptionIdentifiers[k])
-        n += TextProperty.fold(contentType, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ContentType) })
+        if (checkedTags and 8 != 0) n += TextProperty.fold(contentType, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ContentType) })
         return n
     }
 
@@ -117,25 +134,39 @@ public class PublishProperties private constructor(
             end: Int,
             message: PacketType,
         ): Int {
-            if (lengthAt < end && input[lengthAt].toInt() == 0) return lengthAt + 1
-            val lengthRead = Vbi.read(input, lengthAt, end)
-            if (!lengthRead.complete) {
-                if (lengthRead.malformed) MqttFailures.invalidVarint(WireField.PropertyLength)
-                MqttFailures.lengthMismatch(message, WireField.PropertyLength, end - bodyStart, lengthAt - bodyStart + lengthRead.needed)
+            // one-byte lengths and identifiers (all of MQTT's) take no varint call
+            val length0 = if (lengthAt < end) input[lengthAt].toInt() else -1
+            if (length0 == 0) return lengthAt + 1
+            var i: Int
+            val blockEnd: Int
+            if (length0 > 0) {
+                i = lengthAt + 1
+                blockEnd = i + length0
+            } else {
+                val lengthRead = Vbi.read(input, lengthAt, end)
+                if (!lengthRead.complete) {
+                    if (lengthRead.malformed) MqttFailures.invalidVarint(WireField.PropertyLength)
+                    MqttFailures.lengthMismatch(message, WireField.PropertyLength, end - bodyStart, lengthAt - bodyStart + lengthRead.needed)
+                }
+                i = lengthAt + lengthRead.length
+                blockEnd = i + lengthRead.value
             }
-            var i = lengthAt + lengthRead.length
-            val blockEnd = i + lengthRead.value
             if (blockEnd > end) MqttFailures.lengthMismatch(message, WireField.PropertyLength, end - bodyStart, blockEnd - bodyStart)
             val at = i
             var seen = 0L
             while (i < blockEnd) {
-                val idRead = Vbi.read(input, i, blockEnd)
-                if (!idRead.complete) {
-                    if (idRead.malformed) MqttFailures.invalidVarint(WireField.PropertyIdentifier)
-                    MqttFailures.lengthMismatch(message, WireField.PropertyIdentifier, blockEnd - at, blockEnd - at + 1)
+                var id = input[i].toInt()
+                if (id >= 0) {
+                    i++
+                } else {
+                    val idRead = Vbi.read(input, i, blockEnd)
+                    if (!idRead.complete) {
+                        if (idRead.malformed) MqttFailures.invalidVarint(WireField.PropertyIdentifier)
+                        MqttFailures.lengthMismatch(message, WireField.PropertyIdentifier, blockEnd - at, blockEnd - at + 1)
+                    }
+                    id = idRead.value
+                    i += idRead.length
                 }
-                val id = idRead.value
-                i += idRead.length
                 when (id) {
                     0x01 -> {
                         if (seen and 0x2L != 0L) MqttFailures.duplicateTag(id)
@@ -227,9 +258,17 @@ public class PublishProperties private constructor(
             lengthAt: Int,
         ): PublishProperties {
             if (input[lengthAt].toInt() == 0) return None
-            val lengthRead = Vbi.read(input, lengthAt, lengthAt + 4)
-            var i = lengthAt + lengthRead.length
-            val end = i + lengthRead.value
+            var i: Int
+            val end: Int
+            val length0 = input[lengthAt].toInt()
+            if (length0 > 0) {
+                i = lengthAt + 1
+                end = i + length0
+            } else {
+                val lengthRead = Vbi.read(input, lengthAt, lengthAt + 4)
+                i = lengthAt + lengthRead.length
+                end = i + lengthRead.value
+            }
             var payloadFormat: PayloadFormat = PayloadFormat.Absent
             var messageExpiry: Interval = Interval.Absent
             var topicAlias: TopicAlias = TopicAlias.Absent
@@ -241,9 +280,14 @@ public class PublishProperties private constructor(
             var subscriptionIdentifiersCount = 0
             var contentType: TextProperty = TextProperty.Absent
             while (i < end) {
-                val idRead = Vbi.read(input, i, end)
-                val id = idRead.value
-                i += idRead.length
+                var id = input[i].toInt()
+                if (id >= 0) {
+                    i++
+                } else {
+                    val idRead = Vbi.read(input, i, end)
+                    id = idRead.value
+                    i += idRead.length
+                }
                 when (id) {
                     0x01 -> {
                         payloadFormat = PayloadFormat.fromWire(input[i].toInt() and 0xFF)
@@ -309,13 +353,26 @@ public class PublishProperties private constructor(
             lengthAt: Int,
         ): TopicAlias {
             if (input[lengthAt].toInt() == 0) return TopicAlias.Absent
-            val lengthRead = Vbi.read(input, lengthAt, lengthAt + 4)
-            var i = lengthAt + lengthRead.length
-            val end = i + lengthRead.value
+            var i: Int
+            val end: Int
+            val length0 = input[lengthAt].toInt()
+            if (length0 > 0) {
+                i = lengthAt + 1
+                end = i + length0
+            } else {
+                val lengthRead = Vbi.read(input, lengthAt, lengthAt + 4)
+                i = lengthAt + lengthRead.length
+                end = i + lengthRead.value
+            }
             while (i < end) {
-                val idRead = Vbi.read(input, i, end)
-                val id = idRead.value
-                i += idRead.length
+                var id = input[i].toInt()
+                if (id >= 0) {
+                    i++
+                } else {
+                    val idRead = Vbi.read(input, i, end)
+                    id = idRead.value
+                    i += idRead.length
+                }
                 when (id) {
                     0x23 -> return TopicAlias.fromWire((input.getShort(i).toInt() and 0xFFFF))
                     0x01 -> {

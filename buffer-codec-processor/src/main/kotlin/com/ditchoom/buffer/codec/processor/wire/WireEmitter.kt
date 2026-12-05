@@ -273,6 +273,22 @@ internal object WireEmitter {
         s.l("        text: String,")
         s.l("        field: ${n.fe},")
         s.l("    ): Int {")
+        s.l("        // ASCII without the rule's characters (the common case) is one byte per char: count it here,")
+        s.l("        // and leave anything else to the full check.")
+        s.l("        // No branch per char: OR every char together (non-ASCII shows above 0x7F) and OR in the rule's")
+        s.l("        // mask bit for chars below 64; one test at the end.")
+        s.l("        val n = text.length")
+        s.l("        var high = 0")
+        s.l("        var hit = 0L")
+        s.l("        for (i in 0 until n) {")
+        s.l("            val c = text[i].code")
+        s.l("            high = high or c")
+        s.l("            hit = hit or ((${maskLiteral(rule.all)} ushr c) and ((c - 64).toLong() ushr 63))")
+        s.l("        }")
+        s.l("        if (high < 0x80 && hit and 1L == 0L) {")
+        s.l("            if (n > 0xFFFF) ${n.ef}.textTooLong(field, n)")
+        s.l("            return n")
+        s.l("        }")
         s.l("        val size = ${n.text}.size(text, ${maskLiteral(rule.encodingForbids)}, ${maskLiteral(rule.forbids)})")
         s.l("        if (!size.passed) ${n.ef}.invalidText(field, size.fault)")
         s.l("        if (size.bytes > 0xFFFF) ${n.ef}.textTooLong(field, size.bytes)")
@@ -309,42 +325,68 @@ internal object WireEmitter {
         }
         s.l("    override fun toString(): String = \"$name(${b.tags.joinToString(", ") { "\$" + it.name }})\"")
         s.l()
-        // size
+        // size: tags that cannot be refused (scalars, varints) are counted once at construction; the
+        // text and binary tags present get one bit each, so encode sizes only what it must check.
+        val checked = b.tags.filter { it.kind == TagKindM.Text || it.kind == TagKindM.Binary || it.kind == TagKindM.TextPair }
+        s.l("    // Bytes of the scalar and varint tags, which nothing can refuse: counted once, here.")
+        s.l("    private val fixedBytes: Int =")
+        s.l("        run {")
+        s.l("            var n = 0")
+        for (t in b.tags) {
+            val ty = types.getValue(t.name)
+            val id = tagBytes(t.id)
+            when (t.kind) {
+                TagKindM.U8, TagKindM.U16, TagKindM.U32 -> {
+                    val w = if (t.kind == TagKindM.U8) 1 else if (t.kind == TagKindM.U16) 2 else 4
+                    s.l("            n += $ty.fold(${t.name}, { 0 }, { ${id + w} })")
+                }
+                TagKindM.Vbi ->
+                    if (t.repeated) {
+                        s.l("            for (k in 0 until ${t.name}.size) n += $id + ${n.vbi}.size(${t.name}[k])")
+                    } else {
+                        s.l("            n += $ty.fold(${t.name}, { 0 }, { $id + ${n.vbi}.size(it) })")
+                    }
+                else -> Unit
+            }
+        }
+        s.l("            n")
+        s.l("        }")
+        s.l()
+        s.l("    // One bit per text or binary tag present (declaration order among them).")
+        s.l("    private val checkedTags: Int =")
+        if (checked.isEmpty()) {
+            s.l("        0")
+        } else {
+            val parts =
+                checked.mapIndexed { k, t ->
+                    val ty = types.getValue(t.name)
+                    if (t.kind == TagKindM.TextPair) "(if (${t.name}.size > 0) ${1 shl k} else 0)" else "$ty.fold(${t.name}, { 0 }, { ${1 shl k} })"
+                }
+            s.l("        ${parts.joinToString(" or\n            ")}")
+        }
+        s.l()
         s.l("    /** Content bytes, without the length prefix. Refuses what cannot be sent, before anything is written. */")
         s.l("    internal fun size(): Int {")
-        s.l("        var n = 0")
-        for (t in b.tags) {
+        s.l("        if (checkedTags == 0) return fixedBytes")
+        s.l("        var n = fixedBytes")
+        checked.forEachIndexed { k, t ->
             val ty = types.getValue(t.name)
             val id = tagBytes(t.id)
             val rule = t.rule?.let { b.root.textIndex(it) }
             when (t.kind) {
-                TagKindM.U8, TagKindM.U16, TagKindM.U32 -> {
-                    val w =
-                        if (t.kind == TagKindM.U8) {
-                            1
-                        } else if (t.kind == TagKindM.U16) {
-                            2
-                        } else {
-                            4
-                        }
-                    s.l("        n += $ty.fold(${t.name}, { 0 }, { ${id + w} })")
-                }
-                TagKindM.Vbi ->
-                    if (t.repeated) {
-                        s.l("        for (k in 0 until ${t.name}.size) n += $id + ${n.vbi}.size(${t.name}[k])")
-                    } else {
-                        s.l("        n += $ty.fold(${t.name}, { 0 }, { $id + ${n.vbi}.size(it) })")
-                    }
                 TagKindM.Text ->
-                    s.l("        n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.textSize$rule(it, ${n.field(t.field)}) })")
+                    s.l("        if (checkedTags and ${1 shl k} != 0) n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.textSize$rule(it, ${n.field(t.field)}) })")
                 TagKindM.Binary ->
-                    s.l("        n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.bytesSize(it, ${n.field(t.field)}) })")
+                    s.l("        if (checkedTags and ${1 shl k} != 0) n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.bytesSize(it, ${n.field(t.field)}) })")
                 TagKindM.TextPair -> {
-                    s.l("        for (k in 0 until ${t.name}.size) {")
-                    s.l("            n += ${id + 4} + ${n.frames}.textSize$rule(${t.name}.name(k), ${n.field(t.field)}) +")
-                    s.l("                ${n.frames}.textSize$rule(${t.name}.value(k), ${n.field(t.pairValueField)})")
+                    s.l("        if (checkedTags and ${1 shl k} != 0) {")
+                    s.l("            for (k in 0 until ${t.name}.size) {")
+                    s.l("                n += ${id + 4} + ${n.frames}.textSize$rule(${t.name}.name(k), ${n.field(t.field)}) +")
+                    s.l("                    ${n.frames}.textSize$rule(${t.name}.value(k), ${n.field(t.pairValueField)})")
+                    s.l("            }")
                     s.l("        }")
                 }
+                else -> Unit
             }
         }
         s.l("        return n")
@@ -441,25 +483,39 @@ internal object WireEmitter {
         s.l("            end: Int,")
         s.l("            message: ${n.m},")
         s.l("        ): Int {")
-        s.l("            if (lengthAt < end && input[lengthAt].toInt() == 0) return lengthAt + 1")
-        s.l("            val lengthRead = ${n.vbi}.read(input, lengthAt, end)")
-        s.l("            if (!lengthRead.complete) {")
-        s.l("                if (lengthRead.malformed) ${n.f}.invalidVarint($lf)")
-        s.l("                ${n.f}.lengthMismatch(message, $lf, end - bodyStart, lengthAt - bodyStart + lengthRead.needed)")
+        s.l("            // one-byte lengths and identifiers (all of MQTT's) take no varint call")
+        s.l("            val length0 = if (lengthAt < end) input[lengthAt].toInt() else -1")
+        s.l("            if (length0 == 0) return lengthAt + 1")
+        s.l("            var i: Int")
+        s.l("            val blockEnd: Int")
+        s.l("            if (length0 > 0) {")
+        s.l("                i = lengthAt + 1")
+        s.l("                blockEnd = i + length0")
+        s.l("            } else {")
+        s.l("                val lengthRead = ${n.vbi}.read(input, lengthAt, end)")
+        s.l("                if (!lengthRead.complete) {")
+        s.l("                    if (lengthRead.malformed) ${n.f}.invalidVarint($lf)")
+        s.l("                    ${n.f}.lengthMismatch(message, $lf, end - bodyStart, lengthAt - bodyStart + lengthRead.needed)")
+        s.l("                }")
+        s.l("                i = lengthAt + lengthRead.length")
+        s.l("                blockEnd = i + lengthRead.value")
         s.l("            }")
-        s.l("            var i = lengthAt + lengthRead.length")
-        s.l("            val blockEnd = i + lengthRead.value")
         s.l("            if (blockEnd > end) ${n.f}.lengthMismatch(message, $lf, end - bodyStart, blockEnd - bodyStart)")
         s.l("            val at = i")
         s.l("            var seen = 0L")
         s.l("            while (i < blockEnd) {")
-        s.l("                val idRead = ${n.vbi}.read(input, i, blockEnd)")
-        s.l("                if (!idRead.complete) {")
-        s.l("                    if (idRead.malformed) ${n.f}.invalidVarint($tf)")
-        s.l("                    ${n.f}.lengthMismatch(message, $tf, blockEnd - at, blockEnd - at + 1)")
+        s.l("                var id = input[i].toInt()")
+        s.l("                if (id >= 0) {")
+        s.l("                    i++")
+        s.l("                } else {")
+        s.l("                    val idRead = ${n.vbi}.read(input, i, blockEnd)")
+        s.l("                    if (!idRead.complete) {")
+        s.l("                        if (idRead.malformed) ${n.f}.invalidVarint($tf)")
+        s.l("                        ${n.f}.lengthMismatch(message, $tf, blockEnd - at, blockEnd - at + 1)")
+        s.l("                    }")
+        s.l("                    id = idRead.value")
+        s.l("                    i += idRead.length")
         s.l("                }")
-        s.l("                val id = idRead.value")
-        s.l("                i += idRead.length")
         s.l("                when (id) {")
         for (t in b.tags) {
             val fld = n.field(t.field)
@@ -571,9 +627,17 @@ internal object WireEmitter {
         s.l("            lengthAt: Int,")
         s.l("        ): ${b.name} {")
         s.l("            if (input[lengthAt].toInt() == 0) return ${b.empty}")
-        s.l("            val lengthRead = ${n.vbi}.read(input, lengthAt, lengthAt + 4)")
-        s.l("            var i = lengthAt + lengthRead.length")
-        s.l("            val end = i + lengthRead.value")
+        s.l("            var i: Int")
+        s.l("            val end: Int")
+        s.l("            val length0 = input[lengthAt].toInt()")
+        s.l("            if (length0 > 0) {")
+        s.l("                i = lengthAt + 1")
+        s.l("                end = i + length0")
+        s.l("            } else {")
+        s.l("                val lengthRead = ${n.vbi}.read(input, lengthAt, lengthAt + 4)")
+        s.l("                i = lengthAt + lengthRead.length")
+        s.l("                end = i + lengthRead.value")
+        s.l("            }")
         for (t in b.tags) {
             val ty = types.getValue(t.name)
             when {
@@ -589,9 +653,14 @@ internal object WireEmitter {
             }
         }
         s.l("            while (i < end) {")
-        s.l("                val idRead = ${n.vbi}.read(input, i, end)")
-        s.l("                val id = idRead.value")
-        s.l("                i += idRead.length")
+        s.l("                var id = input[i].toInt()")
+        s.l("                if (id >= 0) {")
+        s.l("                    i++")
+        s.l("                } else {")
+        s.l("                    val idRead = ${n.vbi}.read(input, i, end)")
+        s.l("                    id = idRead.value")
+        s.l("                    i += idRead.length")
+        s.l("                }")
         s.l("                when (id) {")
         for (t in b.tags) {
             val ty = types.getValue(t.name)
@@ -680,13 +749,26 @@ internal object WireEmitter {
         s.l("            lengthAt: Int,")
         s.l("        ): $ty {")
         s.l("            if (input[lengthAt].toInt() == 0) return $ty.Absent")
-        s.l("            val lengthRead = ${n.vbi}.read(input, lengthAt, lengthAt + 4)")
-        s.l("            var i = lengthAt + lengthRead.length")
-        s.l("            val end = i + lengthRead.value")
+        s.l("            var i: Int")
+        s.l("            val end: Int")
+        s.l("            val length0 = input[lengthAt].toInt()")
+        s.l("            if (length0 > 0) {")
+        s.l("                i = lengthAt + 1")
+        s.l("                end = i + length0")
+        s.l("            } else {")
+        s.l("                val lengthRead = ${n.vbi}.read(input, lengthAt, lengthAt + 4)")
+        s.l("                i = lengthAt + lengthRead.length")
+        s.l("                end = i + lengthRead.value")
+        s.l("            }")
         s.l("            while (i < end) {")
-        s.l("                val idRead = ${n.vbi}.read(input, i, end)")
-        s.l("                val id = idRead.value")
-        s.l("                i += idRead.length")
+        s.l("                var id = input[i].toInt()")
+        s.l("                if (id >= 0) {")
+        s.l("                    i++")
+        s.l("                } else {")
+        s.l("                    val idRead = ${n.vbi}.read(input, i, end)")
+        s.l("                    id = idRead.value")
+        s.l("                    i += idRead.length")
+        s.l("                }")
         s.l("                when (id) {")
         val read =
             when (t.kind) {
@@ -1055,6 +1137,13 @@ internal object WireEmitter {
         } else {
             s.l("$ind    out.writeShort(((fb shl 8) or remaining.toInt()).toShort())")
         }
+        if (leadShort != null) {
+            s.l("$ind} else if (remaining < 16_384) {")
+            s.l("$ind    val r = remaining.toInt()")
+            s.l("$ind    val lead = $leadShort")
+            s.l("$ind    out.writeInt((fb shl 24) or (((r and 0x7F) or 0x80) shl 16) or ((r ushr 7) shl 8) or ((lead ushr 8) and 0xFF))")
+            s.l("$ind    out.writeByte(lead.toByte())")
+        }
         s.l("$ind} else {")
         s.l("$ind    ${n.frames}.writeHeader(out, fb, remaining.toInt())")
         if (leadShort != null) s.l("$ind    out.writeShort(($leadShort).toShort())")
@@ -1066,7 +1155,7 @@ internal object WireEmitter {
             when (f) {
                 is FieldM.LentText -> {
                     if (!fused) s.l("${ind}out.writeShort(${f.name}Bytes.toShort())")
-                    s.l("$ind${n.text}.write(out, ${f.name}, ${f.name}Bytes)")
+                    s.l("${ind}${n.text}.write(out, ${f.name}, ${f.name}Bytes)")
                     fixedBytes += "2 + ${f.name}Bytes"
                 }
                 is FieldM.Carried -> {
@@ -1196,9 +1285,10 @@ internal object WireEmitter {
                     s.l("    public fun ${f.name}(input: ${n.rb}): $bt = $bt.read(input, input.position() + ${f.name}Offset)")
                     s.l()
                     s.l("    private fun ${f.name}End(input: ${n.rb}): Int {")
-                    s.l(
-                        "        val read = ${n.vbi}.read(input, input.position() + ${f.name}Offset, input.position() + ${f.name}Offset + 4)",
-                    )
+                    s.l("        val at = input.position() + ${f.name}Offset")
+                    s.l("        val length0 = input[at].toInt()")
+                    s.l("        if (length0 >= 0) return ${f.name}Offset + 1 + length0")
+                    s.l("        val read = ${n.vbi}.read(input, at, at + 4)")
                     s.l("        return ${f.name}Offset + read.length + read.value")
                     s.l("    }")
                     s.l()

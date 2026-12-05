@@ -110,6 +110,11 @@ public enum class Mqtt5PubAckKind(
         val fb = firstByte
         if (remaining < 128) {
             out.writeInt((fb shl 24) or (remaining.toInt() shl 16) or (PacketId.toWire(packetId) and 0xFFFF))
+        } else if (remaining < 16_384) {
+            val r = remaining.toInt()
+            val lead = PacketId.toWire(packetId)
+            out.writeInt((fb shl 24) or (((r and 0x7F) or 0x80) shl 16) or ((r ushr 7) shl 8) or ((lead ushr 8) and 0xFF))
+            out.writeByte(lead.toByte())
         } else {
             Mqtt5Frames.writeHeader(out, fb, remaining.toInt())
             out.writeShort((PacketId.toWire(packetId)).toShort())
