@@ -1,0 +1,19 @@
+<lint-module
+    format="1"
+    dir="/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app"
+    name=":"
+    type="APP"
+    maven=":fpapp:unspecified"
+    agpVersion="9.5.1"
+    buildFolder="build-buffer"
+    bootClassPath="/Users/thebehera/Library/Android/sdk/platforms/android-37.0/android.jar:/Users/thebehera/Library/Android/sdk/build-tools/36.0.0/core-lambda-stubs.jar"
+    javaSourceLevel="17"
+    compileTarget="android-37.0"
+    highlightGradualR8Api="false">
+  <lintOptions
+      abortOnError="true"
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="release"/>
+</lint-module>

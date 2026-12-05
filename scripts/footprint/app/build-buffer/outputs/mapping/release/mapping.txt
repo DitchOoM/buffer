@@ -1,0 +1,664 @@
+# compiler: R8
+# compiler_version: 9.5.29
+# min_api: 28
+# common_typos_disable
+# {"id":"com.android.tools.r8.mapping","version":"2.2"}
+# pg_map_id: a97f5fcdd8038c16d1b5678fbc44dc8383f12a0f8cc2f80bf40c27cb13919db1
+# pg_map_hash: SHA-256 a97f5fcdd8038c16d1b5678fbc44dc8383f12a0f8cc2f80bf40c27cb13919db1
+com.ditchoom.buffer.BaseJvmBuffer$Lifetime -> c:
+# {"id":"sourceFile","fileName":"BaseJvmBuffer.kt"}
+    9:13:boolean kotlin.jvm.internal.Intrinsics.areEqual(java.lang.Object,java.lang.Object):169:169 -> a
+    5:8:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):47:47 -> b
+    9:15:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):50:50 -> b
+    16:27:boolean kotlin.internal.jdk7.JDK7PlatformImplementations.sdkIsNullOrAtLeast(int):22:22 -> b
+    16:27:void kotlin.internal.jdk7.JDK7PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):27 -> b
+    16:27:void kotlin.ExceptionsKt__ExceptionsKt.addSuppressed(java.lang.Throwable,java.lang.Throwable):70 -> b
+    16:27:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):52 -> b
+    28:39:void kotlin.internal.PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):35:35 -> b
+    28:39:void kotlin.internal.jdk7.JDK7PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):30 -> b
+    28:39:void kotlin.ExceptionsKt__ExceptionsKt.addSuppressed(java.lang.Throwable,java.lang.Throwable):70 -> b
+    28:39:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):52 -> b
+    40:43:void kotlin.internal.jdk7.JDK7PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):28:28 -> b
+    40:43:void kotlin.ExceptionsKt__ExceptionsKt.addSuppressed(java.lang.Throwable,java.lang.Throwable):70 -> b
+    40:43:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):52 -> b
+    1:1:JvmBuffer BaseJvmBuffer$Lifetime.unwrapFully(JvmBuffer):0:0 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lk;)Lk;"}
+com.ditchoom.buffer.BaseJvmBuffer$Lifetime$FreeFlag -> a:
+# {"id":"sourceFile","fileName":"BaseJvmBuffer.kt"}
+com.ditchoom.buffer.BaseJvmBuffer$Lifetime$Unmanaged -> b:
+# {"id":"sourceFile","fileName":"BaseJvmBuffer.kt"}
+    com.ditchoom.buffer.BaseJvmBuffer$Lifetime$Unmanaged INSTANCE -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lb;"}
+    3:5:void com.ditchoom.buffer.BaseJvmBuffer$Lifetime.<init>():33:33 -> <clinit>
+    3:5:void com.ditchoom.buffer.BaseJvmBuffer$Lifetime.<init>(kotlin.jvm.internal.DefaultConstructorMarker):0 -> <clinit>
+    3:5:void <init>():35 -> <clinit>
+    3:5:void <clinit>():0 -> <clinit>
+    6:8:void <clinit>():0:0 -> <clinit>
+com.ditchoom.buffer.BoundsChecksKt -> R8$$REMOVED$$CLASS$$0:
+# {"id":"sourceFile","fileName":"BoundsChecks.kt"}
+com.ditchoom.buffer.BufferFactory -> R8$$REMOVED$$CLASS$$1:
+# {"id":"sourceFile","fileName":"BufferFactoryInterface.kt"}
+com.ditchoom.buffer.BufferFactoryAndroid$defaultBufferFactory$1 -> R8$$REMOVED$$CLASS$$2:
+# {"id":"sourceFile","fileName":"BufferFactory.kt"}
+com.ditchoom.buffer.BufferOverflowException -> d:
+# {"id":"sourceFile","fileName":"BufferOverflowException.jvmCommon.kt"}
+    java.lang.String msg -> a
+    1:3:void <init>(java.lang.String):11:11 -> <init>
+    1:3:void <init>(java.lang.String,java.lang.Throwable):21 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;Ljava/nio/BufferOverflowException;)V"}
+    4:5:void <init>(java.lang.String):14:14 -> <init>
+    4:5:void <init>(java.lang.String,java.lang.Throwable):21 -> <init>
+    6:9:void <init>(java.lang.String,java.lang.Throwable):22:22 -> <init>
+    10:10:void <init>(java.lang.String):11:11 -> <init>
+    11:11:void <init>(java.lang.String):14:14 -> <init>
+    1:3:java.lang.String getMessage():25:25 -> getMessage
+com.ditchoom.buffer.BufferUnderflowException -> e:
+# {"id":"sourceFile","fileName":"BufferUnderflowException.jvmCommon.kt"}
+    java.lang.String msg -> a
+    1:3:void <init>(java.lang.String):11:11 -> <init>
+    1:3:void <init>(java.lang.String,java.lang.Throwable):21 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;Ljava/lang/RuntimeException;)V"}
+    4:5:void <init>(java.lang.String):14:14 -> <init>
+    4:5:void <init>(java.lang.String,java.lang.Throwable):21 -> <init>
+    6:9:void <init>(java.lang.String,java.lang.Throwable):22:22 -> <init>
+    1:3:java.lang.String getMessage():25:25 -> getMessage
+com.ditchoom.buffer.ByteOrder -> f:
+# {"id":"sourceFile","fileName":"ByteOrder.kt"}
+    com.ditchoom.buffer.ByteOrder BIG_ENDIAN -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lf;"}
+    com.ditchoom.buffer.ByteOrder LITTLE_ENDIAN -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lf;"}
+    com.ditchoom.buffer.ByteOrder[] $VALUES -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"[Lf;"}
+    1:5:void <clinit>():4:4 -> <clinit>
+    6:8:void <init>(java.lang.String,int):3:3 -> <clinit>
+    6:8:void <clinit>():4 -> <clinit>
+    9:10:void <clinit>():4:4 -> <clinit>
+    11:15:void <clinit>():5:5 -> <clinit>
+    16:18:void <init>(java.lang.String,int):3:3 -> <clinit>
+    16:18:void <clinit>():5 -> <clinit>
+    19:20:void <clinit>():5:5 -> <clinit>
+    21:24:com.ditchoom.buffer.ByteOrder[] $values():0:0 -> <clinit>
+    21:24:void <clinit>():5 -> <clinit>
+    25:27:void <clinit>():5:5 -> <clinit>
+    1:9:com.ditchoom.buffer.ByteOrder valueOf(java.lang.String):0:0 -> valueOf
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;)Lf;"}
+    1:9:com.ditchoom.buffer.ByteOrder[] values():0:0 -> values
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()[Lf;"}
+com.ditchoom.buffer.ByteOrderJvmKt -> R8$$REMOVED$$CLASS$$3:
+# {"id":"sourceFile","fileName":"ByteOrderJvm.kt"}
+com.ditchoom.buffer.DirectJvmBuffer -> g:
+# {"id":"sourceFile","fileName":"DirectJvmBuffer.kt"}
+com.ditchoom.buffer.JvmBuffer -> k:
+# {"id":"sourceFile","fileName":"JvmBuffer.kt"}
+    com.ditchoom.buffer.BaseJvmBuffer$Lifetime com.ditchoom.buffer.BaseJvmBuffer.lifetime -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lc;"}
+    java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.view -> b
+    com.ditchoom.buffer.ByteOrder com.ditchoom.buffer.BaseJvmBuffer.byteOrder -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lf;"}
+    java.nio.Buffer com.ditchoom.buffer.BaseJvmBuffer.buffer -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/nio/ByteBuffer;"}
+    int com.ditchoom.buffer.BaseJvmBuffer.capacity -> e
+    java.nio.ByteBuffer buffer -> f
+    1:2:void <clinit>():84:84 -> <clinit>
+    3:5:void com.ditchoom.buffer.JvmBuffer$Companion$CREATOR$1.<init>():84:84 -> <clinit>
+    3:5:void <clinit>():84 -> <clinit>
+    6:8:void <clinit>():84:84 -> <clinit>
+    1:3:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):11:11 -> <init>
+    1:3:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    1:3:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    1:3:void <init>(java.nio.ByteBuffer):12 -> <init>
+    4:7:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):15:15 -> <init>
+    4:7:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    4:7:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    4:7:void <init>(java.nio.ByteBuffer):12 -> <init>
+    8:9:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):83:83 -> <init>
+    8:9:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    8:9:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    8:9:void <init>(java.nio.ByteBuffer):12 -> <init>
+    10:13:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):98:98 -> <init>
+    10:13:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    10:13:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    10:13:void <init>(java.nio.ByteBuffer):12 -> <init>
+    14:23:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):99:99 -> <init>
+    14:23:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    14:23:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    14:23:void <init>(java.nio.ByteBuffer):12 -> <init>
+    24:33:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):100:100 -> <init>
+    24:33:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    24:33:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    24:33:void <init>(java.nio.ByteBuffer):12 -> <init>
+    34:35:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):98:98 -> <init>
+    34:35:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    34:35:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    34:35:void <init>(java.nio.ByteBuffer):12 -> <init>
+    36:37:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):105:105 -> <init>
+    36:37:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    36:37:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    36:37:void <init>(java.nio.ByteBuffer):12 -> <init>
+    38:43:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,com.ditchoom.buffer.BaseJvmBuffer$Lifetime):120:120 -> <init>
+    38:43:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile):20 -> <init>
+    38:43:void com.ditchoom.buffer.BaseJvmBuffer.<init>(java.nio.ByteBuffer,java.io.RandomAccessFile,int,kotlin.jvm.internal.DefaultConstructorMarker):17 -> <init>
+    38:43:void <init>(java.nio.ByteBuffer):12 -> <init>
+    44:46:void <init>(java.nio.ByteBuffer):13:13 -> <init>
+    1:10:byte com.ditchoom.buffer.BaseJvmBuffer.get(int):135:135 -> b
+    11:12:byte com.ditchoom.buffer.BaseJvmBuffer.get(int):137:137 -> b
+    13:18:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> b
+    13:18:byte com.ditchoom.buffer.BaseJvmBuffer.get(int):138 -> b
+    19:45:byte com.ditchoom.buffer.BaseJvmBuffer.get(int):138:138 -> b
+    46:49:byte com.ditchoom.buffer.BaseJvmBuffer.get(int):137:137 -> b
+    1:6:void com.ditchoom.buffer.BaseJvmBuffer.checkAlive():71:71 -> c
+    1:6:java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.getByteBuffer():93 -> c
+    7:10:void com.ditchoom.buffer.BaseJvmBuffer.checkFreeable():77:77 -> c
+    7:10:void com.ditchoom.buffer.BaseJvmBuffer.checkAlive():71 -> c
+    7:10:java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.getByteBuffer():93 -> c
+    11:16:boolean kotlin.jvm.internal.Intrinsics.areEqual(java.lang.Object,java.lang.Object):169:169 -> c
+    11:16:void com.ditchoom.buffer.BaseJvmBuffer.checkFreeable():79 -> c
+    11:16:void com.ditchoom.buffer.BaseJvmBuffer.checkAlive():71 -> c
+    11:16:java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.getByteBuffer():93 -> c
+    17:18:void com.ditchoom.buffer.BaseJvmBuffer.checkFreeable():76:76 -> c
+    17:18:void com.ditchoom.buffer.BaseJvmBuffer.checkAlive():71 -> c
+    17:18:java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.getByteBuffer():93 -> c
+    19:21:void kotlin.NoWhenBranchMatchedException.<init>():9:9 -> c
+    19:21:void com.ditchoom.buffer.BaseJvmBuffer.checkFreeable():76 -> c
+    19:21:void com.ditchoom.buffer.BaseJvmBuffer.checkAlive():71 -> c
+    19:21:java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.getByteBuffer():93 -> c
+    22:22:void com.ditchoom.buffer.BaseJvmBuffer.checkFreeable():76:76 -> c
+    22:22:void com.ditchoom.buffer.BaseJvmBuffer.checkAlive():71 -> c
+    22:22:java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.getByteBuffer():93 -> c
+    23:25:java.nio.ByteBuffer com.ditchoom.buffer.BaseJvmBuffer.getByteBuffer():94:94 -> c
+    1:10:long com.ditchoom.buffer.BaseJvmBuffer.getLong(int):250:250 -> d
+    11:12:long com.ditchoom.buffer.BaseJvmBuffer.getLong(int):252:252 -> d
+    13:18:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> d
+    13:18:long com.ditchoom.buffer.BaseJvmBuffer.getLong(int):253 -> d
+    19:45:long com.ditchoom.buffer.BaseJvmBuffer.getLong(int):253:253 -> d
+    46:49:long com.ditchoom.buffer.BaseJvmBuffer.getLong(int):252:252 -> d
+    1:2:int describeContents():17:17 -> describeContents
+    1:2:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):374:374 -> e
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(ILjava/nio/BufferOverflowException;)Ld;"}
+    3:17:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):375:375 -> e
+    18:23:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> e
+    18:23:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):375 -> e
+    24:31:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):375:375 -> e
+    32:35:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> e
+    32:35:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):376 -> e
+    36:38:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):375:375 -> e
+    39:40:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):376:376 -> e
+    41:43:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):375:375 -> e
+    44:47:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):376:376 -> e
+    48:59:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):375:375 -> e
+    60:63:com.ditchoom.buffer.BufferOverflowException com.ditchoom.buffer.BaseJvmBuffer.writeOverflow(int,java.nio.BufferOverflowException):374:374 -> e
+    7:11:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1146:1146 -> equals
+    7:11:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    12:23:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1147:1147 -> equals
+    12:23:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    24:33:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):831:831 -> equals
+    24:33:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    24:33:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    34:37:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):840:840 -> equals
+    34:37:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    34:37:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    34:37:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    38:41:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):841:841 -> equals
+    38:41:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    38:41:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    38:41:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    42:47:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):842:842 -> equals
+    42:47:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    42:47:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    42:47:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    48:51:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):614:614 -> equals
+    48:51:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    48:51:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    48:51:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    48:51:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    52:55:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):615:615 -> equals
+    52:55:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    52:55:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    52:55:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    52:55:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    56:66:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):616:616 -> equals
+    56:66:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    56:66:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    56:66:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    56:66:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    67:72:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> equals
+    67:72:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):625 -> equals
+    67:72:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    67:72:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    67:72:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    67:72:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    73:85:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> equals
+    73:85:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):626 -> equals
+    73:85:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    73:85:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    73:85:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    73:85:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    86:91:long com.ditchoom.buffer.ReadBuffer.getLongUnchecked(int):98:98 -> equals
+    86:91:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):630 -> equals
+    86:91:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    86:91:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    86:91:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    86:91:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    92:106:long com.ditchoom.buffer.ReadBuffer.getLongUnchecked(int):98:98 -> equals
+    92:106:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):631 -> equals
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    92:106:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    92:106:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    92:106:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    92:106:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    107:112:byte com.ditchoom.buffer.ReadBuffer.getUnchecked(int):92:92 -> equals
+    107:112:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):632 -> equals
+    107:112:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    107:112:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    107:112:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    107:112:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    113:130:byte com.ditchoom.buffer.ReadBuffer.getUnchecked(int):92:92 -> equals
+    113:130:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):633 -> equals
+    113:130:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    113:130:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    113:130:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    113:130:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    131:136:byte com.ditchoom.buffer.ReadBuffer.getUnchecked(int):92:92 -> equals
+    131:136:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):632 -> equals
+    131:136:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    131:136:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    131:136:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    131:136:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    137:155:byte com.ditchoom.buffer.ReadBuffer.getUnchecked(int):92:92 -> equals
+    137:155:int com.ditchoom.buffer.ReadBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):633 -> equals
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    137:155:int com.ditchoom.buffer.BaseJvmBuffer.mismatch(com.ditchoom.buffer.ReadBuffer):847 -> equals
+    137:155:boolean com.ditchoom.buffer.BaseJvmBuffer.contentEquals(com.ditchoom.buffer.ReadBuffer):832 -> equals
+    137:155:boolean com.ditchoom.buffer.ReadBufferKt.bufferEquals(com.ditchoom.buffer.ReadBuffer,java.lang.Object):1148 -> equals
+    137:155:boolean com.ditchoom.buffer.BaseJvmBuffer.equals(java.lang.Object):812 -> equals
+    3:8:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> hashCode
+    3:8:int com.ditchoom.buffer.ReadBufferKt.bufferHashCode(com.ditchoom.buffer.ReadBuffer):1169 -> hashCode
+    3:8:int com.ditchoom.buffer.BaseJvmBuffer.hashCode():814 -> hashCode
+    9:12:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> hashCode
+    9:12:int com.ditchoom.buffer.ReadBufferKt.bufferHashCode(com.ditchoom.buffer.ReadBuffer):1170 -> hashCode
+    9:12:int com.ditchoom.buffer.BaseJvmBuffer.hashCode():814 -> hashCode
+    13:14:com.ditchoom.buffer.ByteOrder com.ditchoom.buffer.BaseJvmBuffer.getByteOrder():97:97 -> hashCode
+    13:14:int com.ditchoom.buffer.ReadBufferKt.bufferHashCode(com.ditchoom.buffer.ReadBuffer):1175 -> hashCode
+    13:14:int com.ditchoom.buffer.BaseJvmBuffer.hashCode():814 -> hashCode
+    15:33:int com.ditchoom.buffer.ReadBufferKt.bufferHashCode(com.ditchoom.buffer.ReadBuffer):1175:1175 -> hashCode
+    15:33:int com.ditchoom.buffer.BaseJvmBuffer.hashCode():814 -> hashCode
+    34:105:long com.ditchoom.buffer.ReadBuffer.getLongUnchecked(int):98:98 -> hashCode
+    34:105:int com.ditchoom.buffer.ReadBufferKt.bufferHashCode(com.ditchoom.buffer.ReadBuffer):1177 -> hashCode
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    34:105:int com.ditchoom.buffer.BaseJvmBuffer.hashCode():814 -> hashCode
+    106:168:long com.ditchoom.buffer.ReadBuffer.getLongUnchecked(int):98:98 -> hashCode
+    106:168:int com.ditchoom.buffer.ReadBufferKt.bufferHashCode(com.ditchoom.buffer.ReadBuffer):1190 -> hashCode
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    106:168:int com.ditchoom.buffer.BaseJvmBuffer.hashCode():814 -> hashCode
+    169:177:byte com.ditchoom.buffer.ReadBuffer.getUnchecked(int):92:92 -> hashCode
+    169:177:int com.ditchoom.buffer.ReadBufferKt.bufferHashCode(com.ditchoom.buffer.ReadBuffer):1203 -> hashCode
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    169:177:int com.ditchoom.buffer.BaseJvmBuffer.hashCode():814 -> hashCode
+    1:7:java.lang.String com.ditchoom.buffer.BaseJvmBuffer.toString():816:816 -> toString
+    8:13:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> toString
+    8:13:java.lang.String com.ditchoom.buffer.BaseJvmBuffer.toString():816 -> toString
+    14:21:java.lang.String com.ditchoom.buffer.BaseJvmBuffer.toString():816:816 -> toString
+    22:25:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> toString
+    22:25:java.lang.String com.ditchoom.buffer.BaseJvmBuffer.toString():816 -> toString
+    26:33:java.lang.String com.ditchoom.buffer.BaseJvmBuffer.toString():816:816 -> toString
+    34:35:int com.ditchoom.buffer.BaseJvmBuffer.getCapacity():120:120 -> toString
+    34:35:java.lang.String com.ditchoom.buffer.BaseJvmBuffer.toString():816 -> toString
+    36:48:java.lang.String com.ditchoom.buffer.BaseJvmBuffer.toString():816:816 -> toString
+    1:2:void writeToParcel(android.os.Parcel,int):23:24 -> writeToParcel
+    3:3:void writeToParcel(android.os.Parcel,int):27:27 -> writeToParcel
+    4:11:void writeToParcel(android.os.Parcel,int):29:36 -> writeToParcel
+    12:12:void writeToParcel(android.os.Parcel,int):38:38 -> writeToParcel
+    13:21:void writeToParcel(android.os.Parcel,int):43:51 -> writeToParcel
+    22:23:void writeToParcel(android.os.Parcel,int):53:54 -> writeToParcel
+    24:26:void writeToParcel(android.os.Parcel,int):57:59 -> writeToParcel
+    27:27:void writeToParcel(android.os.Parcel,int):62:62 -> writeToParcel
+    28:28:void writeToParcel(android.os.Parcel,int):60:60 -> writeToParcel
+    29:30:void writeToParcel(android.os.Parcel,int):66:67 -> writeToParcel
+    31:31:void writeToParcel(android.os.Parcel,int):74:74 -> writeToParcel
+    32:32:void writeToParcel(android.os.Parcel,int):77:77 -> writeToParcel
+com.ditchoom.buffer.JvmBuffer$$ExternalSyntheticLambda0 -> i:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    android.os.ParcelFileDescriptor com.ditchoom.buffer.JvmBuffer$$InternalSyntheticLambda$2$9835fdba5d472a7b16c7e9471a662f9bb09cd9661eea28ed7de46af8c41c47c3$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    android.os.ParcelFileDescriptor com.ditchoom.buffer.JvmBuffer$$InternalSyntheticLambda$2$9835fdba5d472a7b16c7e9471a662f9bb09cd9661eea28ed7de46af8c41c47c3$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.ditchoom.buffer.JvmBuffer com.ditchoom.buffer.JvmBuffer$$InternalSyntheticLambda$2$9835fdba5d472a7b16c7e9471a662f9bb09cd9661eea28ed7de46af8c41c47c3$0.f$2 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lk;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void JvmBuffer$$ExternalSyntheticLambda0.<init>(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,JvmBuffer):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/os/ParcelFileDescriptor;Landroid/os/ParcelFileDescriptor;Lk;)V"}
+    7:24:void com.ditchoom.buffer.JvmBuffer.writeToParcel$lambda$0(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,com.ditchoom.buffer.JvmBuffer):69:69 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    25:27:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):47:47 -> run
+    25:27:void com.ditchoom.buffer.JvmBuffer.writeToParcel$lambda$0(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,com.ditchoom.buffer.JvmBuffer):69 -> run
+    28:30:void com.ditchoom.buffer.JvmBuffer.writeToParcel$lambda$0(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,com.ditchoom.buffer.JvmBuffer):71:71 -> run
+    31:35:void com.ditchoom.buffer.JvmBuffer.writeToParcel$lambda$0(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,com.ditchoom.buffer.JvmBuffer):72:72 -> run
+    36:42:void com.ditchoom.buffer.JvmBuffer.writeToParcel$lambda$0(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,com.ditchoom.buffer.JvmBuffer):69:69 -> run
+    43:45:void com.ditchoom.buffer.JvmBuffer.writeToParcel$lambda$0(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,com.ditchoom.buffer.JvmBuffer):71:71 -> run
+    46:49:void com.ditchoom.buffer.JvmBuffer.writeToParcel$lambda$0(android.os.ParcelFileDescriptor,android.os.ParcelFileDescriptor,com.ditchoom.buffer.JvmBuffer):72:72 -> run
+com.ditchoom.buffer.JvmBuffer$Companion$CREATOR$1 -> j:
+# {"id":"sourceFile","fileName":"JvmBuffer.kt"}
+    1:3:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):0:0 -> createFromParcel
+    1:3:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    4:7:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):86:86 -> createFromParcel
+    4:7:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    8:14:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):87:87 -> createFromParcel
+    8:14:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    15:17:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):88:88 -> createFromParcel
+    15:17:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    18:27:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):89:89 -> createFromParcel
+    18:27:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    28:31:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):91:91 -> createFromParcel
+    28:31:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    32:35:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):92:92 -> createFromParcel
+    32:35:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    36:39:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):93:93 -> createFromParcel
+    36:39:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    40:49:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):94:94 -> createFromParcel
+    40:49:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    50:58:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):95:95 -> createFromParcel
+    50:58:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    59:66:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):100:100 -> createFromParcel
+    59:66:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    67:75:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):101:101 -> createFromParcel
+    67:75:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    76:80:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):104:104 -> createFromParcel
+    76:80:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    81:84:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):106:106 -> createFromParcel
+    81:84:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    85:87:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):108:108 -> createFromParcel
+    85:87:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    88:90:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):109:109 -> createFromParcel
+    88:90:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    91:93:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):110:110 -> createFromParcel
+    91:93:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    94:103:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):111:111 -> createFromParcel
+    94:103:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    104:109:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):117:117 -> createFromParcel
+    104:109:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    110:114:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):119:119 -> createFromParcel
+    110:114:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    115:125:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):121:121 -> createFromParcel
+    115:125:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    126:138:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):122:122 -> createFromParcel
+    126:138:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    139:144:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):123:123 -> createFromParcel
+    139:144:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    145:152:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):124:124 -> createFromParcel
+    145:152:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    153:155:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):122:122 -> createFromParcel
+    153:155:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    156:160:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):121:121 -> createFromParcel
+    156:160:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    161:167:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):122:122 -> createFromParcel
+    161:167:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    168:175:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):121:121 -> createFromParcel
+    168:175:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    176:184:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):131:131 -> createFromParcel
+    176:184:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    185:187:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):134:134 -> createFromParcel
+    185:187:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    188:190:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):135:135 -> createFromParcel
+    188:190:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    191:196:com.ditchoom.buffer.JvmBuffer createFromParcel(android.os.Parcel):136:136 -> createFromParcel
+    191:196:java.lang.Object createFromParcel(android.os.Parcel):84 -> createFromParcel
+    1:3:com.ditchoom.buffer.JvmBuffer[] newArray(int):139:139 -> newArray
+    1:3:java.lang.Object[] newArray(int):84 -> newArray
+com.ditchoom.buffer.ParcelableSharedMemoryBuffer -> o:
+# {"id":"sourceFile","fileName":"ParcelableSharedMemoryBuffer.kt"}
+    com.ditchoom.buffer.ParcelableSharedMemoryBuffer$CREATOR CREATOR -> CREATOR
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ln;"}
+    android.os.SharedMemory sharedMemory -> g
+    3:5:void com.ditchoom.buffer.ParcelableSharedMemoryBuffer$CREATOR.<init>():39:39 -> <clinit>
+    3:5:void com.ditchoom.buffer.ParcelableSharedMemoryBuffer$CREATOR.<init>(kotlin.jvm.internal.DefaultConstructorMarker):0 -> <clinit>
+    3:5:void <clinit>():0 -> <clinit>
+    6:8:void <clinit>():0:0 -> <clinit>
+    1:3:void <init>(java.nio.ByteBuffer,android.os.SharedMemory):10:10 -> <init>
+    4:6:void <init>(java.nio.ByteBuffer,android.os.SharedMemory):13:13 -> <init>
+    1:2:int describeContents():22:22 -> describeContents
+    4:6:void writeToParcel(android.os.Parcel,int):28:28 -> writeToParcel
+    7:11:void writeToParcel(android.os.Parcel,int):29:29 -> writeToParcel
+    12:20:void writeToParcel(android.os.Parcel,int):30:30 -> writeToParcel
+    21:28:void writeToParcel(android.os.Parcel,int):31:31 -> writeToParcel
+com.ditchoom.buffer.ParcelableSharedMemoryBuffer$CREATOR -> n:
+# {"id":"sourceFile","fileName":"ParcelableSharedMemoryBuffer.kt"}
+    4:6:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):41:41 -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/os/Parcel;)Lo;"}
+    7:14:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):43:43 -> a
+    15:25:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):44:44 -> a
+    26:35:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):47:47 -> a
+    36:38:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):43:43 -> a
+    39:50:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):50:50 -> a
+    51:54:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):51:51 -> a
+    55:60:void com.ditchoom.buffer.BaseJvmBuffer.position(int):808:808 -> a
+    55:60:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):51 -> a
+    61:68:void com.ditchoom.buffer.BoundsChecksKt.checkPositionBounds(int,int):71:71 -> a
+    61:68:void com.ditchoom.buffer.BaseJvmBuffer.position(int):808 -> a
+    61:68:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):51 -> a
+    69:96:java.lang.Void com.ditchoom.buffer.BoundsChecksKt.positionOutOfBounds(int,int):87:87 -> a
+    69:96:void com.ditchoom.buffer.BoundsChecksKt.checkPositionBounds(int,int):71 -> a
+    69:96:void com.ditchoom.buffer.BaseJvmBuffer.position(int):808 -> a
+    69:96:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):51 -> a
+    97:120:java.lang.Void com.ditchoom.buffer.BoundsChecksKt.positionOutOfBounds(int,int):86:86 -> a
+    97:120:void com.ditchoom.buffer.BoundsChecksKt.checkPositionBounds(int,int):71 -> a
+    97:120:void com.ditchoom.buffer.BaseJvmBuffer.position(int):808 -> a
+    97:120:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):51 -> a
+    121:123:void com.ditchoom.buffer.BaseJvmBuffer.position(int):809:809 -> a
+    121:123:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):51 -> a
+    124:127:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):52:52 -> a
+    128:137:void com.ditchoom.buffer.BoundsChecksKt.checkLimitBounds(int,int):59:59 -> a
+    128:137:void com.ditchoom.buffer.BaseJvmBuffer.setLimit(int):116 -> a
+    128:137:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):52 -> a
+    138:165:java.lang.Void com.ditchoom.buffer.BoundsChecksKt.limitOutOfBounds(int,int):79:79 -> a
+    138:165:void com.ditchoom.buffer.BoundsChecksKt.checkLimitBounds(int,int):59 -> a
+    138:165:void com.ditchoom.buffer.BaseJvmBuffer.setLimit(int):116 -> a
+    138:165:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):52 -> a
+    166:189:java.lang.Void com.ditchoom.buffer.BoundsChecksKt.limitOutOfBounds(int,int):78:78 -> a
+    166:189:void com.ditchoom.buffer.BoundsChecksKt.checkLimitBounds(int,int):59 -> a
+    166:189:void com.ditchoom.buffer.BaseJvmBuffer.setLimit(int):116 -> a
+    166:189:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):52 -> a
+    190:193:void com.ditchoom.buffer.BaseJvmBuffer.setLimit(int):117:117 -> a
+    190:193:com.ditchoom.buffer.ParcelableSharedMemoryBuffer createFromParcel(android.os.Parcel):52 -> a
+    1:5:java.lang.Object createFromParcel(android.os.Parcel):39:39 -> createFromParcel
+    1:3:com.ditchoom.buffer.ParcelableSharedMemoryBuffer[] newArray(int):56:56 -> newArray
+    1:3:java.lang.Object[] newArray(int):39 -> newArray
+com.ditchoom.buffer.ParcelableSharedMemoryBuffer$CREATOR$$ExternalSyntheticApiModelOutline0 -> m:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    1:7:java.lang.Object ParcelableSharedMemoryBuffer$CREATOR$$ExternalSyntheticApiModelOutline0.m(android.os.Parcel,java.lang.ClassLoader):0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+com.ditchoom.buffer.PositionBuffer -> q:
+# {"id":"sourceFile","fileName":"PositionBuffer.kt"}
+    1:2:int remaining():22:22 -> a
+    3:8:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> a
+    3:8:int remaining():22 -> a
+    9:14:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> a
+    9:14:int remaining():22 -> a
+fp.app.Main -> fp.app.Main:
+# {"id":"sourceFile","fileName":"Main.kt"}
+    1:4:void <init>():2:2 -> <init>
+    1:1:void onCreate(android.os.Bundle):3:3 -> onCreate
+    2:2:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):0:0 -> onCreate
+    2:2:void onCreate(android.os.Bundle):3 -> onCreate
+    3:3:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactoryAndroid$defaultBufferFactory$1.allocate(int,com.ditchoom.buffer.ByteOrder):19:19 -> onCreate
+    3:3:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactory.allocate$default(com.ditchoom.buffer.BufferFactory,int,com.ditchoom.buffer.ByteOrder,int,java.lang.Object):77 -> onCreate
+    3:3:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):4 -> onCreate
+    3:3:void onCreate(android.os.Bundle):3 -> onCreate
+    4:4:java.nio.ByteOrder com.ditchoom.buffer.ByteOrderJvmKt.toJava(com.ditchoom.buffer.ByteOrder):10:10 -> onCreate
+    4:4:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactoryAndroid$defaultBufferFactory$1.allocate(int,com.ditchoom.buffer.ByteOrder):19 -> onCreate
+    4:4:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactory.allocate$default(com.ditchoom.buffer.BufferFactory,int,com.ditchoom.buffer.ByteOrder,int,java.lang.Object):77 -> onCreate
+    4:4:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):4 -> onCreate
+    4:4:void onCreate(android.os.Bundle):3 -> onCreate
+    5:5:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactoryAndroid$defaultBufferFactory$1.allocate(int,com.ditchoom.buffer.ByteOrder):19:19 -> onCreate
+    5:5:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactory.allocate$default(com.ditchoom.buffer.BufferFactory,int,com.ditchoom.buffer.ByteOrder,int,java.lang.Object):77 -> onCreate
+    5:5:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):4 -> onCreate
+    5:5:void onCreate(android.os.Bundle):3 -> onCreate
+    6:6:void com.ditchoom.buffer.DirectJvmBuffer.<init>(java.nio.ByteBuffer):15:15 -> onCreate
+    6:6:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactoryAndroid$defaultBufferFactory$1.allocate(int,com.ditchoom.buffer.ByteOrder):19 -> onCreate
+    6:6:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactory.allocate$default(com.ditchoom.buffer.BufferFactory,int,com.ditchoom.buffer.ByteOrder,int,java.lang.Object):77 -> onCreate
+    6:6:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):4 -> onCreate
+    6:6:void onCreate(android.os.Bundle):3 -> onCreate
+    7:7:void com.ditchoom.buffer.DirectJvmBuffer.<init>(java.nio.ByteBuffer):20:20 -> onCreate
+    7:7:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactoryAndroid$defaultBufferFactory$1.allocate(int,com.ditchoom.buffer.ByteOrder):19 -> onCreate
+    7:7:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactory.allocate$default(com.ditchoom.buffer.BufferFactory,int,com.ditchoom.buffer.ByteOrder,int,java.lang.Object):77 -> onCreate
+    7:7:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):4 -> onCreate
+    7:7:void onCreate(android.os.Bundle):3 -> onCreate
+    8:8:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeInt(int):447:447 -> onCreate
+    8:8:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    8:8:void onCreate(android.os.Bundle):3 -> onCreate
+    9:9:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeLong(long):471:471 -> onCreate
+    9:9:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    9:9:void onCreate(android.os.Bundle):3 -> onCreate
+    10:10:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeByte(byte):382:382 -> onCreate
+    10:10:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    10:10:void onCreate(android.os.Bundle):3 -> onCreate
+    11:11:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeShort(short):423:423 -> onCreate
+    11:11:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    11:11:void onCreate(android.os.Bundle):3 -> onCreate
+    12:12:void com.ditchoom.buffer.BaseJvmBuffer.resetForRead():108:108 -> onCreate
+    12:12:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):6 -> onCreate
+    12:12:void onCreate(android.os.Bundle):3 -> onCreate
+    13:13:int com.ditchoom.buffer.BaseJvmBuffer.readInt():218:218 -> onCreate
+    13:13:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    13:13:void onCreate(android.os.Bundle):3 -> onCreate
+    14:14:long com.ditchoom.buffer.BaseJvmBuffer.readLong():239:239 -> onCreate
+    14:14:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    14:14:void onCreate(android.os.Bundle):3 -> onCreate
+    15:15:byte com.ditchoom.buffer.BaseJvmBuffer.readByte():124:124 -> onCreate
+    15:15:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    15:15:void onCreate(android.os.Bundle):3 -> onCreate
+    16:16:short com.ditchoom.buffer.BaseJvmBuffer.readShort():197:197 -> onCreate
+    16:16:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    16:16:void onCreate(android.os.Bundle):3 -> onCreate
+    17:17:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7:7 -> onCreate
+    17:17:void onCreate(android.os.Bundle):3 -> onCreate
+    18:18:void onCreate(android.os.Bundle):3:3 -> onCreate
+    19:19:short com.ditchoom.buffer.BaseJvmBuffer.readShort():199:199 -> onCreate
+    19:19:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    19:19:void onCreate(android.os.Bundle):3 -> onCreate
+    20:20:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> onCreate
+    20:20:short com.ditchoom.buffer.BaseJvmBuffer.readShort():200 -> onCreate
+    20:20:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    20:20:void onCreate(android.os.Bundle):3 -> onCreate
+    21:21:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> onCreate
+    21:21:short com.ditchoom.buffer.BaseJvmBuffer.readShort():201 -> onCreate
+    21:21:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    21:21:void onCreate(android.os.Bundle):3 -> onCreate
+    22:22:short com.ditchoom.buffer.BaseJvmBuffer.readShort():201:201 -> onCreate
+    22:22:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    22:22:void onCreate(android.os.Bundle):3 -> onCreate
+    23:23:short com.ditchoom.buffer.BaseJvmBuffer.readShort():200:200 -> onCreate
+    23:23:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    23:23:void onCreate(android.os.Bundle):3 -> onCreate
+    24:24:short com.ditchoom.buffer.BaseJvmBuffer.readShort():199:199 -> onCreate
+    24:24:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    24:24:void onCreate(android.os.Bundle):3 -> onCreate
+    25:25:byte com.ditchoom.buffer.BaseJvmBuffer.readByte():126:126 -> onCreate
+    25:25:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    25:25:void onCreate(android.os.Bundle):3 -> onCreate
+    26:26:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> onCreate
+    26:26:byte com.ditchoom.buffer.BaseJvmBuffer.readByte():127 -> onCreate
+    26:26:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    26:26:void onCreate(android.os.Bundle):3 -> onCreate
+    27:27:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> onCreate
+    27:27:byte com.ditchoom.buffer.BaseJvmBuffer.readByte():128 -> onCreate
+    27:27:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    27:27:void onCreate(android.os.Bundle):3 -> onCreate
+    28:28:byte com.ditchoom.buffer.BaseJvmBuffer.readByte():128:128 -> onCreate
+    28:28:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    28:28:void onCreate(android.os.Bundle):3 -> onCreate
+    29:29:byte com.ditchoom.buffer.BaseJvmBuffer.readByte():127:127 -> onCreate
+    29:29:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    29:29:void onCreate(android.os.Bundle):3 -> onCreate
+    30:30:byte com.ditchoom.buffer.BaseJvmBuffer.readByte():126:126 -> onCreate
+    30:30:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    30:30:void onCreate(android.os.Bundle):3 -> onCreate
+    31:31:long com.ditchoom.buffer.BaseJvmBuffer.readLong():241:241 -> onCreate
+    31:31:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    31:31:void onCreate(android.os.Bundle):3 -> onCreate
+    32:32:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> onCreate
+    32:32:long com.ditchoom.buffer.BaseJvmBuffer.readLong():242 -> onCreate
+    32:32:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    32:32:void onCreate(android.os.Bundle):3 -> onCreate
+    33:33:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> onCreate
+    33:33:long com.ditchoom.buffer.BaseJvmBuffer.readLong():243 -> onCreate
+    33:33:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    33:33:void onCreate(android.os.Bundle):3 -> onCreate
+    34:34:long com.ditchoom.buffer.BaseJvmBuffer.readLong():243:243 -> onCreate
+    34:34:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    34:34:void onCreate(android.os.Bundle):3 -> onCreate
+    35:35:long com.ditchoom.buffer.BaseJvmBuffer.readLong():242:242 -> onCreate
+    35:35:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    35:35:void onCreate(android.os.Bundle):3 -> onCreate
+    36:36:long com.ditchoom.buffer.BaseJvmBuffer.readLong():241:241 -> onCreate
+    36:36:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    36:36:void onCreate(android.os.Bundle):3 -> onCreate
+    37:37:int com.ditchoom.buffer.BaseJvmBuffer.readInt():220:220 -> onCreate
+    37:37:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    37:37:void onCreate(android.os.Bundle):3 -> onCreate
+    38:38:int com.ditchoom.buffer.BaseJvmBuffer.position():824:824 -> onCreate
+    38:38:int com.ditchoom.buffer.BaseJvmBuffer.readInt():221 -> onCreate
+    38:38:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    38:38:void onCreate(android.os.Bundle):3 -> onCreate
+    39:39:int com.ditchoom.buffer.BaseJvmBuffer.limit():822:822 -> onCreate
+    39:39:int com.ditchoom.buffer.BaseJvmBuffer.readInt():222 -> onCreate
+    39:39:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    39:39:void onCreate(android.os.Bundle):3 -> onCreate
+    40:40:int com.ditchoom.buffer.BaseJvmBuffer.readInt():222:222 -> onCreate
+    40:40:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    40:40:void onCreate(android.os.Bundle):3 -> onCreate
+    41:41:int com.ditchoom.buffer.BaseJvmBuffer.readInt():221:221 -> onCreate
+    41:41:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    41:41:void onCreate(android.os.Bundle):3 -> onCreate
+    42:42:int com.ditchoom.buffer.BaseJvmBuffer.readInt():220:220 -> onCreate
+    42:42:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):7 -> onCreate
+    42:42:void onCreate(android.os.Bundle):3 -> onCreate
+    43:43:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeShort(short):425:425 -> onCreate
+    43:43:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    43:43:void onCreate(android.os.Bundle):3 -> onCreate
+    44:44:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeByte(byte):384:384 -> onCreate
+    44:44:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    44:44:void onCreate(android.os.Bundle):3 -> onCreate
+    45:45:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeLong(long):473:473 -> onCreate
+    45:45:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    45:45:void onCreate(android.os.Bundle):3 -> onCreate
+    46:46:com.ditchoom.buffer.WriteBuffer com.ditchoom.buffer.BaseJvmBuffer.writeInt(int):449:449 -> onCreate
+    46:46:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):5 -> onCreate
+    46:46:void onCreate(android.os.Bundle):3 -> onCreate
+    47:47:void com.ditchoom.buffer.DirectJvmBuffer.<init>(java.nio.ByteBuffer):20:20 -> onCreate
+    47:47:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactoryAndroid$defaultBufferFactory$1.allocate(int,com.ditchoom.buffer.ByteOrder):19 -> onCreate
+    47:47:com.ditchoom.buffer.PlatformBuffer com.ditchoom.buffer.BufferFactory.allocate$default(com.ditchoom.buffer.BufferFactory,int,com.ditchoom.buffer.ByteOrder,int,java.lang.Object):77 -> onCreate
+    47:47:java.lang.String fp.app.ProbeKt.probe(int,java.lang.String):4 -> onCreate
+    47:47:void onCreate(android.os.Bundle):3 -> onCreate
+fp.app.ProbeKt -> R8$$REMOVED$$CLASS$$4:
+# {"id":"sourceFile","fileName":"Probe.kt"}
+kotlin.ExceptionsKt__ExceptionsKt -> R8$$REMOVED$$CLASS$$5:
+# {"id":"sourceFile","fileName":"Exceptions.kt"}
+kotlin.NoWhenBranchMatchedException -> l:
+# {"id":"sourceFile","fileName":"NoWhenBranchMatchedException.kt"}
+kotlin.collections.ArraysKt___ArraysKt -> R8$$REMOVED$$CLASS$$6:
+# {"id":"sourceFile","fileName":"_Arrays.kt"}
+kotlin.internal.PlatformImplementations -> R8$$REMOVED$$CLASS$$7:
+# {"id":"sourceFile","fileName":"PlatformImplementations.kt"}
+kotlin.internal.PlatformImplementations$ReflectThrowable -> p:
+# {"id":"sourceFile","fileName":"PlatformImplementations.kt"}
+    java.lang.reflect.Method addSuppressed -> a
+    1:6:void <clinit>():26:26 -> <clinit>
+    7:17:void <clinit>():27:27 -> <clinit>
+    18:36:void <clinit>():28:28 -> <clinit>
+    37:42:java.lang.Object kotlin.collections.ArraysKt___ArraysKt.singleOrNull(java.lang.Object[]):3216:3216 -> <clinit>
+    37:42:void <clinit>():28 -> <clinit>
+    43:53:void <clinit>():28:28 -> <clinit>
+    54:55:void <clinit>():27:27 -> <clinit>
+    56:76:void <clinit>():30:30 -> <clinit>
+kotlin.internal.jdk7.JDK7PlatformImplementations -> R8$$REMOVED$$CLASS$$8:
+# {"id":"sourceFile","fileName":"JDK7PlatformImplementations.kt"}
+kotlin.internal.jdk7.JDK7PlatformImplementations$ReflectSdkVersion -> h:
+# {"id":"sourceFile","fileName":"JDK7PlatformImplementations.kt"}
+    java.lang.Integer sdkVersion -> a
+    2:27:void <clinit>():16:16 -> <clinit>
+    28:37:void <clinit>():19:19 -> <clinit>

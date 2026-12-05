@@ -1,0 +1,4 @@
+lib/arm64-v8a/libditchoom_buffer_jni.so->com.ditchoom:buffer-android:7.0.0-footprint
+lib/armeabi-v7a/libditchoom_buffer_jni.so->com.ditchoom:buffer-android:7.0.0-footprint
+lib/x86/libditchoom_buffer_jni.so->com.ditchoom:buffer-android:7.0.0-footprint
+lib/x86_64/libditchoom_buffer_jni.so->com.ditchoom:buffer-android:7.0.0-footprint

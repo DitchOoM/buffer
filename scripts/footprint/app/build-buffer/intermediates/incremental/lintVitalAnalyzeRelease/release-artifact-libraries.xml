@@ -1,0 +1,32 @@
+<libraries>
+  <library
+      name="com.ditchoom:buffer-android:7.0.0-footprint@aar"
+      jars="/Users/thebehera/.gradle/caches/9.9.0/transforms/c5b8f2b6a6b14fddec295b56f64ca699/transformed/buffer-release/jars/classes.jar"
+      resolved="com.ditchoom:buffer-android:7.0.0-footprint"
+      folder="/Users/thebehera/.gradle/caches/9.9.0/transforms/c5b8f2b6a6b14fddec295b56f64ca699/transformed/buffer-release"
+      manifest="AndroidManifest.xml"
+      resFolder="res"
+      assetsFolder="assets"
+      lintJar="lint.jar"
+      publicResources="public.txt"
+      symbolFile="R.txt"
+      externalAnnotations="annotations.zip"
+      proguardRules="proguard.txt"/>
+  <library
+      name="org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar"
+      jars="/Users/thebehera/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21/c343e135bd1e7dd94b7ed76b4159068d888d09db/kotlin-stdlib-2.4.21.jar"
+      resolved="org.jetbrains.kotlin:kotlin-stdlib:2.4.21"/>
+  <library
+      name="org.jetbrains:annotations:13.0@jar"
+      jars="/Users/thebehera/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar"
+      resolved="org.jetbrains:annotations:13.0"
+      provided="true"/>
+  <library
+      name="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0@jar"
+      jars="/Users/thebehera/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.11.0/3d57dc678bd8d72a60e7adf0eca5c54e3f4f4b79/kotlinx-coroutines-core-jvm-1.11.0.jar"
+      resolved="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0"/>
+  <library
+      name="org.jetbrains:annotations:23.0.0@jar"
+      jars="/Users/thebehera/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/8cc20c07506ec18e0834947b84a864bfc094484e/annotations-23.0.0.jar"
+      resolved="org.jetbrains:annotations:23.0.0"/>
+</libraries>

@@ -1,0 +1,31 @@
+<variant
+    name="release"
+    package="fp.app"
+    minSdkVersion="28"
+    targetSdkVersion="37.0"
+    shrinking="true"
+    mergedManifest="build-buffer/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
+    manifestMergeReport="build-buffer/outputs/logs/manifest-merger-release-report.txt"
+    proguardFiles="build-buffer/intermediates/default_proguard_files/global/proguard-android-optimize.txt-9.5.1:extra.pro"
+    partialResultsDir="build-buffer/intermediates/lint_vital_partial_results/release/lintVitalAnalyzeRelease/out">
+  <buildFeatures/>
+  <sourceProviders>
+    <sourceProvider
+        manifests="src/main/AndroidManifest.xml"
+        javaDirectories="src/main/java:src/release/java:src/main/kotlin:src/buffer/kotlin:src/release/kotlin"
+        resDirectories="src/main/res:src/release/res"
+        assetsDirectories="src/main/assets:src/release/assets"
+        keepRulesDirectories="src/main/keepRules:src/release/keepRules"/>
+  </sourceProviders>
+  <testSourceProviders>
+  </testSourceProviders>
+  <testFixturesSourceProviders>
+  </testFixturesSourceProviders>
+  <artifact
+      classOutputs="build-buffer/intermediates/javac/release/compileReleaseJavaWithJavac/classes:build-buffer/intermediates/built_in_kotlinc/release/compileReleaseKotlin/classes:build-buffer/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar"
+      type="MAIN"
+      applicationId="fp.app"
+      generatedSourceFolders="build-buffer/generated/ap_generated_sources/release/out"
+      desugaredMethodsFiles="/Users/thebehera/.gradle/caches/9.9.0/transforms/16d3711ec6d246084b5c738b756553f6/transformed/D8BackportedDesugaredMethods.txt">
+  </artifact>
+</variant>

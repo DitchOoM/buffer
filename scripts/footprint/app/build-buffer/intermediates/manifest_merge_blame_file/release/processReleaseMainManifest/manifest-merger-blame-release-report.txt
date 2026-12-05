@@ -1,0 +1,28 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="fp.app"
+4    android:versionCode="1"
+5    android:versionName="1" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="28"
+8-->INJECTED
+9        android:targetSdkVersion="37" />
+9-->INJECTED
+10
+11    <application
+11-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:3-105
+12        android:extractNativeLibs="false"
+12-->INJECTED
+13        android:label="fp" >
+13-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:16-34
+14        <activity
+14-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:35-91
+15            android:name="fp.app.Main"
+15-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:45-65
+16            android:exported="true" />
+16-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:66-89
+17    </application>
+18
+19</manifest>

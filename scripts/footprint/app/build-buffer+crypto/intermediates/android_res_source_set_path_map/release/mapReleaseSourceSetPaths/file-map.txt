@@ -1,0 +1,9 @@
+fp.app-pngs-0 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/build-buffer+crypto/generated/res/pngs/release
+fp.app-updated_navigation_xml-1 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/build-buffer+crypto/generated/updated_navigation_xml/release
+fp.app-packageReleaseResources-2 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/build-buffer+crypto/intermediates/incremental/release/packageReleaseResources/merged.dir
+fp.app-packageReleaseResources-3 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/build-buffer+crypto/intermediates/incremental/release/packageReleaseResources/stripped.dir
+fp.app-merged-not-compiled-resources-4 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/build-buffer+crypto/intermediates/merged-not-compiled-resources/release
+fp.app-release-5 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/build-buffer+crypto/intermediates/merged_res/release/mergeReleaseResources
+fp.app-main-6 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/res
+fp.app-release-7 /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/release/res
+gradleHome-0 /Users/thebehera/.gradle

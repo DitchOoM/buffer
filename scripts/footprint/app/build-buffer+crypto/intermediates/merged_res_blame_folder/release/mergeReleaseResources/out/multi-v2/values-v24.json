@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "fp.app-mergeReleaseResources-6:/values-v24/values-v24.xml",
+            "map": [
+                {
+                    "source": "/Users/thebehera/.gradle/caches/9.9.0/transforms/6bf10853382aacfcc76114e805de5b50/transformed/appcompat-1.2.0/res/values-v24/values-v24.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,212",
+                        "endColumns": "156,134",
+                        "endOffsets": "207,342"
+                    }
+                }
+            ]
+        }
+    ]
+}

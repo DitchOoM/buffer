@@ -1,0 +1,29 @@
+<dependencies>
+  <compile
+      roots="com.ditchoom:buffer-android:7.0.0-footprint@aar,org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar,org.jetbrains:annotations:13.0@jar">
+    <dependency
+        name="com.ditchoom:buffer-android:7.0.0-footprint@aar"
+        simpleName="com.ditchoom:buffer-android"/>
+    <dependency
+        name="org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar"
+        simpleName="org.jetbrains.kotlin:kotlin-stdlib"/>
+    <dependency
+        name="org.jetbrains:annotations:13.0@jar"
+        simpleName="org.jetbrains:annotations"/>
+  </compile>
+  <package
+      roots="com.ditchoom:buffer-android:7.0.0-footprint@aar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0@jar,org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar,org.jetbrains:annotations:23.0.0@jar">
+    <dependency
+        name="com.ditchoom:buffer-android:7.0.0-footprint@aar"
+        simpleName="com.ditchoom:buffer-android"/>
+    <dependency
+        name="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0@jar"
+        simpleName="org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm"/>
+    <dependency
+        name="org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar"
+        simpleName="org.jetbrains.kotlin:kotlin-stdlib"/>
+    <dependency
+        name="org.jetbrains:annotations:23.0.0@jar"
+        simpleName="org.jetbrains:annotations"/>
+  </package>
+</dependencies>

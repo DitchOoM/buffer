@@ -1,0 +1,11 @@
+com.ditchoom.buffer.JniDirectByteBufferAllocator
+fp.app.Main
+com.ditchoom.buffer.JvmBuffer: android.os.Parcelable$Creator CREATOR
+com.ditchoom.buffer.ParcelableSharedMemoryBuffer: com.ditchoom.buffer.ParcelableSharedMemoryBuffer$CREATOR CREATOR
+kotlin.SafePublicationLazyImpl: java.lang.Object _value
+fp.app.Main: Main()
+com.ditchoom.buffer.JniDirectByteBufferAllocator: java.nio.ByteBuffer newDirectByteBuffer(long,int)
+kotlin.LazyThreadSafetyMode: kotlin.LazyThreadSafetyMode[] values()
+com.ditchoom.buffer.ByteOrder: com.ditchoom.buffer.ByteOrder[] values()
+com.ditchoom.buffer.ByteOrder: com.ditchoom.buffer.ByteOrder valueOf(java.lang.String)
+kotlin.LazyThreadSafetyMode: kotlin.LazyThreadSafetyMode valueOf(java.lang.String)

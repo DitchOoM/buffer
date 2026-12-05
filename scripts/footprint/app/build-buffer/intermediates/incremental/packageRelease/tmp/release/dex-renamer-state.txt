@@ -1,0 +1,4 @@
+#Sat Dec 05 16:17:05 CST 2026
+base.0=/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/build-buffer/intermediates/dex/release/minifyReleaseWithR8/classes.dex
+path.0=classes.dex
+renamed.0=classes.dex

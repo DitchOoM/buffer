@@ -1,0 +1,37 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="fp.app"
+4    android:versionCode="1"
+5    android:versionName="1" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="28"
+8-->INJECTED
+9        android:targetSdkVersion="37" />
+9-->INJECTED
+10
+11    <uses-permission android:name="android.permission.USE_BIOMETRIC" /> <!-- suppress DeprecatedClassUsageInspection -->
+11-->[androidx.biometric:biometric:1.1.0] /Users/thebehera/.gradle/caches/9.9.0/transforms/00d8c838874386d99017e1aa4c5cbaf8/transformed/biometric-1.1.0/AndroidManifest.xml:24:5-72
+11-->[androidx.biometric:biometric:1.1.0] /Users/thebehera/.gradle/caches/9.9.0/transforms/00d8c838874386d99017e1aa4c5cbaf8/transformed/biometric-1.1.0/AndroidManifest.xml:24:22-69
+12    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+12-->[androidx.biometric:biometric:1.1.0] /Users/thebehera/.gradle/caches/9.9.0/transforms/00d8c838874386d99017e1aa4c5cbaf8/transformed/biometric-1.1.0/AndroidManifest.xml:27:5-74
+12-->[androidx.biometric:biometric:1.1.0] /Users/thebehera/.gradle/caches/9.9.0/transforms/00d8c838874386d99017e1aa4c5cbaf8/transformed/biometric-1.1.0/AndroidManifest.xml:27:22-71
+13
+14    <application
+14-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:3-105
+15        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+15-->[androidx.core:core:1.3.2] /Users/thebehera/.gradle/caches/9.9.0/transforms/9fbcd339457e5602474fabf626a48838/transformed/core-1.3.2/AndroidManifest.xml:24:18-86
+16        android:extractNativeLibs="false"
+16-->INJECTED
+17        android:label="fp" >
+17-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:16-34
+18        <activity
+18-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:35-91
+19            android:name="fp.app.Main"
+19-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:45-65
+20            android:exported="true" />
+20-->/Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:66-89
+21    </application>
+22
+23</manifest>

@@ -1,0 +1,38 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:1:1-3:12
+INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:1:1-3:12
+INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:1:1-3:12
+INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:1:1-3:12
+MERGED from [com.ditchoom:buffer-android:7.0.0-footprint] /Users/thebehera/.gradle/caches/9.9.0/transforms/c5b8f2b6a6b14fddec295b56f64ca699/transformed/buffer-release/AndroidManifest.xml:2:1-7:12
+	package
+		INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:1:11-69
+application
+ADDED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:3-105
+INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:3-105
+	android:extractNativeLibs
+		INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
+	android:label
+		ADDED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:16-34
+activity#fp.app.Main
+ADDED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:35-91
+	android:exported
+		ADDED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:66-89
+	android:name
+		ADDED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml:2:45-65
+uses-sdk
+INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
+INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
+MERGED from [com.ditchoom:buffer-android:7.0.0-footprint] /Users/thebehera/.gradle/caches/9.9.0/transforms/c5b8f2b6a6b14fddec295b56f64ca699/transformed/buffer-release/AndroidManifest.xml:5:5-44
+MERGED from [com.ditchoom:buffer-android:7.0.0-footprint] /Users/thebehera/.gradle/caches/9.9.0/transforms/c5b8f2b6a6b14fddec295b56f64ca699/transformed/buffer-release/AndroidManifest.xml:5:5-44
+	android:targetSdkVersion
+		INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/thebehera/git/buffer-wt-bench-footprint-sizes/scripts/footprint/app/src/main/AndroidManifest.xml
