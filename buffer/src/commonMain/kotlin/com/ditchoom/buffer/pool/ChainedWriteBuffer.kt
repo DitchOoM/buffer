@@ -408,7 +408,8 @@ class ChainedWriteBuffer(
         // Nothing written to the tail since its start: the gap becomes headroom, or, when the
         // innermost open gap ends right here, stacks on it in the same segment.
         val tailEmpty = segStart[tail] == gapStart
-        if (tailEmpty && (depth == 0 || slotSegment[depth - 1] != tail || slotGapEnd[depth - 1] == gapStart)) {
+        val noGapInTheWay = depth == 0 || slotSegment[depth - 1] != tail || slotGapEnd[depth - 1] == gapStart
+        if (tailEmpty && noGapInTheWay) {
             segStart[tail] = gapEnd
         } else {
             closeTail()
@@ -511,6 +512,7 @@ class ChainedWriteBuffer(
         end = tail.capacity
     }
 
+    @Suppress("ThrowsCount") // patching, settling, sealed: three distinct refusals
     private fun refuseUnlessWriting() {
         when (phase) {
             Phase.Writing -> Unit
@@ -900,7 +902,8 @@ class ChainedWriteBuffer(
                         UnsafeMemory.putByte(base + i, value.toByte())
                     }
                 }
-                Sink.Generic -> encodeUtf8(window, from, count, pos, end) { index, value -> chunk[index] = value.toByte() }
+                Sink.Generic ->
+                    encodeUtf8(window, from, count, pos, end) { index, value -> chunk[index] = value.toByte() }
             }
         pos = packed.toInt()
         return (packed ushr Int.SIZE_BITS).toInt()
@@ -923,7 +926,7 @@ class ChainedWriteBuffer(
  * they are below U+0100, stopping at the first that is not or does not fit. Returns `(next char
  * index shl 32) or next byte`.
  */
-@Suppress("MagicNumber")
+@Suppress("MagicNumber", "LoopWithTooManyJumpStatements") // stops at a char that does not fit or is not Latin-1
 private inline fun encodeLatin1(
     text: CharSequence,
     from: Int,

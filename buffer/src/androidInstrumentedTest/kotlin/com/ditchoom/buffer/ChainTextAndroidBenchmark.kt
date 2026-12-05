@@ -140,6 +140,8 @@ class ChainTextAndroidBenchmark(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}_{1}")
         fun params(): List<Array<Any>> =
-            listOf("ascii", "latin2", "cjk3", "emoji4").flatMap { k -> listOf(1024, 1048576).map { arrayOf<Any>(k, it) } }
+            listOf("ascii", "latin2", "cjk3", "emoji4").flatMap { kind ->
+                listOf(1024, 1048576).map { arrayOf<Any>(kind, it) }
+            }
     }
 }
