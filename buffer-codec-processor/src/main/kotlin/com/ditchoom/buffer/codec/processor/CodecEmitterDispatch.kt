@@ -106,14 +106,17 @@ internal fun buildDispatchDecodeFun(shape: DispatchShape): FunSpec {
             body.beginControlFlow("return when (discriminator)")
         }
         is Discriminator.ValueClass -> {
-            // @DispatchOn: peek the discriminator via its codec, rewind so
-            // the variant re-reads it as its first value-class field.
+            // @DispatchOn: read the discriminator via its codec. A variant that
+            // takes it handed over continues from here; any other rewinds so the
+            // variant re-reads it as its first value-class field.
             body.addStatement("val discriminatorPosition = buffer.position()")
             body.addStatement(
                 "val __discriminator = %T.decode(buffer, context)",
                 disc.codecClassName,
             )
-            body.addStatement("buffer.position(discriminatorPosition)")
+            if (shape.variants.none { it.header == VariantHeader.HandedOver }) {
+                body.addStatement("buffer.position(discriminatorPosition)")
+            }
             body.addStatement(
                 "val __dispatchValue = %L",
                 dispatchValueIntCoercion(
@@ -147,12 +150,25 @@ internal fun buildDispatchDecodeFun(shape: DispatchShape): FunSpec {
         }
     }
 
+    val handsOver = shape.variants.any { it.header == VariantHeader.HandedOver }
     for (variant in shape.variants) {
-        body.addStatement(
-            "%L -> %L.decode(buffer, context)",
-            variant.dispatchLabel(shape.discriminator.labelFormat),
-            variant.codecReceiver(),
-        )
+        val label = variant.dispatchLabel(shape.discriminator.labelFormat)
+        when {
+            variant.header == VariantHeader.HandedOver ->
+                body.addStatement(
+                    "%L -> %L.%L(buffer, __discriminator, context)",
+                    label,
+                    variant.codecReceiver(),
+                    DECODE_AFTER_HEADER,
+                )
+            handsOver -> {
+                body.beginControlFlow("%L ->", label)
+                body.addStatement("buffer.position(discriminatorPosition)")
+                body.addStatement("%L.decode(buffer, context)", variant.codecReceiver())
+                body.endControlFlow()
+            }
+            else -> body.addStatement("%L -> %L.decode(buffer, context)", label, variant.codecReceiver())
+        }
     }
 
     when (val fc = shape.forwardCompat) {
@@ -164,6 +180,7 @@ internal fun buildDispatchDecodeFun(shape: DispatchShape): FunSpec {
         }
         ForwardCompat.Disabled -> {
             body.beginControlFlow("else ->")
+            if (handsOver) body.addStatement("buffer.position(discriminatorPosition)")
             body.addStatement(
                 "throw %T(fieldPath = %S, bufferPosition = discriminatorPosition, expected = %S, actual = %P)",
                 DECODE_EXCEPTION_CN,

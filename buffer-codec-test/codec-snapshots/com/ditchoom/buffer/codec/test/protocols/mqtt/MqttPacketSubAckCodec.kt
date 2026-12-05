@@ -50,6 +50,35 @@ public object MqttPacketSubAckCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: MqttFixedHeader,
+    context: DecodeContext,
+  ): MqttPacket.SubAck {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("SubAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val packetIdentifierRaw = buffer.readShort()
+      val packetIdentifier = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) packetIdentifierRaw else swapBytes(packetIdentifierRaw)).toUShort()
+      val returnCodes = mutableListOf<MqttV3SubAckReturnCode>()
+      while (buffer.position() < buffer.limit()) {
+        returnCodes += MqttV3SubAckReturnCodeCodec.decode(buffer, context)
+      }
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("SubAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      MqttPacket.SubAck(header = header, packetIdentifier = packetIdentifier, returnCodes = returnCodes)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: MqttPacket.SubAck,
     context: EncodeContext,

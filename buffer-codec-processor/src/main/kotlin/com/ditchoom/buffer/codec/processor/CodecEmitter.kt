@@ -242,7 +242,7 @@ internal class CodecEmitter(
                 .objectBuilder(shape.codecSimpleName)
                 .withVisibility(shape.visibility)
                 .addSuperinterface(FRAME_DETECTOR_CN)
-                .addFunction(buildFramedByDecodeFun(shape, framedBy))
+                .addFunctions(buildFramedByDecodeFuns(shape, framedBy))
                 .addFunction(buildFramedByEncodeFun(shape, framedBy))
                 .addFunctions(buildEncodeIntoFuns(shape, framedBy))
                 .addFunction(buildFramedByPeekFrameFun(shape, framedBy))
@@ -253,18 +253,35 @@ internal class CodecEmitter(
             .build()
     }
 
-    private fun buildFramedByDecodeFun(
+    /**
+     * `decode`, plus `decodeAfterHeader` when the `after` header is a value class in first place:
+     * a `@DispatchOn` dispatcher hands that one the header it already read (see [VariantHeader]).
+     */
+    private fun buildFramedByDecodeFuns(
         shape: CodecShape,
         framedBy: FramedByConfig,
         messageType: TypeName = shape.messageClassName,
+    ): List<FunSpec> {
+        val decode = buildFramedByDecodeFun(shape, framedBy, messageType, header = null)
+        val header = framedByAfterField(shape, framedBy) as? FieldSpec.ValueClassScalar
+        if (header == null || header !== shape.fields.first()) return listOf(decode)
+        return listOf(decode, buildFramedByDecodeFun(shape, framedBy, messageType, header))
+    }
+
+    private fun buildFramedByDecodeFun(
+        shape: CodecShape,
+        framedBy: FramedByConfig,
+        messageType: TypeName,
+        header: FieldSpec.ValueClassScalar?,
     ): FunSpec {
         val afterField = framedByAfterField(shape, framedBy)
         val body = CodeBlock.builder()
         // `after = "X"` reads the header field
         // before the prefix. The local emitted by appendDecodeField is
         // named after the field, so the constructor invocation below
-        // binds it positionally without any extra wiring.
-        if (afterField != null) {
+        // binds it positionally without any extra wiring. A handed-over
+        // header arrives as the parameter of the same name instead.
+        if (afterField != null && header == null) {
             appendDecodeField(body, afterField)
         }
         body.addStatement("val __framingOuterLimit = buffer.limit()")
@@ -290,9 +307,20 @@ internal class CodecEmitter(
         body.nextControlFlow("finally")
         body.addStatement("buffer.setLimit(__framingOuterLimit)")
         body.endControlFlow()
+        if (header == null) {
+            return FunSpec
+                .builder("decode")
+                .addParameter("buffer", READ_BUFFER_CN)
+                .addParameter("context", DECODE_CONTEXT_CN)
+                .returns(messageType)
+                .addCode(body.build())
+                .build()
+        }
         return FunSpec
-            .builder("decode")
+            .builder(DECODE_AFTER_HEADER)
+            .addModifiers(KModifier.INTERNAL)
             .addParameter("buffer", READ_BUFFER_CN)
+            .addParameter(header.name, header.valueClassType)
             .addParameter("context", DECODE_CONTEXT_CN)
             .returns(messageType)
             .addCode(body.build())
@@ -715,7 +743,7 @@ internal class CodecEmitter(
                     .initializer(binding.codecParameterName)
                     .build(),
             ).addSuperinterface(FRAME_DETECTOR_CN)
-            .addFunction(buildFramedByDecodeFun(shape, framedBy, parameterizedMessage))
+            .addFunctions(buildFramedByDecodeFuns(shape, framedBy, parameterizedMessage))
             .addFunction(buildFramedByEncodeFun(shape, framedBy, parameterizedMessage))
             .addFunctions(buildEncodeIntoFuns(shape, framedBy, parameterizedMessage))
             .addFunction(memberPeekFun(peek))

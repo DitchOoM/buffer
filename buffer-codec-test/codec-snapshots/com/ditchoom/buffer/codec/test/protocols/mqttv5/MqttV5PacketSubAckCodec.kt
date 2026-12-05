@@ -53,6 +53,36 @@ public object MqttV5PacketSubAckCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: MqttFixedHeader,
+    context: DecodeContext,
+  ): MqttV5Packet.SubAck {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("SubAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val packetIdentifierRaw = buffer.readShort()
+      val packetIdentifier = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) packetIdentifierRaw else swapBytes(packetIdentifierRaw)).toUShort()
+      val properties = V5PropertyBagCodec.decode(buffer, context)
+      val reasonCodes = mutableListOf<V5SubAckReasonCode>()
+      while (buffer.position() < buffer.limit()) {
+        reasonCodes += V5SubAckReasonCodeCodec.decode(buffer, context)
+      }
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("SubAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      MqttV5Packet.SubAck(header = header, packetIdentifier = packetIdentifier, properties = properties, reasonCodes = reasonCodes)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: MqttV5Packet.SubAck,
     context: EncodeContext,

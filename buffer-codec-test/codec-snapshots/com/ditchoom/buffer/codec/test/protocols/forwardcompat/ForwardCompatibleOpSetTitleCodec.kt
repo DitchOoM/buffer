@@ -50,6 +50,34 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: OpCode,
+    context: DecodeContext,
+  ): ForwardCompatibleOp.SetTitle {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val titlePrefixRaw = buffer.readShort()
+      val titlePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) titlePrefixRaw else swapBytes(titlePrefixRaw)).toUShort().toUInt()
+      val titleLength = titlePrefix.toInt()
+      val title = buffer.readText(titleLength, __textPolicy)
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      ForwardCompatibleOp.SetTitle(header = header, title = title)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: ForwardCompatibleOp.SetTitle,
     context: EncodeContext,

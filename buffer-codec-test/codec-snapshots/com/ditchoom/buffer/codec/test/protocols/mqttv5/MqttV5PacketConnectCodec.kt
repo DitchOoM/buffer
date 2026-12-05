@@ -119,6 +119,94 @@ public object MqttV5PacketConnectCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: MqttFixedHeader,
+    context: DecodeContext,
+  ): MqttV5Packet.Connect {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val protocolNamePrefixRaw = buffer.readShort()
+      val protocolNamePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) protocolNamePrefixRaw else swapBytes(protocolNamePrefixRaw)).toUShort().toUInt()
+      val protocolNameLength = protocolNamePrefix.toInt()
+      val protocolName = buffer.readText(protocolNameLength, __textPolicy)
+      val protocolLevel = buffer.readUByte()
+      val connectFlags = MqttConnectFlags(buffer.readUByte())
+      val keepAliveSecondsRaw = buffer.readShort()
+      val keepAliveSeconds = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) keepAliveSecondsRaw else swapBytes(keepAliveSecondsRaw)).toUShort()
+      val properties = V5PropertyBagCodec.decode(buffer, context)
+      val clientIdPrefixRaw = buffer.readShort()
+      val clientIdPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) clientIdPrefixRaw else swapBytes(clientIdPrefixRaw)).toUShort().toUInt()
+      val clientIdLength = clientIdPrefix.toInt()
+      val clientId = buffer.readText(clientIdLength, __textPolicy)
+      val willProperties: V5PropertyBag? = if (connectFlags.willPresent) V5PropertyBagCodec.decode(buffer, context) else null
+      val willTopic: String? = if (connectFlags.willPresent) {
+        val willTopicPrefixRaw = buffer.readShort()
+        val willTopicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willTopicPrefixRaw else swapBytes(willTopicPrefixRaw)).toUShort().toUInt()
+        val willTopicLength = willTopicPrefix.toInt()
+        buffer.readText(willTopicLength, __textPolicy)
+      } else {
+        null
+      }
+      val willPayload: BinaryData? = if (connectFlags.willPresent) {
+        val willPayloadPrefixRaw = buffer.readShort()
+        val willPayloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willPayloadPrefixRaw else swapBytes(willPayloadPrefixRaw)).toUShort().toUInt()
+        val willPayloadLength = willPayloadPrefix.toInt()
+        if (willPayloadLength > buffer.remaining()) {
+          throw RegionPastLimitException("Connect.willPayload", buffer.position(), willPayloadLength, buffer.remaining())
+        }
+        val __willPayloadOuterLimit = buffer.limit()
+        buffer.setLimit(buffer.position() + willPayloadLength)
+        try {
+          BinaryDataCodec.decode(buffer, context)
+        } finally {
+          buffer.setLimit(__willPayloadOuterLimit)
+        }
+      } else {
+        null
+      }
+      val username: String? = if (connectFlags.usernamePresent) {
+        val usernamePrefixRaw = buffer.readShort()
+        val usernamePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) usernamePrefixRaw else swapBytes(usernamePrefixRaw)).toUShort().toUInt()
+        val usernameLength = usernamePrefix.toInt()
+        buffer.readText(usernameLength, __textPolicy)
+      } else {
+        null
+      }
+      val password: BinaryData? = if (connectFlags.passwordPresent) {
+        val passwordPrefixRaw = buffer.readShort()
+        val passwordPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) passwordPrefixRaw else swapBytes(passwordPrefixRaw)).toUShort().toUInt()
+        val passwordLength = passwordPrefix.toInt()
+        if (passwordLength > buffer.remaining()) {
+          throw RegionPastLimitException("Connect.password", buffer.position(), passwordLength, buffer.remaining())
+        }
+        val __passwordOuterLimit = buffer.limit()
+        buffer.setLimit(buffer.position() + passwordLength)
+        try {
+          BinaryDataCodec.decode(buffer, context)
+        } finally {
+          buffer.setLimit(__passwordOuterLimit)
+        }
+      } else {
+        null
+      }
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      MqttV5Packet.Connect(header = header, protocolName = protocolName, protocolLevel = protocolLevel, connectFlags = connectFlags, keepAliveSeconds = keepAliveSeconds, properties = properties, clientId = clientId, willProperties = willProperties, willTopic = willTopic, willPayload = willPayload, username = username, password = password)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: MqttV5Packet.Connect,
     context: EncodeContext,

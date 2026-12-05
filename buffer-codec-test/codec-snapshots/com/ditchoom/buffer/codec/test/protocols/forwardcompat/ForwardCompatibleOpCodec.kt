@@ -22,11 +22,10 @@ public object ForwardCompatibleOpCodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): ForwardCompatibleOp {
     val discriminatorPosition = buffer.position()
     val __discriminator = OpCodeCodec.decode(buffer, context)
-    buffer.position(discriminatorPosition)
     val __dispatchValue = __discriminator.code
     return when (__dispatchValue) {
-      18 -> ForwardCompatibleOpScrollCodec.decode(buffer, context)
-      52 -> ForwardCompatibleOpSetTitleCodec.decode(buffer, context)
+      18 -> ForwardCompatibleOpScrollCodec.decodeAfterHeader(buffer, __discriminator, context)
+      52 -> ForwardCompatibleOpSetTitleCodec.decodeAfterHeader(buffer, __discriminator, context)
       else -> {
         buffer.position(discriminatorPosition)
         val __fcOpcode = buffer.readUByte().toInt()

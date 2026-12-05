@@ -19,12 +19,12 @@ public object Slice14cFramedDispatchCodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14cFramedDispatch {
     val discriminatorPosition = buffer.position()
     val __discriminator = Slice14cTinyHeaderCodec.decode(buffer, context)
-    buffer.position(discriminatorPosition)
     val __dispatchValue = __discriminator.packetType
     return when (__dispatchValue) {
-      1 -> Slice14cFramedDispatchACodec.decode(buffer, context)
-      2 -> Slice14cFramedDispatchBCodec.decode(buffer, context)
+      1 -> Slice14cFramedDispatchACodec.decodeAfterHeader(buffer, __discriminator, context)
+      2 -> Slice14cFramedDispatchBCodec.decodeAfterHeader(buffer, __discriminator, context)
       else -> {
+        buffer.position(discriminatorPosition)
         throw DecodeException(fieldPath = "Slice14cFramedDispatch.discriminator", bufferPosition = discriminatorPosition, expected = "one of {1, 2}", actual = """${__dispatchValue}""")
       }
     }

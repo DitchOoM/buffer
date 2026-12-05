@@ -163,3 +163,6 @@ internal val UNSIGNED_VARINT_CODEC_CN = ClassName("com.ditchoom.buffer.codec", "
 // list still grows past this cap when a frame legitimately carries more elements
 // (the underlying buffer reads fail fast long before that on a truncated frame).
 internal const val COUNT_PREFETCH_CAP = 1024
+
+/** The variant decode a `@DispatchOn` dispatcher calls with the header it already read. */
+internal const val DECODE_AFTER_HEADER = "decodeAfterHeader"

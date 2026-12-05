@@ -42,6 +42,31 @@ public object Slice14cGenericFramedDispatchHeaderedCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: Slice14cTinyHeader,
+    context: DecodeContext,
+  ): Slice14cGenericFramedDispatch.Headered {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Headered.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val a = buffer.readUByte()
+      val b = buffer.readUShort()
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("Headered.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      Slice14cGenericFramedDispatch.Headered(header = header, a = a, b = b)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: Slice14cGenericFramedDispatch.Headered,
     context: EncodeContext,

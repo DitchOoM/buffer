@@ -48,6 +48,35 @@ public object MqttPacketSubscribeCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: MqttFixedHeader,
+    context: DecodeContext,
+  ): MqttPacket.Subscribe {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Subscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val packetIdentifierRaw = buffer.readShort()
+      val packetIdentifier = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) packetIdentifierRaw else swapBytes(packetIdentifierRaw)).toUShort()
+      val topicFilters = mutableListOf<MqttTopicFilter>()
+      while (buffer.position() < buffer.limit()) {
+        topicFilters += MqttTopicFilterCodec.decode(buffer, context)
+      }
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("Subscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      MqttPacket.Subscribe(header = header, packetIdentifier = packetIdentifier, topicFilters = topicFilters)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: MqttPacket.Subscribe,
     context: EncodeContext,

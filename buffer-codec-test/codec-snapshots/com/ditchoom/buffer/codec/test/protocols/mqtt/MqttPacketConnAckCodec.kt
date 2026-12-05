@@ -44,6 +44,33 @@ public object MqttPacketConnAckCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: MqttFixedHeader,
+    context: DecodeContext,
+  ): MqttPacket.ConnAck {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val __batch2Raw = buffer.readShort().toInt() and 0xFFFF
+      val __batch2 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch2Raw else swapBytes(__batch2Raw.toShort()).toInt() and 0xFFFF
+      val connectAckFlags = (__batch2 ushr 8 and 0xFF).toUByte()
+      val returnCode = (__batch2 and 0xFF).toUByte()
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      MqttPacket.ConnAck(header = header, connectAckFlags = connectAckFlags, returnCode = returnCode)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: MqttPacket.ConnAck,
     context: EncodeContext,
@@ -57,8 +84,8 @@ public object MqttPacketConnAckCodec : FrameDetector {
       buffer.writeUByte(value.header.raw)
     },
   ) { buffer ->
-    val __batch2 = (((value.connectAckFlags.toInt() and 0xFF) shl 8) or (value.returnCode.toInt() and 0xFF)).toShort()
-    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch2 else swapBytes(__batch2))
+    val __batch3 = (((value.connectAckFlags.toInt() and 0xFF) shl 8) or (value.returnCode.toInt() and 0xFF)).toShort()
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch3 else swapBytes(__batch3))
   }
 
   /**
@@ -73,8 +100,8 @@ public object MqttPacketConnAckCodec : FrameDetector {
     buffer.writeUByte(value.header.raw)
     MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
     val __bodyStart = buffer.position()
-    val __batch3 = (((value.connectAckFlags.toInt() and 0xFF) shl 8) or (value.returnCode.toInt() and 0xFF)).toShort()
-    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch3 else swapBytes(__batch3))
+    val __batch4 = (((value.connectAckFlags.toInt() and 0xFF) shl 8) or (value.returnCode.toInt() and 0xFF)).toShort()
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch4 else swapBytes(__batch4))
     val __written = buffer.position() - __bodyStart
     if (__written != __bodyBytes) throw EncodedSizeMismatchException("ConnAck.@FramedBy", __bodyBytes, __written)
   }

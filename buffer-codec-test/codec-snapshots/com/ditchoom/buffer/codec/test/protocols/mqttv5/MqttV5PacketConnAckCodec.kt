@@ -46,6 +46,32 @@ public object MqttV5PacketConnAckCodec : FrameDetector {
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: MqttFixedHeader,
+    context: DecodeContext,
+  ): MqttV5Packet.ConnAck {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val connectAckFlags = buffer.readUByte()
+      val reasonCode = V5ConnectReasonCodeCodec.decode(buffer, context)
+      val properties = V5PropertyBagCodec.decode(buffer, context)
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      MqttV5Packet.ConnAck(header = header, connectAckFlags = connectAckFlags, reasonCode = reasonCode, properties = properties)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: MqttV5Packet.ConnAck,
     context: EncodeContext,

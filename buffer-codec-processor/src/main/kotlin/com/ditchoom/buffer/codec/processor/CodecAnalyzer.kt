@@ -3127,6 +3127,7 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
 
     val variants = mutableListOf<DispatchVariant>()
     val seenValues = mutableSetOf<Int>()
+    val firstParamNames = mutableMapOf<String, String>()
     for (sub in subclasses) {
         // The `@UnknownVariant` sink is handled by the dispatcher's
         // skip+preserve arms, not the variant table — skip it here so
@@ -3173,6 +3174,7 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
             if (firstParamQname != discriminatorDecl.qualifiedName?.asString()) {
                 return DispatchAnalysisResult.NotApplicable
             }
+            firstParamNames[sub.simpleName.asString()] = firstParam.name?.asString().orEmpty()
         }
         // Variant must analyze cleanly via the existing data-class path
         // (or the object-singleton path added by issue #150). The
@@ -3230,6 +3232,13 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
     // a single header+prefix walker rather than per-variant
     // dispatch, and `wireSize` is omitted.
     val framedBy = symbol.annotations.firstOrNull(::isFramedByAnn)?.let(::parseFramedBy)
+    // A framed variant whose `after` header is its first field takes the discriminator the
+    // dispatcher already read instead of rewinding to read it again. Varint headers keep the reread.
+    if (framedBy != null && framedBy.afterFieldName.isNotEmpty() && !varintInner) {
+        variants.replaceAll { v ->
+            if (firstParamNames[v.simpleName] == framedBy.afterFieldName) v.copy(header = VariantHeader.HandedOver) else v
+        }
+    }
     val discriminatorCodecClassName =
         ClassName(
             discriminatorDecl.packageName.asString(),

@@ -27,12 +27,12 @@ public class Slice14cGenericFramedDispatchCodec<P : Payload>(
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14cGenericFramedDispatch<P> {
     val discriminatorPosition = buffer.position()
     val __discriminator = Slice14cTinyHeaderCodec.decode(buffer, context)
-    buffer.position(discriminatorPosition)
     val __dispatchValue = __discriminator.packetType
     return when (__dispatchValue) {
-      1 -> Slice14cGenericFramedDispatchHeaderedCodec.decode(buffer, context)
-      2 -> withPayloadCodec.decode(buffer, context)
+      1 -> Slice14cGenericFramedDispatchHeaderedCodec.decodeAfterHeader(buffer, __discriminator, context)
+      2 -> withPayloadCodec.decodeAfterHeader(buffer, __discriminator, context)
       else -> {
+        buffer.position(discriminatorPosition)
         throw DecodeException(fieldPath = "Slice14cGenericFramedDispatch.discriminator", bufferPosition = discriminatorPosition, expected = "one of {1, 2}", actual = """${__dispatchValue}""")
       }
     }

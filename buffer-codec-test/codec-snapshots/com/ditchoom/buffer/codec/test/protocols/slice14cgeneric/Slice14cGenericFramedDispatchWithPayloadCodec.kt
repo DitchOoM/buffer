@@ -60,6 +60,35 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
     }
   }
 
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: Slice14cTinyHeader,
+    context: DecodeContext,
+  ): Slice14cGenericFramedDispatch.WithPayload<P> {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("WithPayload.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      val topicPrefixRaw = buffer.readShort()
+      val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
+      val topicLength = topicPrefix.toInt()
+      val topic = buffer.readText(topicLength, __textPolicy)
+      val payload = payloadCodec.decode(buffer, context)
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("WithPayload.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      Slice14cGenericFramedDispatch.WithPayload<P>(header = header, topic = topic, payload = payload)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
   public fun encode(
     `value`: Slice14cGenericFramedDispatch.WithPayload<P>,
     context: EncodeContext,
