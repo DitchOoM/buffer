@@ -383,7 +383,29 @@ internal class CodecEmitter(
         val body = CodeBlock.builder()
         if (afterField != null) appendEncodeField(body, afterField, shape)
         body.addStatement("val __prefixAt = buffer.position()")
-        body.addStatement("val __reserved = (%T.wireSize(0u, context) as %T.Exact).bytes", codec, WIRE_SIZE_CN)
+        // Width guess: payload fields that know their exact size (the large ones) plus string char
+        // counts; a wrong guess only costs the one move below.
+        val guess = CodeBlock.builder().add("0")
+        for (f in shape.fields) {
+            when (f) {
+                is FieldSpec.DeferredPayload -> {
+                    val c =
+                        when (val src = f.source) {
+                            is PayloadCodecSource.UserCodecObject -> CodeBlock.of("%T", src.codecType)
+                            is PayloadCodecSource.ConstructorInjected -> CodeBlock.of("%L", src.parameterName)
+                        }
+                    guess.add(" + ((%L.wireSize(value.%L, context) as? %T.Exact)?.bytes ?: 0)", c, f.name, WIRE_SIZE_CN)
+                }
+                is FieldSpec.LengthPrefixedString -> if (f.valueClass == null) guess.add(" + value.%L.length", f.name)
+                else -> {}
+            }
+        }
+        body.addStatement(
+            "val __reserved = (%T.wireSize((%L).toUInt(), context) as %T.Exact).bytes",
+            codec,
+            guess.build(),
+            WIRE_SIZE_CN,
+        )
         body.addStatement("var __bodyAt = __prefixAt + __reserved")
         body.addStatement("buffer.position(__bodyAt)")
         appendEncodeFields(body, shape.fields.filter { it !== afterField }, shape)
