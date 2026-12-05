@@ -391,7 +391,7 @@ android {
     compileSdk = 36
     ndkVersion = "28.2.13676358"
     defaultConfig {
-        minSdk = 21
+        minSdk = 28
         testInstrumentationRunner = "androidx.benchmark.junit4.AndroidBenchmarkRunner"
         testInstrumentationRunnerArguments["androidx.benchmark.output.enable"] = "true"
         // Allow benchmarks to run on an emulator. Real timings still aren't representative

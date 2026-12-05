@@ -68,7 +68,7 @@ jobs:
           # differs from ART (its own Unsafe / libcore surface, the legacy
           # java.nio.DirectByteBuffer `(long, int)` ctor, different `Unsafe.invokeCleaner`
           # resolution). The dedicated "Android Emulator Integration Test" workflow runs
-          # the full suite on a real emulator (ART, API 21 + 35) and is the source of
+          # the full suite on a real emulator (ART, API 35) and is the source of
           # truth for Android behavior.
           - name: android-ktlint
             tasks: "ktlintCheck testDebugUnitTest testBenchmarkUnitTest"
