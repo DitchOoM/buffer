@@ -8,6 +8,7 @@ import androidx.benchmark.junit4.measureRepeated
 import androidx.test.filters.LargeTest
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.NativeLinkWrites
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,13 +43,26 @@ class ChainTextAndroidBenchmark(
     @Test
     fun chain() = chainInto(BufferFactory.Default)
 
+    @Test
+    fun chainAddress() = chainInto(BufferFactory.Default, NativeLinkWrites.Address)
+
+    @Test
+    fun chainIndexed() = chainInto(BufferFactory.Default, NativeLinkWrites.Indexed)
+
+    @Test
+    fun chainStaged() = chainInto(BufferFactory.Default, NativeLinkWrites.Staged)
+
     // Heap links: the chain writes the backing array, not native memory through Unsafe.putByte.
     @Test
     fun chainHeap() = chainInto(BufferFactory.managed())
 
-    private fun chainInto(factory: BufferFactory) {
+    private fun chainInto(
+        factory: BufferFactory,
+        writes: NativeLinkWrites? = null,
+    ) {
         val pool = BufferPool(maxPoolSize = 512, defaultBufferSize = 16384, factory = factory)
         val chain = ChainedWriteBuffer(pool)
+        if (writes != null) chain.nativeWrites = writes
         benchmarkRule.measureRepeated {
             val slot = chain.reserve(4)
             chain.writeText(text)

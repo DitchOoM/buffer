@@ -4,6 +4,7 @@ import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainStateException
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.NativeLinkWrites
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -96,6 +97,26 @@ class ChainedWriteBufferTests {
             val chain = ChainedWriteBuffer(smallPool())
             chain.writeText(text, Utf8.Lenient)
             assertContentEquals(contiguous { it.writeText(text, Utf8.Lenient) }, chain.handOutBytes(), "lead=$lead")
+            chain.release()
+        }
+    }
+
+    @Test
+    fun everyNativeLinkWriteStrategyMatchesContiguous() {
+        val text = "ab\u00e9" + "x".repeat(40) + "\u4e16\uD83D\uDE00\uD800z".repeat(200) + "\u00ff".repeat(30)
+        val expected =
+            contiguous {
+                it.writeInt(7)
+                it.sizedFrame(3) { writeText(text, Utf8.Lenient) }
+                it.writeLong(-2L)
+            }
+        for (writes in NativeLinkWrites.entries) {
+            val chain = ChainedWriteBuffer(smallPool())
+            chain.nativeWrites = writes
+            chain.writeInt(7)
+            chain.frame(3) { writeText(text, Utf8.Lenient) }
+            chain.writeLong(-2L)
+            assertContentEquals(expected, chain.handOutBytes(), "$writes")
             chain.release()
         }
     }

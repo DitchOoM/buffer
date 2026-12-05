@@ -73,6 +73,15 @@ class ChainedWriteBuffer(
     private var sinkAddress = 0L
     private var addressesReadable = UnsafeMemory.isSupported
 
+    // How bytes reach a native link: chosen per runtime by measurement (see NativeLinkWrites).
+    internal var nativeWrites: NativeLinkWrites = runtimeNativeLinkWrites
+
+    // Text bound for a native link under NativeLinkWrites.Staged is encoded here, then copied in bulk.
+    private val textStage = BufferFactory.managed().allocate(TEXT_STAGE_BYTES)
+    private val textStageAccess = checkNotNull(textStage.managedMemoryAccess) { "a managed buffer has an array" }
+    private val textStageArray = textStageAccess.backingArray
+    private val textStageOffset = textStageAccess.arrayOffset
+
     // Text is encoded from here, a window at a time (see writeUtf8Substituting).
     private val chars = CharArray(TEXT_WINDOW_CHARS)
 
@@ -214,21 +223,21 @@ class ChainedWriteBuffer(
 
     override fun writeShort(short: Short): WriteBuffer {
         if (end - pos < Short.SIZE_BYTES) advance()
-        if (sink == Sink.Generic) return delegate { it.writeShort(if (swap) short.reverseBytes() else short) }
+        if (sink.delegatesNumbers) return delegate { it.writeShort(if (swap) short.reverseBytes() else short) }
         putNumber(short.toLong(), Short.SIZE_BYTES)
         return this
     }
 
     override fun writeInt(int: Int): WriteBuffer {
         if (end - pos < Int.SIZE_BYTES) advance()
-        if (sink == Sink.Generic) return delegate { it.writeInt(if (swap) int.reverseBytes() else int) }
+        if (sink.delegatesNumbers) return delegate { it.writeInt(if (swap) int.reverseBytes() else int) }
         putNumber(int.toLong(), Int.SIZE_BYTES)
         return this
     }
 
     override fun writeLong(long: Long): WriteBuffer {
         if (end - pos < Long.SIZE_BYTES) advance()
-        if (sink == Sink.Generic) return delegate { it.writeLong(if (swap) long.reverseBytes() else long) }
+        if (sink.delegatesNumbers) return delegate { it.writeLong(if (swap) long.reverseBytes() else long) }
         putNumber(long, Long.SIZE_BYTES)
         return this
     }
@@ -255,7 +264,7 @@ class ChainedWriteBuffer(
         when (sink) {
             Sink.Array -> sinkArray[sinkArrayOffset + at] = value.toByte()
             Sink.Address -> UnsafeMemory.putByte(sinkAddress + at, value.toByte())
-            Sink.Generic -> current[at] = value.toByte()
+            Sink.Generic, Sink.Staged -> current[at] = value.toByte()
         }
     }
 
@@ -660,7 +669,16 @@ class ChainedWriteBuffer(
 
     private enum class Phase { Writing, Patching, Prefix, Sealed }
 
-    private enum class Sink { Array, Address, Generic }
+    // Array: the link's backing array. Address: its native memory, a byte per Unsafe store.
+    // Generic: the link's own indexed set. Staged: as Generic, but text goes through textStage.
+    private enum class Sink(
+        val delegatesNumbers: Boolean,
+    ) {
+        Array(false),
+        Address(false),
+        Generic(true),
+        Staged(true),
+    }
 
     private fun endOf(k: Int): Int = if (k == segments - 1) tailPos() else segEnd[k]
 
@@ -727,19 +745,21 @@ class ChainedWriteBuffer(
 
     private fun resolveSink(chunk: PlatformBuffer) {
         val managed = chunk.managedMemoryAccess
-        val address = if (managed == null) addressOf(chunk) else 0L
-        when {
-            managed != null -> {
-                sink = Sink.Array
-                sinkArray = managed.backingArray
-                sinkArrayOffset = managed.arrayOffset
-            }
-            address != 0L -> {
-                sink = Sink.Address
-                sinkAddress = address
-            }
-            else -> sink = Sink.Generic
+        if (managed != null) {
+            sink = Sink.Array
+            sinkArray = managed.backingArray
+            sinkArrayOffset = managed.arrayOffset
+            return
         }
+        sink =
+            when (nativeWrites) {
+                NativeLinkWrites.Indexed -> Sink.Generic
+                NativeLinkWrites.Staged -> Sink.Staged
+                NativeLinkWrites.Address -> {
+                    sinkAddress = addressOf(chunk)
+                    if (sinkAddress != 0L) Sink.Address else Sink.Generic
+                }
+            }
     }
 
     // A JVM direct buffer reports its address only when java.nio is opened to this module; without
@@ -878,6 +898,16 @@ class ChainedWriteBuffer(
                     encodeLatin1(text, from, pos, end) { i, value -> UnsafeMemory.putByte(base + i, value.toByte()) }
                 }
                 Sink.Generic -> encodeLatin1(text, from, pos, end) { index, value -> chunk[index] = value.toByte() }
+                Sink.Staged -> {
+                    val array = textStageArray
+                    val base = textStageOffset
+                    val staged =
+                        encodeLatin1(text, from, 0, minOf(end - pos, TEXT_STAGE_BYTES)) { index, value ->
+                            array[base + index] = value.toByte()
+                        }
+                    copyStaged(staged.toInt())
+                    staged + pos
+                }
             }
         pos = packed.toInt()
         return (packed ushr Int.SIZE_BITS).toInt()
@@ -904,12 +934,32 @@ class ChainedWriteBuffer(
                 }
                 Sink.Generic ->
                     encodeUtf8(window, from, count, pos, end) { index, value -> chunk[index] = value.toByte() }
+                Sink.Staged -> {
+                    val array = textStageArray
+                    val base = textStageOffset
+                    val staged =
+                        encodeUtf8(window, from, count, 0, minOf(end - pos, TEXT_STAGE_BYTES)) { index, value ->
+                            array[base + index] = value.toByte()
+                        }
+                    copyStaged(staged.toInt())
+                    staged + pos
+                }
             }
         pos = packed.toInt()
         return (packed ushr Int.SIZE_BITS).toInt()
     }
 
+    // Copies the first [count] staged text bytes to the cursor in one bulk write.
+    private fun copyStaged(count: Int) {
+        if (count == 0) return
+        textStage.position(0)
+        textStage.setLimit(count)
+        current.position(pos)
+        current.write(textStage)
+    }
+
     private companion object {
+        const val TEXT_STAGE_BYTES = 2048
         const val INITIAL_SEGMENTS = 4
         const val INITIAL_SLOTS = 2
         const val MIN_LINK_BYTES = 8
