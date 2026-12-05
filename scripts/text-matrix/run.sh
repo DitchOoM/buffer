@@ -14,7 +14,7 @@ for r in $(seq 1 "$rounds"); do
     name=$(basename "$snap")
     g=0
     for lens in "${groups[@]}"; do
-      "$java" -cp "$snap/java21:$snap/java11:$snap/jmh.jar" org.openjdk.jmh.Main Utf8TextMatrixBenchmark \
+      "$java" -Djmh.ignoreLock=true -cp "$snap/java21:$snap/java11:$snap/jmh.jar" org.openjdk.jmh.Main Utf8TextMatrixBenchmark \
         -f 1 -prof gc -p chars="$lens" -rf csv -rff "$out/$name.r$r.g$g.csv" > "$out/$name.r$r.g$g.log" 2>&1 &
       g=$((g + 1))
       while [ "$(jobs -r | wc -l)" -ge "$jobs" ]; do sleep 2; done

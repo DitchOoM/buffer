@@ -17,11 +17,9 @@ import java.nio.charset.MalformedInputException
  * The write-side counterpart to the [directGetByte] read fast path: each scalar's 1–4 UTF-8 bytes go
  * through [directPutByte] — a raw native store with no per-byte `java.nio.Buffer.session()` check.
  *
- * From its first char above U+00FF on, text longer than [DIRECT_CHARS] is copied a window at a time
- * into a per-thread char array and encoded from there. Reading it char by char through
- * `CharSequence.get` costs a call per char whenever C2 judges `String.charAt`'s UTF-16 branch
- * cold — a call its process-wide profile makes, not this text — which measured 1.7–4× slower and
- * bimodal across forks for non-Latin-1 text. Latin-1 text never takes the window.
+ * The text is copied a window at a time into a per-thread char array and encoded from there, never
+ * read through `CharSequence.get` per char: that is a call per char, and a loop C2 stops unrolling,
+ * whenever the process has read any UTF-16 string through `String.charAt` (see Utf8CharWindow.kt).
  *
  * Behaviour matches the REPORT-mode `CharsetEncoder` it replaces:
  *  - a lone/unpaired surrogate throws [MalformedInputException] (no substitution), and
@@ -54,10 +52,8 @@ internal fun encodeUtf8LenientToNative(
         pos + 3
     }
 
-// Chars up to the first one above U+00FF are read in place: a String holding only those is Latin-1
-// backed, and String.charAt's Latin-1 branch is the one C2 keeps inline. From the first char above
-// U+00FF on (necessarily a UTF-16-backed String), a short rest is read in place and a longer one a
-// window at a time; a high surrogate ending a window waits for the next, so a pair is never split.
+// The text a window at a time; a high surrogate ending a window waits for the next, so a pair is
+// never split.
 private inline fun encodeUtf8Windowed(
     text: CharSequence,
     startPosition: Int,
@@ -66,56 +62,16 @@ private inline fun encodeUtf8Windowed(
     unpaired: (Int) -> Int,
 ): Int {
     val length = text.length
-    val latin1 = encodeLatin1Prefix(text, length, startPosition, limit, base)
-    var from = (latin1 ushr Int.SIZE_BITS).toInt()
-    var pos = latin1.toInt()
-    if (length - from <= DIRECT_CHARS) {
-        val first = from
-        return encodeChars(length - first, pos, limit, base, { text[first + it].code }, unpaired)
-    }
-    val window = textWindow.get()
+    var pos = startPosition
+    if (length == 0) return pos
+    val window = utf8Window.get()
+    var from = 0
     while (from < length) {
-        var count = minOf(window.size, length - from)
-        if (from + count < length && Character.isHighSurrogate(text[from + count - 1])) count--
-        if (text is String) {
-            text.toCharArray(window, 0, from, from + count)
-        } else {
-            for (k in 0 until count) window[k] = text[from + k]
-        }
+        val count = text.copyToWindow(window, from)
         pos = encodeChars(count, pos, limit, base, { window[it].code }, unpaired)
         from += count
     }
     return pos
-}
-
-// Encodes chars below U+0100 in place, stopping at the first above it. Returns `(next char shl 32)
-// or next position`.
-private fun encodeLatin1Prefix(
-    text: CharSequence,
-    length: Int,
-    startPosition: Int,
-    limit: Int,
-    base: Long,
-): Long {
-    var pos = startPosition
-    var i = 0
-    while (i < length) {
-        val c = text[i].code
-        if (c < 0x80) {
-            if (pos >= limit) throw overflow(pos, limit)
-            directPutByte(base + pos, c.toByte())
-            pos += 1
-        } else if (c < 0x100) {
-            if (pos + 2 > limit) throw overflow(pos, limit)
-            directPutByte(base + pos, (0xC0 or (c ushr 6)).toByte())
-            directPutByte(base + pos + 1, (0x80 or (c and 0x3F)).toByte())
-            pos += 2
-        } else {
-            break
-        }
-        i++
-    }
-    return (i.toLong() shl Int.SIZE_BITS) or pos.toLong()
 }
 
 /**
@@ -175,12 +131,27 @@ private inline fun encodeChars(
     return pos
 }
 
-private const val DIRECT_CHARS = 32
-
 private const val WINDOW_CHARS = 512
 
-// One window per thread, allocated on the thread's first long encode and reused after.
-private val textWindow: ThreadLocal<CharArray> = ThreadLocal.withInitial { CharArray(WINDOW_CHARS) }
+// One window per thread, allocated on the thread's first text operation and reused after.
+private val utf8Window: ThreadLocal<CharArray> = ThreadLocal.withInitial { CharArray(WINDOW_CHARS) }
+
+// Copies the chars from index [from] into [window] and returns how many, at least one. A high
+// surrogate that would end the window waits for the next, so a pair is never split. The same helper
+// is in jvmCommonMain, which this multi-release source set cannot see.
+private fun CharSequence.copyToWindow(
+    window: CharArray,
+    from: Int,
+): Int {
+    var count = minOf(window.size, length - from)
+    if (this is String) {
+        toCharArray(window, 0, from, from + count)
+    } else {
+        for (k in 0 until count) window[k] = this[from + k]
+    }
+    if (from + count < length && Character.isHighSurrogate(window[count - 1])) count--
+    return count
+}
 
 private fun overflow(
     pos: Int,

@@ -18,13 +18,12 @@ def load(name):
     for f in glob.glob(f"{out}/{name}.r*.csv"):
         with open(f) as fh:
             for row in csv.DictReader(fh):
-                key = (row["Benchmark"].rsplit(".", 1)[1], row["Param: content"], int(row["Param: chars"]),
-                       row["Param: buffer"], row["Param: profile"])
-                if row["Benchmark"].endswith("gc.alloc.rate.norm"):
-                    key = (row["Benchmark"].split(":")[0].rsplit(".", 1)[1],) + key[1:]
-                    cells[key]["b"].append(float(row["Score"]))
-                else:
+                op, _, metric = row["Benchmark"].rpartition("Utf8TextMatrixBenchmark.")[2].partition(":")
+                key = (op, row["Param: content"], int(row["Param: chars"]), row["Param: buffer"], row["Param: profile"])
+                if metric == "":
                     cells[key]["ns"].append(float(row["Score"]))
+                elif metric == "gc.alloc.rate.norm":
+                    cells[key]["b"].append(float(row["Score"]))
     return cells
 
 

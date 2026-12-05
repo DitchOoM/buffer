@@ -137,11 +137,11 @@ object Utf8 {
      * callers whose answer to malformed input is "that's an error".
      */
     object Strict : FluentTextPolicy() {
-        override fun size(text: CharSequence): Int {
-            val bad = Utf8TextEncoder.firstMalformedIndex(text)
-            if (bad >= 0) throw MalformedTextException.UnpairedSurrogate(bad)
-            return Utf8TextEncoder.sizeSubstituting(text)
-        }
+        override fun size(text: CharSequence): Int =
+            scanUtf8(text).fold(
+                wellFormed = { it },
+                malformed = { throw MalformedTextException.UnpairedSurrogate(it) },
+            )
 
         override fun malformedWrite(index: Int): Nothing = throw MalformedTextException.UnpairedSurrogate(index)
 
@@ -164,14 +164,11 @@ object Utf8 {
          * [TextOutcome.Bytes] with exactly the bytes `writeText(text, Checked)` writes, or
          * [TextOutcome.Malformed] with the UTF-16 index of the first unpaired surrogate.
          */
-        fun size(text: CharSequence): TextOutcome {
-            val bad = Utf8TextEncoder.firstMalformedIndex(text)
-            return if (bad >= 0) {
-                TextOutcome.Malformed(bad)
-            } else {
-                TextOutcome.Bytes(Utf8TextEncoder.sizeSubstituting(text))
-            }
-        }
+        fun size(text: CharSequence): TextOutcome =
+            scanUtf8(text).fold(
+                wellFormed = { TextOutcome.Bytes(it) },
+                malformed = { TextOutcome.Malformed(it) },
+            )
 
         override fun written(
             buffer: WriteBuffer,

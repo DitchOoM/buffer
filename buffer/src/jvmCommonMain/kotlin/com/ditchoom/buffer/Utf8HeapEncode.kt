@@ -12,8 +12,8 @@ package com.ditchoom.buffer
  *
  * The heap twin of the native encoder in Utf8DirectEncode.kt. It replaced a `CharsetEncoder` over
  * `CharBuffer.wrap(text)`, which allocated the wrapper (56 B) on every write and read the text a char
- * at a time through the wrapper anyway. Long non-Latin-1 text goes through a per-thread char window
- * for the same reason the native encoder's does.
+ * at a time through the wrapper anyway. The text goes through a per-thread char window, as the native
+ * encoder's does (see Utf8CharWindow.kt).
  */
 internal fun encodeUtf8SubstitutingToArray(
     text: CharSequence,
@@ -24,37 +24,11 @@ internal fun encodeUtf8SubstitutingToArray(
 ): Int {
     val length = text.length
     var pos = startPosition
+    if (length == 0) return pos
+    val window = utf8Window.get()
     var from = 0
-    // Latin-1 in place: a String holding only these chars is Latin-1 backed and charAt stays inline.
     while (from < length) {
-        val c = text[from].code
-        if (c < 0x80) {
-            if (pos >= limit) throw heapOverflow(pos, limit)
-            array[arrayOffset + pos] = c.toByte()
-            pos += 1
-        } else if (c < 0x100) {
-            if (pos + 2 > limit) throw heapOverflow(pos, limit)
-            array[arrayOffset + pos] = (0xC0 or (c ushr 6)).toByte()
-            array[arrayOffset + pos + 1] = (0x80 or (c and 0x3F)).toByte()
-            pos += 2
-        } else {
-            break
-        }
-        from++
-    }
-    if (length - from <= HEAP_DIRECT_CHARS) {
-        val first = from
-        return encodeCharsToArray(length - first, array, arrayOffset, pos, limit) { text[first + it].code }
-    }
-    val window = heapTextWindow.get()
-    while (from < length) {
-        var count = minOf(window.size, length - from)
-        if (from + count < length && Character.isHighSurrogate(text[from + count - 1])) count--
-        if (text is String) {
-            text.toCharArray(window, 0, from, from + count)
-        } else {
-            for (k in 0 until count) window[k] = text[from + k]
-        }
+        val count = text.copyToWindow(window, from)
         pos = encodeCharsToArray(count, array, arrayOffset, pos, limit) { window[it].code }
         from += count
     }
@@ -118,16 +92,6 @@ private inline fun encodeCharsToArray(
     }
     return pos
 }
-
-private const val HEAP_DIRECT_CHARS = 32
-
-private const val HEAP_WINDOW_CHARS = 512
-
-// An anonymous subclass, not ThreadLocal.withInitial: this file also runs on Android below API 26.
-private val heapTextWindow: ThreadLocal<CharArray> =
-    object : ThreadLocal<CharArray>() {
-        override fun initialValue(): CharArray = CharArray(HEAP_WINDOW_CHARS)
-    }
 
 private fun heapOverflow(
     pos: Int,
