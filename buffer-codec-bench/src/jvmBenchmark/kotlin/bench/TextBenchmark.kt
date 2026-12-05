@@ -77,6 +77,17 @@ open class TextBenchmark {
         return String(scratch, 0, len, Charsets.UTF_8)
     }
 
+    /** The zero-copy payload view a codec hands out: a 16-byte slice of the input. */
+    @Benchmark
+    fun slice16Direct(): Any = direct.also { it.position(0) }.readBytes(16)
+
+    @Benchmark
+    fun slice16Heap(): Any = heap.also { it.position(0) }.readBytes(16)
+
+    /** The copy alternative: 16 bytes into a fresh array. */
+    @Benchmark
+    fun copy16Direct(): ByteArray = direct.also { it.position(0) }.readByteArray(16)
+
     @Benchmark
     fun writeTextStrictDirect(): Int = out.also { it.resetForWrite() }.writeText(s, Utf8.Strict).position()
 
