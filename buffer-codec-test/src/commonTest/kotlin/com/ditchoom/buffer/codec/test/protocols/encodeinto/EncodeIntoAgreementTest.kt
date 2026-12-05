@@ -329,7 +329,12 @@ class EncodeIntoAgreementTest {
                 assertEquals(topicBytes, ((wire[prefixAt].toInt() and 0xFF) shl 8) or (wire[prefixAt + 1].toInt() and 0xFF))
             }
             val decoded = exactMqtt.decode(out, com.ditchoom.buffer.codec.DecodeContext.Empty)
-            assertEquals(packet.toString().substringBefore("payload="), decoded.toString().substringBefore("payload="))
+            // Payload handles print an identity hash; compare everything else.
+            val identity = Regex("@-?[0-9a-fA-F]+")
+            assertEquals(
+                packet.toString().substringBefore("payload=").replace(identity, ""),
+                decoded.toString().substringBefore("payload=").replace(identity, ""),
+            )
         }
     }
 
