@@ -856,10 +856,9 @@ class ChainedWriteBuffer(
         val start = position()
         val length = text.length
         var from = 0
-        while (true) {
-            from = encodeLatin1IntoCurrent(text, from)
-            if (from == length || text[from].code > LATIN1_MAX) break
-            advance() // the next Latin-1 char did not fit
+        while (from < length && text[from].code <= LATIN1_MAX) {
+            val next = encodeLatin1IntoCurrent(text, from)
+            if (next == from) advance() else from = next // nothing fit: the link is full
         }
         while (from < length) {
             var count = minOf(chars.size, length - from)

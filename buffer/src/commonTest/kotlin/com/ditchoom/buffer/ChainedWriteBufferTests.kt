@@ -119,6 +119,18 @@ class ChainedWriteBufferTests {
             assertContentEquals(expected, chain.handOutBytes(), "$writes")
             chain.release()
         }
+        // Text longer than any stage fills each link before the next: the same links either way.
+        val long = "\u00e9a".repeat(5000) + "\u4e16\uD83D\uDE00".repeat(3000)
+        val links =
+            NativeLinkWrites.entries.map { writes ->
+                val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 64, defaultBufferSize = 4096))
+                chain.nativeWrites = writes
+                chain.writeText(long, Utf8.Lenient)
+                val seal = chain.seal()
+                chain.release()
+                (seal as ChainSeal.Fits).linkCount
+            }
+        assertEquals(1, links.distinct().size, "links per strategy $links")
     }
 
     @Test
