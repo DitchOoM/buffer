@@ -123,7 +123,11 @@ private const val HEAP_DIRECT_CHARS = 32
 
 private const val HEAP_WINDOW_CHARS = 512
 
-private val heapTextWindow: ThreadLocal<CharArray> = ThreadLocal.withInitial { CharArray(HEAP_WINDOW_CHARS) }
+// An anonymous subclass, not ThreadLocal.withInitial: this file also runs on Android below API 26.
+private val heapTextWindow: ThreadLocal<CharArray> =
+    object : ThreadLocal<CharArray>() {
+        override fun initialValue(): CharArray = CharArray(HEAP_WINDOW_CHARS)
+    }
 
 private fun heapOverflow(
     pos: Int,
