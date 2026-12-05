@@ -4,7 +4,8 @@
 
 package com.ditchoom.buffer
 
-// SHADOW TWIN: an identical copy lives in src/jvm21Main. The algorithm is JDK-agnostic; only the
+// SHADOW TWIN: a copy lives in src/jvm21Main, which carries its own text-window helper (it cannot see
+// Utf8CharWindow.kt). The algorithm is JDK-agnostic; only the
 // directPutByte it binds to differs (Unsafe on JVM 8-20, FFM in the jvm21 copy). The
 // multi-release JAR loads the jvm21 copy on JDK 21+, exactly like DirectUncheckedAccess.kt. Keep in sync.
 
@@ -129,28 +130,6 @@ private inline fun encodeChars(
         i += 1
     }
     return pos
-}
-
-private const val WINDOW_CHARS = 512
-
-// One window per thread, allocated on the thread's first text operation and reused after.
-private val utf8Window: ThreadLocal<CharArray> = ThreadLocal.withInitial { CharArray(WINDOW_CHARS) }
-
-// Copies the chars from index [from] into [window] and returns how many, at least one. A high
-// surrogate that would end the window waits for the next, so a pair is never split. The same helper
-// is in jvmCommonMain, which this multi-release source set cannot see.
-private fun CharSequence.copyToWindow(
-    window: CharArray,
-    from: Int,
-): Int {
-    var count = minOf(window.size, length - from)
-    if (this is String) {
-        toCharArray(window, 0, from, from + count)
-    } else {
-        for (k in 0 until count) window[k] = this[from + k]
-    }
-    if (from + count < length && Character.isHighSurrogate(window[count - 1])) count--
-    return count
 }
 
 private fun overflow(
