@@ -41,8 +41,7 @@ internal class LockFreeBufferPool(
     // its capacity's floor log2, so every buffer in bucket k has capacity >= 1 shl k.
     private val slots = BufferSlots(maxPoolSize.coerceAtLeast(0), BufferSizeClass.BUCKET_COUNT)
 
-    // Atomic statistics
-    private val totalAllocations = AtomicLong(0L)
+    // Atomic statistics. Every acquire counts exactly one hit or miss, so their sum is the total.
     private val poolHits = AtomicLong(0L)
     private val poolMisses = AtomicLong(0L)
 
@@ -64,7 +63,6 @@ internal class LockFreeBufferPool(
     ): PlatformBuffer = factory.wrap(array, byteOrder)
 
     override fun acquire(minSize: Int): ReadWriteBuffer {
-        totalAllocations.update { it + 1 }
         val size = maxOf(minSize, defaultBufferSize)
 
         // Try to pop a fitting buffer from the size-class stacks (lock-free)
@@ -72,11 +70,11 @@ internal class LockFreeBufferPool(
 
         val raw =
             if (buffer != null && buffer.capacity >= size) {
-                poolHits.update { it + 1 }
+                poolHits.fetchAndAdd(1L)
                 buffer.resetForWrite()
                 buffer
             } else {
-                poolMisses.update { it + 1 }
+                poolMisses.fetchAndAdd(1L)
                 // Only reachable via bucket 0's zero-capacity edge case; free the popped
                 // buffer's native memory before allocating fresh, otherwise it leaks
                 // (Arena.ofShared never closes, FfmAutoBuffer waits on GC).
@@ -113,14 +111,17 @@ internal class LockFreeBufferPool(
         if (!slots.offer(BufferSizeClass.bucketForCapacity(raw.capacity), raw)) raw.freeNativeMemory()
     }
 
-    override fun stats(): PoolStats =
-        PoolStats(
-            totalAllocations = totalAllocations.load(),
-            poolHits = poolHits.load(),
-            poolMisses = poolMisses.load(),
+    override fun stats(): PoolStats {
+        val hits = poolHits.load()
+        val misses = poolMisses.load()
+        return PoolStats(
+            totalAllocations = hits + misses,
+            poolHits = hits,
+            poolMisses = misses,
             currentPoolSize = slots.cachedCount(),
             peakPoolSize = slots.peakCount(),
         )
+    }
 
     override fun clear() {
         // Pop all elements and free their native memory, restarting the bucket scan
@@ -151,12 +152,5 @@ internal class LockFreeBufferPool(
             if (buffer != null) return buffer
         }
         return null
-    }
-
-    private inline fun AtomicLong.update(transform: (Long) -> Long) {
-        while (true) {
-            val current = load()
-            if (compareAndSet(current, transform(current))) return
-        }
     }
 }
