@@ -1,0 +1,89 @@
+package com.ditchoom.buffer
+
+import com.ditchoom.buffer.pool.LockFreeBufferPool
+import com.ditchoom.buffer.pool.PooledBuffer
+import java.lang.management.ManagementFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * A multi-threaded pool caches a released buffer without allocating, and hands a cached one back
+ * allocating only the [PooledBuffer] handle the caller holds.
+ *
+ * Socket's CI caught `release` allocating a 24 B stack node per buffer while the pool was under its
+ * cap (`LockFreeBufferPool.push < release < PooledBuffer.releaseRef < freeNativeMemory`).
+ *
+ * Gates take the fewest bytes over 8 rounds: one round can be charged a JIT compile request's own
+ * allocation. `-XX:TieredStopAtLevel=1` runs must hold too, so nothing here relies on C2 escape
+ * analysis removing an allocation.
+ */
+class LockFreeBufferPoolAllocationTest {
+    private val threadBean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+
+    private val sink = arrayOfNulls<Any>(16)
+
+    private fun allocatedBytes(): Long = threadBean.getThreadAllocatedBytes(Thread.currentThread().id)
+
+    private fun fewestBytesOver8Rounds(block: () -> Unit): Long {
+        var best = Long.MAX_VALUE
+        repeat(8) {
+            val before = allocatedBytes()
+            block()
+            best = minOf(best, allocatedBytes() - before)
+        }
+        return best
+    }
+
+    @Test
+    fun releasingUpToTheCapAllocatesNothing() {
+        val cap = 256
+        val pool = LockFreeBufferPool(maxPoolSize = cap, defaultBufferSize = 64, factory = BufferFactory.managed())
+        val held = arrayOfNulls<PlatformBuffer>(cap)
+        // Takes the cap's worth of raw buffers out of the pool, leaving it empty.
+        val drain = {
+            for (i in 0 until cap) held[i] = (pool.acquire(64) as PooledBuffer).inner
+        }
+        val releaseAll = {
+            for (i in 0 until cap) pool.release(held[i]!!)
+        }
+        repeat(200) {
+            drain()
+            releaseAll()
+        }
+        var bytes = Long.MAX_VALUE
+        repeat(8) {
+            drain()
+            val before = allocatedBytes()
+            releaseAll()
+            bytes = minOf(bytes, allocatedBytes() - before)
+        }
+        assertEquals(cap, pool.stats().currentPoolSize, "every release under the cap is cached")
+        assertEquals(0L, bytes, "releasing $cap buffers into an empty pool allocated $bytes B")
+    }
+
+    @Test
+    fun anAcquireReleaseCycleAllocatesOnlyTheHandle() {
+        val pool = LockFreeBufferPool(maxPoolSize = 64, defaultBufferSize = 64, factory = BufferFactory.managed())
+        val calls = 2_000
+        val cycle = {
+            for (i in 0 until calls) {
+                val buffer = pool.acquire(64) as PooledBuffer
+                sink[i and 15] = buffer
+                buffer.freeNativeMemory()
+            }
+        }
+        repeat(20) { cycle() }
+        val raw = BufferFactory.managed().allocate(64)
+        val handle = {
+            for (i in 0 until calls) sink[i and 15] = PooledBuffer(raw, pool)
+        }
+        repeat(20) { handle() }
+        val yardstick = fewestBytesOver8Rounds(handle) / calls
+        val actual = fewestBytesOver8Rounds(cycle) / calls
+        assertTrue(
+            actual <= yardstick,
+            "an acquire/release cycle allocated $actual B vs $yardstick B for the PooledBuffer handle alone",
+        )
+    }
+}
