@@ -25,7 +25,7 @@ class AndroidDeterministicUnsafeJvmBuffer private constructor(
     override fun sliceImpl(byteOrder: ByteOrder): PlatformBuffer =
         AndroidDeterministicSliceBuffer(
             super.byteBuffer.slice().order(byteOrder.toJava()),
-            ::isFreed,
+            this,
         )
 
     companion object {

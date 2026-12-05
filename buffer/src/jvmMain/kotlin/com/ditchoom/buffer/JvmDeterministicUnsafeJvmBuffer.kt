@@ -13,7 +13,7 @@ internal class JvmDeterministicUnsafeJvmBuffer(
     override fun sliceImpl(byteOrder: ByteOrder): PlatformBuffer =
         JvmDeterministicSliceBuffer(
             super.byteBuffer.slice().order(byteOrder.toJava()),
-            ::isFreed,
+            this,
         )
 
     companion object {

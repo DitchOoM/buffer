@@ -8,11 +8,11 @@ import java.nio.ByteBuffer
  */
 internal class JvmDeterministicSliceBuffer(
     byteBuffer: ByteBuffer,
-    isParentFreed: () -> Boolean,
-) : DeterministicSliceBuffer(byteBuffer, isParentFreed) {
+    parent: BaseJvmBuffer,
+) : DeterministicSliceBuffer(byteBuffer, parent) {
     override fun slice(byteOrder: ByteOrder): PlatformBuffer =
         JvmDeterministicSliceBuffer(
             byteBuffer.slice().order(byteOrder.toJava()),
-            isParentFreed,
+            this,
         )
 }
