@@ -875,4 +875,6 @@ tasks.register<JavaExec>("jmh") {
         benchmark.runtimeDependencyFiles!!
     mainClass.set(project.findProperty("jmhMain") as String? ?: "org.openjdk.jmh.Main")
     args = (project.findProperty("jmhArgs") as String?)?.split(" ")?.filter { it.isNotBlank() } ?: emptyList()
+    // JMH takes a machine-wide lock; -PjmhIgnoreLock runs beside another agent's JMH (report the spread).
+    if (project.hasProperty("jmhIgnoreLock")) systemProperty("jmh.ignoreLock", "true")
 }
