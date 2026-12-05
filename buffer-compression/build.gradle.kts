@@ -39,7 +39,6 @@ if (!project.hasProperty("version") || project.version == "unspecified") {
 repositories {
     google()
     mavenCentral()
-    maven { setUrl("https://maven.pkg.jetbrains.space/kotlin/p/kotlin/kotlin-js-wrappers/") }
 }
 
 kotlin {
