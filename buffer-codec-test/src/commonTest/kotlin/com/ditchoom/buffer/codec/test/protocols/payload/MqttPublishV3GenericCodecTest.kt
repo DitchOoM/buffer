@@ -145,6 +145,6 @@ class MqttPublishV3GenericCodecTest {
         // Same conservative-BackPatch contract as — the
         // user codec might be Exact or BackPatch; we don't optimize
         // the runtime cast in.
-        assertEquals(WireSize.BackPatch, codec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.Unknown, codec.wireSize(msg, EncodeContext.Empty))
     }
 }

@@ -54,7 +54,7 @@ object Http3FcLengthCodec : BoundingLengthCodec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(QuicVarintCodec.encodedLength(value.toULong()))
+    ): WireSize = WireSize.exact(QuicVarintCodec.encodedLength(value.toULong()))
 
     override fun applyBound(
         buffer: ReadBuffer,

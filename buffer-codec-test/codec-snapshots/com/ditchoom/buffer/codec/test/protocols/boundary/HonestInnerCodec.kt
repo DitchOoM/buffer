@@ -25,11 +25,8 @@ public object HonestInnerCodec : Codec<HonestInner> {
   }
 
   override fun wireSize(`value`: HonestInner, context: EncodeContext): WireSize {
-    val __vSize = when (val __s = HonestSizeCodec.wireSize(value.v, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(0 + __vSize)
+    val __vSize = HonestSizeCodec.wireSize(value.v, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(0 + __vSize)
   }
 
   override fun sizeHint(`value`: HonestInner, context: EncodeContext): Int = 0

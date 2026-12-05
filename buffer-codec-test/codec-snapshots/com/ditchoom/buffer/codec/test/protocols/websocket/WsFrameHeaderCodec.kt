@@ -69,7 +69,7 @@ public object WsFrameHeaderCodec : Codec<WsFrameHeader> {
     }
   }
 
-  override fun wireSize(`value`: WsFrameHeader, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WsFrameHeader, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsFrameHeader, context: EncodeContext): Int = 2
 

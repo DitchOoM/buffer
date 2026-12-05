@@ -57,7 +57,7 @@ public object FlvTagHeaderCodec : Codec<FlvTagHeader> {
     buffer.writeUByte((value.streamId and 0xFFu).toUByte())
   }
 
-  override fun wireSize(`value`: FlvTagHeader, context: EncodeContext): WireSize = WireSize.Exact(11)
+  override fun wireSize(`value`: FlvTagHeader, context: EncodeContext): WireSize = WireSize.exact(11)
 
   override fun sizeHint(`value`: FlvTagHeader, context: EncodeContext): Int = 11
 

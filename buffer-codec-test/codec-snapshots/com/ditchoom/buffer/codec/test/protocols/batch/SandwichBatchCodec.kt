@@ -51,7 +51,7 @@ public object SandwichBatchCodec : Codec<SandwichBatch> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch4 else swapBytes(__batch4))
   }
 
-  override fun wireSize(`value`: SandwichBatch, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: SandwichBatch, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SandwichBatch, context: EncodeContext): Int = 9
 

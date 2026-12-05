@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.textpolicy
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
@@ -13,34 +14,24 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TextPolicyMessage {
-    val topicPrefixB0 = buffer.readUByte().toUInt()
-    val topicPrefixB1 = buffer.readUByte().toUInt()
-    val topicPrefix = ((topicPrefixB0 shl 8) or topicPrefixB1)
-    if (topicPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = topicPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val topicPrefixRaw = buffer.readShort()
+    val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
     val topicLength = topicPrefix.toInt()
     val topic = buffer.readText(topicLength, Utf8.Strict)
-    val notePrefixB0 = buffer.readUByte().toUInt()
-    val notePrefixB1 = buffer.readUByte().toUInt()
-    val notePrefix = ((notePrefixB0 shl 8) or notePrefixB1)
-    if (notePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = notePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val notePrefixRaw = buffer.readShort()
+    val notePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefixRaw else swapBytes(notePrefixRaw)).toUShort().toUInt()
     val noteLength = notePrefix.toInt()
     val note = buffer.readText(noteLength, LenientHolder.policy)
-    val payloadPrefixB0 = buffer.readUByte().toUInt()
-    val payloadPrefixB1 = buffer.readUByte().toUInt()
-    val payloadPrefix = ((payloadPrefixB0 shl 8) or payloadPrefixB1)
-    if (payloadPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = payloadPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val payloadPrefixRaw = buffer.readShort()
+    val payloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) payloadPrefixRaw else swapBytes(payloadPrefixRaw)).toUShort().toUInt()
     val payloadLength = payloadPrefix.toInt()
-    val payload = buffer.readText(payloadLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val payload = buffer.readText(payloadLength, __textPolicy)
     return TextPolicyMessage(topic = topic, note = note, payload = payload)
   }
 
@@ -49,6 +40,7 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
     `value`: TextPolicyMessage,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val topicSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicBodyStart = buffer.position()
@@ -60,8 +52,7 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
     }
     buffer.position(topicSizePosition)
     val topicPrefix = topicByteCount.toUInt()
-    buffer.writeUByte(((topicPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((topicPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefix.toShort() else swapBytes(topicPrefix.toShort()))
     buffer.position(topicEndPosition)
     val noteSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
@@ -74,13 +65,12 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
     }
     buffer.position(noteSizePosition)
     val notePrefix = noteByteCount.toUInt()
-    buffer.writeUByte(((notePrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((notePrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefix.toShort() else swapBytes(notePrefix.toShort()))
     buffer.position(noteEndPosition)
     val payloadSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val payloadBodyStart = buffer.position()
-    buffer.writeText(value.payload, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.payload, __textPolicy)
     val payloadEndPosition = buffer.position()
     val payloadByteCount = payloadEndPosition - payloadBodyStart
     if (payloadByteCount > 65_535) {
@@ -88,12 +78,11 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
     }
     buffer.position(payloadSizePosition)
     val payloadPrefix = payloadByteCount.toUInt()
-    buffer.writeUByte(((payloadPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((payloadPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) payloadPrefix.toShort() else swapBytes(payloadPrefix.toShort()))
     buffer.position(payloadEndPosition)
   }
 
-  override fun wireSize(`value`: TextPolicyMessage, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: TextPolicyMessage, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: TextPolicyMessage, context: EncodeContext): Int = 6 + value.topic.length + value.note.length + value.payload.length
 

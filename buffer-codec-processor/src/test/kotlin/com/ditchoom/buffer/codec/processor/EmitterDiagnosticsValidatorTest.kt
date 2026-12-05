@@ -320,7 +320,7 @@ class EmitterDiagnosticsValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Int, context: EncodeContext) {
                         buffer.writeInt(value)
                     }
-                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 object Bound2 : BoundingLengthCodec<Int> {
@@ -332,7 +332,7 @@ class EmitterDiagnosticsValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Int, context: EncodeContext) {
                         buffer.writeInt(value)
                     }
-                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage

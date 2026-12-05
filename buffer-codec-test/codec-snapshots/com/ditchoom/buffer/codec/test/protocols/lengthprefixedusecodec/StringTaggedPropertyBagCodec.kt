@@ -9,6 +9,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
@@ -23,12 +24,7 @@ public object StringTaggedPropertyBagCodec : Codec<StringTaggedPropertyBag> {
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __propertiesLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "StringTaggedPropertyBag.properties",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __propertiesLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("StringTaggedPropertyBag.properties", buffer.position(), __propertiesLength.toLong(), buffer.remaining())
     }
     MqttRemainingLengthCodec.applyBound(buffer, __propertiesLength)
     if (buffer.limit() > __propertiesOuterLimit) {
@@ -60,7 +56,7 @@ public object StringTaggedPropertyBagCodec : Codec<StringTaggedPropertyBag> {
     LengthPrefixedListEncoder.encode(buffer, BufferFactory.Default, MqttRemainingLengthCodec, value.properties, StringTaggedPropertyCodec, context)
   }
 
-  override fun wireSize(`value`: StringTaggedPropertyBag, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: StringTaggedPropertyBag, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: StringTaggedPropertyBag, context: EncodeContext): Int = 0
 

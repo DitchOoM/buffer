@@ -157,7 +157,7 @@ kotlin {
 android {
     compileSdk = 36
     defaultConfig {
-        minSdk = 21
+        minSdk = 28
     }
     namespace = "$group.buffer.sqldelight"
 

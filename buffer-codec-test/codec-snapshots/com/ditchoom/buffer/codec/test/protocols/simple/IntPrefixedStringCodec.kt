@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -11,20 +12,19 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object IntPrefixedStringCodec : Codec<IntPrefixedString> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): IntPrefixedString {
-    val namePrefixB0 = buffer.readUByte().toUInt()
-    val namePrefixB1 = buffer.readUByte().toUInt()
-    val namePrefixB2 = buffer.readUByte().toUInt()
-    val namePrefixB3 = buffer.readUByte().toUInt()
-    val namePrefix = ((namePrefixB0 shl 24) or (namePrefixB1 shl 16) or (namePrefixB2 shl 8) or namePrefixB3)
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val namePrefixRaw = buffer.readInt()
+    val namePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefixRaw else swapBytes(namePrefixRaw)).toUInt()
     if (namePrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val name = buffer.readText(nameLength, __textPolicy)
     return IntPrefixedString(name = name)
   }
 
@@ -33,22 +33,20 @@ public object IntPrefixedStringCodec : Codec<IntPrefixedString> {
     `value`: IntPrefixedString,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val nameSizePosition = buffer.position()
     repeat(4) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.name, __textPolicy)
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     buffer.position(nameSizePosition)
     val namePrefix = nameByteCount.toUInt()
-    buffer.writeUByte(((namePrefix shr 24) and 0xFFu).toUByte())
-    buffer.writeUByte(((namePrefix shr 16) and 0xFFu).toUByte())
-    buffer.writeUByte(((namePrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((namePrefix and 0xFFu).toUByte())
+    buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefix.toInt() else swapBytes(namePrefix.toInt()))
     buffer.position(nameEndPosition)
   }
 
-  override fun wireSize(`value`: IntPrefixedString, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: IntPrefixedString, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: IntPrefixedString, context: EncodeContext): Int = 4 + value.name.length
 

@@ -26,7 +26,7 @@ public object PropertyEntryCodec : Codec<PropertyEntry> {
     buffer.writeUInt(value.value)
   }
 
-  override fun wireSize(`value`: PropertyEntry, context: EncodeContext): WireSize = WireSize.Exact(5)
+  override fun wireSize(`value`: PropertyEntry, context: EncodeContext): WireSize = WireSize.exact(5)
 
   override fun sizeHint(`value`: PropertyEntry, context: EncodeContext): Int = 5
 

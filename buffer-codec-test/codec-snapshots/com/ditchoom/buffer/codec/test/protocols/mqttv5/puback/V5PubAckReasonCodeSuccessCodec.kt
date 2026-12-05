@@ -24,7 +24,7 @@ public object V5PubAckReasonCodeSuccessCodec : Codec<V5PubAckReasonCode.Success>
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5PubAckReasonCode.Success, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5PubAckReasonCode.Success, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5PubAckReasonCode.Success, context: EncodeContext): Int = 1
 

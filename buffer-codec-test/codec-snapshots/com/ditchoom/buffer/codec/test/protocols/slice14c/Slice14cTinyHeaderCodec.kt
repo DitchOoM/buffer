@@ -24,7 +24,7 @@ public object Slice14cTinyHeaderCodec : Codec<Slice14cTinyHeader> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: Slice14cTinyHeader, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: Slice14cTinyHeader, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: Slice14cTinyHeader, context: EncodeContext): Int = 1
 

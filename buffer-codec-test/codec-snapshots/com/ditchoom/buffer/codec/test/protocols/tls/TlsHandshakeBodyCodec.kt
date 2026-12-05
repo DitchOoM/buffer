@@ -32,7 +32,7 @@ public object TlsHandshakeBodyCodec : Codec<TlsHandshakeBody> {
     BinaryDataCodec.encode(buffer, value.random, context)
   }
 
-  override fun wireSize(`value`: TlsHandshakeBody, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: TlsHandshakeBody, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: TlsHandshakeBody, context: EncodeContext): Int = 2
 

@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
@@ -23,12 +24,7 @@ public object U64BoundedFrameCodec : Codec<U64BoundedFrame> {
     val __lengthOuterLimit = buffer.limit()
     val length = Be64LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "U64BoundedFrame.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("U64BoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     Be64LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {
@@ -59,7 +55,7 @@ public object U64BoundedFrameCodec : Codec<U64BoundedFrame> {
     BinaryDataCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: U64BoundedFrame, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: U64BoundedFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: U64BoundedFrame, context: EncodeContext): Int = 2
 
@@ -89,12 +85,7 @@ public object U64BoundedFrameCodec : Codec<U64BoundedFrame> {
     val __lengthOuterLimit = buffer.limit()
     val length = Be64LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "U64BoundedFrame.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("U64BoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     Be64LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {

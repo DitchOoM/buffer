@@ -30,7 +30,7 @@ public object MqttV5PropertyMessageExpiryIntervalCodec : Codec<MqttV5Property.Me
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) secondsRaw else swapBytes(secondsRaw))
   }
 
-  override fun wireSize(`value`: MqttV5Property.MessageExpiryInterval, context: EncodeContext): WireSize = WireSize.Exact(5)
+  override fun wireSize(`value`: MqttV5Property.MessageExpiryInterval, context: EncodeContext): WireSize = WireSize.exact(5)
 
   override fun sizeHint(`value`: MqttV5Property.MessageExpiryInterval, context: EncodeContext): Int = 5
 

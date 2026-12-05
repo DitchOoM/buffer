@@ -24,7 +24,7 @@ public object V5PubAckReasonCodeQuotaExceededCodec : Codec<V5PubAckReasonCode.Qu
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5PubAckReasonCode.QuotaExceeded, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5PubAckReasonCode.QuotaExceeded, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5PubAckReasonCode.QuotaExceeded, context: EncodeContext): Int = 1
 

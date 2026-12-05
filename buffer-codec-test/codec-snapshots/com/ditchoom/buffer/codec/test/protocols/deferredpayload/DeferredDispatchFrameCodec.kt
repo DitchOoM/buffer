@@ -49,8 +49,8 @@ public class DeferredDispatchFrameCodec<P : Payload>(
   }
 
   override fun wireSize(`value`: DeferredDispatchFrame<P>, context: EncodeContext): WireSize = when (value) {
-    is DeferredDispatchFrame.Command<*> -> WireSize.BackPatch
-    is DeferredDispatchFrame.Status -> WireSize.Exact(2)
+    is DeferredDispatchFrame.Command<*> -> WireSize.Unknown
+    is DeferredDispatchFrame.Status -> WireSize.exact(2)
   }
 
   override fun sizeHint(`value`: DeferredDispatchFrame<P>, context: EncodeContext): Int {

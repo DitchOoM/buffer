@@ -55,11 +55,11 @@ class CommandPayloadRoundTripTest {
     fun singletonVariantWireSizeIsDiscriminatorOnly() {
         // 1-byte discriminator, zero body bytes.
         assertEquals(
-            WireSize.Exact(1),
+            WireSize.exact(1),
             CommandPayloadCodec.wireSize(CommandPayload.GetRgbState, EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.Exact(1),
+            WireSize.exact(1),
             CommandPayloadCodec.wireSize(CommandPayload.ResetDevice, EncodeContext.Empty),
         )
     }

@@ -59,7 +59,7 @@ public object BigWirePacketCodec : Codec<BigWirePacket> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) doubleRaw else swapBytes(doubleRaw))
   }
 
-  override fun wireSize(`value`: BigWirePacket, context: EncodeContext): WireSize = WireSize.Exact(43)
+  override fun wireSize(`value`: BigWirePacket, context: EncodeContext): WireSize = WireSize.exact(43)
 
   override fun sizeHint(`value`: BigWirePacket, context: EncodeContext): Int = 43
 

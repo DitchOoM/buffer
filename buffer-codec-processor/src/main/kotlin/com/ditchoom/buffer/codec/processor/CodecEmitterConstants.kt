@@ -95,6 +95,10 @@ internal val DECODER_CN = ClassName("com.ditchoom.buffer.codec", "Decoder")
 internal val DECODE_CONTEXT_CN = ClassName("com.ditchoom.buffer.codec", "DecodeContext")
 internal val ENCODE_CONTEXT_CN = ClassName("com.ditchoom.buffer.codec", "EncodeContext")
 internal val WIRE_SIZE_CN = ClassName("com.ditchoom.buffer.codec", "WireSize")
+internal val ILLEGAL_ARGUMENT_EXCEPTION_CN = ClassName("kotlin", "IllegalArgumentException")
+internal val FRAMED_BODY_TRUNCATED_CN = ClassName("com.ditchoom.buffer.codec", "FramedBodyTruncatedException")
+internal val FRAMED_BODY_LENGTH_MISMATCH_CN = ClassName("com.ditchoom.buffer.codec", "FramedBodyLengthMismatchException")
+internal val REGION_PAST_LIMIT_CN = ClassName("com.ditchoom.buffer.codec", "RegionPastLimitException")
 internal val PEEK_RESULT_CN = ClassName("com.ditchoom.buffer.codec", "PeekResult")
 internal val FRAME_DETECTOR_CN = ClassName("com.ditchoom.buffer.codec", "FrameDetector")
 internal val STREAM_PROCESSOR_CN = ClassName("com.ditchoom.buffer.stream", "StreamProcessor")
@@ -159,3 +163,6 @@ internal val UNSIGNED_VARINT_CODEC_CN = ClassName("com.ditchoom.buffer.codec", "
 // list still grows past this cap when a frame legitimately carries more elements
 // (the underlying buffer reads fail fast long before that on a truncated frame).
 internal const val COUNT_PREFETCH_CAP = 1024
+
+/** The variant decode a `@DispatchOn` dispatcher calls with the header it already read. */
+internal const val DECODE_AFTER_HEADER = "decodeAfterHeader"

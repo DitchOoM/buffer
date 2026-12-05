@@ -6,23 +6,41 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.jvm.JvmInline
 
 /**
- * Reports the encoded byte size of a value.
+ * The encoded byte size of a value, as its encoder reports it: [exact] when the encoder knows the
+ * count before writing, [Unknown] when only writing reveals it.
  *
- * Codecs that know their size up front return [Exact] so the framework can
- * pre-allocate. Variable-length codecs (UTF-8 strings, sealed dispatch with
- * variable variants, MQTT v5 properties, generic payloads) return [BackPatch];
- * the framework writes into a growable buffer and patches any preceding
- * length-prefix on emit.
+ * A generated `@FramedBy` codec reads its parts' sizes before writing the frame: when every part
+ * is exact it writes the prefix first and the body straight into the caller's buffer; a part that
+ * reports [Unknown] is encoded ahead into a chained buffer, so its size is known before the frame
+ * starts.
+ *
+ * An inline class over one `Int`: returning it never allocates. Read it with [fold].
  */
-sealed interface WireSize {
-    /** Codec knows the exact byte count up front; framework pre-allocates. */
-    @JvmInline
-    value class Exact(
-        val bytes: Int,
-    ) : WireSize
+@JvmInline
+value class WireSize private constructor(
+    // A byte count, or UNKNOWN_BITS. The encoding is private: exact() refuses a negative count.
+    @PublishedApi internal val bits: Int,
+) {
+    /** [exact] with the byte count, or [unknown] when the encoder cannot tell before writing. */
+    inline fun <R> fold(
+        exact: (bytes: Int) -> R,
+        unknown: () -> R,
+    ): R = if (bits >= 0) exact(bits) else unknown()
 
-    /** Framework uses a growable write buffer + back-patches length-prefixed framing. */
-    data object BackPatch : WireSize
+    override fun toString(): String = if (bits >= 0) "WireSize.exact($bits)" else "WireSize.Unknown"
+
+    companion object {
+        private const val UNKNOWN_BITS = -1
+
+        /** Only writing the value reveals its size. */
+        val Unknown: WireSize = WireSize(UNKNOWN_BITS)
+
+        /** Exactly [bytes] bytes. A negative count throws [IllegalArgumentException]. */
+        fun exact(bytes: Int): WireSize {
+            require(bytes >= 0) { "a wire size cannot be negative: $bytes" }
+            return WireSize(bytes)
+        }
+    }
 }
 
 /**
@@ -53,15 +71,15 @@ interface Encoder<in T> {
         context: EncodeContext,
     )
 
-    /** Reports the on-wire byte size. Defaults to [WireSize.BackPatch]. */
+    /** Reports the on-wire byte size. Defaults to [WireSize.Unknown]. */
     fun wireSize(
         value: T,
         context: EncodeContext,
-    ): WireSize = WireSize.BackPatch
+    ): WireSize = WireSize.Unknown
 
     /**
      * Starting-capacity hint consulted by `encodeToPlatformBuffer` when
-     * [wireSize] reports [WireSize.BackPatch]. A cheap lower-bound guess —
+     * [wireSize] reports [WireSize.Unknown]. A cheap lower-bound guess —
      * NOT a contract: under-hinting costs grow-and-retry doublings (the
      * pre-hint behavior), over-hinting costs one-time allocation slack;
      * neither affects the encoded bytes.

@@ -3,17 +3,18 @@ package com.ditchoom.buffer.codec.test.protocols.http3fc
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ForwardCompatibleFactoryKey
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.IllegalArgumentException
 import kotlin.Int
 import kotlin.Throwable
 
@@ -34,12 +35,7 @@ public object Http3FcFrameCodec : FrameDetector {
         val __fcOpcode = Http3FcFrameTypeCodec.decode(buffer, context).raw
         val __fcLength = Http3FcLengthCodec.decode(buffer, context)
         if (declaredFrameBytes(0, __fcLength.toLong()) > buffer.remaining()) {
-          throw DecodeException(
-                fieldPath = "Unknown.@ForwardCompatible",
-                bufferPosition = buffer.position(),
-                expected = "a fully-buffered " + __fcLength + "-byte framed body",
-                actual = buffer.remaining().toString() + " bytes available",
-              )
+          throw FramedBodyTruncatedException("Unknown.@ForwardCompatible", buffer.position(), __fcLength.toLong(), buffer.remaining())
         }
         val __fcFrameEnd = buffer.position() + __fcLength.toInt()
         val __fcFactory = context[ForwardCompatibleFactoryKey] ?: BufferFactory.managed()
@@ -66,18 +62,38 @@ public object Http3FcFrameCodec : FrameDetector {
     is Http3FcFrame.Extension -> Http3FcFrameExtensionCodec.encode(value, context, factory)
     is Http3FcFrame.Unknown -> {
       val __fcHeader = Http3FcFrameType(value.opcode)
-      val __fcHeaderSize = Http3FcFrameTypeCodec.wireSize(__fcHeader, context)
-      require(__fcHeaderSize is WireSize.Exact) {
-        "discriminator codec returned a non-Exact wire size for the preserved opcode"
-      }
+      val __fcHeaderSize = Http3FcFrameTypeCodec.wireSize(__fcHeader, context).fold(exact = { it }) { throw IllegalArgumentException("discriminator codec returned an unknown wire size for the preserved opcode") }
       FramedEncoder.encode(
         factory = factory,
         framingCodec = Http3FcLengthCodec,
         context = context,
-        headerWireWidth = __fcHeaderSize.bytes,
+        headerWireWidth = __fcHeaderSize,
         writeHeader = { __fcBuf -> Http3FcFrameTypeCodec.encode(__fcBuf, __fcHeader, context) },
       ) { __fcBuf ->
         __fcBuf.write(value.raw.slice())
+      }
+    }
+  }
+
+  /**
+   * Writes [value]'s frame at [buffer]'s position, in place, through its variant's `encodeInto`.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: Http3FcFrame,
+    context: EncodeContext,
+  ) {
+    when (value) {
+      is Http3FcFrame.Data -> Http3FcFrameDataCodec.encodeInto(buffer, value, context)
+      is Http3FcFrame.Settings -> Http3FcFrameSettingsCodec.encodeInto(buffer, value, context)
+      is Http3FcFrame.PushPromise -> Http3FcFramePushPromiseCodec.encodeInto(buffer, value, context)
+      is Http3FcFrame.GoAway -> Http3FcFrameGoAwayCodec.encodeInto(buffer, value, context)
+      is Http3FcFrame.Extension -> Http3FcFrameExtensionCodec.encodeInto(buffer, value, context)
+      is Http3FcFrame.Unknown -> {
+        Http3FcFrameTypeCodec.encode(buffer, Http3FcFrameType(value.opcode), context)
+        val __fcRaw = value.raw
+        Http3FcLengthCodec.encode(buffer, __fcRaw.remaining().toUInt(), context)
+        buffer.write(__fcRaw, __fcRaw.position(), __fcRaw.remaining())
       }
     }
   }

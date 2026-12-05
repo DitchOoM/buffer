@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,26 +13,20 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object TwoStringsCodec : Codec<TwoStrings> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TwoStrings {
-    val firstPrefixB0 = buffer.readUByte().toUInt()
-    val firstPrefixB1 = buffer.readUByte().toUInt()
-    val firstPrefix = ((firstPrefixB0 shl 8) or firstPrefixB1)
-    if (firstPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = firstPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val firstPrefixRaw = buffer.readShort()
+    val firstPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) firstPrefixRaw else swapBytes(firstPrefixRaw)).toUShort().toUInt()
     val firstLength = firstPrefix.toInt()
-    val first = buffer.readText(firstLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-    val secondPrefixB0 = buffer.readUByte().toUInt()
-    val secondPrefixB1 = buffer.readUByte().toUInt()
-    val secondPrefix = ((secondPrefixB0 shl 8) or secondPrefixB1)
-    if (secondPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = secondPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val first = buffer.readText(firstLength, __textPolicy)
+    val secondPrefixRaw = buffer.readShort()
+    val secondPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) secondPrefixRaw else swapBytes(secondPrefixRaw)).toUShort().toUInt()
     val secondLength = secondPrefix.toInt()
-    val second = buffer.readText(secondLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val second = buffer.readText(secondLength, __textPolicy)
     return TwoStrings(first = first, second = second)
   }
 
@@ -40,10 +35,11 @@ public object TwoStringsCodec : Codec<TwoStrings> {
     `value`: TwoStrings,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val firstSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val firstBodyStart = buffer.position()
-    buffer.writeText(value.first, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.first, __textPolicy)
     val firstEndPosition = buffer.position()
     val firstByteCount = firstEndPosition - firstBodyStart
     if (firstByteCount > 65_535) {
@@ -51,13 +47,12 @@ public object TwoStringsCodec : Codec<TwoStrings> {
     }
     buffer.position(firstSizePosition)
     val firstPrefix = firstByteCount.toUInt()
-    buffer.writeUByte(((firstPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((firstPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) firstPrefix.toShort() else swapBytes(firstPrefix.toShort()))
     buffer.position(firstEndPosition)
     val secondSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val secondBodyStart = buffer.position()
-    buffer.writeText(value.second, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.second, __textPolicy)
     val secondEndPosition = buffer.position()
     val secondByteCount = secondEndPosition - secondBodyStart
     if (secondByteCount > 65_535) {
@@ -65,12 +60,11 @@ public object TwoStringsCodec : Codec<TwoStrings> {
     }
     buffer.position(secondSizePosition)
     val secondPrefix = secondByteCount.toUInt()
-    buffer.writeUByte(((secondPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((secondPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) secondPrefix.toShort() else swapBytes(secondPrefix.toShort()))
     buffer.position(secondEndPosition)
   }
 
-  override fun wireSize(`value`: TwoStrings, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: TwoStrings, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: TwoStrings, context: EncodeContext): Int = 4 + value.first.length + value.second.length
 

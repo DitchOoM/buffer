@@ -24,7 +24,7 @@ public object V5DisconnectReasonCodeTopicFilterInvalidCodec : Codec<V5Disconnect
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5DisconnectReasonCode.TopicFilterInvalid, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5DisconnectReasonCode.TopicFilterInvalid, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5DisconnectReasonCode.TopicFilterInvalid, context: EncodeContext): Int = 1
 

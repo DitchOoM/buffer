@@ -20,7 +20,7 @@ public object TlsHandshakeSealedBodyEndOfEarlyDataCodec : Codec<TlsHandshakeSeal
   ) {
   }
 
-  override fun wireSize(`value`: TlsHandshakeSealedBody.EndOfEarlyData, context: EncodeContext): WireSize = WireSize.Exact(0)
+  override fun wireSize(`value`: TlsHandshakeSealedBody.EndOfEarlyData, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: TlsHandshakeSealedBody.EndOfEarlyData, context: EncodeContext): Int = 0
 

@@ -24,7 +24,7 @@ public object SmallFlagsCodec : Codec<SmallFlags> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: SmallFlags, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: SmallFlags, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: SmallFlags, context: EncodeContext): Int = 1
 

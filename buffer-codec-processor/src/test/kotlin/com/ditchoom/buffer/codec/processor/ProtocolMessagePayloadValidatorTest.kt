@@ -99,7 +99,7 @@ class ProtocolMessagePayloadValidatorTest {
                         buffer.writeBytes(value.bytes)
                     }
                     override fun wireSize(value: OpaqueBlob, context: EncodeContext): WireSize =
-                        WireSize.Exact(value.bytes.size)
+                        WireSize.exact(value.bytes.size)
                 }
 
                 @ProtocolMessage
@@ -244,7 +244,7 @@ class ProtocolMessagePayloadValidatorTest {
                         buffer.writeBytes(value.bytes)
                     }
                     override fun wireSize(value: Blob, context: EncodeContext): WireSize =
-                        WireSize.Exact(value.bytes.size)
+                        WireSize.exact(value.bytes.size)
                 }
 
                 @ProtocolMessage
@@ -352,7 +352,7 @@ class ProtocolMessagePayloadValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Dimensions, context: EncodeContext) {
                         buffer.writeUShort(value.width); buffer.writeUShort(value.height)
                     }
-                    override fun wireSize(value: Dimensions, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: Dimensions, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -396,7 +396,7 @@ class ProtocolMessagePayloadValidatorTest {
                         buffer.writeString(value.text)
                     }
                     override fun wireSize(value: TextPayload, context: EncodeContext): WireSize =
-                        WireSize.Exact(value.text.length)
+                        WireSize.exact(value.text.length)
                 }
 
                 @ProtocolMessage
@@ -440,7 +440,7 @@ class ProtocolMessagePayloadValidatorTest {
                 object EventCodec : Codec<Event> {
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Event = Event.Tick(0u)
                     override fun encode(buffer: WriteBuffer, value: Event, context: EncodeContext) {}
-                    override fun wireSize(value: Event, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: Event, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage

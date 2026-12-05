@@ -596,8 +596,12 @@ abstract class BaseJvmBuffer protected constructor(
     /** Encodes with U+FFFD substitution and returns the bytes written. */
     private fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
-        if (!tryWriteUtf8LenientToNative(text)) {
-            // Heap fallback: the REPLACE-configured encoder writes into the backing array directly.
+        val heap = byteBuffer
+        if (heap.hasArray()) {
+            // Straight into the backing array: no CharBuffer wrapper per write.
+            position(encodeUtf8SubstitutingToArray(text, heap.array(), heap.arrayOffset(), start, limit()))
+        } else if (!tryWriteUtf8LenientToNative(text)) {
+            // No array and no native address: the REPLACE-configured encoder.
             val encoder = utf8LenientEncoder.get()
             encoder.reset()
             val result = encoder.encode(CharBuffer.wrap(text), byteBuffer, true)

@@ -17,6 +17,7 @@ import kotlin.Int
 
 public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedLengthFromFrame {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val __batch1Raw = buffer.readShort().toInt() and 0xFFFF
     val __batch1 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch1Raw else swapBytes(__batch1Raw.toShort()).toInt() and 0xFFFF
     val length = (__batch1 ushr 8 and 0xFF).toByte()
@@ -24,7 +25,7 @@ public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame> {
     if (length < 0) {
       throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = Int.MAX_VALUE)
     }
-    val payload = buffer.readText(length.toInt(), (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val payload = buffer.readText(length.toInt(), __textPolicy)
     return SignedLengthFromFrame(length = length, flags = flags, payload = payload)
   }
 
@@ -33,12 +34,13 @@ public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame> {
     `value`: SignedLengthFromFrame,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val __batch2 = (((value.length.toInt() and 0xFF) shl 8) or (value.flags.toInt() and 0xFF)).toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch2 else swapBytes(__batch2))
-    buffer.writeText(value.payload, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.payload, __textPolicy)
   }
 
-  override fun wireSize(`value`: SignedLengthFromFrame, context: EncodeContext): WireSize = WireSize.Exact(2 + value.length.toInt())
+  override fun wireSize(`value`: SignedLengthFromFrame, context: EncodeContext): WireSize = WireSize.exact(2 + value.length.toInt())
 
   override fun sizeHint(`value`: SignedLengthFromFrame, context: EncodeContext): Int = 2 + value.payload.length
 

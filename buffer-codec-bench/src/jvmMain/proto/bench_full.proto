@@ -1,0 +1,28 @@
+syntax = "proto3";
+package bench.pb.full;
+option java_package = "bench.pb.full";
+option java_multiple_files = true;
+
+message Item {
+  int32 sku = 1;
+  uint32 qty = 2;
+  sint64 price_micros = 3;
+  string name = 4;
+}
+
+message Address {
+  string street = 1;
+  string city = 2;
+  uint32 zip = 3;
+}
+
+message Order {
+  uint64 id = 1;
+  fixed32 flags = 2;
+  int32 status = 3;
+  int64 created_ms = 4;
+  string customer = 5;
+  Address ship_to = 6;
+  repeated Item items = 7;
+  repeated uint32 tags = 8;
+}

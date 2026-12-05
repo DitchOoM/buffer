@@ -24,7 +24,7 @@ public object V5SubAckReasonCodeSharedSubscriptionsNotSupportedCodec : Codec<V5S
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5SubAckReasonCode.SharedSubscriptionsNotSupported, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5SubAckReasonCode.SharedSubscriptionsNotSupported, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5SubAckReasonCode.SharedSubscriptionsNotSupported, context: EncodeContext): Int = 1
 

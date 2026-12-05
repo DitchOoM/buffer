@@ -24,7 +24,7 @@ public object TcpSegmentByFlagsRstCodec : Codec<TcpSegmentByFlags.Rst> {
     buffer.writeUByte(value.flags.raw)
   }
 
-  override fun wireSize(`value`: TcpSegmentByFlags.Rst, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: TcpSegmentByFlags.Rst, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: TcpSegmentByFlags.Rst, context: EncodeContext): Int = 1
 

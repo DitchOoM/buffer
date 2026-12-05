@@ -24,7 +24,7 @@ public object HeaderByteCodec : Codec<HeaderByte> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: HeaderByte, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: HeaderByte, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: HeaderByte, context: EncodeContext): Int = 1
 

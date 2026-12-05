@@ -131,7 +131,7 @@ object TextPayloadCodec : Codec<TextPayload> {
     override fun wireSize(
         value: TextPayload,
         context: EncodeContext,
-    ): WireSize = WireSize.BackPatch
+    ): WireSize = WireSize.Unknown
 }
 
 /**
@@ -236,5 +236,5 @@ object JpegImageCodec : Codec<JpegImage> {
     override fun wireSize(
         value: JpegImage,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(4 + value.nativeBitmap.bitmapPixelSize())
+    ): WireSize = WireSize.exact(4 + value.nativeBitmap.bitmapPixelSize())
 }

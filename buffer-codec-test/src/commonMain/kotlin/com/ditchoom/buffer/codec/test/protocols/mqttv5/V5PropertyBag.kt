@@ -602,7 +602,7 @@ object V5PropertyBagCodec : Codec<V5PropertyBag> {
     override fun wireSize(
         value: V5PropertyBag,
         context: EncodeContext,
-    ): WireSize = WireSize.BackPatch
+    ): WireSize = WireSize.Unknown
 
     override fun peekFrameSize(
         stream: StreamProcessor,

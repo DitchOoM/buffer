@@ -42,8 +42,8 @@ public object CountBadgeCodec : Codec<CountBadge> {
   }
 
   override fun wireSize(`value`: CountBadge, context: EncodeContext): WireSize = when (value) {
-    is CountBadge.Named -> WireSize.BackPatch
-    is CountBadge.Anonymous -> WireSize.Exact(1)
+    is CountBadge.Named -> WireSize.Unknown
+    is CountBadge.Anonymous -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: CountBadge, context: EncodeContext): Int = 1 + when (value) {

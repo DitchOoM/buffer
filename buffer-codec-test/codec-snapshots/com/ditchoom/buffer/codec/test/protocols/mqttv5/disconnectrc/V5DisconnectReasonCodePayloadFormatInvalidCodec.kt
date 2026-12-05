@@ -24,7 +24,7 @@ public object V5DisconnectReasonCodePayloadFormatInvalidCodec : Codec<V5Disconne
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5DisconnectReasonCode.PayloadFormatInvalid, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5DisconnectReasonCode.PayloadFormatInvalid, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5DisconnectReasonCode.PayloadFormatInvalid, context: EncodeContext): Int = 1
 

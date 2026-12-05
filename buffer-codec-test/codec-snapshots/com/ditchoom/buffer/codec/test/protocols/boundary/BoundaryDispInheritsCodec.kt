@@ -20,7 +20,7 @@ public object BoundaryDispInheritsCodec : Codec<BoundaryDisp.Inherits> {
   ) {
   }
 
-  override fun wireSize(`value`: BoundaryDisp.Inherits, context: EncodeContext): WireSize = WireSize.Exact(0)
+  override fun wireSize(`value`: BoundaryDisp.Inherits, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: BoundaryDisp.Inherits, context: EncodeContext): Int = 0
 

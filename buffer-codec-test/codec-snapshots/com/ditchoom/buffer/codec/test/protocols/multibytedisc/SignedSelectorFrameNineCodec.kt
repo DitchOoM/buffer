@@ -30,7 +30,7 @@ public object SignedSelectorFrameNineCodec : Codec<SignedSelectorFrame.Nine> {
     buffer.writeInt(value.payload)
   }
 
-  override fun wireSize(`value`: SignedSelectorFrame.Nine, context: EncodeContext): WireSize = WireSize.Exact(12)
+  override fun wireSize(`value`: SignedSelectorFrame.Nine, context: EncodeContext): WireSize = WireSize.exact(12)
 
   override fun sizeHint(`value`: SignedSelectorFrame.Nine, context: EncodeContext): Int = 12
 

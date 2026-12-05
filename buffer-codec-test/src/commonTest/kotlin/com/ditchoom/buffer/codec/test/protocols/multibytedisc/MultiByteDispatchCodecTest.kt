@@ -63,7 +63,7 @@ class MultiByteDispatchCodecTest {
         // 2 (discriminator) + 4 (payload Int) = 6; dispatcher does NOT add the
         // discriminator a second time (ReReadByVariant ownership).
         assertEquals(
-            WireSize.Exact(6),
+            WireSize.exact(6),
             SignedOpcodeFrameCodec.wireSize(SignedOpcodeFrame.Positive(payload = 0), EncodeContext.Empty),
         )
     }
@@ -125,7 +125,7 @@ class MultiByteDispatchCodecTest {
     fun longDiscriminatorWireSizeDelegates() {
         // 8 (discriminator Long) + 4 (payload Int) = 12, no dispatcher `1 +`.
         assertEquals(
-            WireSize.Exact(12),
+            WireSize.exact(12),
             SignedSelectorFrameCodec.wireSize(SignedSelectorFrame.Two(payload = 0), EncodeContext.Empty),
         )
     }

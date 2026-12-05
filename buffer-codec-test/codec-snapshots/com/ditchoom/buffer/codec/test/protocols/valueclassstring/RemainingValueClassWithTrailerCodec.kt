@@ -14,8 +14,9 @@ import kotlin.Int
 
 public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWithTrailer> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemainingValueClassWithTrailer {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val kind = buffer.readByte()
-    val id = SessionId(buffer.readText(buffer.remaining() - 4, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY)))
+    val id = SessionId(buffer.readText(buffer.remaining() - 4, __textPolicy))
     val crc = buffer.readUInt()
     return RemainingValueClassWithTrailer(kind = kind, id = id, crc = crc)
   }
@@ -25,12 +26,13 @@ public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWit
     `value`: RemainingValueClassWithTrailer,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeByte(value.kind)
-    buffer.writeText(value.id.value, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.id.value, __textPolicy)
     buffer.writeUInt(value.crc)
   }
 
-  override fun wireSize(`value`: RemainingValueClassWithTrailer, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: RemainingValueClassWithTrailer, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: RemainingValueClassWithTrailer, context: EncodeContext): Int = 5 + value.id.value.length
 

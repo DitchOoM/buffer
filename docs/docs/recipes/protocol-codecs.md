@@ -119,7 +119,7 @@ object DeviceReportCodec : Codec<DeviceReport> {
 
     override fun wireSize(value: DeviceReport, context: EncodeContext): WireSize {
         val nameBytes = value.deviceName.encodeToByteArray().size
-        return WireSize.Exact(1 + 2 + 4 + 8 + 8 + 8 + 4 + 1 + 2 + 2 + nameBytes)
+        return WireSize.exact(1 + 2 + 4 + 8 + 8 + 8 + 4 + 1 + 2 + 2 + nameBytes)
     }
 }
 ```
@@ -578,6 +578,31 @@ variant inherits the framing rule — there is no per-variant override.
 
 See [Length Codecs](#length-codecs-boundinglengthcodec) for the
 `BoundingLengthCodec` contract.
+
+#### Encoding into your buffer: `encodeInto`
+
+A `@FramedBy` codec (and its dispatcher) also gets
+`encodeInto(buffer, value, context)`, which writes the frame straight into
+`buffer` at its position:
+
+```kotlin
+val codec = MqttPacketCodec(MyPayloadCodec)
+codec.encodeInto(socketBuffer, packet, EncodeContext.Empty)
+```
+
+The generator picks how per codec, at build time, from the field kinds:
+
+- **Every part sized up front** (fixed-width fields, text sized by its
+  `TextPolicy`, nested codecs whose `wireSize` returns `WireSize.exact`):
+  sizes are summed, the prefix is written, then the body. No scratch buffer
+  and no allocation.
+- **A part whose size only writing reveals** (a list, a codec returning
+  `WireSize.Unknown`): that part is encoded ahead into a pooled
+  `ChainedWriteBuffer` and copied into its place once the prefix is written.
+
+There is no setting. A `wireSize` that disagrees with what `encode` wrote
+throws `EncodedSizeMismatchException`. If `buffer` is too small, it throws
+`BufferOverflowException`.
 
 ### `@ForwardCompatible` — Skip and Preserve Unknown Variants
 
@@ -1041,7 +1066,7 @@ freely.
 ```kotlin
 interface Encoder<in T> {
     fun encode(buffer: WriteBuffer, value: T, context: EncodeContext)
-    fun wireSize(value: T, context: EncodeContext): WireSize = WireSize.BackPatch
+    fun wireSize(value: T, context: EncodeContext): WireSize = WireSize.Unknown
 }
 
 interface Decoder<out T> {
@@ -1064,9 +1089,9 @@ sealed interface WireSize {
 }
 ```
 
-Return `WireSize.Exact(n)` from a fixed-size codec. Variable-length codecs
+Return `WireSize.exact(n)` from a fixed-size codec. Variable-length codecs
 (UTF-8 strings, sealed dispatch with variable variants, generic payloads)
-return `WireSize.BackPatch`: the framework encodes into a `GrowableWriteBuffer`
+return `WireSize.Unknown`: the framework encodes into a `GrowableWriteBuffer`
 and patches any preceding length prefix once the body size is known.
 
 A `Decoder` must not retain the buffer past `decode` — the framework releases
@@ -1171,7 +1196,7 @@ object SensorReadingCodec : Codec<SensorReading> {
         buffer.writeInt(value.temperature)
     }
 
-    override fun wireSize(value: SensorReading, context: EncodeContext) = WireSize.Exact(6)
+    override fun wireSize(value: SensorReading, context: EncodeContext) = WireSize.exact(6)
 }
 ```
 
@@ -1200,7 +1225,7 @@ object AsciiStringCodec : Codec<String> {
     }
 
     override fun wireSize(value: String, context: EncodeContext): WireSize =
-        WireSize.Exact(value.length)
+        WireSize.exact(value.length)
 
     override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult =
         PeekResult.NoFraming
@@ -1254,7 +1279,7 @@ object MqttRemainingLengthCodec : BoundingLengthCodec<UInt> {
     }
 
     override fun wireSize(value: UInt, context: EncodeContext): WireSize =
-        WireSize.Exact(
+        WireSize.exact(
             when {
                 value < 128u -> 1
                 value < 16_384u -> 2
@@ -1289,7 +1314,7 @@ object EnvelopeCodec : Codec<Envelope> {
 
     override fun wireSize(value: Envelope, context: EncodeContext): WireSize {
         val inner = SensorReadingCodec.wireSize(value.sensor, context)
-        return if (inner is WireSize.Exact) WireSize.Exact(1 + inner.bytes) else WireSize.BackPatch
+        return if (inner is WireSize.Exact) WireSize.exact(1 + inner.bytes) else WireSize.Unknown
     }
 }
 ```
@@ -1534,7 +1559,7 @@ fun RiffBitmap(buffer: ReadBuffer, modifier: Modifier = Modifier) {
 ### Writing the Container
 
 Codecs with a variable-length field (here, `ImageMetadata`'s `@LengthPrefixed`
-title) report `WireSize.BackPatch` from `wireSize` — their size isn't known up
+title) report `WireSize.Unknown` from `wireSize` — their size isn't known up
 front. Encode the metadata into a scratch buffer first and measure its
 `position()`:
 

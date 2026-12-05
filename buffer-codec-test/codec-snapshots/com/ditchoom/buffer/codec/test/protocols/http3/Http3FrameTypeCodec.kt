@@ -26,11 +26,8 @@ public object Http3FrameTypeCodec : Codec<Http3FrameType> {
   }
 
   override fun wireSize(`value`: Http3FrameType, context: EncodeContext): WireSize {
-    val __rawSize = when (val __s = QuicVarintCodec.wireSize(value.raw, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(0 + __rawSize)
+    val __rawSize = QuicVarintCodec.wireSize(value.raw, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(0 + __rawSize)
   }
 
   override fun sizeHint(`value`: Http3FrameType, context: EncodeContext): Int = 0

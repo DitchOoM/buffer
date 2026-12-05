@@ -24,7 +24,7 @@ public object V5SubscriptionOptionsCodec : Codec<V5SubscriptionOptions> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: V5SubscriptionOptions, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5SubscriptionOptions, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5SubscriptionOptions, context: EncodeContext): Int = 1
 

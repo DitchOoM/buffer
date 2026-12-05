@@ -110,7 +110,7 @@ internal sealed interface VariantWireSize {
 
     data object RuntimeExact : VariantWireSize
 
-    data object BackPatch : VariantWireSize
+    data object Unknown : VariantWireSize
 
     /**
      * The dispatcher delegates `wireSize` to the variant codec rather
@@ -170,7 +170,21 @@ internal data class DispatchVariant(
      * concrete classification the dispatcher aggregates the discriminator into.
      */
     val wireSize: VariantWireSize,
+    /** Whether the dispatcher hands the discriminator it read to the variant's decode. */
+    val header: VariantHeader = VariantHeader.Reread,
 )
+
+/** How a variant's decode gets its header field (the discriminator). */
+internal sealed interface VariantHeader {
+    /** The dispatcher rewinds and the variant's `decode` reads the header again. */
+    data object Reread : VariantHeader
+
+    /**
+     * The variant is `@FramedBy(after = <its header>)` and the header is its first field: the
+     * dispatcher keeps its position and calls the variant's `decodeAfterHeader` with the value.
+     */
+    data object HandedOver : VariantHeader
+}
 
 /** How the dispatcher names the variant codec at a dispatch site. */
 internal sealed interface VariantCodecRef {
@@ -1405,7 +1419,7 @@ internal sealed interface PayloadExtent {
  *
  * The eventual `Variable` implementations already exist in spirit on
  * the `UseCodecScalar` / `LengthPrefixedUseCodecPayload` field shapes:
- *   - wireSize collapses the containing message to VariantWireSize.BackPatch
+ *   - wireSize collapses the containing message to VariantWireSize.Unknown
  *   - peek bails to NoFraming (runtime-measured, not prefix-walkable)
  *   - decode/encode measure the body at runtime rather than from a literal.
  * The stubs below are intentionally placed at exactly the sites those

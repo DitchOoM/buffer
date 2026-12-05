@@ -176,7 +176,7 @@ If you do not use `buffer-codec`, the only thing to know is that
 |----------|----------|
 | `Codec<T>` (single interface) | `Codec<T>` = `Encoder<in T>` + `Decoder<out T>` + `FrameDetector` |
 | `fun sizeOf(value): SizeEstimate` | `fun wireSize(value, context): WireSize` |
-| `SizeEstimate.Exact` / `.UnableToPrecalculate` | `WireSize.Exact(bytes)` / `WireSize.BackPatch` |
+| `SizeEstimate.Exact` / `.UnableToPrecalculate` | `WireSize.exact(bytes)` / `WireSize.Unknown` |
 | `PeekResult` in `com.ditchoom.buffer.stream` | `PeekResult` in `com.ditchoom.buffer.codec` |
 | `PeekResult.Size(n)` | `PeekResult.Complete(n)` |
 | `CodecContext.Key<T>` | `DecodeKey<T>` / `EncodeKey<T>` / `CodecKey<T>` |
@@ -206,12 +206,12 @@ override fun sizeOf(value: MyMessage): SizeEstimate =
 
 ```kotlin
 override fun wireSize(value: MyMessage, context: EncodeContext): WireSize =
-    WireSize.Exact(4 + value.payload.length)
+    WireSize.exact(4 + value.payload.length)
 ```
 
-Return `WireSize.Exact(n)` for fixed-size codecs. For variable-length codecs that
-cannot precompute the size, return `WireSize.BackPatch` — the framework encodes into a
-`GrowableWriteBuffer` and back-patches length prefixes afterward (`WireSize.BackPatch`
+Return `WireSize.exact(n)` for fixed-size codecs. For variable-length codecs that
+cannot precompute the size, return `WireSize.Unknown` — the framework encodes into a
+`GrowableWriteBuffer` and back-patches length prefixes afterward (`WireSize.Unknown`
 replaces `SizeEstimate.UnableToPrecalculate`). Generated codecs handle this for you.
 
 ### `PeekResult` moved and reshaped

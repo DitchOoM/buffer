@@ -30,7 +30,7 @@ public object CountSealedEntryCodec : Codec<CountSealedEntry> {
     CountBadgeCodec.encode(buffer, value.badge, context)
   }
 
-  override fun wireSize(`value`: CountSealedEntry, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: CountSealedEntry, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountSealedEntry, context: EncodeContext): Int = 2 + CountBadgeCodec.sizeHint(value.badge, context)
 

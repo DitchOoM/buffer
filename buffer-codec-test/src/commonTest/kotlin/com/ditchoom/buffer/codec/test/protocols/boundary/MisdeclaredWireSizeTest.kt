@@ -35,7 +35,7 @@ class MisdeclaredWireSizeTest {
     fun honestCodecComposesExactAndRoundTrips() {
         val msg = HonestHost(kind = 1, inner = HonestInner(0xDEADBEEFu))
         // 1 (kind) + 2 (prefix) + 4 (body).
-        assertEquals(WireSize.Exact(7), HonestHostCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(7), HonestHostCodec.wireSize(msg, EncodeContext.Empty))
         val buf = HonestHostCodec.encodeToPlatformBuffer(msg)
         assertEquals(msg, HonestHostCodec.decode(buf, DecodeContext.Empty))
     }

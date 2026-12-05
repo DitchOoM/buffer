@@ -71,7 +71,7 @@ object VariableByteIntegerCodec : Codec<UInt> {
         value: UInt,
         context: EncodeContext,
     ): WireSize =
-        WireSize.Exact(
+        WireSize.exact(
             when {
                 value < 128u -> 1
                 value < 16_384u -> 2

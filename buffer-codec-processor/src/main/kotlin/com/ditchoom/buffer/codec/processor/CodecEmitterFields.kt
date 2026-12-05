@@ -30,8 +30,8 @@ internal fun textPolicyExpr(ref: TextPolicyRef): CodeBlock =
     when (ref) {
         is TextPolicyRef.Pinned ->
             if (ref.isProvider) CodeBlock.of("%T.policy", ref.className) else CodeBlock.of("%T", ref.className)
-        TextPolicyRef.FromContext ->
-            CodeBlock.of("(context[%T] ?: %M)", TEXT_POLICY_KEY_CN, DEFAULT_TEXT_POLICY_MN)
+        // Declared once per function by hoistTextPolicy.
+        TextPolicyRef.FromContext -> CodeBlock.of("%L", TEXT_POLICY_LOCAL)
     }
 
 internal fun CodecShape.scalarHeaderBytes(): Int = fields.sumOfFixedWireBytes().requireFixed("scalarHeaderBytes")
@@ -1041,13 +1041,7 @@ internal fun appendDecodeLengthPrefixed(
 ) {
     val prefixVar = "${field.name}Prefix"
     appendBufferPrefixDecode(body, prefixVar, field.prefixWidth, field.prefixWireOrder)
-    body.beginControlFlow("if (%L > Int.MAX_VALUE.toUInt())", prefixVar)
-    body.addStatement(
-        "throw %T(declaredBytes = %L.toLong(), maxBytes = Int.MAX_VALUE)",
-        FRAME_TOO_LARGE_EXCEPTION_CN,
-        prefixVar,
-    )
-    body.endControlFlow()
+    appendPrefixIntRangeGuard(body, prefixVar, field.prefixWidth)
     val resolvedVar = "${field.name}Length"
     body.addStatement("val %L = %L.toInt()", resolvedVar, prefixVar)
     appendOuterBoundWidenGuard(body, resolvedVar, "${field.ownerSimpleName}.${field.name}")
@@ -1058,6 +1052,25 @@ internal fun appendDecodeLengthPrefixed(
     body.addStatement("%T.decode(buffer, context)", field.codecType)
     body.nextControlFlow("finally")
     body.addStatement("buffer.setLimit(%L)", outerVar)
+    body.endControlFlow()
+}
+
+/**
+ * A prefix narrower than four bytes always fits an `Int`; a four-byte one may not, and is rejected
+ * as [FrameTooLargeException] rather than wrapped.
+ */
+internal fun appendPrefixIntRangeGuard(
+    body: CodeBlock.Builder,
+    prefixVar: String,
+    prefixWidth: Int,
+) {
+    if (prefixWidth < Int.SIZE_BYTES) return
+    body.beginControlFlow("if (%L > Int.MAX_VALUE.toUInt())", prefixVar)
+    body.addStatement(
+        "throw %T(declaredBytes = %L.toLong(), maxBytes = Int.MAX_VALUE)",
+        FRAME_TOO_LARGE_EXCEPTION_CN,
+        prefixVar,
+    )
     body.endControlFlow()
 }
 
@@ -1077,6 +1090,23 @@ internal fun appendBufferPrefixDecode(
             Endianness.Little -> false
             Endianness.Default -> true
         }
+    val wireOrderName = if (bigEndian) "BIG_ENDIAN" else "LITTLE_ENDIAN"
+    if (prefixWidth == Short.SIZE_BYTES || prefixWidth == Int.SIZE_BYTES) {
+        // One read at the prefix's width, byte-swapped when the buffer's order is not the wire's.
+        val (read, convert) = if (prefixWidth == Short.SIZE_BYTES) "readShort" to ".toUShort().toUInt()" else "readInt" to ".toUInt()"
+        body.addStatement("val %L = buffer.%L()", "${targetVar}Raw", read)
+        body.addStatement(
+            "val %L = (if (buffer.byteOrder == %T.%L) %L else %M(%L))%L",
+            targetVar,
+            BYTE_ORDER_CN,
+            wireOrderName,
+            "${targetVar}Raw",
+            SWAP_BYTES_MN,
+            "${targetVar}Raw",
+            convert,
+        )
+        return
+    }
     for (i in 0 until prefixWidth) {
         body.addStatement(
             "val %L = buffer.readUByte().toUInt()",
@@ -1112,19 +1142,20 @@ internal fun appendEncodeLengthPrefixed(
 ) {
     val fieldPath = "${field.ownerSimpleName}.${field.name}"
     val sizeVar = "${field.name}WireSize"
-    body.beginControlFlow(
-        "when (val %L = %T.wireSize(value.%L, context))",
-        sizeVar,
-        field.codecType,
-        field.name,
-    )
-    body.beginControlFlow("is %T.Exact ->", WIRE_SIZE_CN)
+    body.add("%T.wireSize(value.%L, context).fold(\n", field.codecType, field.name)
+    body.indent()
+    body.add("exact = { %L ->\n", sizeVar)
+    body.indent()
     appendLengthPrefixedExactBranch(body, field, fieldPath, sizeVar)
-    body.endControlFlow()
-    body.beginControlFlow("%T.BackPatch ->", WIRE_SIZE_CN)
+    body.unindent()
+    body.add("},\n")
+    body.add("unknown = {\n")
+    body.indent()
     appendLengthPrefixedBackPatchBranch(body, field, fieldPath)
-    body.endControlFlow()
-    body.endControlFlow()
+    body.unindent()
+    body.add("},\n")
+    body.unindent()
+    body.add(")\n")
 }
 
 /** Exact branch: prefix from the declared size, then verify encode agreed. */
@@ -1135,7 +1166,7 @@ private fun appendLengthPrefixedExactBranch(
     sizeVar: String,
 ) {
     val byteCountVar = "${field.name}ByteCount"
-    body.addStatement("val %L = %L.bytes", byteCountVar, sizeVar)
+    body.addStatement("val %L = %L", byteCountVar, sizeVar)
     appendPrefixWidthGuard(body, byteCountVar, field.prefixWidth, fieldPath)
     val prefixVar = "${field.name}Prefix"
     body.addStatement("val %L = %L.toUInt()", prefixVar, byteCountVar)
@@ -1249,13 +1280,7 @@ internal fun appendLengthPrefixedStringPrefixDecode(
 ): String {
     val prefixVar = "${name}Prefix"
     appendBufferPrefixDecode(body, prefixVar, prefixWidth, prefixWireOrder)
-    body.beginControlFlow("if (%L > Int.MAX_VALUE.toUInt())", prefixVar)
-    body.addStatement(
-        "throw %T(declaredBytes = %L.toLong(), maxBytes = Int.MAX_VALUE)",
-        FRAME_TOO_LARGE_EXCEPTION_CN,
-        prefixVar,
-    )
-    body.endControlFlow()
+    appendPrefixIntRangeGuard(body, prefixVar, prefixWidth)
     val lengthVar = "${name}Length"
     body.addStatement("val %L = %L.toInt()", lengthVar, prefixVar)
     return lengthVar
@@ -2266,12 +2291,12 @@ internal fun appendEncodeLengthPrefixedListBody(
         body.addStatement("var %L = 0", bodyBytesVar)
         body.addStatement("var %L = true", allExactVar)
         body.beginControlFlow("for (__elem in %L)", accessor)
-        body.addStatement("val __elemSize = %T.wireSize(__elem, context)", spec.elementCodecClassName)
-        body.beginControlFlow("if (__elemSize !is %T.Exact)", WIRE_SIZE_CN)
-        body.addStatement("%L = false", allExactVar)
-        body.addStatement("break")
-        body.endControlFlow()
-        body.addStatement("%L += __elemSize.bytes", bodyBytesVar)
+        body.addStatement(
+            "%L += %T.wireSize(__elem, context).fold(exact = { it }) { %L = false; break }",
+            bodyBytesVar,
+            spec.elementCodecClassName,
+            allExactVar,
+        )
         body.endControlFlow()
         body.beginControlFlow("if (%L)", allExactVar)
         body.addStatement(
@@ -2330,6 +2355,22 @@ internal fun appendBufferPrefixEncode(
             Endianness.Little -> false
             Endianness.Default -> true
         }
+    if (prefixWidth == Short.SIZE_BYTES || prefixWidth == Int.SIZE_BYTES) {
+        // One write at the prefix's width, byte-swapped when the buffer's order is not the wire's.
+        val (write, narrow) = if (prefixWidth == Short.SIZE_BYTES) "writeShort" to ".toShort()" else "writeInt" to ".toInt()"
+        body.addStatement(
+            "buffer.%L(if (buffer.byteOrder == %T.%L) %L%L else %M(%L%L))",
+            write,
+            BYTE_ORDER_CN,
+            if (bigEndian) "BIG_ENDIAN" else "LITTLE_ENDIAN",
+            prefixVar,
+            narrow,
+            SWAP_BYTES_MN,
+            prefixVar,
+            narrow,
+        )
+        return
+    }
     for (i in 0 until prefixWidth) {
         val shiftBits = if (bigEndian) (prefixWidth - 1 - i) * 8 else i * 8
         val expr =

@@ -30,8 +30,8 @@ public object TaggedCodec : Codec<Tagged> {
   }
 
   override fun wireSize(`value`: Tagged, context: EncodeContext): WireSize {
-    val __levelSize = (UnsignedVarIntCodec.wireSize(value.level.ordinal.toUInt(), context) as WireSize.Exact).bytes
-    return WireSize.Exact(1 + __levelSize)
+    val __levelSize = UnsignedVarIntCodec.encodedLength(value.level.ordinal.toUInt())
+    return WireSize.exact(1 + __levelSize)
   }
 
   override fun sizeHint(`value`: Tagged, context: EncodeContext): Int = 2

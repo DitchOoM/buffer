@@ -42,11 +42,17 @@ kotlin {
     }
     js {
         browser()
-        nodejs()
+        // Mocha's default 2 s per test is a timing budget, not a check: suites that walk every
+        // boundary case (ReadTextBoundaryTests ~0.4 s here) exceed it on a loaded CI runner. Same
+        // 10 s the browser runner gets from karma.config.d.
+        nodejs { testTask { useMocha { timeout = "10s" } } }
     }
     wasmJs {
         browser()
-        nodejs()
+        // Mocha's default 2 s per test is a timing budget, not a check: suites that walk every
+        // boundary case (ReadTextBoundaryTests ~0.4 s here) exceed it on a loaded CI runner. Same
+        // 10 s the browser runner gets from karma.config.d.
+        nodejs { testTask { useMocha { timeout = "10s" } } }
     }
     if (isRunningOnGithub) {
         // CI: register the same Apple / Linux target list that downstream
@@ -214,6 +220,9 @@ tasks
 // an existing TLAB never trigger an event and the assertion is non-deterministic.
 tasks.named<Test>("jvmTest") {
     jvmArgs("-XX:-UseTLAB")
+    // Extra test-JVM flags, e.g. -PcodecTestJvmArgs=-XX:TieredStopAtLevel=1 to run the allocation
+    // gates with C1 only (no escape analysis to hide an allocation).
+    providers.gradleProperty("codecTestJvmArgs").orNull?.let { jvmArgs(it.split(' ')) }
     // CodecSnapshotTest reads KSP-generated output and compares against
     // the checked-in baseline tree. Hand it the two roots so the test does
     // not need build-time path knowledge.

@@ -30,7 +30,7 @@ public object SignedOpcodeFrameNegativeCodec : Codec<SignedOpcodeFrame.Negative>
     buffer.writeInt(value.payload)
   }
 
-  override fun wireSize(`value`: SignedOpcodeFrame.Negative, context: EncodeContext): WireSize = WireSize.Exact(6)
+  override fun wireSize(`value`: SignedOpcodeFrame.Negative, context: EncodeContext): WireSize = WireSize.exact(6)
 
   override fun sizeHint(`value`: SignedOpcodeFrame.Negative, context: EncodeContext): Int = 6
 

@@ -76,7 +76,7 @@ public class WsFrameBinaryCodec<P : Payload>(
     payloadCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: WsFrame.Binary<P>, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WsFrame.Binary<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsFrame.Binary<P>, context: EncodeContext): Int = 2
 

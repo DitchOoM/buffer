@@ -46,7 +46,7 @@ class FramedByValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -86,7 +86,7 @@ class FramedByValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -124,7 +124,7 @@ class FramedByValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -166,7 +166,7 @@ class FramedByValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -415,7 +415,7 @@ class FramedByValidatorTest {
                 override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                     buffer.writeInt(value.toInt())
                 }
-                override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                 override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                     buffer.setLimit(buffer.position() + decodedValue.toInt())
                 }

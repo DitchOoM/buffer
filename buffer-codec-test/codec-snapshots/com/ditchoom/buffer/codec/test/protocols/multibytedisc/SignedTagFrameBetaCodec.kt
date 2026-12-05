@@ -30,7 +30,7 @@ public object SignedTagFrameBetaCodec : Codec<SignedTagFrame.Beta> {
     buffer.writeShort(value.value)
   }
 
-  override fun wireSize(`value`: SignedTagFrame.Beta, context: EncodeContext): WireSize = WireSize.Exact(6)
+  override fun wireSize(`value`: SignedTagFrame.Beta, context: EncodeContext): WireSize = WireSize.exact(6)
 
   override fun sizeHint(`value`: SignedTagFrame.Beta, context: EncodeContext): Int = 6
 

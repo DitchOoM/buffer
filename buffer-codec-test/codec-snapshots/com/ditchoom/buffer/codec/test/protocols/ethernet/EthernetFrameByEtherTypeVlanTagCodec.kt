@@ -24,7 +24,7 @@ public object EthernetFrameByEtherTypeVlanTagCodec : Codec<EthernetFrameByEtherT
     buffer.writeUShort(value.etherType.raw)
   }
 
-  override fun wireSize(`value`: EthernetFrameByEtherType.VlanTag, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: EthernetFrameByEtherType.VlanTag, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: EthernetFrameByEtherType.VlanTag, context: EncodeContext): Int = 2
 

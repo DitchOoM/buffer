@@ -72,11 +72,11 @@ class QuicPacketHeaderCodecTest {
     @Test
     fun wireSizeIsOneByteForBothVariants() {
         assertEquals(
-            WireSize.Exact(1),
+            WireSize.exact(1),
             QuicPacketHeaderCodec.wireSize(QuicPacketHeader.ShortHeader(), EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.Exact(1),
+            WireSize.exact(1),
             QuicPacketHeaderCodec.wireSize(QuicPacketHeader.LongHeader(), EncodeContext.Empty),
         )
     }

@@ -27,11 +27,8 @@ public object MqttV5PropertySubscriptionIdentifierCodec : Codec<MqttV5Property.S
   }
 
   override fun wireSize(`value`: MqttV5Property.SubscriptionIdentifier, context: EncodeContext): WireSize {
-    val __valueSize = when (val __s = VariableByteIntegerCodec.wireSize(value.value, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(1 + __valueSize)
+    val __valueSize = VariableByteIntegerCodec.wireSize(value.value, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(1 + __valueSize)
   }
 
   override fun sizeHint(`value`: MqttV5Property.SubscriptionIdentifier, context: EncodeContext): Int = 1

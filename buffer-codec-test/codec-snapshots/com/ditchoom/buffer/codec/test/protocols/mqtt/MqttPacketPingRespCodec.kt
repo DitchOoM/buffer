@@ -3,10 +3,13 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.EncodedSizeMismatchException
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.declaredFrameBytes
@@ -20,24 +23,37 @@ public object MqttPacketPingRespCodec : FrameDetector {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "PingResp.@FramedBy",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __framingLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("PingResp.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
     val __framingBound = __framingStart + __framingLength.toInt()
     return try {
       if (buffer.position() != __framingBound) {
-        throw DecodeException(
-              fieldPath = "PingResp.@FramedBy",
-              bufferPosition = buffer.position(),
-              expected = "body to consume " + __framingLength + " bytes",
-              actual = (buffer.position() - __framingStart).toString() + " bytes",
-            )
+        throw FramedBodyLengthMismatchException("PingResp.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+      }
+      MqttPacket.PingResp(header = header)
+    } finally {
+      buffer.setLimit(__framingOuterLimit)
+    }
+  }
+
+  internal fun decodeAfterHeader(
+    buffer: ReadBuffer,
+    `header`: MqttFixedHeader,
+    context: DecodeContext,
+  ): MqttPacket.PingResp {
+    val __framingOuterLimit = buffer.limit()
+    val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
+    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("PingResp.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    }
+    MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
+    val __framingStart = buffer.position()
+    val __framingBound = __framingStart + __framingLength.toInt()
+    return try {
+      if (buffer.position() != __framingBound) {
+        throw FramedBodyLengthMismatchException("PingResp.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
       MqttPacket.PingResp(header = header)
     } finally {
@@ -58,6 +74,22 @@ public object MqttPacketPingRespCodec : FrameDetector {
       buffer.writeUByte(value.header.raw)
     },
   ) { buffer ->
+  }
+
+  /**
+   * Writes `[header][length][body]` at [buffer]'s position: every part is sized first, so the frame is written once, in place.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: MqttPacket.PingResp,
+    context: EncodeContext,
+  ) {
+    val __bodyBytes = 0
+    buffer.writeUByte(value.header.raw)
+    MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+    val __bodyStart = buffer.position()
+    val __written = buffer.position() - __bodyStart
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("PingResp.@FramedBy", __bodyBytes, __written)
   }
 
   override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {

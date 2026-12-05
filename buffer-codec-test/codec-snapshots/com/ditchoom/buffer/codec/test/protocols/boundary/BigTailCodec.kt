@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,28 +13,23 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object BigTailCodec : Codec<BigTail> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigTail {
-    val aPrefixB0 = buffer.readUByte().toUInt()
-    val aPrefixB1 = buffer.readUByte().toUInt()
-    val aPrefix = ((aPrefixB0 shl 8) or aPrefixB1)
-    if (aPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = aPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val aPrefixRaw = buffer.readShort()
+    val aPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) aPrefixRaw else swapBytes(aPrefixRaw)).toUShort().toUInt()
     val aLength = aPrefix.toInt()
-    val a = buffer.readText(aLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-    val bPrefixB0 = buffer.readUByte().toUInt()
-    val bPrefixB1 = buffer.readUByte().toUInt()
-    val bPrefixB2 = buffer.readUByte().toUInt()
-    val bPrefixB3 = buffer.readUByte().toUInt()
-    val bPrefix = ((bPrefixB0 shl 24) or (bPrefixB1 shl 16) or (bPrefixB2 shl 8) or bPrefixB3)
+    val a = buffer.readText(aLength, __textPolicy)
+    val bPrefixRaw = buffer.readInt()
+    val bPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bPrefixRaw else swapBytes(bPrefixRaw)).toUInt()
     if (bPrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = bPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     val bLength = bPrefix.toInt()
-    val b = buffer.readText(bLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val b = buffer.readText(bLength, __textPolicy)
     return BigTail(a = a, b = b)
   }
 
@@ -42,10 +38,11 @@ public object BigTailCodec : Codec<BigTail> {
     `value`: BigTail,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val aSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val aBodyStart = buffer.position()
-    buffer.writeText(value.a, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.a, __textPolicy)
     val aEndPosition = buffer.position()
     val aByteCount = aEndPosition - aBodyStart
     if (aByteCount > 65_535) {
@@ -53,25 +50,21 @@ public object BigTailCodec : Codec<BigTail> {
     }
     buffer.position(aSizePosition)
     val aPrefix = aByteCount.toUInt()
-    buffer.writeUByte(((aPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((aPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) aPrefix.toShort() else swapBytes(aPrefix.toShort()))
     buffer.position(aEndPosition)
     val bSizePosition = buffer.position()
     repeat(4) { buffer.writeUByte(0u) }
     val bBodyStart = buffer.position()
-    buffer.writeText(value.b, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.b, __textPolicy)
     val bEndPosition = buffer.position()
     val bByteCount = bEndPosition - bBodyStart
     buffer.position(bSizePosition)
     val bPrefix = bByteCount.toUInt()
-    buffer.writeUByte(((bPrefix shr 24) and 0xFFu).toUByte())
-    buffer.writeUByte(((bPrefix shr 16) and 0xFFu).toUByte())
-    buffer.writeUByte(((bPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((bPrefix and 0xFFu).toUByte())
+    buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bPrefix.toInt() else swapBytes(bPrefix.toInt()))
     buffer.position(bEndPosition)
   }
 
-  override fun wireSize(`value`: BigTail, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: BigTail, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: BigTail, context: EncodeContext): Int = 6 + value.a.length + value.b.length
 

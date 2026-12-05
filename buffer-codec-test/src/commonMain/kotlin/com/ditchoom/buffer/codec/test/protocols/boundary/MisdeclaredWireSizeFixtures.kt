@@ -37,7 +37,7 @@ object MisdeclaredSizeCodec : Codec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(3)
+    ): WireSize = WireSize.exact(3)
 }
 
 /** Honest twin: declares 4 bytes, encode writes 4. */
@@ -58,7 +58,7 @@ object HonestSizeCodec : Codec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(4)
+    ): WireSize = WireSize.exact(4)
 }
 
 @ProtocolMessage

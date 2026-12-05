@@ -52,25 +52,10 @@ public object DispatchVarintUnionCodec : Codec<DispatchVarintUnion> {
   }
 
   override fun wireSize(`value`: DispatchVarintUnion, context: EncodeContext): WireSize = when (value) {
-    is DispatchVarintUnion.Single -> {
-      when (val inner = DispatchVarintUnionSingleCodec.wireSize(value, context)) {
-        is WireSize.Exact -> WireSize.Exact(1 + inner.bytes)
-        WireSize.BackPatch -> WireSize.BackPatch
-      }
-    }
-    is DispatchVarintUnion.Mixed -> {
-      when (val inner = DispatchVarintUnionMixedCodec.wireSize(value, context)) {
-        is WireSize.Exact -> WireSize.Exact(1 + inner.bytes)
-        WireSize.BackPatch -> WireSize.BackPatch
-      }
-    }
-    is DispatchVarintUnion.Marker -> WireSize.Exact(1)
-    is DispatchVarintUnion.Plain -> {
-      when (val inner = DispatchVarintUnionPlainCodec.wireSize(value, context)) {
-        is WireSize.Exact -> WireSize.Exact(1 + inner.bytes)
-        WireSize.BackPatch -> WireSize.BackPatch
-      }
-    }
+    is DispatchVarintUnion.Single -> DispatchVarintUnionSingleCodec.wireSize(value, context).fold(exact = { WireSize.exact(1 + it) }, unknown = { WireSize.Unknown })
+    is DispatchVarintUnion.Mixed -> DispatchVarintUnionMixedCodec.wireSize(value, context).fold(exact = { WireSize.exact(1 + it) }, unknown = { WireSize.Unknown })
+    is DispatchVarintUnion.Marker -> WireSize.exact(1)
+    is DispatchVarintUnion.Plain -> DispatchVarintUnionPlainCodec.wireSize(value, context).fold(exact = { WireSize.exact(1 + it) }, unknown = { WireSize.Unknown })
   }
 
   override fun sizeHint(`value`: DispatchVarintUnion, context: EncodeContext): Int = 1 + when (value) {

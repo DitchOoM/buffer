@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,21 +13,19 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.String
 
 public object WithFlagPayloadCodec : Codec<WithFlagPayload> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithFlagPayload {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val flags = SmallFlags(buffer.readUByte())
     val payload: String? = if (flags.want) {
-      val payloadPrefixB0 = buffer.readUByte().toUInt()
-      val payloadPrefixB1 = buffer.readUByte().toUInt()
-      val payloadPrefix = ((payloadPrefixB0 shl 8) or payloadPrefixB1)
-      if (payloadPrefix > Int.MAX_VALUE.toUInt()) {
-        throw FrameTooLargeException(declaredBytes = payloadPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-      }
+      val payloadPrefixRaw = buffer.readShort()
+      val payloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) payloadPrefixRaw else swapBytes(payloadPrefixRaw)).toUShort().toUInt()
       val payloadLength = payloadPrefix.toInt()
-      buffer.readText(payloadLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+      buffer.readText(payloadLength, __textPolicy)
     } else {
       null
     }
@@ -38,13 +37,14 @@ public object WithFlagPayloadCodec : Codec<WithFlagPayload> {
     `value`: WithFlagPayload,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUByte(value.flags.raw)
     if (value.flags.want) {
       val payloadValue = value.payload ?: throw EncodeException(fieldPath = "WithFlagPayload.payload", reason = "@When(\"flags.want\") predicate is true but field is null")
       val payloadSizePosition = buffer.position()
       repeat(2) { buffer.writeUByte(0u) }
       val payloadBodyStart = buffer.position()
-      buffer.writeText(payloadValue, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+      buffer.writeText(payloadValue, __textPolicy)
       val payloadEndPosition = buffer.position()
       val payloadByteCount = payloadEndPosition - payloadBodyStart
       if (payloadByteCount > 65_535) {
@@ -52,13 +52,12 @@ public object WithFlagPayloadCodec : Codec<WithFlagPayload> {
       }
       buffer.position(payloadSizePosition)
       val payloadPrefix = payloadByteCount.toUInt()
-      buffer.writeUByte(((payloadPrefix shr 8) and 0xFFu).toUByte())
-      buffer.writeUByte((payloadPrefix and 0xFFu).toUByte())
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) payloadPrefix.toShort() else swapBytes(payloadPrefix.toShort()))
       buffer.position(payloadEndPosition)
     }
   }
 
-  override fun wireSize(`value`: WithFlagPayload, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WithFlagPayload, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WithFlagPayload, context: EncodeContext): Int = 1
 

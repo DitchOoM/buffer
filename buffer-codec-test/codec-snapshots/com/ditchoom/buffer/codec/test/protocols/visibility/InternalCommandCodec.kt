@@ -42,8 +42,8 @@ internal object InternalCommandCodec : Codec<InternalCommand> {
   }
 
   override fun wireSize(`value`: InternalCommand, context: EncodeContext): WireSize = when (value) {
-    is InternalCommand.Ping -> WireSize.Exact(9)
-    is InternalCommand.Echo -> WireSize.BackPatch
+    is InternalCommand.Ping -> WireSize.exact(9)
+    is InternalCommand.Echo -> WireSize.Unknown
   }
 
   override fun sizeHint(`value`: InternalCommand, context: EncodeContext): Int = 1 + when (value) {

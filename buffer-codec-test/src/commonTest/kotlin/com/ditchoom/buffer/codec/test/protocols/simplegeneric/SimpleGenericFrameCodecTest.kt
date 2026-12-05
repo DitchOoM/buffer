@@ -89,11 +89,11 @@ class SimpleGenericFrameCodecTest {
         // Status body is a single UByte; the dispatcher adds the discriminator
         // byte → Exact(2). Command carries @RemainingBytes payload → BackPatch.
         assertEquals(
-            WireSize.Exact(2),
+            WireSize.exact(2),
             codec.wireSize(SimpleGenericFrame.Status(code = 0u), EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             codec.wireSize(
                 SimpleGenericFrame.Command(counter = 0u, payload = TextPayload("x")),
                 EncodeContext.Empty,

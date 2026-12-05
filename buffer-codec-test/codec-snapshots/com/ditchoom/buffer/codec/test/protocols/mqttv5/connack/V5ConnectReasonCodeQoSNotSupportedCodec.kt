@@ -24,7 +24,7 @@ public object V5ConnectReasonCodeQoSNotSupportedCodec : Codec<V5ConnectReasonCod
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5ConnectReasonCode.QoSNotSupported, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5ConnectReasonCode.QoSNotSupported, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5ConnectReasonCode.QoSNotSupported, context: EncodeContext): Int = 1
 

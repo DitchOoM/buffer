@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice14cgeneric
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -26,12 +27,12 @@ public class Slice14cGenericFramedDispatchCodec<P : Payload>(
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14cGenericFramedDispatch<P> {
     val discriminatorPosition = buffer.position()
     val __discriminator = Slice14cTinyHeaderCodec.decode(buffer, context)
-    buffer.position(discriminatorPosition)
     val __dispatchValue = __discriminator.packetType
     return when (__dispatchValue) {
-      1 -> Slice14cGenericFramedDispatchHeaderedCodec.decode(buffer, context)
-      2 -> withPayloadCodec.decode(buffer, context)
+      1 -> Slice14cGenericFramedDispatchHeaderedCodec.decodeAfterHeader(buffer, __discriminator, context)
+      2 -> withPayloadCodec.decodeAfterHeader(buffer, __discriminator, context)
       else -> {
+        buffer.position(discriminatorPosition)
         throw DecodeException(fieldPath = "Slice14cGenericFramedDispatch.discriminator", bufferPosition = discriminatorPosition, expected = "one of {1, 2}", actual = """${__dispatchValue}""")
       }
     }
@@ -46,6 +47,21 @@ public class Slice14cGenericFramedDispatchCodec<P : Payload>(
     return when (value) {
       is Slice14cGenericFramedDispatch.Headered -> Slice14cGenericFramedDispatchHeaderedCodec.encode(value, context, factory)
       is Slice14cGenericFramedDispatch.WithPayload<*> -> withPayloadCodec.encode(value as Slice14cGenericFramedDispatch.WithPayload<P>, context, factory)
+    }
+  }
+
+  /**
+   * Writes [value]'s frame at [buffer]'s position, in place, through its variant's `encodeInto`.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: Slice14cGenericFramedDispatch<P>,
+    context: EncodeContext,
+  ) {
+    @Suppress("UNCHECKED_CAST")
+    when (value) {
+      is Slice14cGenericFramedDispatch.Headered -> Slice14cGenericFramedDispatchHeaderedCodec.encodeInto(buffer, value, context)
+      is Slice14cGenericFramedDispatch.WithPayload<*> -> withPayloadCodec.encodeInto(buffer, value as Slice14cGenericFramedDispatch.WithPayload<P>, context)
     }
   }
 

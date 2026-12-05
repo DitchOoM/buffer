@@ -606,7 +606,7 @@ annotation class When(
  *     override fun encode(buffer: WriteBuffer, value: String, context: EncodeContext) {
  *         buffer.writeString(value, Charset.ISOLatin1)
  *     }
- *     override fun wireSize(value: String, context: EncodeContext): WireSize = WireSize.Exact(value.length)
+ *     override fun wireSize(value: String, context: EncodeContext): WireSize = WireSize.exact(value.length)
  * }
  * ```
  *

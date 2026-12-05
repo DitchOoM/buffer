@@ -71,7 +71,7 @@ class RiffChunkHeaderCodecTest {
         val sizes = listOf(0u, 1u, 0x12345678u, 0xFFFFFFFFu)
         for (size in sizes) {
             val v = RiffChunkHeader(fourCC = riffTag, chunkSize = size)
-            assertEquals(WireSize.Exact(8), RiffChunkHeaderCodec.wireSize(v, EncodeContext.Empty))
+            assertEquals(WireSize.exact(8), RiffChunkHeaderCodec.wireSize(v, EncodeContext.Empty))
         }
     }
 

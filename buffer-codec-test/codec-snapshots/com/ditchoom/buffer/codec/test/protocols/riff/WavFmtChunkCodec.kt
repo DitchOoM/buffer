@@ -5,11 +5,11 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -19,22 +19,14 @@ public object WavFmtChunkCodec : Codec<WavFmtChunk> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WavFmtChunk {
     val fourCCRaw = buffer.readInt()
     val fourCC = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fourCCRaw else swapBytes(fourCCRaw)).toUInt()
-    val bodyPrefixB0 = buffer.readUByte().toUInt()
-    val bodyPrefixB1 = buffer.readUByte().toUInt()
-    val bodyPrefixB2 = buffer.readUByte().toUInt()
-    val bodyPrefixB3 = buffer.readUByte().toUInt()
-    val bodyPrefix = (bodyPrefixB0 or (bodyPrefixB1 shl 8) or (bodyPrefixB2 shl 16) or (bodyPrefixB3 shl 24))
+    val bodyPrefixRaw = buffer.readInt()
+    val bodyPrefix = (if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) bodyPrefixRaw else swapBytes(bodyPrefixRaw)).toUInt()
     if (bodyPrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     val bodyLength = bodyPrefix.toInt()
     if (bodyLength > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "WavFmtChunk.body",
-            bufferPosition = buffer.position(),
-            expected = "a " + bodyLength + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("WavFmtChunk.body", buffer.position(), bodyLength, buffer.remaining())
     }
     val bodyOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + bodyLength)
@@ -53,21 +45,18 @@ public object WavFmtChunkCodec : Codec<WavFmtChunk> {
   ) {
     val fourCCRaw = value.fourCC.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fourCCRaw else swapBytes(fourCCRaw))
-    when (val bodyWireSize = WavFmtBodyCodec.wireSize(value.body, context)) {
-      is WireSize.Exact -> {
-        val bodyByteCount = bodyWireSize.bytes
+    WavFmtBodyCodec.wireSize(value.body, context).fold(
+      exact = { bodyWireSize ->
+        val bodyByteCount = bodyWireSize
         val bodyPrefix = bodyByteCount.toUInt()
-        buffer.writeUByte((bodyPrefix and 0xFFu).toUByte())
-        buffer.writeUByte(((bodyPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte(((bodyPrefix shr 16) and 0xFFu).toUByte())
-        buffer.writeUByte(((bodyPrefix shr 24) and 0xFFu).toUByte())
+        buffer.writeInt(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) bodyPrefix.toInt() else swapBytes(bodyPrefix.toInt()))
         val bodyBodyStart = buffer.position()
         WavFmtBodyCodec.encode(buffer, value.body, context)
         if (buffer.position() - bodyBodyStart != bodyByteCount) {
           throw EncodeException(fieldPath = "WavFmtChunk.body", reason = """wireSize declared ${bodyByteCount} bytes but encode wrote ${buffer.position() - bodyBodyStart} — the codec's wireSize and encode disagree""")
         }
-      }
-      WireSize.BackPatch -> {
+      },
+      unknown = {
         val bodySizePosition = buffer.position()
         repeat(4) { buffer.writeUByte(0u) }
         val bodyBodyStart = buffer.position()
@@ -76,19 +65,13 @@ public object WavFmtChunkCodec : Codec<WavFmtChunk> {
         val bodyPatchByteCount = bodyEndPosition - bodyBodyStart
         buffer.position(bodySizePosition)
         val bodyPatchPrefix = bodyPatchByteCount.toUInt()
-        buffer.writeUByte((bodyPatchPrefix and 0xFFu).toUByte())
-        buffer.writeUByte(((bodyPatchPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte(((bodyPatchPrefix shr 16) and 0xFFu).toUByte())
-        buffer.writeUByte(((bodyPatchPrefix shr 24) and 0xFFu).toUByte())
+        buffer.writeInt(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) bodyPatchPrefix.toInt() else swapBytes(bodyPatchPrefix.toInt()))
         buffer.position(bodyEndPosition)
-      }
-    }
+      },
+    )
   }
 
-  override fun wireSize(`value`: WavFmtChunk, context: EncodeContext): WireSize = when (val bodySize = WavFmtBodyCodec.wireSize(value.body, context)) {
-    is WireSize.Exact -> WireSize.Exact(8 + bodySize.bytes)
-    WireSize.BackPatch -> WireSize.BackPatch
-  }
+  override fun wireSize(`value`: WavFmtChunk, context: EncodeContext): WireSize = WavFmtBodyCodec.wireSize(value.body, context).fold(exact = { WireSize.exact(8 + it) }, unknown = { WireSize.Unknown })
 
   override fun sizeHint(`value`: WavFmtChunk, context: EncodeContext): Int = 8 + WavFmtBodyCodec.sizeHint(value.body, context)
 

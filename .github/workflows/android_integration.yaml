@@ -77,21 +77,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # API 21 + 35 cover every distinct java.util.zip code path the compression module
-        # takes (verified against the SDK's api-versions.xml):
-        #   21  -> array deflate/inflate + array CRC32 (ByteBuffer overloads are since=35,
-        #          CRC32.update(ByteBuffer) since=26); also the worst-case old ART that
-        #          exposed the NO_FLUSH drain bug, so it guards the 3-arg-deflate fix.
-        #   35  -> ByteBuffer fast path for deflate/inflate/setInput + CRC32 (all since=35).
-        # A mid level (e.g. 29) only re-tests the combination of branches already covered
-        # by 21 and 35 independently, so it is omitted as redundant.
+        # minSdk is 28 on every module (7.0), so the lowest lane is API 35. The compression
+        # module's java.util.zip paths on 28-34 (array deflate/inflate; CRC32.update(ByteBuffer)
+        # since=26) are the same branches the JVM suite covers; 35 adds the ByteBuffer fast path.
         # (AGP 9 made KMP commonTest actually run on the emulator; AGP 8 ran 0 of them.)
         # target/arch are explicit: API 35 has no 32-bit/`default` image (google_apis;x86_64
         # only), and the action otherwise defaults to the nonexistent default;x86.
         include:
-          - api-level: 21
-            target: default
-            arch: x86_64
           - api-level: 35
             target: google_apis
             arch: x86_64
@@ -206,7 +198,16 @@ jobs:
             # skipping it, which red-failed the API-21 leg the moment a higher-minSdk
             # module (e.g. buffer-crypto, minSdk 28) was present. Passing the matrix
             # api-level lets the build drop those modules cleanly on the low-API leg.
-            ./gradlew connectedAndroidTestCompatible -PdeviceApiLevel=${{ matrix.api-level }}
+            # On failure the script prints the failing tests and saves logcat + result XML.
+            ./.ci/android-connected-evidence.sh ${{ matrix.api-level }}
+
+      - name: Upload connected-test evidence
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: android-connected-evidence-${{ matrix.api-level }}-${{ matrix.target }}
+          path: android-connected-evidence/
+          if-no-files-found: warn
 
       - name: Kill emulator processes
         if: always()

@@ -56,7 +56,7 @@ public object EightUBytesCodec : Codec<EightUBytes> {
     }
   }
 
-  override fun wireSize(`value`: EightUBytes, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: EightUBytes, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: EightUBytes, context: EncodeContext): Int = 8
 

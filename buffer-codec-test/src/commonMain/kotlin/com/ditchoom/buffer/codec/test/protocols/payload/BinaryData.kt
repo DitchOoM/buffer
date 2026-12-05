@@ -83,7 +83,7 @@ object BinaryDataCodec : Codec<BinaryData> {
     override fun wireSize(
         value: BinaryData,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(value.data.byteSize())
+    ): WireSize = WireSize.exact(value.data.byteSize())
 
     override fun peekFrameSize(
         stream: StreamProcessor,

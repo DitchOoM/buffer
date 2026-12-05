@@ -126,7 +126,7 @@ object ShortReadPayloadCodec : Codec<TextPayload> {
     override fun wireSize(
         value: TextPayload,
         context: EncodeContext,
-    ): WireSize = WireSize.BackPatch
+    ): WireSize = WireSize.Unknown
 }
 
 /** Carrier for [ShortReadPayloadCodec] — see its docs. */

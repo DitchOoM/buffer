@@ -41,7 +41,7 @@ public object SignedAndUnsignedMixCodec : Codec<SignedAndUnsignedMix> {
     }
   }
 
-  override fun wireSize(`value`: SignedAndUnsignedMix, context: EncodeContext): WireSize = WireSize.Exact(4)
+  override fun wireSize(`value`: SignedAndUnsignedMix, context: EncodeContext): WireSize = WireSize.exact(4)
 
   override fun sizeHint(`value`: SignedAndUnsignedMix, context: EncodeContext): Int = 4
 

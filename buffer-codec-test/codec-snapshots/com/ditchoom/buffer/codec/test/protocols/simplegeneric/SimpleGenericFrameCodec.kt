@@ -49,8 +49,8 @@ public class SimpleGenericFrameCodec<P : Payload>(
   }
 
   override fun wireSize(`value`: SimpleGenericFrame<P>, context: EncodeContext): WireSize = when (value) {
-    is SimpleGenericFrame.Command<*> -> WireSize.BackPatch
-    is SimpleGenericFrame.Status -> WireSize.Exact(2)
+    is SimpleGenericFrame.Command<*> -> WireSize.Unknown
+    is SimpleGenericFrame.Status -> WireSize.exact(2)
   }
 
   override fun sizeHint(`value`: SimpleGenericFrame<P>, context: EncodeContext): Int {

@@ -28,7 +28,7 @@ public object SignedOpcodeCodec : Codec<SignedOpcode> {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) rawRaw else swapBytes(rawRaw))
   }
 
-  override fun wireSize(`value`: SignedOpcode, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: SignedOpcode, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: SignedOpcode, context: EncodeContext): Int = 2
 

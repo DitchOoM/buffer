@@ -1,35 +1,28 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object LpWrappedTailCodec : Codec<LpWrappedTail> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpWrappedTail {
     val kind = buffer.readByte()
-    val bodyPrefixB0 = buffer.readUByte().toUInt()
-    val bodyPrefixB1 = buffer.readUByte().toUInt()
-    val bodyPrefix = ((bodyPrefixB0 shl 8) or bodyPrefixB1)
-    if (bodyPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val bodyPrefixRaw = buffer.readShort()
+    val bodyPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bodyPrefixRaw else swapBytes(bodyPrefixRaw)).toUShort().toUInt()
     val bodyLength = bodyPrefix.toInt()
     if (bodyLength > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "LpWrappedTail.body",
-            bufferPosition = buffer.position(),
-            expected = "a " + bodyLength + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("LpWrappedTail.body", buffer.position(), bodyLength, buffer.remaining())
     }
     val bodyOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + bodyLength)
@@ -47,22 +40,21 @@ public object LpWrappedTailCodec : Codec<LpWrappedTail> {
     context: EncodeContext,
   ) {
     buffer.writeByte(value.kind)
-    when (val bodyWireSize = WrappedLabelCodec.wireSize(value.body, context)) {
-      is WireSize.Exact -> {
-        val bodyByteCount = bodyWireSize.bytes
+    WrappedLabelCodec.wireSize(value.body, context).fold(
+      exact = { bodyWireSize ->
+        val bodyByteCount = bodyWireSize
         if (bodyByteCount > 65_535) {
           throw EncodeException(fieldPath = "LpWrappedTail.body", reason = """encoded message byte length ${bodyByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
         }
         val bodyPrefix = bodyByteCount.toUInt()
-        buffer.writeUByte(((bodyPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte((bodyPrefix and 0xFFu).toUByte())
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bodyPrefix.toShort() else swapBytes(bodyPrefix.toShort()))
         val bodyBodyStart = buffer.position()
         WrappedLabelCodec.encode(buffer, value.body, context)
         if (buffer.position() - bodyBodyStart != bodyByteCount) {
           throw EncodeException(fieldPath = "LpWrappedTail.body", reason = """wireSize declared ${bodyByteCount} bytes but encode wrote ${buffer.position() - bodyBodyStart} — the codec's wireSize and encode disagree""")
         }
-      }
-      WireSize.BackPatch -> {
+      },
+      unknown = {
         val bodySizePosition = buffer.position()
         repeat(2) { buffer.writeUByte(0u) }
         val bodyBodyStart = buffer.position()
@@ -74,17 +66,13 @@ public object LpWrappedTailCodec : Codec<LpWrappedTail> {
         }
         buffer.position(bodySizePosition)
         val bodyPatchPrefix = bodyPatchByteCount.toUInt()
-        buffer.writeUByte(((bodyPatchPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte((bodyPatchPrefix and 0xFFu).toUByte())
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bodyPatchPrefix.toShort() else swapBytes(bodyPatchPrefix.toShort()))
         buffer.position(bodyEndPosition)
-      }
-    }
+      },
+    )
   }
 
-  override fun wireSize(`value`: LpWrappedTail, context: EncodeContext): WireSize = when (val bodySize = WrappedLabelCodec.wireSize(value.body, context)) {
-    is WireSize.Exact -> WireSize.Exact(3 + bodySize.bytes)
-    WireSize.BackPatch -> WireSize.BackPatch
-  }
+  override fun wireSize(`value`: LpWrappedTail, context: EncodeContext): WireSize = WrappedLabelCodec.wireSize(value.body, context).fold(exact = { WireSize.exact(3 + it) }, unknown = { WireSize.Unknown })
 
   override fun sizeHint(`value`: LpWrappedTail, context: EncodeContext): Int = 3 + WrappedLabelCodec.sizeHint(value.body, context)
 

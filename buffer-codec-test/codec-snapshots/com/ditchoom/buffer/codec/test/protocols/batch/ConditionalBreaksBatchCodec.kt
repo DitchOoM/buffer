@@ -35,7 +35,7 @@ public object ConditionalBreaksBatchCodec : Codec<ConditionalBreaksBatch> {
     buffer.writeUByte(value.trailer)
   }
 
-  override fun wireSize(`value`: ConditionalBreaksBatch, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: ConditionalBreaksBatch, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ConditionalBreaksBatch, context: EncodeContext): Int = 3
 

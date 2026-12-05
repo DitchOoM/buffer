@@ -12,8 +12,8 @@ private const val MAX_ENCODE_CAPACITY = 1 shl 30 // 1 GiB safety ceiling
  * Encodes [value] with this [Encoder] into a fresh [PlatformBuffer] allocated by [factory],
  * positioned for reading (`position = 0`, `limit = encoded size`).
  *
- * When the encoder reports a [WireSize.Exact] size the buffer is allocated exactly once. For
- * [WireSize.BackPatch] encoders the capacity starts from an estimate and doubles on
+ * When the encoder reports a [WireSize.exact] size the buffer is allocated exactly once. For
+ * [WireSize.Unknown] encoders the capacity starts from an estimate and doubles on
  * [BufferOverflowException] until the value fits (capped at 1 GiB). A seek past the limit is a
  * [BufferOverflowException] on every platform, so it grows too; any other exception, including a
  * negative seek's or an encoder's own [IllegalArgumentException], escapes on the first attempt.
@@ -35,13 +35,13 @@ public fun <T> Encoder<T>.encodeToPlatformBuffer(
     context: EncodeContext = EncodeContext.Empty,
 ): PlatformBuffer {
     var capacity =
-        when (val size = wireSize(value, context)) {
-            is WireSize.Exact -> maxOf(size.bytes, 1)
+        wireSize(value, context).fold(
+            exact = { maxOf(it, 1) },
             // The encoder's lower-bound guess (generated codecs sum fixed
             // widths + String.length per string field); clamped ≥ 1 so a
             // zero hint still allocates. Under-hints grow-and-retry.
-            WireSize.BackPatch -> maxOf(sizeHint(value, context), 1)
-        }
+            unknown = { maxOf(sizeHint(value, context), 1) },
+        )
     while (true) {
         val buffer = factory.allocate(capacity)
         var freeOnExit = true

@@ -32,7 +32,7 @@ public class SimpleGenericFrameCommandCodec<P : Payload>(
     payloadCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: SimpleGenericFrame.Command<P>, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: SimpleGenericFrame.Command<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SimpleGenericFrame.Command<P>, context: EncodeContext): Int = 1
 

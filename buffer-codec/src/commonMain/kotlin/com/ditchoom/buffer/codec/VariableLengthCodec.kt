@@ -30,7 +30,7 @@ sealed interface VarLenPeek<out T> {
  * unrepresentable:
  *  - [encodedLength] returns a plain [Int]: the size of a value already in hand
  *    is *total*, so there is no `BackPatch` to reach for. [wireSize] is derived
- *    as [WireSize.Exact], keeping enclosing messages on the precompute path
+ *    as [WireSize.exact], keeping enclosing messages on the precompute path
  *    rather than degrading the whole chain to back-patching.
  *  - [peekValue] returns [VarLenPeek]: a stream prefix genuinely *can* be
  *    incomplete, so `NeedsMoreData` is a real state. [peekFrameSize] is derived
@@ -64,7 +64,7 @@ interface VariableLengthCodec<T> : Codec<T> {
     override fun wireSize(
         value: T,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(encodedLength(value))
+    ): WireSize = WireSize.exact(encodedLength(value))
 
     override fun peekFrameSize(
         stream: StreamProcessor,

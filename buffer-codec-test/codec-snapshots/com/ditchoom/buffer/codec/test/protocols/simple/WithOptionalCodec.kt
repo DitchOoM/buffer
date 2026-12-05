@@ -30,7 +30,7 @@ public object WithOptionalCodec : Codec<WithOptional> {
     }
   }
 
-  override fun wireSize(`value`: WithOptional, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WithOptional, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WithOptional, context: EncodeContext): Int = 1
 

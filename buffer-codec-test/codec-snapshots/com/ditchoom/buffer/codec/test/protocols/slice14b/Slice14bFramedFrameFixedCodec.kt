@@ -3,10 +3,13 @@ package com.ditchoom.buffer.codec.test.protocols.slice14b
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.EncodedSizeMismatchException
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.declaredFrameBytes
@@ -20,12 +23,7 @@ public object Slice14bFramedFrameFixedCodec : FrameDetector {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Slice14bFramedFrameFixed.@FramedBy",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __framingLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("Slice14bFramedFrameFixed.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -34,12 +32,7 @@ public object Slice14bFramedFrameFixedCodec : FrameDetector {
       val payload = buffer.readUByte()
       val tail = buffer.readUShort()
       if (buffer.position() != __framingBound) {
-        throw DecodeException(
-              fieldPath = "Slice14bFramedFrameFixed.@FramedBy",
-              bufferPosition = buffer.position(),
-              expected = "body to consume " + __framingLength + " bytes",
-              actual = (buffer.position() - __framingStart).toString() + " bytes",
-            )
+        throw FramedBodyLengthMismatchException("Slice14bFramedFrameFixed.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
       Slice14bFramedFrameFixed(payload = payload, tail = tail)
     } finally {
@@ -58,6 +51,23 @@ public object Slice14bFramedFrameFixedCodec : FrameDetector {
   ) { buffer ->
     buffer.writeUByte(value.payload)
     buffer.writeUShort(value.tail)
+  }
+
+  /**
+   * Writes `[header][length][body]` at [buffer]'s position: every part is sized first, so the frame is written once, in place.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: Slice14bFramedFrameFixed,
+    context: EncodeContext,
+  ) {
+    val __bodyBytes = 3
+    MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+    val __bodyStart = buffer.position()
+    buffer.writeUByte(value.payload)
+    buffer.writeUShort(value.tail)
+    val __written = buffer.position() - __bodyStart
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Slice14bFramedFrameFixed.@FramedBy", __bodyBytes, __written)
   }
 
   override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {

@@ -28,7 +28,7 @@ public object SignedSelectorCodec : Codec<SignedSelector> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) rawRaw else swapBytes(rawRaw))
   }
 
-  override fun wireSize(`value`: SignedSelector, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: SignedSelector, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: SignedSelector, context: EncodeContext): Int = 8
 

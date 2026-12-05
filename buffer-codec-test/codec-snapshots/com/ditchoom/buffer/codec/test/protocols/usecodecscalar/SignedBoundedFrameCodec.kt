@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
@@ -22,12 +23,7 @@ public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame> {
     val __lengthOuterLimit = buffer.limit()
     val length = SignedBe32LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "SignedBoundedFrame.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("SignedBoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     SignedBe32LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {
@@ -58,7 +54,7 @@ public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame> {
     BinaryDataCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: SignedBoundedFrame, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: SignedBoundedFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SignedBoundedFrame, context: EncodeContext): Int = 2
 
@@ -88,12 +84,7 @@ public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame> {
     val __lengthOuterLimit = buffer.limit()
     val length = SignedBe32LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "SignedBoundedFrame.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("SignedBoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     SignedBe32LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,18 +13,16 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object V5SubscriptionCodec : Codec<V5Subscription> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5Subscription {
-    val topicFilterPrefixB0 = buffer.readUByte().toUInt()
-    val topicFilterPrefixB1 = buffer.readUByte().toUInt()
-    val topicFilterPrefix = ((topicFilterPrefixB0 shl 8) or topicFilterPrefixB1)
-    if (topicFilterPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = topicFilterPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val topicFilterPrefixRaw = buffer.readShort()
+    val topicFilterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicFilterPrefixRaw else swapBytes(topicFilterPrefixRaw)).toUShort().toUInt()
     val topicFilterLength = topicFilterPrefix.toInt()
-    val topicFilter = buffer.readText(topicFilterLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val topicFilter = buffer.readText(topicFilterLength, __textPolicy)
     val subscriptionOptions = V5SubscriptionOptions(buffer.readUByte())
     return V5Subscription(topicFilter = topicFilter, subscriptionOptions = subscriptionOptions)
   }
@@ -33,10 +32,11 @@ public object V5SubscriptionCodec : Codec<V5Subscription> {
     `value`: V5Subscription,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val topicFilterSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicFilterBodyStart = buffer.position()
-    buffer.writeText(value.topicFilter, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.topicFilter, __textPolicy)
     val topicFilterEndPosition = buffer.position()
     val topicFilterByteCount = topicFilterEndPosition - topicFilterBodyStart
     if (topicFilterByteCount > 65_535) {
@@ -44,13 +44,12 @@ public object V5SubscriptionCodec : Codec<V5Subscription> {
     }
     buffer.position(topicFilterSizePosition)
     val topicFilterPrefix = topicFilterByteCount.toUInt()
-    buffer.writeUByte(((topicFilterPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((topicFilterPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicFilterPrefix.toShort() else swapBytes(topicFilterPrefix.toShort()))
     buffer.position(topicFilterEndPosition)
     buffer.writeUByte(value.subscriptionOptions.raw)
   }
 
-  override fun wireSize(`value`: V5Subscription, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: V5Subscription, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: V5Subscription, context: EncodeContext): Int = 3 + value.topicFilter.length
 

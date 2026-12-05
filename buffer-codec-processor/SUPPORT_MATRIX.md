@@ -65,7 +65,7 @@ Evidence columns cite either a **fixture** under `buffer-codec-test/` (source in
 | Generic payload `<P : Payload>` dispatcher with constructor-injected variant codec, under **both** `@DispatchOn` and simple `@PacketType` | `slice14cgeneric/Slice14cGenericFramedDispatch` (`@DispatchOn`), `simplegeneric/SimpleGenericFrame` (simple `@PacketType`) |
 | `@FramedBy` on a dispatcher (framing codec, `after` field, slicing-scheme encode returning `ReadBuffer`) | `slice14c/Slice14cFramedDispatch`, `forwardcompat/ForwardCompatibleOp`, `http3fc/Http3FcFrame` (framed over varint) |
 | `@ForwardCompatible` unknown-variant sink (`@UnknownVariant`, skip+preserve decode, re-frame encode), over single-byte **and** varint discriminators | `forwardcompat/ForwardCompatibleOp`, `http3fc/Http3FcFrame` |
-| Per-variant `wireSize` classification (LiteralExact / RuntimeExact / BackPatch / Delegated) with discriminator-byte aggregation | `simple/Command` (`Exact(9)` Ping, BackPatch Echo); `VariantWireSize` in `CodecIr.kt` |
+| Per-variant `wireSize` classification (LiteralExact / RuntimeExact / Unknown / Delegated) with discriminator-byte aggregation | `simple/Command` (`exact(9)` Ping, Unknown Echo); `VariantWireSize` in `CodecIr.kt` |
 | Multi-byte discriminator `peekFrameSize` with wire-order-aware byte assembly | `ethernet/EthernetFrameByEtherType`; `buildDispatchPeekFun` |
 | Consumer-supplied `FrameDetector` companion overriding dispatcher `peekFrameSize` (`DispatchShape.customPeek`) | WebSocket fixtures; `detectCustomFramePeek` |
 

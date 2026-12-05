@@ -102,7 +102,7 @@ class ValueClassStringIdsCodecTest {
     @Test
     fun lengthPrefixedValueClassWireSizeIsBackPatch() {
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             LpValueClassIdCodec.wireSize(LpValueClassId(UserId("x")), EncodeContext.Empty),
         )
     }

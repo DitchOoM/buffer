@@ -42,8 +42,8 @@ public object BigWireFrameCodec : Codec<BigWireFrame> {
   }
 
   override fun wireSize(`value`: BigWireFrame, context: EncodeContext): WireSize = when (value) {
-    is BigWireFrame.Sample -> WireSize.Exact(27)
-    is BigWireFrame.Status -> WireSize.Exact(13)
+    is BigWireFrame.Sample -> WireSize.exact(27)
+    is BigWireFrame.Status -> WireSize.exact(13)
   }
 
   override fun sizeHint(`value`: BigWireFrame, context: EncodeContext): Int = 1 + when (value) {

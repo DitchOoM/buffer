@@ -21,7 +21,7 @@ import kotlin.test.assertNull
  * as the bound (inner) shape: round-trip across both predicate
  * values, encoder zero-byte skip when predicate false (entire slot
  * including the length prefix), decoder nullness round-trip,
- * `WireSize.BackPatch` per, and
+ * `WireSize.Unknown` per, and
  * `peekFrameSize` walking from `NeedsMoreData` to `Complete` via
  * drip-feeding the flags byte and the conditional length-prefixed
  * body.
@@ -94,14 +94,14 @@ class WithFlagPayloadCodecTest {
     fun wireSizeIsBackPatch() {
         // Any @When field collapses message wireSize to BackPatch.
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             WithFlagPayloadCodec.wireSize(
                 WithFlagPayload(flags = SmallFlags.WANT, payload = "hi"),
                 EncodeContext.Empty,
             ),
         )
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             WithFlagPayloadCodec.wireSize(WithFlagPayload(flags = SmallFlags.NONE), EncodeContext.Empty),
         )
     }

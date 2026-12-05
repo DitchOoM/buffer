@@ -24,7 +24,7 @@ public object MqttV5PropertyIdCodec : Codec<MqttV5PropertyId> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: MqttV5PropertyId, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: MqttV5PropertyId, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: MqttV5PropertyId, context: EncodeContext): Int = 1
 

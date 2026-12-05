@@ -43,7 +43,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -91,7 +91,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Len, context: EncodeContext) {
                         buffer.writeInt(value.raw.toInt())
                     }
-                    override fun wireSize(value: Len, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: Len, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: Len) {
                         buffer.setLimit(buffer.position() + decodedValue.raw.toInt())
                     }
@@ -128,7 +128,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Int, context: EncodeContext) {
                         buffer.writeInt(value)
                     }
-                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -169,7 +169,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -214,7 +214,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -274,7 +274,7 @@ class UseCodecScalarValidatorTest {
                         buffer.writeLong(value.epochMillis)
                     }
                     override fun wireSize(value: Timestamp, context: EncodeContext): WireSize =
-                        WireSize.Exact(8)
+                        WireSize.exact(8)
                 }
 
                 @ProtocolMessage
@@ -321,7 +321,7 @@ class UseCodecScalarValidatorTest {
                         buffer.writeString(value)
                     }
                     override fun wireSize(value: String, context: EncodeContext): WireSize =
-                        WireSize.Exact(value.length)
+                        WireSize.exact(value.length)
                 }
 
                 @ProtocolMessage
@@ -404,7 +404,7 @@ class UseCodecScalarValidatorTest {
                         buffer.writeBytes(value.bytes)
                     }
                     override fun wireSize(value: Blob, context: EncodeContext): WireSize =
-                        WireSize.Exact(value.bytes.size)
+                        WireSize.exact(value.bytes.size)
                 }
 
                 @ProtocolMessage
@@ -454,7 +454,7 @@ class UseCodecScalarValidatorTest {
                         buffer.writeBytes(value.bytes)
                     }
                     override fun wireSize(value: OtherBlob, context: EncodeContext): WireSize =
-                        WireSize.Exact(value.bytes.size)
+                        WireSize.exact(value.bytes.size)
                 }
 
                 @ProtocolMessage
@@ -496,7 +496,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -542,7 +542,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -588,7 +588,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -641,7 +641,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -711,7 +711,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                     override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                         buffer.setLimit(buffer.position() + decodedValue.toInt())
                     }
@@ -771,7 +771,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -813,7 +813,7 @@ class UseCodecScalarValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
                     }
-                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(4)
+                    override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
                 }
 
                 @ProtocolMessage
@@ -857,7 +857,7 @@ class UseCodecScalarValidatorTest {
                         buffer.writeInt(value.raw.toInt())
                     }
                     override fun wireSize(value: FrameLength, context: EncodeContext): WireSize =
-                        WireSize.Exact(4)
+                        WireSize.exact(4)
                 }
 
                 @ProtocolMessage

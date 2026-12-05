@@ -119,7 +119,10 @@ kotlin {
     js {
         outputModuleName.set("buffer-kt")
         browser()
-        nodejs()
+        // Mocha's default 2 s per test is a timing budget, not a check: suites that walk every
+        // boundary case (ReadTextBoundaryTests ~0.4 s here) exceed it on a loaded CI runner. Same
+        // 10 s the browser runner gets from karma.config.d.
+        nodejs { testTask { useMocha { timeout = "10s" } } }
         compilations.create("benchmark") {
             associateWith(this@js.compilations.getByName("main"))
         }
@@ -127,7 +130,10 @@ kotlin {
 
     wasmJs {
         browser()
-        nodejs()
+        // Mocha's default 2 s per test is a timing budget, not a check: suites that walk every
+        // boundary case (ReadTextBoundaryTests ~0.4 s here) exceed it on a loaded CI runner. Same
+        // 10 s the browser runner gets from karma.config.d.
+        nodejs { testTask { useMocha { timeout = "10s" } } }
         compilations.create("benchmark") {
             associateWith(this@wasmJs.compilations.getByName("main"))
         }
@@ -385,7 +391,7 @@ android {
     compileSdk = 36
     ndkVersion = "28.2.13676358"
     defaultConfig {
-        minSdk = 21
+        minSdk = 28
         testInstrumentationRunner = "androidx.benchmark.junit4.AndroidBenchmarkRunner"
         testInstrumentationRunnerArguments["androidx.benchmark.output.enable"] = "true"
         // Allow benchmarks to run on an emulator. Real timings still aren't representative
@@ -853,4 +859,28 @@ dokka {
         }
         reportUndocumented.set(false)
     }
+}
+
+// Raw JMH entry over the JVM benchmark build, for profilers kotlinx-benchmark does not expose
+// (-prof gc for bytes allocated per op). Example:
+//   ./gradlew :buffer:jmh -PjmhArgs="Chain.*Benchmark -f 2 -wi 3 -i 5 -prof gc -rf json -rff out.json"
+tasks.register<JavaExec>("jmh") {
+    group = "benchmark"
+    dependsOn("jvmBenchmarkBenchmarkJar")
+    val benchmark = kotlin.jvm().compilations.getByName("benchmark")
+    dependsOn("compileJava21KotlinJvm")
+    // java21 classes first, as in jvmFfmTest: on JDK 21+ BufferFactory.Default is then FFM-backed,
+    // what the multi-release jar gives users there.
+    classpath =
+        kotlin
+            .jvm()
+            .compilations["java21"]
+            .output
+            .classesDirs +
+        files(tasks.named("jvmBenchmarkBenchmarkJar").map { it.outputs.files }) +
+        benchmark.runtimeDependencyFiles!!
+    mainClass.set(project.findProperty("jmhMain") as String? ?: "org.openjdk.jmh.Main")
+    args = (project.findProperty("jmhArgs") as String?)?.split(" ")?.filter { it.isNotBlank() } ?: emptyList()
+    // JMH takes a machine-wide lock; -PjmhIgnoreLock runs beside another agent's JMH (report the spread).
+    if (project.hasProperty("jmhIgnoreLock")) systemProperty("jmh.ignoreLock", "true")
 }

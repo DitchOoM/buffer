@@ -38,12 +38,9 @@ public object RepeatedBlocksCodec : Codec<RepeatedBlocks> {
   override fun wireSize(`value`: RepeatedBlocks, context: EncodeContext): WireSize {
     var __blocksBodySize = 0
     for (__elem in value.blocks) {
-      when (val __elemSize = RepeatedBlockCodec.wireSize(__elem, context)) {
-        is WireSize.Exact -> __blocksBodySize += __elemSize.bytes
-        WireSize.BackPatch -> return WireSize.BackPatch
-      }
+      __blocksBodySize += RepeatedBlockCodec.wireSize(__elem, context).fold(exact = { it }) { return WireSize.Unknown }
     }
-    return WireSize.Exact(2 + __blocksBodySize)
+    return WireSize.exact(2 + __blocksBodySize)
   }
 
   override fun sizeHint(`value`: RepeatedBlocks, context: EncodeContext): Int {

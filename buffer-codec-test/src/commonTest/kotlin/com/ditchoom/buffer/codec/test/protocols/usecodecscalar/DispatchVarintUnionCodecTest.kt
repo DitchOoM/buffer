@@ -20,19 +20,19 @@ class DispatchVarintUnionCodecTest {
     fun variableLengthUseCodecVariantsReportExactUnionWireSize() {
         // Sole VL @UseCodec field: Exact(discriminator + runtime varint width).
         assertEquals(
-            WireSize.Exact(1 + QuicVarintCodec.encodedLength(5uL)),
+            WireSize.exact(1 + QuicVarintCodec.encodedLength(5uL)),
             DispatchVarintUnionCodec.wireSize(DispatchVarintUnion.Single(5uL), EncodeContext.Empty),
         )
         // A 16384 value forces a wider QUIC varint, proving the size is the runtime width (not a
         // compile-time constant), and that the VL field in a non-terminal slot + a trailing fixed
         // Boolean is summed (1 disc + varint + 1 bool) rather than crashing the FixedSize-only path.
         assertEquals(
-            WireSize.Exact(1 + QuicVarintCodec.encodedLength(16384uL) + 1),
+            WireSize.exact(1 + QuicVarintCodec.encodedLength(16384uL) + 1),
             DispatchVarintUnionCodec.wireSize(DispatchVarintUnion.Mixed(16384uL, true), EncodeContext.Empty),
         )
         // Zero-field data object → discriminator only.
         assertEquals(
-            WireSize.Exact(1),
+            WireSize.exact(1),
             DispatchVarintUnionCodec.wireSize(DispatchVarintUnion.Marker, EncodeContext.Empty),
         )
     }
@@ -43,7 +43,7 @@ class DispatchVarintUnionCodecTest {
         // variant codec and composes 1 (discriminator) + 4 (body). Before the
         // @UseCodec promotion this collapsed to BackPatch at analyze time.
         assertEquals(
-            WireSize.Exact(5),
+            WireSize.exact(5),
             DispatchVarintUnionCodec.wireSize(DispatchVarintUnion.Plain(1u), EncodeContext.Empty),
         )
     }

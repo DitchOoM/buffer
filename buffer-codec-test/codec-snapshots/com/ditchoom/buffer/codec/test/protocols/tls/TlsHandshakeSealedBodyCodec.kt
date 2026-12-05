@@ -42,8 +42,8 @@ public object TlsHandshakeSealedBodyCodec : Codec<TlsHandshakeSealedBody> {
   }
 
   override fun wireSize(`value`: TlsHandshakeSealedBody, context: EncodeContext): WireSize = when (value) {
-    is TlsHandshakeSealedBody.ClientHello -> WireSize.Exact(3)
-    is TlsHandshakeSealedBody.EndOfEarlyData -> WireSize.Exact(1)
+    is TlsHandshakeSealedBody.ClientHello -> WireSize.exact(3)
+    is TlsHandshakeSealedBody.EndOfEarlyData -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: TlsHandshakeSealedBody, context: EncodeContext): Int = 1 + when (value) {

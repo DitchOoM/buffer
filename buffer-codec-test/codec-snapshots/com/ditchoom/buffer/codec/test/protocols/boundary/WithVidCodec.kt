@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,26 +13,20 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object WithVidCodec : Codec<WithVid> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithVid {
-    val padPrefixB0 = buffer.readUByte().toUInt()
-    val padPrefixB1 = buffer.readUByte().toUInt()
-    val padPrefix = ((padPrefixB0 shl 8) or padPrefixB1)
-    if (padPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = padPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val padPrefixRaw = buffer.readShort()
+    val padPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) padPrefixRaw else swapBytes(padPrefixRaw)).toUShort().toUInt()
     val padLength = padPrefix.toInt()
-    val pad = buffer.readText(padLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-    val idPrefixB0 = buffer.readUByte().toUInt()
-    val idPrefixB1 = buffer.readUByte().toUInt()
-    val idPrefix = ((idPrefixB0 shl 8) or idPrefixB1)
-    if (idPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val pad = buffer.readText(padLength, __textPolicy)
+    val idPrefixRaw = buffer.readShort()
+    val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()
     val idLength = idPrefix.toInt()
-    val id = BoundaryVid(buffer.readText(idLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY)))
+    val id = BoundaryVid(buffer.readText(idLength, __textPolicy))
     return WithVid(pad = pad, id = id)
   }
 
@@ -40,10 +35,11 @@ public object WithVidCodec : Codec<WithVid> {
     `value`: WithVid,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val padSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val padBodyStart = buffer.position()
-    buffer.writeText(value.pad, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.pad, __textPolicy)
     val padEndPosition = buffer.position()
     val padByteCount = padEndPosition - padBodyStart
     if (padByteCount > 65_535) {
@@ -51,13 +47,12 @@ public object WithVidCodec : Codec<WithVid> {
     }
     buffer.position(padSizePosition)
     val padPrefix = padByteCount.toUInt()
-    buffer.writeUByte(((padPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((padPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) padPrefix.toShort() else swapBytes(padPrefix.toShort()))
     buffer.position(padEndPosition)
     val idSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val idBodyStart = buffer.position()
-    buffer.writeText(value.id.value, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.id.value, __textPolicy)
     val idEndPosition = buffer.position()
     val idByteCount = idEndPosition - idBodyStart
     if (idByteCount > 65_535) {
@@ -65,12 +60,11 @@ public object WithVidCodec : Codec<WithVid> {
     }
     buffer.position(idSizePosition)
     val idPrefix = idByteCount.toUInt()
-    buffer.writeUByte(((idPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((idPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefix.toShort() else swapBytes(idPrefix.toShort()))
     buffer.position(idEndPosition)
   }
 
-  override fun wireSize(`value`: WithVid, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WithVid, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WithVid, context: EncodeContext): Int = 4 + value.pad.length + value.id.value.length
 

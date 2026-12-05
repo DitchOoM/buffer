@@ -24,7 +24,7 @@ public object EthernetFrameByEtherTypeArpCodec : Codec<EthernetFrameByEtherType.
     buffer.writeUShort(value.etherType.raw)
   }
 
-  override fun wireSize(`value`: EthernetFrameByEtherType.Arp, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: EthernetFrameByEtherType.Arp, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: EthernetFrameByEtherType.Arp, context: EncodeContext): Int = 2
 

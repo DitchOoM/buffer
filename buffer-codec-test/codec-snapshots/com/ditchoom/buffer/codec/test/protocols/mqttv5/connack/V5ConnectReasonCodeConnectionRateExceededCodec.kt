@@ -24,7 +24,7 @@ public object V5ConnectReasonCodeConnectionRateExceededCodec : Codec<V5ConnectRe
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5ConnectReasonCode.ConnectionRateExceeded, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5ConnectReasonCode.ConnectionRateExceeded, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5ConnectReasonCode.ConnectionRateExceeded, context: EncodeContext): Int = 1
 

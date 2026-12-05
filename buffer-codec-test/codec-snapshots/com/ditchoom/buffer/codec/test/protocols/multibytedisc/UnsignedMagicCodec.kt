@@ -28,7 +28,7 @@ public object UnsignedMagicCodec : Codec<UnsignedMagic> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) rawRaw else swapBytes(rawRaw))
   }
 
-  override fun wireSize(`value`: UnsignedMagic, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: UnsignedMagic, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: UnsignedMagic, context: EncodeContext): Int = 8
 

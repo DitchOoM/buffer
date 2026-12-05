@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
  * walk and non-terminal `@LengthPrefixed val: String` support: two
  * consecutive LPS String fields round-trip correctly, encode
  * BackPatches both prefixes in sequence, decode reads both
- * sequentially, `WireSize.BackPatch` per
+ * sequentially, `WireSize.Unknown` per
  * (any LPS String → BackPatch), and `peekFrameSize` walks both
  * variable-length bodies via the running offset.
  */
@@ -59,11 +59,11 @@ class TwoStringsCodecTest {
     fun wireSizeIsBackPatch() {
         // Any @LengthPrefixed val: String collapses to BackPatch.
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             TwoStringsCodec.wireSize(TwoStrings("hi", "yo"), EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             TwoStringsCodec.wireSize(TwoStrings("", ""), EncodeContext.Empty),
         )
     }

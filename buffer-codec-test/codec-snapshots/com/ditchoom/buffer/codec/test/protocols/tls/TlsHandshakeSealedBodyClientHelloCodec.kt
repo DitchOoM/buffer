@@ -24,7 +24,7 @@ public object TlsHandshakeSealedBodyClientHelloCodec : Codec<TlsHandshakeSealedB
     buffer.writeUShort(value.legacyVersion)
   }
 
-  override fun wireSize(`value`: TlsHandshakeSealedBody.ClientHello, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: TlsHandshakeSealedBody.ClientHello, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: TlsHandshakeSealedBody.ClientHello, context: EncodeContext): Int = 2
 

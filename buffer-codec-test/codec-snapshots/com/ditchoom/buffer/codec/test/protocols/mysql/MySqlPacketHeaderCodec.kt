@@ -28,7 +28,7 @@ public object MySqlPacketHeaderCodec : Codec<MySqlPacketHeader> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) rawRaw else swapBytes(rawRaw))
   }
 
-  override fun wireSize(`value`: MySqlPacketHeader, context: EncodeContext): WireSize = WireSize.Exact(4)
+  override fun wireSize(`value`: MySqlPacketHeader, context: EncodeContext): WireSize = WireSize.exact(4)
 
   override fun sizeHint(`value`: MySqlPacketHeader, context: EncodeContext): Int = 4
 

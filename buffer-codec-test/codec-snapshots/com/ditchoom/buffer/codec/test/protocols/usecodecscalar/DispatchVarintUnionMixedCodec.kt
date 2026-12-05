@@ -28,11 +28,8 @@ public object DispatchVarintUnionMixedCodec : Codec<DispatchVarintUnion.Mixed> {
   }
 
   override fun wireSize(`value`: DispatchVarintUnion.Mixed, context: EncodeContext): WireSize {
-    val __vSize = when (val __s = QuicVarintCodec.wireSize(value.v, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(1 + __vSize)
+    val __vSize = QuicVarintCodec.wireSize(value.v, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(1 + __vSize)
   }
 
   override fun sizeHint(`value`: DispatchVarintUnion.Mixed, context: EncodeContext): Int = 1

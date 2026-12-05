@@ -40,7 +40,7 @@ public class Http2FrameDataCodec<P : Payload>(
     payloadCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: Http2Frame.Data<P>, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: Http2Frame.Data<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: Http2Frame.Data<P>, context: EncodeContext): Int = 9
 

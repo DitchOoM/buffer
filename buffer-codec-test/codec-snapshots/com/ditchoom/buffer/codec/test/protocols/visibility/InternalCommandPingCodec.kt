@@ -24,7 +24,7 @@ internal object InternalCommandPingCodec : Codec<InternalCommand.Ping> {
     buffer.writeLong(value.ts)
   }
 
-  override fun wireSize(`value`: InternalCommand.Ping, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: InternalCommand.Ping, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: InternalCommand.Ping, context: EncodeContext): Int = 8
 

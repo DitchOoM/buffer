@@ -24,7 +24,7 @@ public object MqttV3SubAckReturnCodeSuccessMaximumQoS1Codec : Codec<MqttV3SubAck
     buffer.writeUByte(0x1.toUByte())
   }
 
-  override fun wireSize(`value`: MqttV3SubAckReturnCode.SuccessMaximumQoS1, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: MqttV3SubAckReturnCode.SuccessMaximumQoS1, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: MqttV3SubAckReturnCode.SuccessMaximumQoS1, context: EncodeContext): Int = 1
 

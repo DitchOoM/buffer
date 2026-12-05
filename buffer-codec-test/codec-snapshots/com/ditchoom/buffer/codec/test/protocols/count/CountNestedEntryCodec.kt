@@ -24,7 +24,7 @@ public object CountNestedEntryCodec : Codec<CountNestedEntry> {
     CountInnerFixedCodec.encode(buffer, value.inner, context)
   }
 
-  override fun wireSize(`value`: CountNestedEntry, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: CountNestedEntry, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountNestedEntry, context: EncodeContext): Int = 0 + CountInnerFixedCodec.sizeHint(value.inner, context)
 

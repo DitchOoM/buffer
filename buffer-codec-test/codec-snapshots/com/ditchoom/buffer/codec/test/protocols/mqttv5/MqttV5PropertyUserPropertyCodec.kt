@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,27 +13,21 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object MqttV5PropertyUserPropertyCodec : Codec<MqttV5Property.UserProperty> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.UserProperty {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val id = MqttV5PropertyId(buffer.readUByte())
-    val keyPrefixB0 = buffer.readUByte().toUInt()
-    val keyPrefixB1 = buffer.readUByte().toUInt()
-    val keyPrefix = ((keyPrefixB0 shl 8) or keyPrefixB1)
-    if (keyPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = keyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val keyPrefixRaw = buffer.readShort()
+    val keyPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) keyPrefixRaw else swapBytes(keyPrefixRaw)).toUShort().toUInt()
     val keyLength = keyPrefix.toInt()
-    val key = buffer.readText(keyLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-    val valuePrefixB0 = buffer.readUByte().toUInt()
-    val valuePrefixB1 = buffer.readUByte().toUInt()
-    val valuePrefix = ((valuePrefixB0 shl 8) or valuePrefixB1)
-    if (valuePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = valuePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val key = buffer.readText(keyLength, __textPolicy)
+    val valuePrefixRaw = buffer.readShort()
+    val valuePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valuePrefixRaw else swapBytes(valuePrefixRaw)).toUShort().toUInt()
     val valueLength = valuePrefix.toInt()
-    val value = buffer.readText(valueLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val value = buffer.readText(valueLength, __textPolicy)
     return MqttV5Property.UserProperty(id = id, key = key, value = value)
   }
 
@@ -41,11 +36,12 @@ public object MqttV5PropertyUserPropertyCodec : Codec<MqttV5Property.UserPropert
     `value`: MqttV5Property.UserProperty,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUByte(value.id.raw)
     val keySizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val keyBodyStart = buffer.position()
-    buffer.writeText(value.key, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.key, __textPolicy)
     val keyEndPosition = buffer.position()
     val keyByteCount = keyEndPosition - keyBodyStart
     if (keyByteCount > 65_535) {
@@ -53,13 +49,12 @@ public object MqttV5PropertyUserPropertyCodec : Codec<MqttV5Property.UserPropert
     }
     buffer.position(keySizePosition)
     val keyPrefix = keyByteCount.toUInt()
-    buffer.writeUByte(((keyPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((keyPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) keyPrefix.toShort() else swapBytes(keyPrefix.toShort()))
     buffer.position(keyEndPosition)
     val valueSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val valueBodyStart = buffer.position()
-    buffer.writeText(value.value, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.value, __textPolicy)
     val valueEndPosition = buffer.position()
     val valueByteCount = valueEndPosition - valueBodyStart
     if (valueByteCount > 65_535) {
@@ -67,12 +62,11 @@ public object MqttV5PropertyUserPropertyCodec : Codec<MqttV5Property.UserPropert
     }
     buffer.position(valueSizePosition)
     val valuePrefix = valueByteCount.toUInt()
-    buffer.writeUByte(((valuePrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((valuePrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valuePrefix.toShort() else swapBytes(valuePrefix.toShort()))
     buffer.position(valueEndPosition)
   }
 
-  override fun wireSize(`value`: MqttV5Property.UserProperty, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: MqttV5Property.UserProperty, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: MqttV5Property.UserProperty, context: EncodeContext): Int = 5 + value.key.length + value.value.length
 

@@ -58,7 +58,7 @@ class MqttConnectProtocolNameCodecTest {
     @Test
     fun wireSizeIsBackPatch() {
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             MqttConnectProtocolNameCodec.wireSize(MqttConnectProtocolName("MQTT"), EncodeContext.Empty),
         )
     }

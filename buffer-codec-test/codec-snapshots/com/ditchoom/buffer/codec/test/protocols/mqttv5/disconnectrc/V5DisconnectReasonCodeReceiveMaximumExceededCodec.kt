@@ -24,7 +24,7 @@ public object V5DisconnectReasonCodeReceiveMaximumExceededCodec : Codec<V5Discon
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5DisconnectReasonCode.ReceiveMaximumExceeded, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5DisconnectReasonCode.ReceiveMaximumExceeded, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5DisconnectReasonCode.ReceiveMaximumExceeded, context: EncodeContext): Int = 1
 

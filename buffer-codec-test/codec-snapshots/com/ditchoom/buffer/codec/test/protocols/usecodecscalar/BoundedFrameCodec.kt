@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
@@ -23,12 +24,7 @@ public object BoundedFrameCodec : Codec<BoundedFrame> {
     val __lengthOuterLimit = buffer.limit()
     val length = Le32LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "BoundedFrame.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("BoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     Le32LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {
@@ -59,7 +55,7 @@ public object BoundedFrameCodec : Codec<BoundedFrame> {
     BinaryDataCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: BoundedFrame, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: BoundedFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: BoundedFrame, context: EncodeContext): Int = 2
 
@@ -89,12 +85,7 @@ public object BoundedFrameCodec : Codec<BoundedFrame> {
     val __lengthOuterLimit = buffer.limit()
     val length = Le32LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "BoundedFrame.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("BoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     Le32LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {

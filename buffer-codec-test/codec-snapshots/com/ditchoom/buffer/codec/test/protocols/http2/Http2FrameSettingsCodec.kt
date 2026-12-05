@@ -5,10 +5,10 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -22,12 +22,7 @@ public object Http2FrameSettingsCodec : Codec<Http2Frame.Settings> {
     val streamId = Http2StreamId(buffer.readUInt())
     val entriesBytes = header.length
     if (entriesBytes > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Settings.entries",
-            bufferPosition = buffer.position(),
-            expected = "a " + entriesBytes + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("Settings.entries", buffer.position(), entriesBytes, buffer.remaining())
     }
     val entriesOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + entriesBytes)
@@ -56,7 +51,7 @@ public object Http2FrameSettingsCodec : Codec<Http2Frame.Settings> {
     }
   }
 
-  override fun wireSize(`value`: Http2Frame.Settings, context: EncodeContext): WireSize = WireSize.Exact(9 + value.header.length)
+  override fun wireSize(`value`: Http2Frame.Settings, context: EncodeContext): WireSize = WireSize.exact(9 + value.header.length)
 
   override fun sizeHint(`value`: Http2Frame.Settings, context: EncodeContext): Int = 9
 

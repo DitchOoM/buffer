@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,18 +13,16 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): StringTaggedProperty {
-    val tagPrefixB0 = buffer.readUByte().toUInt()
-    val tagPrefixB1 = buffer.readUByte().toUInt()
-    val tagPrefix = ((tagPrefixB0 shl 8) or tagPrefixB1)
-    if (tagPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = tagPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val tagPrefixRaw = buffer.readShort()
+    val tagPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefixRaw else swapBytes(tagPrefixRaw)).toUShort().toUInt()
     val tagLength = tagPrefix.toInt()
-    val tag = buffer.readText(tagLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val tag = buffer.readText(tagLength, __textPolicy)
     val value = buffer.readUByte()
     return StringTaggedProperty(tag = tag, value = value)
   }
@@ -33,10 +32,11 @@ public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
     `value`: StringTaggedProperty,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val tagSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val tagBodyStart = buffer.position()
-    buffer.writeText(value.tag, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.tag, __textPolicy)
     val tagEndPosition = buffer.position()
     val tagByteCount = tagEndPosition - tagBodyStart
     if (tagByteCount > 65_535) {
@@ -44,13 +44,12 @@ public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
     }
     buffer.position(tagSizePosition)
     val tagPrefix = tagByteCount.toUInt()
-    buffer.writeUByte(((tagPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((tagPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefix.toShort() else swapBytes(tagPrefix.toShort()))
     buffer.position(tagEndPosition)
     buffer.writeUByte(value.value)
   }
 
-  override fun wireSize(`value`: StringTaggedProperty, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: StringTaggedProperty, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: StringTaggedProperty, context: EncodeContext): Int = 3 + value.tag.length
 

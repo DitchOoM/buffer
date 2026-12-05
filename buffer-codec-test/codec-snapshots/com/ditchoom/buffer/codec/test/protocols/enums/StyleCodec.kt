@@ -33,9 +33,9 @@ public object StyleCodec : Codec<Style> {
   }
 
   override fun wireSize(`value`: Style, context: EncodeContext): WireSize {
-    val __colorSize = (UnsignedVarIntCodec.wireSize(value.color.ordinal.toUInt(), context) as WireSize.Exact).bytes
-    val __prioritySize = (UnsignedVarIntCodec.wireSize(value.priority.ordinal.toUInt(), context) as WireSize.Exact).bytes
-    return WireSize.Exact(1 + __colorSize + __prioritySize)
+    val __colorSize = UnsignedVarIntCodec.encodedLength(value.color.ordinal.toUInt())
+    val __prioritySize = UnsignedVarIntCodec.encodedLength(value.priority.ordinal.toUInt())
+    return WireSize.exact(1 + __colorSize + __prioritySize)
   }
 
   override fun sizeHint(`value`: Style, context: EncodeContext): Int = 3
