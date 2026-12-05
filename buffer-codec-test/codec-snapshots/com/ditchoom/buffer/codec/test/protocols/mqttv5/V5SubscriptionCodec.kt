@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,11 +17,10 @@ import kotlin.Int
 
 public object V5SubscriptionCodec : Codec<V5Subscription> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5Subscription {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val topicFilterPrefixRaw = buffer.readShort()
     val topicFilterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicFilterPrefixRaw else swapBytes(topicFilterPrefixRaw)).toUShort().toUInt()
     val topicFilterLength = topicFilterPrefix.toInt()
-    val topicFilter = buffer.readText(topicFilterLength, __textPolicy)
+    val topicFilter = buffer.readText(topicFilterLength, Utf8.Strict)
     val subscriptionOptions = V5SubscriptionOptions(buffer.readUByte())
     return V5Subscription(topicFilter = topicFilter, subscriptionOptions = subscriptionOptions)
   }
@@ -32,11 +30,10 @@ public object V5SubscriptionCodec : Codec<V5Subscription> {
     `value`: V5Subscription,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val topicFilterSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicFilterBodyStart = buffer.position()
-    buffer.writeText(value.topicFilter, __textPolicy)
+    buffer.writeText(value.topicFilter, Utf8.Strict)
     val topicFilterEndPosition = buffer.position()
     val topicFilterByteCount = topicFilterEndPosition - topicFilterBodyStart
     if (topicFilterByteCount > 65_535) {

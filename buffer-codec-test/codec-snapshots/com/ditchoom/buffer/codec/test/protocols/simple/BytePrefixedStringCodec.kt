@@ -1,25 +1,23 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object BytePrefixedStringCodec : Codec<BytePrefixedString> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BytePrefixedString {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val namePrefix = buffer.readUByte().toUInt()
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, __textPolicy)
+    val name = buffer.readText(nameLength, Utf8.Strict)
     return BytePrefixedString(name = name)
   }
 
@@ -28,11 +26,10 @@ public object BytePrefixedStringCodec : Codec<BytePrefixedString> {
     `value`: BytePrefixedString,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val nameSizePosition = buffer.position()
     repeat(1) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, __textPolicy)
+    buffer.writeText(value.name, Utf8.Strict)
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     if (nameByteCount > 255) {

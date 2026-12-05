@@ -21,17 +21,11 @@ import com.squareup.kotlinpoet.TypeName
  * verified by the snapshot suite.
  */
 
-/**
- * The policy expression a String field's read/write uses. Pinned singletons and providers are
- * static references (no runtime lookup); unpinned fields resolve `context[TextPolicyKey]` with
- * the strict default.
- */
+/** The policy expression a String field's read/write uses: a static reference, no runtime lookup. */
 internal fun textPolicyExpr(ref: TextPolicyRef): CodeBlock =
     when (ref) {
         is TextPolicyRef.Pinned ->
             if (ref.isProvider) CodeBlock.of("%T.policy", ref.className) else CodeBlock.of("%T", ref.className)
-        // Declared once per function by hoistTextPolicy.
-        TextPolicyRef.FromContext -> CodeBlock.of("%L", TEXT_POLICY_LOCAL)
     }
 
 internal fun CodecShape.scalarHeaderBytes(): Int = fields.sumOfFixedWireBytes().requireFixed("scalarHeaderBytes")

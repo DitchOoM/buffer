@@ -590,7 +590,7 @@ internal fun analyzeField(
             )
         }
     }
-    val effectiveTextPolicy = fieldTextPolicy ?: messageTextPolicy ?: TextPolicyRef.FromContext
+    val effectiveTextPolicy = fieldTextPolicy ?: messageTextPolicy ?: TextPolicyRef.Default
 
     // `@Count val: List<@ProtocolMessage T>` — an element-count-prefixed
     // list (varint(N) + N self-delimiting elements). Mutually exclusive with
@@ -1220,7 +1220,7 @@ internal fun analyzeLengthFromStringField(
     params: List<KSValueParameter>,
     index: Int,
     valueClass: ValueClassStringWrapper? = null,
-    textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+    textPolicy: TextPolicyRef = TextPolicyRef.Default,
 ): FieldAnalysis {
     val name =
         param.name?.asString() ?: return FieldAnalysis.Err(Diagnostic("field has no name", param))
@@ -2342,7 +2342,7 @@ internal fun analyzeConditionalField(
                 Diagnostic("@When predicate does not resolve to a supported condition source", param),
             )
     val inner =
-        analyzeConditionalInner(param, messageWireOrder, messageTextPolicy ?: TextPolicyRef.FromContext)
+        analyzeConditionalInner(param, messageWireOrder, messageTextPolicy ?: TextPolicyRef.Default)
             ?: return FieldAnalysis.Err(
                 Diagnostic("@When field's inner shape is not supported", param),
             )
@@ -2519,7 +2519,7 @@ internal fun resolveDottedCondition(
 internal fun analyzeConditionalInner(
     param: KSValueParameter,
     messageWireOrder: Endianness,
-    textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+    textPolicy: TextPolicyRef = TextPolicyRef.Default,
 ): ConditionalInner? {
     val lengthPrefixedAnn =
         param.annotations.firstOrNull { it.shortName.asString() == "LengthPrefixed" }
@@ -3583,8 +3583,7 @@ internal sealed interface TextPolicyParse {
  * Parses and validates `@UseTextPolicy` from [annotations]. Accepted policies: the built-in
  * fluent singletons (`Utf8.Lenient`, `Utf8.Strict`) and Kotlin `object`s implementing
  * `TextPolicyProvider`. `Utf8.Checked` is rejected with an explanation — generated linear
- * codec bodies have no channel for a checked result (the same rule `TextPolicyKey`'s
- * `FluentTextPolicy` bound enforces at runtime).
+ * codec bodies have no channel for a checked result.
  */
 @Suppress("ReturnCount") // one early return per rejected shape is the readable form for a validator
 internal fun parseUseTextPolicy(

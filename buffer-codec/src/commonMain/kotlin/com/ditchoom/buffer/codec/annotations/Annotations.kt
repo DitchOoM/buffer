@@ -889,8 +889,8 @@ annotation class EnumDefault
  * BOTH directions — the generated encode and decode use the same policy, so a field's
  * strictness cannot drift between them.
  *
- * Resolution precedence: field `@UseTextPolicy` → message `@UseTextPolicy` →
- * `context[TextPolicyKey]` → `Utf8.Strict`.
+ * Resolution precedence, fixed at compile time: field `@UseTextPolicy` → message
+ * `@UseTextPolicy` → `Utf8.Strict`.
  *
  * ```kotlin
  * @ProtocolMessage

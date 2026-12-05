@@ -154,7 +154,7 @@ internal class CodecEmitter(
                             shape.packageName,
                             shape.codecSimpleName,
                         ).bufferedWriter()
-                        .use { writer -> file.hoistTextPolicy().writeTo(writer) }
+                        .use { writer -> file.writeTo(writer) }
                 }
                 // A recognized-but-unsupported dispatcher shape with no paired
                 // validator diagnostic — emit the diagnostic(s) so the build
@@ -180,7 +180,7 @@ internal class CodecEmitter(
                         shape.codecSimpleName,
                     ).bufferedWriter()
                     .use { writer ->
-                        file.hoistTextPolicy().writeTo(writer)
+                        file.writeTo(writer)
                     }
             }
             // A recognized-but-unsupported shape: emit the diagnostic(s)

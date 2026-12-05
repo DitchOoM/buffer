@@ -1,22 +1,20 @@
 package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object RemainingValueClassIdCodec : Codec<RemainingValueClassId> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemainingValueClassId {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val kind = buffer.readByte()
-    val id = SessionId(buffer.readText(buffer.remaining(), __textPolicy))
+    val id = SessionId(buffer.readText(buffer.remaining(), Utf8.Strict))
     return RemainingValueClassId(kind = kind, id = id)
   }
 
@@ -25,9 +23,8 @@ public object RemainingValueClassIdCodec : Codec<RemainingValueClassId> {
     `value`: RemainingValueClassId,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeByte(value.kind)
-    buffer.writeText(value.id.value, __textPolicy)
+    buffer.writeText(value.id.value, Utf8.Strict)
   }
 
   override fun wireSize(`value`: RemainingValueClassId, context: EncodeContext): WireSize = WireSize.Unknown

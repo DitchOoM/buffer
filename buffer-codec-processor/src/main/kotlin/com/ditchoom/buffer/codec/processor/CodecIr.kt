@@ -7,19 +7,21 @@ import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.TypeName
 
 /**
- * How a String field's [com.ditchoom.buffer.TextPolicy] is resolved in generated code.
- * Precedence (resolved at analysis time): field `@UseTextPolicy` > message `@UseTextPolicy` >
- * [FromContext] (runtime `context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY`).
+ * A String field's [com.ditchoom.buffer.TextPolicy], fixed at compile time: field `@UseTextPolicy` >
+ * message `@UseTextPolicy` > [Default] (`Utf8.Strict`). Generated code names it statically; there is
+ * no per-decode context lookup.
  */
 internal sealed interface TextPolicyRef {
-    /** Compile-time pinned: a built-in fluent singleton, or a TextPolicyProvider object. */
+    /** A built-in fluent singleton, or a TextPolicyProvider object. */
     data class Pinned(
         val className: ClassName,
         val isProvider: Boolean,
     ) : TextPolicyRef
 
-    /** Unpinned: generated code resolves the policy from the codec context at runtime. */
-    data object FromContext : TextPolicyRef
+    companion object {
+        /** `Utf8.Strict`: protocols never silently rewrite text; ill-formed text fails loudly. */
+        val Default: TextPolicyRef = Pinned(ClassName("com.ditchoom.buffer", "Utf8", "Strict"), isProvider = false)
+    }
 }
 
 /**
@@ -590,7 +592,7 @@ internal sealed interface FieldSpec {
          * [ValueClassStringWrapper].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : FieldSpec
 
     /**
@@ -700,7 +702,7 @@ internal sealed interface FieldSpec {
          * [ValueClassStringWrapper] / [LengthPrefixedString.valueClass].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : FieldSpec
 
     /**
@@ -961,7 +963,7 @@ internal sealed interface FieldSpec {
          * [ValueClassStringWrapper] / [LengthPrefixedString.valueClass].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : FieldSpec
 
     /**
@@ -1083,7 +1085,7 @@ internal sealed interface ConditionalInner {
          * [FieldSpec.LengthPrefixedString.valueClass].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : ConditionalInner
 
     data class ValueClassScalar(
