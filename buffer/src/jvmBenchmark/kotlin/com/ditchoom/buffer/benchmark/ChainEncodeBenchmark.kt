@@ -389,10 +389,12 @@ open class ChainNestedBenchmark {
     private lateinit var closing: ChainedWriteBuffer
     private lateinit var splitting: ChainedWriteBuffer
     private val sizes = IntArray(9)
+    private lateinit var recursiveTarget: PlatformBuffer
 
     @Setup
     fun setup() {
         source = BufferFactory.Default.allocate(body).also { b -> repeat(body) { b.writeByte(it.toByte()) } }
+        recursiveTarget = BufferFactory.Default.allocate(body + 9 * 9)
         pool = BufferPool(maxPoolSize = 256, defaultBufferSize = 16384)
         closing = ChainedWriteBuffer(pool).also { it.gapCloseLimit = Int.MAX_VALUE }
         splitting = ChainedWriteBuffer(pool).also { it.gapCloseLimit = 0 }
@@ -452,11 +454,12 @@ open class ChainNestedBenchmark {
      */
     @Benchmark
     fun exactRecursive(): Int {
-        val dest = pool.acquire(sizeLevel(depth))
-        writeLevel(dest, depth)
-        val written = dest.position()
-        pool.release(dest)
-        return written
+        val size = sizeLevel(depth)
+        val dest = recursiveTarget
+        dest.resetForWrite()
+        dest.setLimit(size)
+        writeLevel(depth)
+        return dest.position()
     }
 
     private fun sizeLevel(level: Int): Int {
@@ -466,10 +469,10 @@ open class ChainNestedBenchmark {
         return 1 + quicVarintSize(inner.toLong()) + inner
     }
 
-    private fun writeLevel(
-        dest: WriteBuffer,
-        level: Int,
-    ) {
+    // Writes into recursiveTarget, a field: a pooled buffer passed down the recursion escapes and its
+    // wrapper is allocated per op (72 B), a cost no part of the comparison is about.
+    private fun writeLevel(level: Int) {
+        val dest = recursiveTarget
         if (level == 0) {
             source.position(0)
             dest.write(source)
@@ -477,7 +480,7 @@ open class ChainNestedBenchmark {
         }
         dest.writeByte((level - 1).toByte())
         dest.writeQuicVarint(sizes[level - 1].toLong())
-        writeLevel(dest, level - 1)
+        writeLevel(level - 1)
     }
 
     private fun nested(chain: ChainedWriteBuffer): Int {

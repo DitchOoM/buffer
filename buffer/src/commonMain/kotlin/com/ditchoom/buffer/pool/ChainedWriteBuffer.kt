@@ -49,13 +49,18 @@ class ChainedWriteBuffer(
     private var current: PlatformBuffer = noChunk
     private var currentLink = -1
 
-    // The tail link; `current` is it except while a seek-back patch writes through `stage`.
+    // The tail link; `current` is it except while a seek-back patch writes through `stage` or a
+    // prefix settles into a gap of an earlier link.
     private var tail: PlatformBuffer = noChunk
     private val stage = BufferFactory.managed().allocate(Long.SIZE_BYTES)
 
-    // Where settle's writer puts a prefix before it is copied into its gap: a small heap buffer in
-    // the chain's byte order, so the link's own position and limit are never touched to bound it.
-    private var prefixStage = BufferFactory.managed().allocate(Long.SIZE_BYTES, byteOrder)
+    // The write cursor: bytes go to `current` at [pos, end). The links' own nio position and limit
+    // are set only for a bulk copy and the hand-out. While patching or settling a prefix, the
+    // cursor is the stage's or the gap's, and the tail's own cursor waits in savedTailPos.
+    private var pos = 0
+    private var end = 0
+    private var savedTailPos = 0
+    private var prefixStart = 0
     private var patchAt = 0
     private var patchEnd = 0
     private var swap = false
@@ -75,7 +80,7 @@ class ChainedWriteBuffer(
     private var discardLink = -1
 
     // Segment k is [segStart[k], segEnd[k]) of links[segLink[k]]; the last is the tail, whose end
-    // is current.position() while it is written. Gaps lie between segments.
+    // is the cursor while it is written. Gaps lie between segments.
     private var segLink = IntArray(INITIAL_SEGMENTS)
     private var segStart = IntArray(INITIAL_SEGMENTS)
     private var segEnd = IntArray(INITIAL_SEGMENTS)
@@ -100,9 +105,22 @@ class ChainedWriteBuffer(
     /** Largest move [settle] makes to close a gap inside a link; above it the link is split. */
     internal var gapCloseLimit = DEFAULT_GAP_CLOSE_LIMIT
 
-    override fun position(): Int = if (phase == Phase.Patching) patchAt + stage.position() else end()
+    /** The chain's end; while seeked back, the patch position; while settling, bytes in the prefix. */
+    override fun position(): Int =
+        when (phase) {
+            Phase.Patching -> patchAt + pos
+            Phase.Prefix -> pos - prefixStart
+            Phase.Writing, Phase.Sealed -> valueEnd()
+        }
 
-    private fun end(): Int = if (segments == 0) 0 else closedBytes + tail.position() - segStart[segments - 1]
+    // The tail's write index, wherever the cursor is lent.
+    private fun tailPos(): Int =
+        when (phase) {
+            Phase.Patching, Phase.Prefix -> savedTailPos
+            Phase.Writing, Phase.Sealed -> pos
+        }
+
+    private fun valueEnd(): Int = if (segments == 0) 0 else closedBytes + tailPos() - segStart[segments - 1]
 
     /**
      * Seeks back to overwrite bytes already written (a fixed-width back-patch); writes then
@@ -111,8 +129,12 @@ class ChainedWriteBuffer(
      */
     @Suppress("ThrowsCount") // sealed, negative, past the end: three distinct refusals
     override fun position(newPosition: Int) {
-        if (phase == Phase.Sealed) throw ChainStateException.SealedChain()
-        val end = if (phase == Phase.Patching) patchEnd else end()
+        when (phase) {
+            Phase.Sealed -> throw ChainStateException.SealedChain()
+            Phase.Prefix -> throw ChainStateException.NotAtEnd(valueEnd(), valueEnd())
+            Phase.Writing, Phase.Patching -> Unit
+        }
+        val end = if (phase == Phase.Patching) patchEnd else valueEnd()
         if (phase == Phase.Patching) flushStage()
         when {
             newPosition == end -> if (phase == Phase.Patching) endPatch()
@@ -121,10 +143,13 @@ class ChainedWriteBuffer(
             else -> {
                 if (phase == Phase.Writing) {
                     patchEnd = end
+                    savedTailPos = pos
                     phase = Phase.Patching
                     current = stage
                     swap = stage.byteOrder != byteOrder
                     resolveSink(stage)
+                    pos = 0
+                    this.end = stage.capacity
                 }
                 patchAt = newPosition
             }
@@ -132,15 +157,14 @@ class ChainedWriteBuffer(
     }
 
     private fun flushStage() {
-        val staged = stage.position()
-        for (i in 0 until staged) setWritten(patchAt + i, stage[i])
-        patchAt += staged
-        stage.resetForWrite()
+        for (i in 0 until pos) setWritten(patchAt + i, stage[i])
+        patchAt += pos
+        pos = 0
     }
 
     private fun endPatch() {
         phase = Phase.Writing
-        useChunk(tail, currentLink)
+        useChunk(tail, currentLink, savedTailPos)
     }
 
     /** [maxBytes]: writes past it are counted and reported by [seal], not thrown. */
@@ -156,10 +180,8 @@ class ChainedWriteBuffer(
         if (phase == Phase.Patching) position(patchEnd)
         if (phase == Phase.Writing) {
             phase = Phase.Sealed
-            if (segments > 0) {
-                segEnd[segments - 1] = current.position()
-                current.setLimit(current.position()) // every further write reaches advance(), which refuses it
-            }
+            if (segments > 0) segEnd[segments - 1] = pos
+            end = pos // every further write reaches advance(), which refuses it
         }
         val written = position()
         return if (written > maxBytes) ChainSeal.TooLarge(written, maxBytes) else ChainSeal.Fits(written, linkCount())
@@ -172,10 +194,8 @@ class ChainedWriteBuffer(
             return
         }
         while (links.size > 1) free(links.size - 1)
-        val first = links[0] as PlatformBuffer
         clearState()
-        first.resetForWrite()
-        useChunk(first, 0)
+        useChunk(links[0] as PlatformBuffer, 0, 0)
         openSegment(0, 0)
     }
 
@@ -186,26 +206,64 @@ class ChainedWriteBuffer(
     }
 
     override fun writeByte(byte: Byte): WriteBuffer {
-        if (!current.hasRemaining()) advance()
-        current.writeByte(byte)
+        if (pos >= end) advance()
+        put(pos, byte.toInt())
+        pos++
         return this
     }
 
     override fun writeShort(short: Short): WriteBuffer {
-        if (current.remaining() < Short.SIZE_BYTES) advance()
-        current.writeShort(if (swap) short.reverseBytes() else short)
+        if (end - pos < Short.SIZE_BYTES) advance()
+        if (sink == Sink.Generic) return delegate { it.writeShort(if (swap) short.reverseBytes() else short) }
+        putNumber(short.toLong(), Short.SIZE_BYTES)
         return this
     }
 
     override fun writeInt(int: Int): WriteBuffer {
-        if (current.remaining() < Int.SIZE_BYTES) advance()
-        current.writeInt(if (swap) int.reverseBytes() else int)
+        if (end - pos < Int.SIZE_BYTES) advance()
+        if (sink == Sink.Generic) return delegate { it.writeInt(if (swap) int.reverseBytes() else int) }
+        putNumber(int.toLong(), Int.SIZE_BYTES)
         return this
     }
 
     override fun writeLong(long: Long): WriteBuffer {
-        if (current.remaining() < Long.SIZE_BYTES) advance()
-        current.writeLong(if (swap) long.reverseBytes() else long)
+        if (end - pos < Long.SIZE_BYTES) advance()
+        if (sink == Sink.Generic) return delegate { it.writeLong(if (swap) long.reverseBytes() else long) }
+        putNumber(long, Long.SIZE_BYTES)
+        return this
+    }
+
+    // The low [size] bytes of [value] at the cursor, in the chain's byte order.
+    private fun putNumber(
+        value: Long,
+        size: Int,
+    ) {
+        val at = pos
+        if (byteOrder == ByteOrder.BIG_ENDIAN) {
+            for (i in 0 until size) put(at + i, (value shr ((size - 1 - i) * Byte.SIZE_BITS)).toInt())
+        } else {
+            for (i in 0 until size) put(at + i, (value shr (i * Byte.SIZE_BITS)).toInt())
+        }
+        pos = at + size
+    }
+
+    // One byte at index [at] of `current`, through the sink resolved for it.
+    private fun put(
+        at: Int,
+        value: Int,
+    ) {
+        when (sink) {
+            Sink.Array -> sinkArray[sinkArrayOffset + at] = value.toByte()
+            Sink.Address -> UnsafeMemory.putByte(sinkAddress + at, value.toByte())
+            Sink.Generic -> current[at] = value.toByte()
+        }
+    }
+
+    // A write `current` makes itself from the cursor (its limit is its capacity), then the cursor moves past it.
+    private inline fun delegate(write: (PlatformBuffer) -> Unit): WriteBuffer {
+        current.position(pos)
+        write(current)
+        pos = current.position()
         return this
     }
 
@@ -217,9 +275,9 @@ class ChainedWriteBuffer(
         var from = offset
         var left = length
         while (left > 0) {
-            if (!current.hasRemaining()) advance()
-            val n = minOf(left, current.remaining())
-            current.writeBytes(bytes, from, n)
+            if (pos >= end) advance()
+            val n = minOf(left, end - pos)
+            delegate { it.writeBytes(bytes, from, n) }
             from += n
             left -= n
         }
@@ -228,15 +286,15 @@ class ChainedWriteBuffer(
 
     /** Copies [buffer]'s remaining bytes link by link; its limit is restored afterwards. */
     override fun write(buffer: ReadBuffer) {
-        val end = buffer.limit()
+        val limit = buffer.limit()
         try {
-            while (buffer.position() < end) {
-                if (!current.hasRemaining()) advance()
-                buffer.setLimit(minOf(end, buffer.position() + current.remaining()))
-                current.write(buffer)
+            while (buffer.position() < limit) {
+                if (pos >= end) advance()
+                buffer.setLimit(minOf(limit, buffer.position() + end - pos))
+                delegate { it.write(buffer) }
             }
         } finally {
-            buffer.setLimit(end)
+            buffer.setLimit(limit)
         }
     }
 
@@ -257,7 +315,7 @@ class ChainedWriteBuffer(
         }
         val view = buffer.slice()
         buffer.position(buffer.limit())
-        val resumeAt = current.position()
+        val resumeAt = pos
         closeTail()
         addLink(view, isBorrowed = true)
         openSegment(links.size - 1, 0)
@@ -295,7 +353,7 @@ class ChainedWriteBuffer(
         index: Int,
         byte: Byte,
     ) {
-        if (index !in 0 until end()) throw IndexOutOfBoundsException("index $index outside 0 until ${end()}")
+        if (index !in 0 until valueEnd()) throw IndexOutOfBoundsException("index $index outside 0 until ${valueEnd()}")
         var offset = index
         for (k in 0 until segments) {
             val length = endOf(k) - segStart[k]
@@ -339,11 +397,11 @@ class ChainedWriteBuffer(
      */
     @Suppress("ThrowsCount") // seeked back, too wide, no link wide enough
     fun reserve(maxWidth: Int): PrefixSlot {
-        if (phase == Phase.Patching) throw ChainStateException.NotAtEnd(patchAt + stage.position(), patchEnd)
+        refuseUnlessWriting()
         if (maxWidth < 1) throw ChainStateException.PrefixTooLarge(maxWidth, 1)
-        if (current.remaining() < maxWidth) advance()
-        if (current.remaining() < maxWidth) throw ChainStateException.PrefixTooLarge(maxWidth, current.remaining())
-        val gapStart = current.position()
+        if (end - pos < maxWidth) advance()
+        if (end - pos < maxWidth) throw ChainStateException.PrefixTooLarge(maxWidth, end - pos)
+        val gapStart = pos
         val gapEnd = gapStart + maxWidth
         val tail = segments - 1
         val bodyOffset = closedBytes + gapStart - segStart[tail]
@@ -356,7 +414,7 @@ class ChainedWriteBuffer(
             closeTail()
             openSegment(segLink[tail], gapEnd)
         }
-        current.position(gapEnd)
+        pos = gapEnd
         if (depth == slotSegment.size) growSlots()
         slotSegment[depth] = segments - 1
         slotGapEnd[depth] = gapEnd
@@ -373,15 +431,24 @@ class ChainedWriteBuffer(
 
     /**
      * Writes exactly [width] prefix bytes with [write], flush against the body of [slot], which
-     * must be the innermost open slot. The buffer [write] receives is bounded to the prefix and
-     * valid only during the call.
+     * must be the innermost open slot. [write] receives this chain with its cursor bounded to the
+     * prefix: writing past [width] bytes is a [ChainStateException.PrefixOverrun], and the slot
+     * stays open after any failure.
      */
     inline fun settle(
         slot: PrefixSlot,
         width: Int,
         write: (WriteBuffer) -> Unit,
     ) {
-        write(openPrefix(slot, width))
+        openPrefix(slot, width)
+        try {
+            write(this)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") failure: Throwable,
+        ) {
+            closePrefix()
+            throw failure
+        }
         commitPrefix(slot, width)
     }
 
@@ -390,15 +457,22 @@ class ChainedWriteBuffer(
     internal fun openPrefix(
         slot: PrefixSlot,
         width: Int,
-    ): WriteBuffer {
+    ) {
         val d = slot.depth
-        if (phase == Phase.Patching) throw ChainStateException.NotAtEnd(patchAt + stage.position(), patchEnd)
+        refuseUnlessWriting()
         if (d != depth - 1) throw ChainStateException.PrefixOutOfOrder(d, depth - 1)
         if (width < 0 || width > slotMax[d]) throw ChainStateException.PrefixTooLarge(width, slotMax[d])
-        if (width > prefixStage.capacity) prefixStage = BufferFactory.managed().allocate(width, byteOrder)
-        prefixStage.resetForWrite()
-        prefixStage.setLimit(width)
-        return prefixStage
+        val link = segLink[slotSegment[d]]
+        savedTailPos = pos
+        phase = Phase.Prefix
+        if (link != currentLink) {
+            current = links[link] as PlatformBuffer
+            current.setLimit(current.capacity)
+            resolveSink(current)
+        }
+        prefixStart = slotGapEnd[d] - width
+        pos = prefixStart
+        end = slotGapEnd[d]
     }
 
     @PublishedApi
@@ -406,12 +480,12 @@ class ChainedWriteBuffer(
         slot: PrefixSlot,
         width: Int,
     ) {
-        val written = prefixStage.position()
+        val written = pos - prefixStart
+        closePrefix()
         if (written != width) throw ChainStateException.PrefixLengthMismatch(width, written)
         val d = slot.depth
         val s = slotSegment[d]
         val gapEnd = slotGapEnd[d]
-        putPrefix(segLink[s], gapEnd - width, width)
         segStart[s] = gapEnd - width
         if (s != segments - 1) closedBytes += width
         depth--
@@ -425,23 +499,24 @@ class ChainedWriteBuffer(
         }
     }
 
-    // Copies the staged prefix into link [link] at [at]: through the resolved sink when it is the
-    // current link, else through the link itself.
-    private fun putPrefix(
-        link: Int,
-        at: Int,
-        width: Int,
-    ) {
-        val staged = prefixStage
-        if (link == currentLink) {
-            when (sink) {
-                Sink.Array -> for (i in 0 until width) sinkArray[sinkArrayOffset + at + i] = staged[i]
-                Sink.Address -> for (i in 0 until width) UnsafeMemory.putByte(sinkAddress + at + i, staged[i])
-                Sink.Generic -> for (i in 0 until width) tail[at + i] = staged[i]
-            }
-        } else {
-            val chunk = links[link] as PlatformBuffer
-            for (i in 0 until width) chunk[at + i] = staged[i]
+    /** Returns the cursor from a prefix to the tail; the slot stays open. */
+    @PublishedApi
+    internal fun closePrefix() {
+        phase = Phase.Writing
+        if (current !== tail) useChunk(tail, currentLink, savedTailPos) else restoreTailCursor()
+    }
+
+    private fun restoreTailCursor() {
+        pos = savedTailPos
+        end = tail.capacity
+    }
+
+    private fun refuseUnlessWriting() {
+        when (phase) {
+            Phase.Writing -> Unit
+            Phase.Patching -> throw ChainStateException.NotAtEnd(patchAt + pos, patchEnd)
+            Phase.Prefix -> throw ChainStateException.NotAtEnd(valueEnd(), valueEnd())
+            Phase.Sealed -> throw ChainStateException.SealedChain()
         }
     }
 
@@ -504,7 +579,7 @@ class ChainedWriteBuffer(
             segStart[k] -= delta
             if (k != segments - 1) segEnd[k] -= delta
         }
-        if (last == segments - 1) current.position(current.position() - delta)
+        if (last == segments - 1) pos -= delta
     }
 
     // Moves bytes [from, to) of chunk by shift, overlap-safe.
@@ -546,13 +621,9 @@ class ChainedWriteBuffer(
      */
     inline fun forEachLink(action: (ReadBuffer) -> Unit) {
         var k = beginHandOut()
-        try {
-            while (k < segments) {
-                action(runView(k))
-                k = nextRun()
-            }
-        } finally {
-            endHandOut()
+        while (k < segments) {
+            action(runView(k))
+            k = nextRun()
         }
     }
 
@@ -564,7 +635,7 @@ class ChainedWriteBuffer(
     @PublishedApi
     internal fun beginHandOut(): Int {
         when (phase) {
-            Phase.Writing, Phase.Patching -> throw ChainStateException.NotSealed()
+            Phase.Writing, Phase.Patching, Phase.Prefix -> throw ChainStateException.NotSealed()
             Phase.Sealed -> if (position() > maxBytes) throw ChainStateException.SealedTooLarge(position(), maxBytes)
         }
         return nextNonEmpty(0)
@@ -583,21 +654,13 @@ class ChainedWriteBuffer(
     @PublishedApi
     internal fun nextRun(): Int = nextNonEmpty(runEnd)
 
-    @PublishedApi
-    internal fun endHandOut() {
-        if (segments == 0) return
-        current.setLimit(current.capacity)
-        current.position(segEnd[segments - 1])
-        current.setLimit(current.position())
-    }
-
     // ===== Internals =====
 
-    private enum class Phase { Writing, Patching, Sealed }
+    private enum class Phase { Writing, Patching, Prefix, Sealed }
 
     private enum class Sink { Array, Address, Generic }
 
-    private fun endOf(k: Int): Int = if (k == segments - 1) tail.position() else segEnd[k]
+    private fun endOf(k: Int): Int = if (k == segments - 1) tailPos() else segEnd[k]
 
     private fun nextNonEmpty(from: Int): Int {
         var k = from
@@ -623,6 +686,7 @@ class ChainedWriteBuffer(
                 flushStage() // the stage is full: its bytes go to their place, and it takes the next ones
                 return
             }
+            Phase.Prefix -> throw ChainStateException.PrefixOverrun(end - prefixStart)
             Phase.Writing -> Unit
         }
         val written = position()
@@ -633,27 +697,30 @@ class ChainedWriteBuffer(
                 addLink(pool.acquireLink(MIN_LINK_BYTES), isBorrowed = false)
                 discardLink = links.size - 1
             }
-            val discard = links[discardLink] as PlatformBuffer
-            discard.resetForWrite()
-            useChunk(discard, discardLink)
+            useChunk(links[discardLink] as PlatformBuffer, discardLink, 0)
             openSegment(discardLink, 0)
             return
         }
         val chunk = pool.acquireLink(MIN_LINK_BYTES)
         addLink(chunk, isBorrowed = false)
-        useChunk(chunk, links.size - 1)
+        useChunk(chunk, links.size - 1, 0)
         openSegment(links.size - 1, 0)
     }
 
+    // Makes [chunk] (link [index]) the tail and points the cursor at [at] in it.
     private fun useChunk(
         chunk: PlatformBuffer,
         index: Int,
+        at: Int,
     ) {
         current = chunk
         tail = chunk
         currentLink = index
         swap = chunk.byteOrder != byteOrder
+        chunk.setLimit(chunk.capacity) // a delegated write may reach any byte of the link
         resolveSink(chunk)
+        pos = at
+        end = chunk.capacity
     }
 
     private fun resolveSink(chunk: PlatformBuffer) {
@@ -709,7 +776,7 @@ class ChainedWriteBuffer(
 
     private fun closeTail() {
         val tail = segments - 1
-        segEnd[tail] = current.position()
+        segEnd[tail] = pos
         closedBytes += segEnd[tail] - segStart[tail]
     }
 
@@ -745,6 +812,8 @@ class ChainedWriteBuffer(
         phase = Phase.Writing
         sink = Sink.Generic
         sinkArray = EMPTY
+        pos = 0
+        end = 0
         discardLink = -1
         segments = 0
         closedBytes = 0
@@ -755,14 +824,21 @@ class ChainedWriteBuffer(
      * Encodes [text] with U+FFFD substitution, returning the bytes written: each link takes every
      * whole code point that fits, and the next link resumes at the first that did not.
      *
-     * Chars are copied a window at a time into [chars] and encoded from there. Reading them one by
-     * one through `CharSequence.get` costs a call per char on the JVM whenever C2 judges
+     * Chars up to the first above U+00FF are read in place: a String holding only those is
+     * Latin-1 backed, and `String.charAt`'s Latin-1 branch is the one C2 keeps inline. From there
+     * on (necessarily a UTF-16-backed String) chars are copied a window at a time into [chars] and
+     * encoded from it: read one by one, they cost a call per char on the JVM whenever C2 judges
      * `String.charAt`'s UTF-16 branch cold, which its process-wide profile decides, not this text.
      */
     private fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
         val length = text.length
         var from = 0
+        while (true) {
+            from = encodeLatin1IntoCurrent(text, from)
+            if (from == length || text[from].code > LATIN1_MAX) break
+            advance() // the next Latin-1 char did not fit
+        }
         while (from < length) {
             var count = minOf(chars.size, length - from)
             // A pair split by the window's end would read as a lone surrogate: leave it for the next.
@@ -782,30 +858,51 @@ class ChainedWriteBuffer(
         return position() - start
     }
 
+    // Encodes chars of [text] from [from] while they are Latin-1 and fit; returns the next char.
+    private fun encodeLatin1IntoCurrent(
+        text: CharSequence,
+        from: Int,
+    ): Int {
+        val chunk = current
+        val packed =
+            when (sink) {
+                Sink.Array -> {
+                    val array = sinkArray
+                    val base = sinkArrayOffset
+                    encodeLatin1(text, from, pos, end) { index, value -> array[base + index] = value.toByte() }
+                }
+                Sink.Address -> {
+                    val base = sinkAddress
+                    encodeLatin1(text, from, pos, end) { i, value -> UnsafeMemory.putByte(base + i, value.toByte()) }
+                }
+                Sink.Generic -> encodeLatin1(text, from, pos, end) { index, value -> chunk[index] = value.toByte() }
+            }
+        pos = packed.toInt()
+        return (packed ushr Int.SIZE_BITS).toInt()
+    }
+
     private fun encodeIntoCurrent(
         count: Int,
         from: Int,
     ): Int {
         val window = chars
         val chunk = current
-        val start = chunk.position()
-        val end = chunk.limit()
         val packed =
             when (sink) {
                 Sink.Array -> {
                     val array = sinkArray
                     val base = sinkArrayOffset
-                    encodeUtf8(window, from, count, start, end) { index, value -> array[base + index] = value.toByte() }
+                    encodeUtf8(window, from, count, pos, end) { index, value -> array[base + index] = value.toByte() }
                 }
                 Sink.Address -> {
                     val base = sinkAddress
-                    encodeUtf8(window, from, count, start, end) { i, value ->
+                    encodeUtf8(window, from, count, pos, end) { i, value ->
                         UnsafeMemory.putByte(base + i, value.toByte())
                     }
                 }
-                Sink.Generic -> encodeUtf8(window, from, count, start, end) { index, value -> chunk[index] = value.toByte() }
+                Sink.Generic -> encodeUtf8(window, from, count, pos, end) { index, value -> chunk[index] = value.toByte() }
             }
-        chunk.position(packed.toInt())
+        pos = packed.toInt()
         return (packed ushr Int.SIZE_BITS).toInt()
     }
 
@@ -815,9 +912,44 @@ class ChainedWriteBuffer(
         const val MIN_LINK_BYTES = 8
         const val DEFAULT_GAP_CLOSE_LIMIT = 1024
         const val TEXT_WINDOW_CHARS = 512
+        const val LATIN1_MAX = 0xFF
         const val NO_FILL = "a chain has no remaining space to fill"
         val EMPTY = ByteArray(0)
     }
+}
+
+/**
+ * Encodes chars of [text] from [from] as UTF-8 into byte indices `[start, end)` through [put] while
+ * they are below U+0100, stopping at the first that is not or does not fit. Returns `(next char
+ * index shl 32) or next byte`.
+ */
+@Suppress("MagicNumber")
+private inline fun encodeLatin1(
+    text: CharSequence,
+    from: Int,
+    start: Int,
+    end: Int,
+    put: (Int, Int) -> Unit,
+): Long {
+    val length = text.length
+    var i = from
+    var p = start
+    while (i < length) {
+        val c = text[i].code
+        if (c < 0x80) {
+            if (p >= end) break
+            put(p++, c)
+        } else if (c < 0x100) {
+            if (p + 2 > end) break
+            put(p, 0xC0 or (c shr 6))
+            put(p + 1, 0x80 or (c and 0x3F))
+            p += 2
+        } else {
+            break
+        }
+        i++
+    }
+    return (i.toLong() shl Int.SIZE_BITS) or p.toLong()
 }
 
 /**
@@ -917,6 +1049,11 @@ sealed class ChainStateException(
         val requested: Int,
         val available: Int,
     ) : ChainStateException("prefix of $requested byte(s) does not fit $available")
+
+    /** The prefix writer wrote past the [declared] bytes of its prefix. */
+    class PrefixOverrun(
+        val declared: Int,
+    ) : ChainStateException("prefix writer wrote past its $declared declared byte(s)")
 
     /** The prefix writer wrote [written] bytes where [declared] were declared. */
     class PrefixLengthMismatch(

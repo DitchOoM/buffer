@@ -278,6 +278,9 @@ class ChainedWriteBufferTests {
         assertFailsWith<ChainStateException.PrefixOpen> { chain.seal() }
         assertFailsWith<ChainStateException.PrefixTooLarge> { chain.settle(inner, 5) { } }
         assertFailsWith<ChainStateException.PrefixLengthMismatch> { chain.settle(inner, 2) { it.writeByte(4) } }
+        assertFailsWith<ChainStateException.PrefixOverrun> { chain.settle(inner, 1) { it.writeShort(0x0404) } }
+        assertFailsWith<ChainStateException.PrefixOverrun> { chain.settle(inner, 2) { it.writeText("abc") } }
+        assertFailsWith<ChainStateException.NotAtEnd> { chain.settle(inner, 1) { chain.reserve(1) } }
         assertFailsWith<ChainStateException.PrefixTooLarge> { chain.reserve(17) }
         chain.settle(inner, 1) { it.writeByte(4) }
         chain.settle(outer, 1) { it.writeByte(5) }
