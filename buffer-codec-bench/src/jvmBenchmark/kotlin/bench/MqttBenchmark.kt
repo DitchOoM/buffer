@@ -11,7 +11,6 @@ import bench.mqtt.KxPublish
 import bench.mqtt.MqttFixtures
 import bench.mqtt.SlicePayload
 import bench.mqtt.Text
-import bench.mqtt.encodeInPlace
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -127,11 +126,11 @@ open class MqttBenchmark {
         return out.position()
     }
 
-    /** Prototype: in-place framed encode (generated `encodeInto`), dispatched as the parent would. */
+    /** Generated size-first `encodeInto`, through the dispatcher, straight into the output buffer. */
     @Benchmark @OperationsPerInvocation(N)
-    fun encodeGeneratedInPlace(): Int {
+    fun encodeGeneratedInto(): Int {
         val out = clear()
-        for (p in packets) encodeInPlace(p, out)
+        for (p in packets) GENERATED.encodeInto(out, p, EncodeContext.Empty)
         return out.position()
     }
 

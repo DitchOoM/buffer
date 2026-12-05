@@ -243,7 +243,7 @@ class EncodeIntoAgreementTest {
             for (delta in -2..2) {
                 val topic = unit.repeat(40)
                 val filler = 16_384 + delta - 2 - topic.encodeToByteArray().size
-                mqttAgrees(MqttPacket.Publish(topic = topic, payload = blob(filler)), label = "$unit 16384${delta}")
+                mqttAgrees(MqttPacket.Publish(topic = topic, payload = blob(filler)), label = "$unit 16384$delta")
             }
         }
     }
@@ -357,6 +357,7 @@ class EncodeIntoAgreementTest {
     @Test
     fun otherFramedCodecsAgree() {
         val ctx = EncodeContext.Empty
+
         fun check(
             label: String,
             old: ReadBuffer,
@@ -381,7 +382,12 @@ class EncodeIntoAgreementTest {
         for (d in dispatch) {
             check("14c $d", Slice14cFramedDispatchCodec.encode(d, ctx, heap)) { Slice14cFramedDispatchCodec.encodeInto(it, d, ctx) }
         }
-        val unknownRaw = heap.allocate(3).also { it.writeByte(9) }.also { it.writeByte(8) }.also { it.writeByte(7) }
+        val unknownRaw =
+            heap
+                .allocate(3)
+                .also { it.writeByte(9) }
+                .also { it.writeByte(8) }
+                .also { it.writeByte(7) }
         unknownRaw.resetForRead()
         val ops =
             listOf(
@@ -473,7 +479,10 @@ private object HandMqtt {
                 header = p.header.raw.toInt()
                 text(p.topic)
                 p.packetId?.let { short(it.raw.toInt()) }
-                body += p.payload.bytes.peek().toList()
+                body +=
+                    p.payload.bytes
+                        .peek()
+                        .toList()
             }
             is MqttPacket.PubAck -> {
                 header = p.header.raw.toInt()

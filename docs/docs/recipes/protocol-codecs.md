@@ -579,6 +579,31 @@ variant inherits the framing rule — there is no per-variant override.
 See [Length Codecs](#length-codecs-boundinglengthcodec) for the
 `BoundingLengthCodec` contract.
 
+#### Encoding into your buffer: `encodeInto`
+
+A `@FramedBy` codec (and its dispatcher) also gets
+`encodeInto(buffer, value, context)`, which writes the frame straight into
+`buffer` at its position:
+
+```kotlin
+val codec = MqttPacketCodec(MyPayloadCodec)
+codec.encodeInto(socketBuffer, packet, EncodeContext.Empty)
+```
+
+The generator picks how per codec, at build time, from the field kinds:
+
+- **Every part sized up front** (fixed-width fields, text sized by its
+  `TextPolicy`, nested codecs whose `wireSize` returns `WireSize.exact`):
+  sizes are summed, the prefix is written, then the body. No scratch buffer
+  and no allocation.
+- **A part whose size only writing reveals** (a list, a codec returning
+  `WireSize.Unknown`): that part is encoded ahead into a pooled
+  `ChainedWriteBuffer` and copied into its place once the prefix is written.
+
+There is no setting. A `wireSize` that disagrees with what `encode` wrote
+throws `EncodedSizeMismatchException`. If `buffer` is too small, it throws
+`BufferOverflowException`.
+
 ### `@ForwardCompatible` — Skip and Preserve Unknown Variants
 
 When an old decoder meets a discriminator a newer peer added, the usual

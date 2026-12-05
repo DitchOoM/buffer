@@ -128,5 +128,4 @@ private val heapTextWindow: ThreadLocal<CharArray> = ThreadLocal.withInitial { C
 private fun heapOverflow(
     pos: Int,
     limit: Int,
-): BufferOverflowException =
-    BufferOverflowException("Buffer overflow: cannot write UTF-8 string at position $pos (limit=$limit)")
+): BufferOverflowException = BufferOverflowException("Buffer overflow: cannot write UTF-8 string at position $pos (limit=$limit)")
