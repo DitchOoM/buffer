@@ -153,7 +153,7 @@ enum class LengthPrefix {
  * )
  * ```
  */
-@Target(AnnotationTarget.VALUE_PARAMETER)
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.BINARY)
 annotation class LengthPrefixed(
     val prefix: LengthPrefix = LengthPrefix.Short,
@@ -227,7 +227,7 @@ annotation class LengthPrefixed(
  * to know its end without re-encoding. Move `@RemainingBytes` to the
  * end of the constructor parameter list, or remove the trailer.
  */
-@Target(AnnotationTarget.VALUE_PARAMETER)
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.BINARY)
 annotation class RemainingBytes
 
@@ -389,7 +389,7 @@ annotation class Count
  *
  * @param value Number of bytes on the wire (1-8).
  */
-@Target(AnnotationTarget.VALUE_PARAMETER)
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.BINARY)
 annotation class WireBytes(
     val value: Int,

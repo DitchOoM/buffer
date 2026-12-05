@@ -1,5 +1,9 @@
 package com.ditchoom.buffer.codec.test.lent.gen
 
+import com.ditchoom.buffer.codec.annotations.LengthPrefix
+import com.ditchoom.buffer.codec.annotations.LengthPrefixed
+import com.ditchoom.buffer.codec.annotations.RemainingBytes
+import com.ditchoom.buffer.codec.annotations.WireBytes
 import com.ditchoom.buffer.codec.test.lent.mqtt.BinaryProperty
 import com.ditchoom.buffer.codec.test.lent.mqtt.Delivery
 import com.ditchoom.buffer.codec.test.lent.mqtt.DisconnectReason
@@ -26,9 +30,7 @@ import com.ditchoom.buffer.codec.wire.LentBytes
 import com.ditchoom.buffer.codec.wire.LentText
 import com.ditchoom.buffer.codec.wire.NonZero
 import com.ditchoom.buffer.codec.wire.Packet
-import com.ditchoom.buffer.codec.wire.Prefixed
 import com.ditchoom.buffer.codec.wire.Repeated
-import com.ditchoom.buffer.codec.wire.Scalar
 import com.ditchoom.buffer.codec.wire.Shape
 import com.ditchoom.buffer.codec.wire.Tag
 import com.ditchoom.buffer.codec.wire.TagBlock
@@ -36,8 +38,6 @@ import com.ditchoom.buffer.codec.wire.TagKind
 import com.ditchoom.buffer.codec.wire.TagSpace
 import com.ditchoom.buffer.codec.wire.Tail
 import com.ditchoom.buffer.codec.wire.Text
-import com.ditchoom.buffer.codec.wire.ToEnd
-import com.ditchoom.buffer.codec.wire.Width
 
 /*
  * MQTT 5.0 PUBLISH, PUBACK / PUBREC and DISCONNECT as lent-head schemas. The hand-written codecs
@@ -64,21 +64,21 @@ internal interface Mqtt5PublishWire {
     @FlagBits(from = 0, width = 1)
     val retain: Retain
 
-    @Prefixed(Width.U16)
+    @LengthPrefixed(LengthPrefix.Short)
     @Lent
     @Text(encodingForbids = "\u0000", forbids = "+#")
     @Field("TopicName")
     val topic: LentText
 
     @CarriedBy("delivery")
-    @Scalar(Width.U16)
+    @WireBytes(2)
     @NonZero
     @Field("PacketIdentifier")
     val packetId: PacketId
 
     val properties: PublishPropertiesWire
 
-    @ToEnd
+    @RemainingBytes
     @Lent
     val payload: LentBytes
 }
@@ -87,12 +87,12 @@ internal interface Mqtt5PublishWire {
 @Packet(of = Mqtt5Wire::class, type = 5, name = "PubRec", message = "PubRec")
 @Kinds(name = "Mqtt5PubAckKind", head = "Mqtt5PublishAck")
 internal interface Mqtt5PubAckWire {
-    @Scalar(Width.U16)
+    @WireBytes(2)
     @NonZero
     @Field("PacketIdentifier")
     val packetId: PacketId
 
-    @Scalar(Width.U8)
+    @WireBytes(1)
     @Tail
     @Field("ReasonCode")
     val reason: PubAckReason
@@ -110,7 +110,7 @@ internal interface Mqtt5PubAckWire {
     defaultName = "Normal",
 )
 internal interface Mqtt5DisconnectWire {
-    @Scalar(Width.U8)
+    @WireBytes(1)
     @Tail
     @Field("ReasonCode")
     val reason: DisconnectReason

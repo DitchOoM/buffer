@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.processor
 import com.google.devtools.ksp.getAllSuperTypes
 import com.google.devtools.ksp.getDeclaredProperties
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
@@ -105,8 +106,13 @@ class ProtocolMessageProcessor(
     private val logger: KSPLogger,
 ) : SymbolProcessor {
     private val emitter = CodecEmitter(codeGenerator, logger)
+    private var lentDone = false
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
+        if (!lentDone) {
+            lentDone = true
+            emitLent(resolver)
+        }
         // Payload lives in buffer-codec, the same artifact that defines
         // @ProtocolMessage. If we have any @ProtocolMessage symbols to
         // process, buffer-codec is on the classpath and Payload resolves.
@@ -213,6 +219,25 @@ class ProtocolMessageProcessor(
      */
     override fun finish() {
         emitter.writeSchemaDescriptor()
+    }
+
+    /** The lent output: a frames object per `@Frame` root, then each of its tag blocks and packets. Runs once, in the first round. */
+    private fun emitLent(resolver: Resolver) {
+        when (val analysis = analyzeLentSchemas(resolver)) {
+            is LentAnalysis.Rejected -> analysis.diagnostics.forEach { logger.error(it.message, it.node) }
+            is LentAnalysis.Supported ->
+                for (root in analysis.roots) {
+                    val deps = Dependencies(aggregating = true, *analysis.sources.getValue(root).toTypedArray())
+
+                    fun write(
+                        name: String,
+                        text: String,
+                    ) = codeGenerator.createNewFile(deps, root.pkg, name).bufferedWriter().use { it.write(text) }
+                    write(root.framesName, WireEmitter.frames(root))
+                    for (block in root.blocks) write(block.name, WireEmitter.block(block))
+                    for (packet in root.packets) write(packet.codecName, WireEmitter.packet(packet))
+                }
+        }
     }
 
     private fun validateSealedDispatcher(parent: KSClassDeclaration) {
