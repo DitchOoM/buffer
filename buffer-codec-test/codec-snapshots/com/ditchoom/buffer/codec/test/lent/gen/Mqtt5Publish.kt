@@ -37,11 +37,15 @@ public value class Mqtt5PublishHead internal constructor(
 
     private fun remainingLength(input: ReadBuffer): Int {
         val at = input.position() + 1
-        val first = input[at].toInt()
-        if (first >= 0) return first
-        var value = first and 0x7F
-        for (i in 1 until headerBytes - 1) value = value or ((input[at + i].toInt() and 0x7F) shl (7 * i))
-        return value
+        return when (headerBytes) {
+            2 -> input[at].toInt()
+            3 -> (input[at].toInt() and 0x7F) or (input[at + 1].toInt() shl 7)
+            else -> {
+                var value = 0
+                for (i in 0 until headerBytes - 1) value = value or ((input[at + i].toInt() and 0x7F) shl (7 * i))
+                value
+            }
+        }
     }
 
     public val delivery: Delivery get() = DeliveryWire.fromWire(flags and 14, ((bits ushr 18) and 0xFFFFL).toInt())
