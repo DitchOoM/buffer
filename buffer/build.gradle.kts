@@ -118,7 +118,10 @@ kotlin {
     js {
         outputModuleName.set("buffer-kt")
         browser()
-        nodejs()
+        // Mocha's default 2 s per test is a timing budget, not a check: suites that walk every
+        // boundary case (ReadTextBoundaryTests ~0.4 s here) exceed it on a loaded CI runner. Same
+        // 10 s the browser runner gets from karma.config.d.
+        nodejs { testTask { useMocha { timeout = "10s" } } }
         compilations.create("benchmark") {
             associateWith(this@js.compilations.getByName("main"))
         }
@@ -126,7 +129,10 @@ kotlin {
 
     wasmJs {
         browser()
-        nodejs()
+        // Mocha's default 2 s per test is a timing budget, not a check: suites that walk every
+        // boundary case (ReadTextBoundaryTests ~0.4 s here) exceed it on a loaded CI runner. Same
+        // 10 s the browser runner gets from karma.config.d.
+        nodejs { testTask { useMocha { timeout = "10s" } } }
         compilations.create("benchmark") {
             associateWith(this@wasmJs.compilations.getByName("main"))
         }
