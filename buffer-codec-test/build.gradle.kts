@@ -118,6 +118,7 @@ kotlin {
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
+            kotlin.srcDir("src/jvmLentBench/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
             }
@@ -259,4 +260,25 @@ tasks.named<Test>("jvmTest") {
             .file("src/codecSchema/codec-schema.txt")
             .asFile.absolutePath,
     )
+}
+
+// Generated lent-head codecs against the hand-written oracle and a floor, interleaved:
+// ./gradlew :buffer-codec-test:lentBench [-PlentBenchArgs="rounds=21 only=PUBLISH"]
+tasks.register<JavaExec>("lentBench") {
+    val benchmark = kotlin.jvm().compilations.getByName("benchmark")
+    dependsOn(benchmark.compileTaskProvider)
+    classpath = files(benchmark.output.allOutputs, benchmark.runtimeDependencyFiles)
+    mainClass.set("com.ditchoom.buffer.codec.test.lent.bench.LentBenchKt")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    providers.gradleProperty("lentBenchArgs").orNull?.let { args(it.split(' ')) }
+}
+
+// The same benchmark as a directory to run on another machine: java -cp 'lentbench/*' ...LentBenchKt
+tasks.register<Sync>("lentBenchDir") {
+    val benchmark = kotlin.jvm().compilations.getByName("benchmark")
+    dependsOn(benchmark.compileTaskProvider)
+    from(benchmark.runtimeDependencyFiles.filter { it.name.endsWith(".jar") })
+    from(benchmark.output.allOutputs.filter { it.isDirectory }) { into("classes") }
+    from(benchmark.runtimeDependencyFiles.filter { it.isDirectory }) { into("classes") }
+    into(layout.buildDirectory.dir("lentbench"))
 }
