@@ -352,6 +352,49 @@ private fun cases(n: Int): List<Case> {
             )
     }
     run {
+        // The case above encodes every message from ONE payload buffer (the payload is aliased across messages).
+        // This one gives each message its own payload buffer, so the two modes of the alias encode can be told apart.
+        val pays = Array(n) { payload(16) }
+        val hProps = HPublishProperties.None.withTopicAlias(TopicAlias.of(7))
+        val gProps = GPublishProperties.None.withTopicAlias(TopicAlias.of(7))
+        val bytes =
+            concat(
+                n,
+            ) { b -> for (i in 0 until n) HPublish.encodeInto(b, ids[i], Retain.NotRetained, "", hProps, pays[i].also { it.position(0) }) }
+        list +=
+            Case(
+                "encode 5.0 PUBLISH alias 16 B distinct payloads",
+                bytes,
+                n,
+                listOf(
+                    "hand-written" to { _, out ->
+                        for (i in 0 until n) {
+                            HPublish.encodeInto(
+                                out,
+                                ids[i],
+                                Retain.NotRetained,
+                                "",
+                                hProps,
+                                pays[i].also { it.position(0) },
+                            )
+                        }
+                    },
+                    "generated" to { _, out ->
+                        for (i in 0 until n) {
+                            GPublish.encodeInto(
+                                out,
+                                ids[i],
+                                Retain.NotRetained,
+                                "",
+                                gProps,
+                                pays[i].also { it.position(0) },
+                            )
+                        }
+                    },
+                ),
+            )
+    }
+    run {
         val idList = Array(n) { PacketId.of(1 + it % 65000) }
         val bytes = concat(n) { b -> for (id in idList) HAckKind.PubAck.encodeInto(b, id, ReasonCode.Success, HAckProperties.None) }
         list +=
