@@ -72,4 +72,32 @@ class WireRuntimeTest {
         assertEquals('+', WireText.size("+\u0000", nul, wild).fault.fold({ ' ' }, { it }))
         assertEquals(TextFault.IllFormed, WireText.size("\uD800", nul, wild).fault)
     }
+
+    @Test
+    fun isPlainAgreesWithSizeAcrossWindowsAndCharWidths() {
+        val wild = (1L shl '#'.code) or (1L shl '+'.code) or 1L
+        val samples =
+            listOf(
+                "",
+                "sensors/kitchen/temperature",
+                "a".repeat(256),
+                "a".repeat(257),
+                "a".repeat(600),
+                "a".repeat(300) + "#",
+                "a".repeat(256) + "\u00e9",
+                "a".repeat(255) + "\u4e16",
+                "\u0000",
+                "+",
+                "caf\u00e9",
+                "\uD83D\uDE00",
+                "\u007f",
+                "@[",
+            )
+        for (s in samples) {
+            val size = WireText.size(s, 0L, wild)
+            val expected = size.passed && size.bytes == s.length
+            assertEquals(expected, WireText.isPlain(s, wild), "isPlain(${s.take(12)}..., length ${s.length})")
+        }
+        assertTrue(WireText.isPlain("a#b+c", 1L))
+    }
 }

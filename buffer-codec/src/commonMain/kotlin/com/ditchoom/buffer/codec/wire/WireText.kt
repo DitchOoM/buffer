@@ -107,6 +107,15 @@ object WireText {
     }
 
     /**
+     * Whether [text] is ASCII with no character of [forbids]: then its UTF-8 size is its length.
+     * The common case of [size], with no branch per character.
+     */
+    fun isPlain(
+        text: String,
+        forbids: Long,
+    ): Boolean = plainText(text, forbids)
+
+    /**
      * The UTF-8 size of [text] after checking it can be sent: no lone surrogate and no character of
      * [encodingForbids] or [forbids], the first problem in character order.
      */

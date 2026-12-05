@@ -273,19 +273,10 @@ internal object WireEmitter {
         s.l("        text: String,")
         s.l("        field: ${n.fe},")
         s.l("    ): Int {")
-        s.l("        // ASCII without the rule's characters (the common case) is one byte per char: count it here,")
-        s.l("        // and leave anything else to the full check.")
-        s.l("        // No branch per char: OR every char together (non-ASCII shows above 0x7F) and OR in the rule's")
-        s.l("        // mask bit for chars below 64; one test at the end.")
-        s.l("        val n = text.length")
-        s.l("        var high = 0")
-        s.l("        var hit = 0L")
-        s.l("        for (i in 0 until n) {")
-        s.l("            val c = text[i].code")
-        s.l("            high = high or c")
-        s.l("            hit = hit or ((${maskLiteral(rule.all)} ushr c) and ((c - 64).toLong() ushr 63))")
-        s.l("        }")
-        s.l("        if (high < 0x80 && hit and 1L == 0L) {")
+        s.l("        // ASCII without the rule's characters (the common case) is one byte per char; anything else")
+        s.l("        // takes the full check.")
+        s.l("        if (${n.text}.isPlain(text, ${maskLiteral(rule.all)})) {")
+        s.l("            val n = text.length")
         s.l("            if (n > 0xFFFF) ${n.ef}.textTooLong(field, n)")
         s.l("            return n")
         s.l("        }")
@@ -337,7 +328,12 @@ internal object WireEmitter {
             val id = tagBytes(t.id)
             when (t.kind) {
                 TagKindM.U8, TagKindM.U16, TagKindM.U32 -> {
-                    val w = if (t.kind == TagKindM.U8) 1 else if (t.kind == TagKindM.U16) 2 else 4
+                    val w =
+                        when (t.kind) {
+                            TagKindM.U8 -> 1
+                            TagKindM.U16 -> 2
+                            else -> 4
+                        }
                     s.l("            n += $ty.fold(${t.name}, { 0 }, { ${id + w} })")
                 }
                 TagKindM.Vbi ->
@@ -360,7 +356,10 @@ internal object WireEmitter {
             val parts =
                 checked.mapIndexed { k, t ->
                     val ty = types.getValue(t.name)
-                    if (t.kind == TagKindM.TextPair) "(if (${t.name}.size > 0) ${1 shl k} else 0)" else "$ty.fold(${t.name}, { 0 }, { ${1 shl k} })"
+                    when (t.kind) {
+                        TagKindM.TextPair -> "(if (${t.name}.size > 0) ${1 shl k} else 0)"
+                        else -> "$ty.fold(${t.name}, { 0 }, { ${1 shl k} })"
+                    }
                 }
             s.l("        ${parts.joinToString(" or\n            ")}")
         }
@@ -373,11 +372,13 @@ internal object WireEmitter {
             val ty = types.getValue(t.name)
             val id = tagBytes(t.id)
             val rule = t.rule?.let { b.root.textIndex(it) }
+            val field = n.field(t.field)
+            val present = "checkedTags and ${1 shl k} != 0"
             when (t.kind) {
                 TagKindM.Text ->
-                    s.l("        if (checkedTags and ${1 shl k} != 0) n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.textSize$rule(it, ${n.field(t.field)}) })")
+                    s.l("        if ($present) n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.textSize$rule(it, $field) })")
                 TagKindM.Binary ->
-                    s.l("        if (checkedTags and ${1 shl k} != 0) n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.bytesSize(it, ${n.field(t.field)}) })")
+                    s.l("        if ($present) n += $ty.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.bytesSize(it, $field) })")
                 TagKindM.TextPair -> {
                     s.l("        if (checkedTags and ${1 shl k} != 0) {")
                     s.l("            for (k in 0 until ${t.name}.size) {")

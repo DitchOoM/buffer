@@ -177,19 +177,10 @@ public object Mqtt5Frames {
         text: String,
         field: WireField,
     ): Int {
-        // ASCII without the rule's characters (the common case) is one byte per char: count it here,
-        // and leave anything else to the full check.
-        // No branch per char: OR every char together (non-ASCII shows above 0x7F) and OR in the rule's
-        // mask bit for chars below 64; one test at the end.
-        val n = text.length
-        var high = 0
-        var hit = 0L
-        for (i in 0 until n) {
-            val c = text[i].code
-            high = high or c
-            hit = hit or ((0x80800000001L ushr c) and ((c - 64).toLong() ushr 63))
-        }
-        if (high < 0x80 && hit and 1L == 0L) {
+        // ASCII without the rule's characters (the common case) is one byte per char; anything else
+        // takes the full check.
+        if (WireText.isPlain(text, 0x80800000001L)) {
+            val n = text.length
             if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, n)
             return n
         }
@@ -238,19 +229,10 @@ public object Mqtt5Frames {
         text: String,
         field: WireField,
     ): Int {
-        // ASCII without the rule's characters (the common case) is one byte per char: count it here,
-        // and leave anything else to the full check.
-        // No branch per char: OR every char together (non-ASCII shows above 0x7F) and OR in the rule's
-        // mask bit for chars below 64; one test at the end.
-        val n = text.length
-        var high = 0
-        var hit = 0L
-        for (i in 0 until n) {
-            val c = text[i].code
-            high = high or c
-            hit = hit or ((0x1L ushr c) and ((c - 64).toLong() ushr 63))
-        }
-        if (high < 0x80 && hit and 1L == 0L) {
+        // ASCII without the rule's characters (the common case) is one byte per char; anything else
+        // takes the full check.
+        if (WireText.isPlain(text, 0x1L)) {
+            val n = text.length
             if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, n)
             return n
         }
