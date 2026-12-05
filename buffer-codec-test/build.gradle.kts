@@ -114,6 +114,10 @@ kotlin {
         // the plugin's task wiring is covered by buffer-codec-gradle-plugin's TestKit tests.
         jvmTest.dependencies {
             implementation(project(":buffer-codec-schema"))
+            // LentApiSurfaceTest dumps public APIs exactly as the binary-compatibility-validator does.
+            implementation(libs.binary.compatibility.validator.api)
+            implementation(libs.kotlin.metadata.jvm)
+            implementation(libs.asm.tree)
         }
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {
@@ -244,6 +248,19 @@ tasks.named<Test>("jvmTest") {
     systemProperty(
         "update.snapshots",
         providers.systemProperty("update.snapshots").getOrElse("false"),
+    )
+    // LentApiSurfaceTest and LentOracleDriftTest: the committed hand-written mqtt b9134f6 baselines and the oracle copy.
+    systemProperty(
+        "lent.baseline",
+        layout.projectDirectory
+            .dir("src/jvmTest/lent-baseline")
+            .asFile.absolutePath,
+    )
+    systemProperty(
+        "lent.oracle",
+        layout.projectDirectory
+            .dir("src/commonMain/kotlin/com/ditchoom/buffer/codec/test/lent/mqtt")
+            .asFile.absolutePath,
     )
     // Wire-compat gate (CodecSchemaDriftGateTest): the freshly-generated aggregate descriptor and
     // the committed baseline. Shares the `update.snapshots` flag to re-accept the baseline.
