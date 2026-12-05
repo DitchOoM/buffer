@@ -69,6 +69,8 @@ class AgreementTest {
                     }
                 }
             assertContentEquals(hand, gen, "generated encode $kind $text")
+            val inPlace = bytes { out -> packets.forEach { bench.mqtt.encodeInPlace(it, out as PlatformBuffer) } }
+            assertContentEquals(hand, inPlace, "generated in-place encode $kind $text")
             val kx =
                 bytes { out ->
                     repeat(50) {

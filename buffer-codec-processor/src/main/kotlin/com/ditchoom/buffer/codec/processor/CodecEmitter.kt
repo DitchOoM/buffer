@@ -244,6 +244,7 @@ internal class CodecEmitter(
                 .addSuperinterface(FRAME_DETECTOR_CN)
                 .addFunction(buildFramedByDecodeFun(shape, framedBy))
                 .addFunction(buildFramedByEncodeFun(shape, framedBy))
+                .addFunction(buildFramedByEncodeIntoFun(shape, framedBy))
                 .addFunction(buildFramedByPeekFrameFun(shape, framedBy))
                 .build()
         return FileSpec
@@ -361,6 +362,51 @@ internal class CodecEmitter(
             .addParameter("context", ENCODE_CONTEXT_CN)
             .addParameter("factory", BUFFER_FACTORY_CN)
             .returns(READ_BUFFER_CN)
+            .addCode(body.build())
+            .build()
+    }
+
+    /**
+     * In-place framed encode: writes `[header?][prefix][body]` at [PlatformBuffer.position] of the
+     * caller's buffer, with no per-message buffer, lambda or slice. The prefix slot is reserved at
+     * the framing codec's MINIMUM width (its width for a zero-length body); a body that needs a wider
+     * prefix is moved right once by the difference (an overlap-safe bulk copy), so the common short
+     * message never moves.
+     */
+    private fun buildFramedByEncodeIntoFun(
+        shape: CodecShape,
+        framedBy: FramedByConfig,
+        messageType: TypeName = shape.messageClassName,
+    ): FunSpec {
+        val afterField = framedByAfterField(shape, framedBy)
+        val codec = framedBy.codecClassName
+        val body = CodeBlock.builder()
+        if (afterField != null) appendEncodeField(body, afterField, shape)
+        body.addStatement("val __prefixAt = buffer.position()")
+        body.addStatement("val __reserved = (%T.wireSize(0u, context) as %T.Exact).bytes", codec, WIRE_SIZE_CN)
+        body.addStatement("var __bodyAt = __prefixAt + __reserved")
+        body.addStatement("buffer.position(__bodyAt)")
+        appendEncodeFields(body, shape.fields.filter { it !== afterField }, shape)
+        body.addStatement("val __bodyLen = buffer.position() - __bodyAt")
+        body.addStatement("val __width = (%T.wireSize(__bodyLen.toUInt(), context) as %T.Exact).bytes", codec, WIRE_SIZE_CN)
+        body.beginControlFlow("if (__width != __reserved)")
+        body.addStatement("val __limit = buffer.limit()")
+        body.addStatement("buffer.position(__bodyAt)")
+        body.addStatement("buffer.setLimit(__bodyAt + __bodyLen)")
+        body.addStatement("val __moved = buffer.slice()")
+        body.addStatement("buffer.setLimit(__limit)")
+        body.addStatement("__bodyAt = __prefixAt + __width")
+        body.addStatement("buffer.position(__bodyAt)")
+        body.addStatement("buffer.write(__moved)")
+        body.endControlFlow()
+        body.addStatement("buffer.position(__prefixAt)")
+        body.addStatement("%T.encode(buffer, __bodyLen.toUInt(), context)", codec)
+        body.addStatement("buffer.position(__bodyAt + __bodyLen)")
+        return FunSpec
+            .builder("encodeInto")
+            .addParameter("buffer", PLATFORM_BUFFER_CN)
+            .addParameter("value", messageType)
+            .addParameter("context", ENCODE_CONTEXT_CN)
             .addCode(body.build())
             .build()
     }
@@ -705,6 +751,7 @@ internal class CodecEmitter(
             ).addSuperinterface(FRAME_DETECTOR_CN)
             .addFunction(buildFramedByDecodeFun(shape, framedBy, parameterizedMessage))
             .addFunction(buildFramedByEncodeFun(shape, framedBy, parameterizedMessage))
+            .addFunction(buildFramedByEncodeIntoFun(shape, framedBy, parameterizedMessage))
             .addFunction(memberPeekFun(peek))
             .also { builder ->
                 // Same placement rule as the unframed generic codec, through the

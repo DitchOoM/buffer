@@ -211,3 +211,18 @@ object HandMqtt {
         }
     }
 }
+
+private val PUBLISH_CODEC = com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacketPublishCodec(SlicePayloadCodec)
+
+/** What a generated dispatcher `encodeInto` would do: route to the variant's in-place encode. */
+fun encodeInPlace(
+    p: MqttPacket<SlicePayload>,
+    out: com.ditchoom.buffer.PlatformBuffer,
+) {
+    when (p) {
+        is MqttPacket.Publish -> PUBLISH_CODEC.encodeInto(out, p, EncodeContext.Empty)
+        is MqttPacket.PubAck -> com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacketPubAckCodec.encodeInto(out, p, EncodeContext.Empty)
+        is MqttPacket.Connect -> com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacketConnectCodec.encodeInto(out, p, EncodeContext.Empty)
+        else -> error("bench encodes PUBLISH, PUBACK and CONNECT only")
+    }
+}
