@@ -206,7 +206,16 @@ jobs:
             # skipping it, which red-failed the API-21 leg the moment a higher-minSdk
             # module (e.g. buffer-crypto, minSdk 28) was present. Passing the matrix
             # api-level lets the build drop those modules cleanly on the low-API leg.
-            ./gradlew connectedAndroidTestCompatible -PdeviceApiLevel=${{ matrix.api-level }}
+            # On failure the script prints the failing tests and saves logcat + result XML.
+            ./.ci/android-connected-evidence.sh ${{ matrix.api-level }}
+
+      - name: Upload connected-test evidence
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: android-connected-evidence-${{ matrix.api-level }}-${{ matrix.target }}
+          path: android-connected-evidence/
+          if-no-files-found: warn
 
       - name: Kill emulator processes
         if: always()
