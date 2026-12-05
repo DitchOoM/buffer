@@ -30,7 +30,7 @@ public object MqttV5PropertyReceiveMaximumCodec : Codec<MqttV5Property.ReceiveMa
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valueRaw else swapBytes(valueRaw))
   }
 
-  override fun wireSize(`value`: MqttV5Property.ReceiveMaximum, context: EncodeContext): WireSize = WireSize.Exact(3)
+  override fun wireSize(`value`: MqttV5Property.ReceiveMaximum, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: MqttV5Property.ReceiveMaximum, context: EncodeContext): Int = 3
 

@@ -32,7 +32,7 @@ public object BigWireFrameStatusCodec : Codec<BigWireFrame.Status> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) ratioRaw else swapBytes(ratioRaw))
   }
 
-  override fun wireSize(`value`: BigWireFrame.Status, context: EncodeContext): WireSize = WireSize.Exact(12)
+  override fun wireSize(`value`: BigWireFrame.Status, context: EncodeContext): WireSize = WireSize.exact(12)
 
   override fun sizeHint(`value`: BigWireFrame.Status, context: EncodeContext): Int = 12
 

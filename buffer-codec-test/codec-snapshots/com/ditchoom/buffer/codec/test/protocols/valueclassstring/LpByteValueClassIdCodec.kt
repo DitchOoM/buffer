@@ -16,12 +16,10 @@ import kotlin.Int
 
 public object LpByteValueClassIdCodec : Codec<LpByteValueClassId> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpByteValueClassId {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val idPrefix = buffer.readUByte().toUInt()
-    if (idPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
     val idLength = idPrefix.toInt()
-    val id = UserId(buffer.readText(idLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY)))
+    val id = UserId(buffer.readText(idLength, __textPolicy))
     return LpByteValueClassId(id = id)
   }
 
@@ -30,10 +28,11 @@ public object LpByteValueClassIdCodec : Codec<LpByteValueClassId> {
     `value`: LpByteValueClassId,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val idSizePosition = buffer.position()
     repeat(1) { buffer.writeUByte(0u) }
     val idBodyStart = buffer.position()
-    buffer.writeText(value.id.value, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.id.value, __textPolicy)
     val idEndPosition = buffer.position()
     val idByteCount = idEndPosition - idBodyStart
     if (idByteCount > 255) {
@@ -45,7 +44,7 @@ public object LpByteValueClassIdCodec : Codec<LpByteValueClassId> {
     buffer.position(idEndPosition)
   }
 
-  override fun wireSize(`value`: LpByteValueClassId, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: LpByteValueClassId, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: LpByteValueClassId, context: EncodeContext): Int = 1 + value.id.value.length
 

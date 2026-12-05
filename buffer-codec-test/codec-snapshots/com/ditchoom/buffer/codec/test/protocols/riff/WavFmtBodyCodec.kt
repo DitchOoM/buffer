@@ -38,7 +38,7 @@ public object WavFmtBodyCodec : Codec<WavFmtBody> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) __batch4 else swapBytes(__batch4))
   }
 
-  override fun wireSize(`value`: WavFmtBody, context: EncodeContext): WireSize = WireSize.Exact(16)
+  override fun wireSize(`value`: WavFmtBody, context: EncodeContext): WireSize = WireSize.exact(16)
 
   override fun sizeHint(`value`: WavFmtBody, context: EncodeContext): Int = 16
 

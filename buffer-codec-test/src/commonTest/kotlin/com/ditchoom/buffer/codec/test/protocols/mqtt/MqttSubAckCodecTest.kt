@@ -406,7 +406,7 @@ class MqttSubAckCodecTest {
 
         for (case in cases) {
             assertEquals(
-                WireSize.Exact(1),
+                WireSize.exact(1),
                 case.codec.wireSize(case.singleton, EncodeContext.Empty),
                 "${case.name} wireSize",
             )

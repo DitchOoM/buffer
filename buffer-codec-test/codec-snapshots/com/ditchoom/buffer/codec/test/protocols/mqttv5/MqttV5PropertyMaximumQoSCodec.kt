@@ -26,7 +26,7 @@ public object MqttV5PropertyMaximumQoSCodec : Codec<MqttV5Property.MaximumQoS> {
     buffer.writeUByte(value.value)
   }
 
-  override fun wireSize(`value`: MqttV5Property.MaximumQoS, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: MqttV5Property.MaximumQoS, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: MqttV5Property.MaximumQoS, context: EncodeContext): Int = 2
 

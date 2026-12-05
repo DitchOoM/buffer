@@ -16,12 +16,10 @@ import kotlin.Int
 
 public object BytePrefixedStringCodec : Codec<BytePrefixedString> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BytePrefixedString {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val namePrefix = buffer.readUByte().toUInt()
-    if (namePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val name = buffer.readText(nameLength, __textPolicy)
     return BytePrefixedString(name = name)
   }
 
@@ -30,10 +28,11 @@ public object BytePrefixedStringCodec : Codec<BytePrefixedString> {
     `value`: BytePrefixedString,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val nameSizePosition = buffer.position()
     repeat(1) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.name, __textPolicy)
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     if (nameByteCount > 255) {
@@ -45,7 +44,7 @@ public object BytePrefixedStringCodec : Codec<BytePrefixedString> {
     buffer.position(nameEndPosition)
   }
 
-  override fun wireSize(`value`: BytePrefixedString, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: BytePrefixedString, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: BytePrefixedString, context: EncodeContext): Int = 1 + value.name.length
 

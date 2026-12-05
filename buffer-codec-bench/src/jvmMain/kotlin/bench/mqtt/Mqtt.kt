@@ -52,7 +52,7 @@ object SlicePayloadCodec : Codec<SlicePayload> {
     override fun wireSize(
         value: SlicePayload,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(value.bytes.remaining())
+    ): WireSize = WireSize.exact(value.bytes.remaining())
 
     override fun peekFrameSize(
         stream: StreamProcessor,

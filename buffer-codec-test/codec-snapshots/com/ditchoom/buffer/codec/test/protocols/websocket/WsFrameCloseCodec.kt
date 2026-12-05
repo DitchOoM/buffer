@@ -74,7 +74,7 @@ public object WsFrameCloseCodec : Codec<WsFrame.Close> {
     }
   }
 
-  override fun wireSize(`value`: WsFrame.Close, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WsFrame.Close, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsFrame.Close, context: EncodeContext): Int = 2
 

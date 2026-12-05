@@ -28,7 +28,7 @@ public object CountInnerFixedCodec : Codec<CountInnerFixed> {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) aRaw else swapBytes(aRaw))
   }
 
-  override fun wireSize(`value`: CountInnerFixed, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: CountInnerFixed, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: CountInnerFixed, context: EncodeContext): Int = 2
 

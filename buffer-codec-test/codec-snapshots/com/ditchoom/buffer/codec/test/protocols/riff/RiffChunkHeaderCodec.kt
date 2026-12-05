@@ -32,7 +32,7 @@ public object RiffChunkHeaderCodec : Codec<RiffChunkHeader> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) chunkSizeRaw else swapBytes(chunkSizeRaw))
   }
 
-  override fun wireSize(`value`: RiffChunkHeader, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: RiffChunkHeader, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: RiffChunkHeader, context: EncodeContext): Int = 8
 

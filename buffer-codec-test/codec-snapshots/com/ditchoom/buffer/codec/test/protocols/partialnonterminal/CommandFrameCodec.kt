@@ -48,7 +48,7 @@ public class CommandFrameCodec<P : Payload>(
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) checksumRaw else swapBytes(checksumRaw))
   }
 
-  override fun wireSize(`value`: CommandFrame<P>, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: CommandFrame<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CommandFrame<P>, context: EncodeContext): Int = 6
 

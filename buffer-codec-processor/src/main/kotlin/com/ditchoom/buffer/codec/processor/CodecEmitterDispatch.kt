@@ -368,14 +368,14 @@ internal fun buildDispatchWireSizeFun(shape: DispatchShape): FunSpec {
                 when (val ws = variant.wireSize) {
                     is VariantWireSize.LiteralExact ->
                         body.addStatement(
-                            "is %T -> %T.Exact(%L)",
+                            "is %T -> %T.exact(%L)",
                             branchType,
                             WIRE_SIZE_CN,
                             1 + ws.bytes,
                         )
-                    is VariantWireSize.BackPatch ->
+                    is VariantWireSize.Unknown ->
                         body.addStatement(
-                            "is %T -> %T.BackPatch",
+                            "is %T -> %T.Unknown",
                             branchType,
                             WIRE_SIZE_CN,
                         )
@@ -385,15 +385,13 @@ internal fun buildDispatchWireSizeFun(shape: DispatchShape): FunSpec {
                         // whose elements turn out BackPatch) may degrade —
                         // forward BackPatch instead of casting (a cast threw
                         // ClassCastException on every encode).
-                        body.beginControlFlow("is %T ->", branchType)
-                        body.beginControlFlow(
-                            "when (val inner = %L.wireSize(value, context))",
+                        body.addStatement(
+                            "is %T -> %L.wireSize(value, context).fold(exact = { %T.exact(1 + it) }, unknown = { %T.Unknown })",
+                            branchType,
                             variant.codecReceiver(),
+                            WIRE_SIZE_CN,
+                            WIRE_SIZE_CN,
                         )
-                        body.addStatement("is %T.Exact -> %T.Exact(1 + inner.bytes)", WIRE_SIZE_CN, WIRE_SIZE_CN)
-                        body.addStatement("%T.BackPatch -> %T.BackPatch", WIRE_SIZE_CN, WIRE_SIZE_CN)
-                        body.endControlFlow()
-                        body.endControlFlow()
                     }
                     // Delegated is produced only by the @DispatchOn adapter
                     // (ReReadByVariant). ConsumedByDispatcher variants are
@@ -742,6 +740,7 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                 builder.addFunction(buildDispatchDecodeFun(shape))
                 if (framed) {
                     builder.addFunction(buildFramedByDispatchOnEncodeFun(shape, parentTypeRef))
+                    builder.addFunction(buildFramedByDispatchOnEncodeIntoFun(shape, parentTypeRef))
                     builder.addFunction(buildFramedByDispatchOnPeekFun(shape))
                 } else {
                     builder.addFunction(buildDispatchEncodeFun(shape))
@@ -800,6 +799,7 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                     }
                 if (framed) {
                     builder.addFunction(buildFramedByDispatchOnEncodeFun(shape, parentTypeRef))
+                    builder.addFunction(buildFramedByDispatchOnEncodeIntoFun(shape, parentTypeRef))
                     // A framed dispatcher's peek is one collapsed
                     // header-plus-length-prefix walk — it never reaches a
                     // variant codec, so it is as codec-independent as a
@@ -889,6 +889,80 @@ internal fun buildFramedByDispatchOnEncodeFun(
         .returns(READ_BUFFER_CN)
         .addCode(body.build())
         .build()
+}
+
+/**
+ * Size-first `encodeInto` for an `@FramedBy` dispatcher: routes by variant to the variant codec's
+ * own `encodeInto`, so the frame is written in place into the caller's buffer.
+ */
+internal fun buildFramedByDispatchOnEncodeIntoFun(
+    shape: DispatchShape,
+    parentTypeRef: TypeName,
+): FunSpec {
+    val body = CodeBlock.builder()
+    val anyGeneric = shape.variants.any { it.codecRef is VariantCodecRef.GenericInstance }
+    if (anyGeneric) {
+        body.add("@Suppress(%S)\n", "UNCHECKED_CAST")
+    }
+    body.beginControlFlow("when (value)")
+    for (variant in shape.variants) {
+        val branchType = variant.branchTypeName(shape.genericity)
+        if (variant.codecRef is VariantCodecRef.GenericInstance) {
+            body.addStatement(
+                "is %T -> %L.encodeInto(buffer, value as %T, context)",
+                branchType,
+                variant.codecReceiver(),
+                variant.typedRef(shape.genericity),
+            )
+        } else {
+            body.addStatement("is %T -> %L.encodeInto(buffer, value, context)", branchType, variant.codecReceiver())
+        }
+    }
+    when (val fc = shape.forwardCompat) {
+        is ForwardCompat.Enabled -> {
+            val framedBy =
+                (shape.framing as? Framing.Framed)?.config
+                    ?: error("@ForwardCompatible requires @FramedBy; analyzer should not have set forwardCompat")
+            appendForwardCompatibleEncodeIntoArm(body, framedBy, fc.config, shape.discriminator)
+        }
+        ForwardCompat.Disabled -> Unit
+    }
+    body.endControlFlow()
+    return FunSpec
+        .builder("encodeInto")
+        .addKdoc("Writes [value]'s frame at [buffer]'s position, in place, through its variant's `encodeInto`.")
+        .addParameter("buffer", WRITE_BUFFER_CN)
+        .addParameter("value", parentTypeRef)
+        .addParameter("context", ENCODE_CONTEXT_CN)
+        .addCode(body.build())
+        .build()
+}
+
+/**
+ * The `@ForwardCompatible` arm of the dispatcher's `encodeInto`: the preserved opcode, the frame
+ * prefix for the preserved payload's size, then the payload, copied without moving it.
+ */
+internal fun appendForwardCompatibleEncodeIntoArm(
+    body: CodeBlock.Builder,
+    framedBy: FramedByConfig,
+    fc: ForwardCompatibleConfig,
+    discriminator: Discriminator,
+) {
+    body.beginControlFlow("is %T ->", fc.unknownClassName)
+    if (discriminator is Discriminator.Varint) {
+        body.addStatement(
+            "%T.encode(buffer, %T(value.%L), context)",
+            discriminator.codecClassName,
+            discriminator.className,
+            fc.opcodeFieldName,
+        )
+    } else {
+        body.addStatement("buffer.writeUByte(value.%L.toUByte())", fc.opcodeFieldName)
+    }
+    body.addStatement("val __fcRaw = value.%L", fc.rawFieldName)
+    body.addStatement("%T.encode(buffer, __fcRaw.remaining().toUInt(), context)", framedBy.codecClassName)
+    body.addStatement("buffer.write(__fcRaw, __fcRaw.position(), __fcRaw.remaining())")
+    body.endControlFlow()
 }
 
 /**
@@ -1264,21 +1338,17 @@ internal fun appendForwardCompatibleEncodeArm(
             fc.opcodeFieldName,
         )
         body.addStatement(
-            "val __fcHeaderSize = %T.wireSize(__fcHeader, context)",
+            "val __fcHeaderSize = %T.wireSize(__fcHeader, context).fold(exact = { it }) { throw %T(%S) }",
             discriminator.codecClassName,
+            ILLEGAL_ARGUMENT_EXCEPTION_CN,
+            "discriminator codec returned an unknown wire size for the preserved opcode",
         )
-        body.beginControlFlow("require(__fcHeaderSize is %T.Exact)", WIRE_SIZE_CN)
-        body.addStatement(
-            "%S",
-            "discriminator codec returned a non-Exact wire size for the preserved opcode",
-        )
-        body.endControlFlow()
         body.add("%T.encode(\n", FRAMED_ENCODER_CN)
         body.indent()
         body.add("factory = factory,\n")
         body.add("framingCodec = %T,\n", framedBy.codecClassName)
         body.add("context = context,\n")
-        body.add("headerWireWidth = __fcHeaderSize.bytes,\n")
+        body.add("headerWireWidth = __fcHeaderSize,\n")
         body.add(
             "writeHeader = { __fcBuf -> %T.encode(__fcBuf, __fcHeader, context) },\n",
             discriminator.codecClassName,

@@ -32,7 +32,7 @@ public object LittleHeaderCodec : Codec<LittleHeader> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) __batch2 else swapBytes(__batch2))
   }
 
-  override fun wireSize(`value`: LittleHeader, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: LittleHeader, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: LittleHeader, context: EncodeContext): Int = 8
 

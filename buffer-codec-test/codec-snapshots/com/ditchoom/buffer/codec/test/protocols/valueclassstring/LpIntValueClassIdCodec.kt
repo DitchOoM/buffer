@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -11,20 +12,19 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object LpIntValueClassIdCodec : Codec<LpIntValueClassId> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpIntValueClassId {
-    val idPrefixB0 = buffer.readUByte().toUInt()
-    val idPrefixB1 = buffer.readUByte().toUInt()
-    val idPrefixB2 = buffer.readUByte().toUInt()
-    val idPrefixB3 = buffer.readUByte().toUInt()
-    val idPrefix = ((idPrefixB0 shl 24) or (idPrefixB1 shl 16) or (idPrefixB2 shl 8) or idPrefixB3)
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val idPrefixRaw = buffer.readInt()
+    val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUInt()
     if (idPrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     val idLength = idPrefix.toInt()
-    val id = TraceId(buffer.readText(idLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY)))
+    val id = TraceId(buffer.readText(idLength, __textPolicy))
     return LpIntValueClassId(id = id)
   }
 
@@ -33,22 +33,20 @@ public object LpIntValueClassIdCodec : Codec<LpIntValueClassId> {
     `value`: LpIntValueClassId,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val idSizePosition = buffer.position()
     repeat(4) { buffer.writeUByte(0u) }
     val idBodyStart = buffer.position()
-    buffer.writeText(value.id.hex, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.id.hex, __textPolicy)
     val idEndPosition = buffer.position()
     val idByteCount = idEndPosition - idBodyStart
     buffer.position(idSizePosition)
     val idPrefix = idByteCount.toUInt()
-    buffer.writeUByte(((idPrefix shr 24) and 0xFFu).toUByte())
-    buffer.writeUByte(((idPrefix shr 16) and 0xFFu).toUByte())
-    buffer.writeUByte(((idPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((idPrefix and 0xFFu).toUByte())
+    buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefix.toInt() else swapBytes(idPrefix.toInt()))
     buffer.position(idEndPosition)
   }
 
-  override fun wireSize(`value`: LpIntValueClassId, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: LpIntValueClassId, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: LpIntValueClassId, context: EncodeContext): Int = 4 + value.id.hex.length
 

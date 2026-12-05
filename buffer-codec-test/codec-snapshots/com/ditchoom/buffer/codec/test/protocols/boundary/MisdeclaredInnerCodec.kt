@@ -25,11 +25,8 @@ public object MisdeclaredInnerCodec : Codec<MisdeclaredInner> {
   }
 
   override fun wireSize(`value`: MisdeclaredInner, context: EncodeContext): WireSize {
-    val __vSize = when (val __s = MisdeclaredSizeCodec.wireSize(value.v, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(0 + __vSize)
+    val __vSize = MisdeclaredSizeCodec.wireSize(value.v, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(0 + __vSize)
   }
 
   override fun sizeHint(`value`: MisdeclaredInner, context: EncodeContext): Int = 0

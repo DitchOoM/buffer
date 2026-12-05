@@ -36,7 +36,7 @@ public object MixedOrderFlushCodec : Codec<MixedOrderFlush> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) trailingBigRaw else swapBytes(trailingBigRaw))
   }
 
-  override fun wireSize(`value`: MixedOrderFlush, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: MixedOrderFlush, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: MixedOrderFlush, context: EncodeContext): Int = 8
 

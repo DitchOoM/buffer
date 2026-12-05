@@ -24,7 +24,7 @@ public object ConnectionStatusConnectingCodec : Codec<ConnectionStatus.Connectin
     buffer.writeUByte(value.attempt)
   }
 
-  override fun wireSize(`value`: ConnectionStatus.Connecting, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: ConnectionStatus.Connecting, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: ConnectionStatus.Connecting, context: EncodeContext): Int = 1
 

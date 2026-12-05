@@ -44,7 +44,7 @@ public object PngChunkCodec : Codec<PngChunk> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) crcRaw else swapBytes(crcRaw))
   }
 
-  override fun wireSize(`value`: PngChunk, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: PngChunk, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: PngChunk, context: EncodeContext): Int = 12
 

@@ -28,7 +28,7 @@ public object LittleTagCodec : Codec<LittleTag> {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) rawRaw else swapBytes(rawRaw))
   }
 
-  override fun wireSize(`value`: LittleTag, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: LittleTag, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: LittleTag, context: EncodeContext): Int = 2
 

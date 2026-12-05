@@ -115,7 +115,7 @@ fun ownedBytesFallbackFactory(): BufferFactory = BufferFactory.Default
  * [BufferFactory.Default] on every platform), copies the remaining wire
  * bytes into it, and wraps the result in an [OwnedBytesHandle]. Encode
  * writes the handle's bytes into the target buffer; [wireSize] is
- * [WireSize.Exact] of the carried byte count.
+ * [WireSize.exact] of the carried byte count.
  *
  * Use as the default codec on a missing-codec path (e.g., MqttCodec's
  * fallback when no per-topic publish codec is registered). For codecs
@@ -146,5 +146,5 @@ object OwnedBytesHandleCodec : Codec<OwnedBytesHandle> {
     override fun wireSize(
         value: OwnedBytesHandle,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(value.byteSize())
+    ): WireSize = WireSize.exact(value.byteSize())
 }

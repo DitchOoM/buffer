@@ -17,9 +17,10 @@ import kotlin.Int
 
 public object LePacketCodec : Codec<LePacket> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LePacket {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val headerRaw = buffer.readShort()
     val header = LeHeader((if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) headerRaw else swapBytes(headerRaw)).toUShort())
-    val payload = buffer.readText(header.length, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val payload = buffer.readText(header.length, __textPolicy)
     return LePacket(header = header, payload = payload)
   }
 
@@ -28,12 +29,13 @@ public object LePacketCodec : Codec<LePacket> {
     `value`: LePacket,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val headerRaw = value.header.raw.toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) headerRaw else swapBytes(headerRaw))
-    buffer.writeText(value.payload, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.payload, __textPolicy)
   }
 
-  override fun wireSize(`value`: LePacket, context: EncodeContext): WireSize = WireSize.Exact(2 + value.header.length)
+  override fun wireSize(`value`: LePacket, context: EncodeContext): WireSize = WireSize.exact(2 + value.header.length)
 
   override fun sizeHint(`value`: LePacket, context: EncodeContext): Int = 2 + value.payload.length
 

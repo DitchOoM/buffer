@@ -12,6 +12,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
@@ -46,12 +47,7 @@ public class SmpGenericFrameCodec<P : Payload>(
     }
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "SmpGenericFrame.payload",
-            bufferPosition = buffer.position(),
-            expected = "a " + payloadBytes + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("SmpGenericFrame.payload", buffer.position(), payloadBytes, buffer.remaining())
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -85,7 +81,7 @@ public class SmpGenericFrameCodec<P : Payload>(
     payloadCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: SmpGenericFrame<P>, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: SmpGenericFrame<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SmpGenericFrame<P>, context: EncodeContext): Int = 8
 
@@ -176,12 +172,7 @@ public class SmpGenericFrameCodec<P : Payload>(
       }
       val __payloadStart = buffer.position()
       if (payloadLength.toInt() > buffer.remaining()) {
-        throw DecodeException(
-              fieldPath = "SmpGenericFrame.payload",
-              bufferPosition = buffer.position(),
-              expected = "a " + payloadLength.toInt() + "-byte bounded region within the enclosing limit",
-              actual = buffer.remaining().toString() + " bytes available",
-            )
+        throw RegionPastLimitException("SmpGenericFrame.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
       }
       val __payloadEnd = __payloadStart + payloadLength.toInt()
       buffer.position(__payloadEnd)

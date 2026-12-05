@@ -214,6 +214,9 @@ tasks
 // an existing TLAB never trigger an event and the assertion is non-deterministic.
 tasks.named<Test>("jvmTest") {
     jvmArgs("-XX:-UseTLAB")
+    // Extra test-JVM flags, e.g. -PcodecTestJvmArgs=-XX:TieredStopAtLevel=1 to run the allocation
+    // gates with C1 only (no escape analysis to hide an allocation).
+    providers.gradleProperty("codecTestJvmArgs").orNull?.let { jvmArgs(it.split(' ')) }
     // CodecSnapshotTest reads KSP-generated output and compares against
     // the checked-in baseline tree. Hand it the two roots so the test does
     // not need build-time path knowledge.

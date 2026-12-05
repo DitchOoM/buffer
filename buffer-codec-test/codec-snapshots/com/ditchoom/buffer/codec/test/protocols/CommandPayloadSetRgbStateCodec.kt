@@ -40,7 +40,7 @@ public object CommandPayloadSetRgbStateCodec : Codec<CommandPayload.SetRgbState>
     buffer.writeUByte(value.b)
   }
 
-  override fun wireSize(`value`: CommandPayload.SetRgbState, context: EncodeContext): WireSize = WireSize.Exact(3)
+  override fun wireSize(`value`: CommandPayload.SetRgbState, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: CommandPayload.SetRgbState, context: EncodeContext): Int = 3
 

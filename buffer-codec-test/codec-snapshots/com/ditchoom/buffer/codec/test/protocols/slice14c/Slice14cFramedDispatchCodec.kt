@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice14c
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -36,6 +37,20 @@ public object Slice14cFramedDispatchCodec : FrameDetector {
   ): ReadBuffer = when (value) {
     is Slice14cFramedDispatch.A -> Slice14cFramedDispatchACodec.encode(value, context, factory)
     is Slice14cFramedDispatch.B -> Slice14cFramedDispatchBCodec.encode(value, context, factory)
+  }
+
+  /**
+   * Writes [value]'s frame at [buffer]'s position, in place, through its variant's `encodeInto`.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: Slice14cFramedDispatch,
+    context: EncodeContext,
+  ) {
+    when (value) {
+      is Slice14cFramedDispatch.A -> Slice14cFramedDispatchACodec.encodeInto(buffer, value, context)
+      is Slice14cFramedDispatch.B -> Slice14cFramedDispatchBCodec.encodeInto(buffer, value, context)
+    }
   }
 
   override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {

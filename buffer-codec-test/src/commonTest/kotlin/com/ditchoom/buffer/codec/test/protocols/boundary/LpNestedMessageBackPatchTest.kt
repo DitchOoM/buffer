@@ -25,7 +25,7 @@ class LpNestedMessageBackPatchTest {
     @Test
     fun wireSizeDegradesToBackPatchNotThrow() {
         val msg = LpWrappedTail(kind = 1, body = WrappedLabel("hello"))
-        assertEquals(WireSize.BackPatch, LpWrappedTailCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.Unknown, LpWrappedTailCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test

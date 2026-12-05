@@ -9,6 +9,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
@@ -23,12 +24,7 @@ public object Le32PropertyBagCodec : Codec<Le32PropertyBag> {
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = Le32LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __propertiesLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Le32PropertyBag.properties",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __propertiesLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("Le32PropertyBag.properties", buffer.position(), __propertiesLength.toLong(), buffer.remaining())
     }
     Le32LengthCodec.applyBound(buffer, __propertiesLength)
     if (buffer.limit() > __propertiesOuterLimit) {
@@ -60,12 +56,7 @@ public object Le32PropertyBagCodec : Codec<Le32PropertyBag> {
     var __propertiesBodyBytes = 0
     var __propertiesAllExact = true
     for (__elem in value.properties) {
-      val __elemSize = PropertyEntryCodec.wireSize(__elem, context)
-      if (__elemSize !is WireSize.Exact) {
-        __propertiesAllExact = false
-        break
-      }
-      __propertiesBodyBytes += __elemSize.bytes
+      __propertiesBodyBytes += PropertyEntryCodec.wireSize(__elem, context).fold(exact = { it }) { __propertiesAllExact = false; break }
     }
     if (__propertiesAllExact) {
       Le32LengthCodec.encode(buffer, __propertiesBodyBytes.toUInt(), context)
@@ -80,16 +71,10 @@ public object Le32PropertyBagCodec : Codec<Le32PropertyBag> {
   override fun wireSize(`value`: Le32PropertyBag, context: EncodeContext): WireSize {
     var __propertiesBodyBytes = 0
     for (__elem in value.properties) {
-      when (val __elemSize = PropertyEntryCodec.wireSize(__elem, context)) {
-        is WireSize.Exact -> __propertiesBodyBytes += __elemSize.bytes
-        WireSize.BackPatch -> return WireSize.BackPatch
-      }
+      __propertiesBodyBytes += PropertyEntryCodec.wireSize(__elem, context).fold(exact = { it }) { return WireSize.Unknown }
     }
-    val __propertiesSize = when (val __p = Le32LengthCodec.wireSize(__propertiesBodyBytes.toUInt(), context)) {
-      is WireSize.Exact -> __p.bytes + __propertiesBodyBytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(0 + __propertiesSize)
+    val __propertiesSize = Le32LengthCodec.wireSize(__propertiesBodyBytes.toUInt(), context).fold(exact = { it }) { return WireSize.Unknown } + __propertiesBodyBytes
+    return WireSize.exact(0 + __propertiesSize)
   }
 
   override fun sizeHint(`value`: Le32PropertyBag, context: EncodeContext): Int = 0

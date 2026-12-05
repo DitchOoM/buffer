@@ -42,8 +42,8 @@ public object BoundaryDispCodec : Codec<BoundaryDisp> {
   }
 
   override fun wireSize(`value`: BoundaryDisp, context: EncodeContext): WireSize = when (value) {
-    is BoundaryDisp.Named -> WireSize.BackPatch
-    is BoundaryDisp.Inherits -> WireSize.Exact(1)
+    is BoundaryDisp.Named -> WireSize.Unknown
+    is BoundaryDisp.Inherits -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: BoundaryDisp, context: EncodeContext): Int = 1 + when (value) {

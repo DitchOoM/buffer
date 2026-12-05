@@ -111,14 +111,14 @@ class LengthPrefixedUseCodecListCodecTest {
         // prefix codec sizes the byte count: empty list = varint(0) alone;
         // three 5-byte entries = varint(15) + 15.
         assertEquals(
-            WireSize.Exact(1),
+            WireSize.exact(1),
             PropertyBagFrameCodec.wireSize(
                 PropertyBagFrame(properties = emptyList()),
                 EncodeContext.Empty,
             ),
         )
         assertEquals(
-            WireSize.Exact(1 + 15),
+            WireSize.exact(1 + 15),
             PropertyBagFrameCodec.wireSize(
                 PropertyBagFrame(
                     properties =

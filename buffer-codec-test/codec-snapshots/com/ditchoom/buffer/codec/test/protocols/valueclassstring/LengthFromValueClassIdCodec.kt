@@ -16,6 +16,7 @@ import kotlin.Int
 
 public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LengthFromValueClassId {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val len: kotlin.UByte
     val flags: kotlin.Byte
@@ -26,7 +27,7 @@ public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId> {
       len = (__batch1 and 0xFF).toUByte()
       flags = (__batch1 ushr 8 and 0xFF).toByte()
     }
-    val payload = UserId(buffer.readText(len.toInt(), (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY)))
+    val payload = UserId(buffer.readText(len.toInt(), __textPolicy))
     return LengthFromValueClassId(len = len, flags = flags, payload = payload)
   }
 
@@ -35,15 +36,16 @@ public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId> {
     `value`: LengthFromValueClassId,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) {
       buffer.writeShort((((value.len.toInt() and 0xFF) shl 8) or (value.flags.toInt() and 0xFF)).toShort())
     } else {
       buffer.writeShort(((value.len.toInt() and 0xFF) or ((value.flags.toInt() and 0xFF) shl 8)).toShort())
     }
-    buffer.writeText(value.payload.value, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.payload.value, __textPolicy)
   }
 
-  override fun wireSize(`value`: LengthFromValueClassId, context: EncodeContext): WireSize = WireSize.Exact(2 + value.len.toInt())
+  override fun wireSize(`value`: LengthFromValueClassId, context: EncodeContext): WireSize = WireSize.exact(2 + value.len.toInt())
 
   override fun sizeHint(`value`: LengthFromValueClassId, context: EncodeContext): Int = 2 + value.payload.value.length
 

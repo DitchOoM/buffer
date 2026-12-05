@@ -101,9 +101,9 @@ class CountPrefixedListCodecTest {
                 id = 1u,
                 points = listOf(CountPoint(0u, 0u), CountPoint(1u, 1u), CountPoint(2u, 2u)),
             )
-        assertEquals(WireSize.Exact(1 + 1 + 9), CountFixedListCodec.wireSize(three, EncodeContext.Empty))
+        assertEquals(WireSize.exact(1 + 1 + 9), CountFixedListCodec.wireSize(three, EncodeContext.Empty))
         val empty = CountFixedList(id = 1u, points = emptyList())
-        assertEquals(WireSize.Exact(2), CountFixedListCodec.wireSize(empty, EncodeContext.Empty))
+        assertEquals(WireSize.exact(2), CountFixedListCodec.wireSize(empty, EncodeContext.Empty))
     }
 
     @Test
@@ -175,7 +175,7 @@ class CountPrefixedListCodecTest {
         // collapses the containing message to BackPatch (the encode path uses a
         // growable buffer and reports the actual byte count after the body).
         val msg = CountVariableList(names = listOf(CountNamed("hi"), CountNamed("abc")))
-        assertEquals(WireSize.BackPatch, CountVariableListCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.Unknown, CountVariableListCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     // ---- non-terminal @Count + trailer -----------------------------------
@@ -227,7 +227,7 @@ class CountPrefixedListCodecTest {
                 trailer = 0u,
             )
         // varint(2) + 3 × 2 + 4 (trailer) = 1 + 6 + 4.
-        assertEquals(WireSize.Exact(1 + 6 + 4), CountThenTrailerCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(1 + 6 + 4), CountThenTrailerCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     // ---- peek -------------------------------------------------------------

@@ -24,7 +24,7 @@ public object QuicPacketHeaderShortHeaderCodec : Codec<QuicPacketHeader.ShortHea
     buffer.writeUByte(value.firstByte.raw)
   }
 
-  override fun wireSize(`value`: QuicPacketHeader.ShortHeader, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: QuicPacketHeader.ShortHeader, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: QuicPacketHeader.ShortHeader, context: EncodeContext): Int = 1
 

@@ -1,35 +1,28 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object HonestHostCodec : Codec<HonestHost> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): HonestHost {
     val kind = buffer.readByte()
-    val innerPrefixB0 = buffer.readUByte().toUInt()
-    val innerPrefixB1 = buffer.readUByte().toUInt()
-    val innerPrefix = ((innerPrefixB0 shl 8) or innerPrefixB1)
-    if (innerPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = innerPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val innerPrefixRaw = buffer.readShort()
+    val innerPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) innerPrefixRaw else swapBytes(innerPrefixRaw)).toUShort().toUInt()
     val innerLength = innerPrefix.toInt()
     if (innerLength > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "HonestHost.inner",
-            bufferPosition = buffer.position(),
-            expected = "a " + innerLength + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("HonestHost.inner", buffer.position(), innerLength, buffer.remaining())
     }
     val innerOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + innerLength)
@@ -47,22 +40,21 @@ public object HonestHostCodec : Codec<HonestHost> {
     context: EncodeContext,
   ) {
     buffer.writeByte(value.kind)
-    when (val innerWireSize = HonestInnerCodec.wireSize(value.inner, context)) {
-      is WireSize.Exact -> {
-        val innerByteCount = innerWireSize.bytes
+    HonestInnerCodec.wireSize(value.inner, context).fold(
+      exact = { innerWireSize ->
+        val innerByteCount = innerWireSize
         if (innerByteCount > 65_535) {
           throw EncodeException(fieldPath = "HonestHost.inner", reason = """encoded message byte length ${innerByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
         }
         val innerPrefix = innerByteCount.toUInt()
-        buffer.writeUByte(((innerPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte((innerPrefix and 0xFFu).toUByte())
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) innerPrefix.toShort() else swapBytes(innerPrefix.toShort()))
         val innerBodyStart = buffer.position()
         HonestInnerCodec.encode(buffer, value.inner, context)
         if (buffer.position() - innerBodyStart != innerByteCount) {
           throw EncodeException(fieldPath = "HonestHost.inner", reason = """wireSize declared ${innerByteCount} bytes but encode wrote ${buffer.position() - innerBodyStart} — the codec's wireSize and encode disagree""")
         }
-      }
-      WireSize.BackPatch -> {
+      },
+      unknown = {
         val innerSizePosition = buffer.position()
         repeat(2) { buffer.writeUByte(0u) }
         val innerBodyStart = buffer.position()
@@ -74,17 +66,13 @@ public object HonestHostCodec : Codec<HonestHost> {
         }
         buffer.position(innerSizePosition)
         val innerPatchPrefix = innerPatchByteCount.toUInt()
-        buffer.writeUByte(((innerPatchPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte((innerPatchPrefix and 0xFFu).toUByte())
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) innerPatchPrefix.toShort() else swapBytes(innerPatchPrefix.toShort()))
         buffer.position(innerEndPosition)
-      }
-    }
+      },
+    )
   }
 
-  override fun wireSize(`value`: HonestHost, context: EncodeContext): WireSize = when (val innerSize = HonestInnerCodec.wireSize(value.inner, context)) {
-    is WireSize.Exact -> WireSize.Exact(3 + innerSize.bytes)
-    WireSize.BackPatch -> WireSize.BackPatch
-  }
+  override fun wireSize(`value`: HonestHost, context: EncodeContext): WireSize = HonestInnerCodec.wireSize(value.inner, context).fold(exact = { WireSize.exact(3 + it) }, unknown = { WireSize.Unknown })
 
   override fun sizeHint(`value`: HonestHost, context: EncodeContext): Int = 3 + HonestInnerCodec.sizeHint(value.inner, context)
 

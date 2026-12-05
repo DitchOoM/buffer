@@ -67,7 +67,7 @@ class QuicVarintCodecTest {
     fun wireSizeIsAlwaysExactAndAgreesWithEncodedLength() {
         for ((value, bytes) in vectors) {
             assertEquals(
-                WireSize.Exact(bytes.size),
+                WireSize.exact(bytes.size),
                 QuicVarintCodec.wireSize(value, EncodeContext.Empty),
                 "wireSize($value)",
             )

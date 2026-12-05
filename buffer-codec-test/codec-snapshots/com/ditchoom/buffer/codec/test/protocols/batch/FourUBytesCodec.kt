@@ -44,7 +44,7 @@ public object FourUBytesCodec : Codec<FourUBytes> {
     }
   }
 
-  override fun wireSize(`value`: FourUBytes, context: EncodeContext): WireSize = WireSize.Exact(4)
+  override fun wireSize(`value`: FourUBytes, context: EncodeContext): WireSize = WireSize.exact(4)
 
   override fun sizeHint(`value`: FourUBytes, context: EncodeContext): Int = 4
 

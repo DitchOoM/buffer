@@ -47,9 +47,9 @@ public object CommandPayloadCodec : Codec<CommandPayload> {
   }
 
   override fun wireSize(`value`: CommandPayload, context: EncodeContext): WireSize = when (value) {
-    is CommandPayload.SetRgbState -> WireSize.Exact(4)
-    is CommandPayload.GetRgbState -> WireSize.Exact(1)
-    is CommandPayload.ResetDevice -> WireSize.Exact(1)
+    is CommandPayload.SetRgbState -> WireSize.exact(4)
+    is CommandPayload.GetRgbState -> WireSize.exact(1)
+    is CommandPayload.ResetDevice -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: CommandPayload, context: EncodeContext): Int = 1 + when (value) {

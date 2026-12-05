@@ -42,8 +42,8 @@ public object CommandCodec : Codec<Command> {
   }
 
   override fun wireSize(`value`: Command, context: EncodeContext): WireSize = when (value) {
-    is Command.Ping -> WireSize.Exact(9)
-    is Command.Echo -> WireSize.BackPatch
+    is Command.Ping -> WireSize.exact(9)
+    is Command.Echo -> WireSize.Unknown
   }
 
   override fun sizeHint(`value`: Command, context: EncodeContext): Int = 1 + when (value) {

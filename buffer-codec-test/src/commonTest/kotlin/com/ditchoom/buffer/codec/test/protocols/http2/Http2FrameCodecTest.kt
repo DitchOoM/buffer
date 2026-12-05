@@ -558,7 +558,7 @@ class Http2FrameCodecTest {
                 streamId = Http2StreamId(0u),
                 payload = Http2BinaryPayload(ByteArray(0)),
             )
-        assertEquals(WireSize.BackPatch, codec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.Unknown, codec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test
@@ -643,7 +643,7 @@ internal object Http2BinaryPayloadCodec : Codec<Http2BinaryPayload> {
     override fun wireSize(
         value: Http2BinaryPayload,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(value.data.size)
+    ): WireSize = WireSize.exact(value.data.size)
 }
 
 /**
@@ -672,5 +672,5 @@ internal object Http2OpaquePayloadCodec : Codec<Http2OpaquePayload> {
     override fun wireSize(
         value: Http2OpaquePayload,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(8)
+    ): WireSize = WireSize.exact(8)
 }

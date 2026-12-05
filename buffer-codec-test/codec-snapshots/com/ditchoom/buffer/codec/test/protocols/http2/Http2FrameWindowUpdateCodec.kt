@@ -36,7 +36,7 @@ public object Http2FrameWindowUpdateCodec : Codec<Http2Frame.WindowUpdate> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) windowSizeIncrementRaw else swapBytes(windowSizeIncrementRaw))
   }
 
-  override fun wireSize(`value`: Http2Frame.WindowUpdate, context: EncodeContext): WireSize = WireSize.Exact(13)
+  override fun wireSize(`value`: Http2Frame.WindowUpdate, context: EncodeContext): WireSize = WireSize.exact(13)
 
   override fun sizeHint(`value`: Http2Frame.WindowUpdate, context: EncodeContext): Int = 13
 

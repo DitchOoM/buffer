@@ -30,7 +30,7 @@ public object CountPointCodec : Codec<CountPoint> {
     buffer.writeUByte(value.y)
   }
 
-  override fun wireSize(`value`: CountPoint, context: EncodeContext): WireSize = WireSize.Exact(3)
+  override fun wireSize(`value`: CountPoint, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: CountPoint, context: EncodeContext): Int = 3
 

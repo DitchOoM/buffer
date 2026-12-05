@@ -16,7 +16,7 @@ import com.ditchoom.buffer.pool.PoolReleasable
  *   2. Positions the growable past the slack region and invokes [writeBody]
  *      to write the body fields into the buffer.
  *   3. Computes `bodyBytes = position - maxSlack` and asks [framingCodec] for
- *      the actual prefix width via `wireSize(bodyBytes, context).asExact`.
+ *      the actual prefix width via `wireSize(bodyBytes, context)`, which must be exact.
  *   4. Right-flushes the prefix (and optional header) into the slack region
  *      so the wire bytes lie contiguously: `[header?][prefix][body]`.
  *   5. Returns a [ReadBuffer] slice spanning exactly those wire bytes.
@@ -50,11 +50,10 @@ public object FramedEncoder {
             growable.position(maxSlack)
             writeBody(growable)
             val bodyBytes = growable.position() - maxSlack
-            val prefixWireSize = framingCodec.wireSize(bodyBytes.toUInt(), context)
-            require(prefixWireSize is WireSize.Exact) {
-                "framing codec ${framingCodec::class.simpleName} returned non-Exact wire size for prefix"
-            }
-            val actualPrefixWidth = prefixWireSize.bytes
+            val actualPrefixWidth =
+                framingCodec.wireSize(bodyBytes.toUInt(), context).fold(exact = { it }) {
+                    throw IllegalArgumentException("framing codec ${framingCodec::class.simpleName} returned an unknown wire size")
+                }
             val sliceStart = maxSlack - actualPrefixWidth - headerWireWidth
             val buffer: PlatformBuffer = growable.innerBuffer()
             buffer.position(sliceStart)

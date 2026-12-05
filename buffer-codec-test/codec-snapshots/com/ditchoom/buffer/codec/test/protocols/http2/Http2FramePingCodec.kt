@@ -36,7 +36,7 @@ public object Http2FramePingCodec : Codec<Http2Frame.Ping> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) opaqueDataRaw else swapBytes(opaqueDataRaw))
   }
 
-  override fun wireSize(`value`: Http2Frame.Ping, context: EncodeContext): WireSize = WireSize.Exact(17)
+  override fun wireSize(`value`: Http2Frame.Ping, context: EncodeContext): WireSize = WireSize.exact(17)
 
   override fun sizeHint(`value`: Http2Frame.Ping, context: EncodeContext): Int = 17
 

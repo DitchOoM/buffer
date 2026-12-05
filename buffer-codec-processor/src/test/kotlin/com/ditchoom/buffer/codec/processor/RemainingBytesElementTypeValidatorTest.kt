@@ -226,7 +226,7 @@ class RemainingBytesElementTypeValidatorTest {
                         buffer.writeString(value.text)
                     }
                     override fun wireSize(value: TextBody, context: EncodeContext): WireSize =
-                        WireSize.Exact(value.text.length)
+                        WireSize.exact(value.text.length)
                     override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult =
                         PeekResult.NoFraming
                 }

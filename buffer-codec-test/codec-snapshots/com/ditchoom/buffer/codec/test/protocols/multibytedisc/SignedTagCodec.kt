@@ -28,7 +28,7 @@ public object SignedTagCodec : Codec<SignedTag> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) rawRaw else swapBytes(rawRaw))
   }
 
-  override fun wireSize(`value`: SignedTag, context: EncodeContext): WireSize = WireSize.Exact(4)
+  override fun wireSize(`value`: SignedTag, context: EncodeContext): WireSize = WireSize.exact(4)
 
   override fun sizeHint(`value`: SignedTag, context: EncodeContext): Int = 4
 

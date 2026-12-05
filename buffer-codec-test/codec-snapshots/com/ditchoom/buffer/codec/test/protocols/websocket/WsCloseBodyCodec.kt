@@ -16,9 +16,10 @@ import kotlin.Int
 
 public object WsCloseBodyCodec : Codec<WsCloseBody> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsCloseBody {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val statusCodeRaw = buffer.readShort()
     val statusCode = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) statusCodeRaw else swapBytes(statusCodeRaw)).toUShort()
-    val reason = buffer.readText(buffer.remaining(), (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val reason = buffer.readText(buffer.remaining(), __textPolicy)
     return WsCloseBody(statusCode = statusCode, reason = reason)
   }
 
@@ -27,12 +28,13 @@ public object WsCloseBodyCodec : Codec<WsCloseBody> {
     `value`: WsCloseBody,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val statusCodeRaw = value.statusCode.toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) statusCodeRaw else swapBytes(statusCodeRaw))
-    buffer.writeText(value.reason, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.reason, __textPolicy)
   }
 
-  override fun wireSize(`value`: WsCloseBody, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WsCloseBody, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsCloseBody, context: EncodeContext): Int = 2 + value.reason.length
 

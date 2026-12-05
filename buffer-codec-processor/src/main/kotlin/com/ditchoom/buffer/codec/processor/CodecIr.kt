@@ -110,7 +110,7 @@ internal sealed interface VariantWireSize {
 
     data object RuntimeExact : VariantWireSize
 
-    data object BackPatch : VariantWireSize
+    data object Unknown : VariantWireSize
 
     /**
      * The dispatcher delegates `wireSize` to the variant codec rather
@@ -1405,7 +1405,7 @@ internal sealed interface PayloadExtent {
  *
  * The eventual `Variable` implementations already exist in spirit on
  * the `UseCodecScalar` / `LengthPrefixedUseCodecPayload` field shapes:
- *   - wireSize collapses the containing message to VariantWireSize.BackPatch
+ *   - wireSize collapses the containing message to VariantWireSize.Unknown
  *   - peek bails to NoFraming (runtime-measured, not prefix-walkable)
  *   - decode/encode measure the body at runtime rather than from a literal.
  * The stubs below are intentionally placed at exactly the sites those

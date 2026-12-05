@@ -20,7 +20,7 @@ public object ConnectionStatusFailedCodec : Codec<ConnectionStatus.Failed> {
   ) {
   }
 
-  override fun wireSize(`value`: ConnectionStatus.Failed, context: EncodeContext): WireSize = WireSize.Exact(0)
+  override fun wireSize(`value`: ConnectionStatus.Failed, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: ConnectionStatus.Failed, context: EncodeContext): Int = 0
 

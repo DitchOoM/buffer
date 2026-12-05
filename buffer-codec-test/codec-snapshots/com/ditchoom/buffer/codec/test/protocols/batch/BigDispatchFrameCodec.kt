@@ -42,8 +42,8 @@ public object BigDispatchFrameCodec : Codec<BigDispatchFrame> {
   }
 
   override fun wireSize(`value`: BigDispatchFrame, context: EncodeContext): WireSize = when (value) {
-    is BigDispatchFrame.TypeA -> WireSize.Exact(9)
-    is BigDispatchFrame.TypeB -> WireSize.Exact(9)
+    is BigDispatchFrame.TypeA -> WireSize.exact(9)
+    is BigDispatchFrame.TypeB -> WireSize.exact(9)
   }
 
   override fun sizeHint(`value`: BigDispatchFrame, context: EncodeContext): Int = 1 + when (value) {

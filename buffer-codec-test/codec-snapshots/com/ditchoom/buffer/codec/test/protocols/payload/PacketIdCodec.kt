@@ -24,7 +24,7 @@ public object PacketIdCodec : Codec<PacketId> {
     buffer.writeUShort(value.raw)
   }
 
-  override fun wireSize(`value`: PacketId, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: PacketId, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: PacketId, context: EncodeContext): Int = 2
 

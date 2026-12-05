@@ -44,7 +44,7 @@ public object MixedNaturalScalarsCodec : Codec<MixedNaturalScalars> {
     }
   }
 
-  override fun wireSize(`value`: MixedNaturalScalars, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: MixedNaturalScalars, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: MixedNaturalScalars, context: EncodeContext): Int = 8
 

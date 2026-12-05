@@ -24,7 +24,7 @@ public object MqttV3SubAckReturnCodeRawCodec : Codec<MqttV3SubAckReturnCodeRaw> 
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: MqttV3SubAckReturnCodeRaw, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: MqttV3SubAckReturnCodeRaw, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: MqttV3SubAckReturnCodeRaw, context: EncodeContext): Int = 1
 

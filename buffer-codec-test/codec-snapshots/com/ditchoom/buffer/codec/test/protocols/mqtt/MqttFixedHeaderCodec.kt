@@ -24,7 +24,7 @@ public object MqttFixedHeaderCodec : Codec<MqttFixedHeader> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: MqttFixedHeader, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: MqttFixedHeader, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: MqttFixedHeader, context: EncodeContext): Int = 1
 

@@ -33,7 +33,7 @@ public object CountVariableListCodec : Codec<CountVariableList> {
     }
   }
 
-  override fun wireSize(`value`: CountVariableList, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: CountVariableList, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountVariableList, context: EncodeContext): Int {
     var __hint = 1

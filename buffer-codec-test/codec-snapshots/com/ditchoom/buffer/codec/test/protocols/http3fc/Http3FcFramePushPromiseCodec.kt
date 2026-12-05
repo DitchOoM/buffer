@@ -3,17 +3,22 @@ package com.ditchoom.buffer.codec.test.protocols.http3fc
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.EncodedSizeMismatchException
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.StagedParts
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.quic.QuicVarintCodec
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.IllegalArgumentException
 import kotlin.Int
+import kotlin.Suppress
 import kotlin.Throwable
 
 public object Http3FcFramePushPromiseCodec : FrameDetector {
@@ -22,12 +27,7 @@ public object Http3FcFramePushPromiseCodec : FrameDetector {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = Http3FcLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "PushPromise.@FramedBy",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __framingLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("PushPromise.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
     }
     Http3FcLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -36,12 +36,7 @@ public object Http3FcFramePushPromiseCodec : FrameDetector {
       val pushId = QuicVarintCodec.decode(buffer, context)
       val encodedFieldSection = RawBytesCodec.decode(buffer, context)
       if (buffer.position() != __framingBound) {
-        throw DecodeException(
-              fieldPath = "PushPromise.@FramedBy",
-              bufferPosition = buffer.position(),
-              expected = "body to consume " + __framingLength + " bytes",
-              actual = (buffer.position() - __framingStart).toString() + " bytes",
-            )
+        throw FramedBodyLengthMismatchException("PushPromise.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
       Http3FcFrame.PushPromise(frameType = frameType, pushId = pushId, encodedFieldSection = encodedFieldSection)
     } finally {
@@ -54,21 +49,65 @@ public object Http3FcFramePushPromiseCodec : FrameDetector {
     context: EncodeContext,
     factory: BufferFactory,
   ): ReadBuffer {
-    val __framingHeaderSize = Http3FcFrameTypeCodec.wireSize(value.frameType, context)
-    require(__framingHeaderSize is WireSize.Exact) {
-      "framing header codec returned a non-Exact wire size for PushPromise.frameType"
-    }
+    val __framingHeaderSize = Http3FcFrameTypeCodec.wireSize(value.frameType, context).fold(exact = { it }) { throw IllegalArgumentException("framing header codec returned an unknown wire size for PushPromise.frameType") }
     return FramedEncoder.encode(
       factory = factory,
       framingCodec = Http3FcLengthCodec,
       context = context,
-      headerWireWidth = __framingHeaderSize.bytes,
+      headerWireWidth = __framingHeaderSize,
       writeHeader = { buffer ->
         Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)
       },
     ) { buffer ->
       QuicVarintCodec.encode(buffer, value.pushId, context)
       RawBytesCodec.encode(buffer, value.encodedFieldSection, context)
+    }
+  }
+
+  /**
+   * Writes `[header][length][body]` at [buffer]'s position: every part is sized first, so the frame is written once, in place.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: Http3FcFrame.PushPromise,
+    context: EncodeContext,
+  ) {
+    val __pushIdContent = QuicVarintCodec.wireSize(value.pushId, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __pushIdBytes = __pushIdContent
+    val __encodedFieldSectionContent = RawBytesCodec.wireSize(value.encodedFieldSection, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __encodedFieldSectionBytes = __encodedFieldSectionContent
+    val __bodyBytes = 0 + __pushIdBytes + __encodedFieldSectionBytes
+    Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)
+    Http3FcLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+    val __bodyStart = buffer.position()
+    QuicVarintCodec.encode(buffer, value.pushId, context)
+    RawBytesCodec.encode(buffer, value.encodedFieldSection, context)
+    val __written = buffer.position() - __bodyStart
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("PushPromise.@FramedBy", __bodyBytes, __written)
+  }
+
+  @Suppress("NAME_SHADOWING")
+  private fun encodeIntoStaged(
+    buffer: WriteBuffer,
+    `value`: Http3FcFrame.PushPromise,
+    context: EncodeContext,
+  ) {
+    val __staged = StagedParts.acquire()
+    try {
+      val __pushIdContent = __staged.stage(QuicVarintCodec, value.pushId, context, buffer.byteOrder)
+      val __pushIdBytes = __pushIdContent
+      val __encodedFieldSectionContent = __staged.stage(RawBytesCodec, value.encodedFieldSection, context, buffer.byteOrder)
+      val __encodedFieldSectionBytes = __encodedFieldSectionContent
+      val __bodyBytes = 0 + __pushIdBytes + __encodedFieldSectionBytes
+      Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)
+      Http3FcLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+      val __bodyStart = buffer.position()
+      __staged.writeNext(buffer)
+      __staged.writeNext(buffer)
+      val __written = buffer.position() - __bodyStart
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("PushPromise.@FramedBy", __bodyBytes, __written)
+    } finally {
+      __staged.release()
     }
   }
 

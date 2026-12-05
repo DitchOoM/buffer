@@ -76,7 +76,7 @@ public class WsFrameContinuationCodec<P : Payload>(
     payloadCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: WsFrame.Continuation<P>, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: WsFrame.Continuation<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsFrame.Continuation<P>, context: EncodeContext): Int = 2
 

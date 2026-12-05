@@ -15,10 +15,11 @@ import kotlin.Int
 
 public object RemoteHeaderCodec : Codec<RemoteHeader> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteHeader {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val payloadLength = buffer.readUShort()
     val flags = buffer.readUByte()
     val correlationId = buffer.readUInt()
-    val payload = buffer.readText(payloadLength.toInt(), (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val payload = buffer.readText(payloadLength.toInt(), __textPolicy)
     return RemoteHeader(payloadLength = payloadLength, flags = flags, correlationId = correlationId, payload = payload)
   }
 
@@ -27,13 +28,14 @@ public object RemoteHeaderCodec : Codec<RemoteHeader> {
     `value`: RemoteHeader,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUShort(value.payloadLength)
     buffer.writeUByte(value.flags)
     buffer.writeUInt(value.correlationId)
-    buffer.writeText(value.payload, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.payload, __textPolicy)
   }
 
-  override fun wireSize(`value`: RemoteHeader, context: EncodeContext): WireSize = WireSize.Exact(7 + value.payloadLength.toInt())
+  override fun wireSize(`value`: RemoteHeader, context: EncodeContext): WireSize = WireSize.exact(7 + value.payloadLength.toInt())
 
   override fun sizeHint(`value`: RemoteHeader, context: EncodeContext): Int = 7 + value.payload.length
 

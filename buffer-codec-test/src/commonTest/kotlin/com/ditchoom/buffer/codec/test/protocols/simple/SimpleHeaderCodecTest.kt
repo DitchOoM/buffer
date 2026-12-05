@@ -54,7 +54,7 @@ class SimpleHeaderCodecTest {
     fun wireSizeIsBackPatch() {
         // Locked decision row 15: `@LengthPrefixed val: String` defaults to BackPatch.
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             SimpleHeaderCodec.wireSize(SimpleHeader(id = 1, name = "anything"), EncodeContext.Empty),
         )
     }

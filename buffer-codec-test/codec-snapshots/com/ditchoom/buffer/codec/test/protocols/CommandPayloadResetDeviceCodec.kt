@@ -20,7 +20,7 @@ public object CommandPayloadResetDeviceCodec : Codec<CommandPayload.ResetDevice>
   ) {
   }
 
-  override fun wireSize(`value`: CommandPayload.ResetDevice, context: EncodeContext): WireSize = WireSize.Exact(0)
+  override fun wireSize(`value`: CommandPayload.ResetDevice, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: CommandPayload.ResetDevice, context: EncodeContext): Int = 0
 

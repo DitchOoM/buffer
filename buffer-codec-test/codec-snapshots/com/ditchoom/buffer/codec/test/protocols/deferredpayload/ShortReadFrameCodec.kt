@@ -8,6 +8,7 @@ import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
@@ -18,12 +19,7 @@ public object ShortReadFrameCodec : Codec<ShortReadFrame> {
     val payloadLength = buffer.readUShort()
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "ShortReadFrame.payload",
-            bufferPosition = buffer.position(),
-            expected = "a " + payloadBytes + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("ShortReadFrame.payload", buffer.position(), payloadBytes, buffer.remaining())
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -53,7 +49,7 @@ public object ShortReadFrameCodec : Codec<ShortReadFrame> {
     ShortReadPayloadCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: ShortReadFrame, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: ShortReadFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ShortReadFrame, context: EncodeContext): Int = 2
 
@@ -77,12 +73,7 @@ public object ShortReadFrameCodec : Codec<ShortReadFrame> {
     val payloadLength = buffer.readUShort()
     val __payloadStart = buffer.position()
     if (payloadLength.toInt() > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "ShortReadFrame.payload",
-            bufferPosition = buffer.position(),
-            expected = "a " + payloadLength.toInt() + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("ShortReadFrame.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
     }
     val __payloadEnd = __payloadStart + payloadLength.toInt()
     buffer.position(__payloadEnd)

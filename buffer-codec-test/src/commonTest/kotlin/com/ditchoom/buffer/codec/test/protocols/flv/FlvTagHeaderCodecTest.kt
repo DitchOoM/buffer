@@ -85,7 +85,7 @@ class FlvTagHeaderCodecTest {
 
     @Test
     fun wireSizeIsAlwaysExact11() {
-        assertEquals(WireSize.Exact(frameSize), FlvTagHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
+        assertEquals(WireSize.exact(frameSize), FlvTagHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
     }
 
     @Test

@@ -42,8 +42,8 @@ public object ProbeSealedCodec : Codec<ProbeSealed> {
   }
 
   override fun wireSize(`value`: ProbeSealed, context: EncodeContext): WireSize = when (value) {
-    is ProbeSealed.Tag1 -> WireSize.Exact(2)
-    is ProbeSealed.Tag2 -> WireSize.BackPatch
+    is ProbeSealed.Tag1 -> WireSize.exact(2)
+    is ProbeSealed.Tag2 -> WireSize.Unknown
   }
 
   override fun sizeHint(`value`: ProbeSealed, context: EncodeContext): Int = 1 + when (value) {

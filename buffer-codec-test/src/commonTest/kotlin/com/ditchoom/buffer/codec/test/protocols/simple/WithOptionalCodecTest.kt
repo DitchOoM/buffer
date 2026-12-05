@@ -17,7 +17,7 @@ import kotlin.test.assertNull
  * Slice-2 doctrine vector. Validates round-trip across both
  * predicate values for `@When("hasExtra")`, encoder zero-byte
  * skip when the predicate is false, decoder nullness round-trip,
- * `WireSize.BackPatch` per, and
+ * `WireSize.Unknown` per, and
  * `peekFrameSize` walking from `NeedsMoreData` to `Complete` via
  * drip-feeding the boolean and the conditional body bytes.
  */
@@ -63,11 +63,11 @@ class WithOptionalCodecTest {
     fun wireSizeIsBackPatch() {
         // Any @When field collapses message wireSize to BackPatch.
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             WithOptionalCodec.wireSize(WithOptional(hasExtra = true, extra = 1), EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             WithOptionalCodec.wireSize(WithOptional(hasExtra = false), EncodeContext.Empty),
         )
     }

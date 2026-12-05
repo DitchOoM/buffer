@@ -38,7 +38,7 @@ public object ValueClassBatchCodec : Codec<ValueClassBatch> {
     }
   }
 
-  override fun wireSize(`value`: ValueClassBatch, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: ValueClassBatch, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: ValueClassBatch, context: EncodeContext): Int = 2
 

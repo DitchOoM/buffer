@@ -24,7 +24,7 @@ public object V5ConnectReasonCodeServerUnavailableCodec : Codec<V5ConnectReasonC
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5ConnectReasonCode.ServerUnavailable, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5ConnectReasonCode.ServerUnavailable, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5ConnectReasonCode.ServerUnavailable, context: EncodeContext): Int = 1
 

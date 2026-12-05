@@ -24,7 +24,7 @@ public object EtherTypeCodec : Codec<EtherType> {
     buffer.writeUShort(value.raw)
   }
 
-  override fun wireSize(`value`: EtherType, context: EncodeContext): WireSize = WireSize.Exact(2)
+  override fun wireSize(`value`: EtherType, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: EtherType, context: EncodeContext): Int = 2
 

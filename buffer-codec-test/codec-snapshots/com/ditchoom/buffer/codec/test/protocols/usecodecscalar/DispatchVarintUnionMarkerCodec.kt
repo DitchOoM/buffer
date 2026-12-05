@@ -20,7 +20,7 @@ public object DispatchVarintUnionMarkerCodec : Codec<DispatchVarintUnion.Marker>
   ) {
   }
 
-  override fun wireSize(`value`: DispatchVarintUnion.Marker, context: EncodeContext): WireSize = WireSize.Exact(0)
+  override fun wireSize(`value`: DispatchVarintUnion.Marker, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: DispatchVarintUnion.Marker, context: EncodeContext): Int = 0
 

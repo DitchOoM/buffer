@@ -19,7 +19,7 @@ private object ThrowingEncoder : Encoder<Command> {
     override fun wireSize(
         value: Command,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(8)
+    ): WireSize = WireSize.exact(8)
 
     override fun encode(
         buffer: WriteBuffer,

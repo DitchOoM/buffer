@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -7,23 +8,20 @@ import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object BoundaryHostCodec : Codec<BoundaryHost> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BoundaryHost {
-    val hostPrefixB0 = buffer.readUByte().toUInt()
-    val hostPrefixB1 = buffer.readUByte().toUInt()
-    val hostPrefix = ((hostPrefixB0 shl 8) or hostPrefixB1)
-    if (hostPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = hostPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val hostPrefixRaw = buffer.readShort()
+    val hostPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) hostPrefixRaw else swapBytes(hostPrefixRaw)).toUShort().toUInt()
     val hostLength = hostPrefix.toInt()
-    val host = buffer.readText(hostLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val host = buffer.readText(hostLength, __textPolicy)
     val disp = BoundaryDispCodec.decode(buffer, context)
     return BoundaryHost(host = host, disp = disp)
   }
@@ -33,10 +31,11 @@ public object BoundaryHostCodec : Codec<BoundaryHost> {
     `value`: BoundaryHost,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val hostSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val hostBodyStart = buffer.position()
-    buffer.writeText(value.host, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.host, __textPolicy)
     val hostEndPosition = buffer.position()
     val hostByteCount = hostEndPosition - hostBodyStart
     if (hostByteCount > 65_535) {
@@ -44,13 +43,12 @@ public object BoundaryHostCodec : Codec<BoundaryHost> {
     }
     buffer.position(hostSizePosition)
     val hostPrefix = hostByteCount.toUInt()
-    buffer.writeUByte(((hostPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((hostPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) hostPrefix.toShort() else swapBytes(hostPrefix.toShort()))
     buffer.position(hostEndPosition)
     BoundaryDispCodec.encode(buffer, value.disp, context)
   }
 
-  override fun wireSize(`value`: BoundaryHost, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: BoundaryHost, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: BoundaryHost, context: EncodeContext): Int = 2 + value.host.length + BoundaryDispCodec.sizeHint(value.disp, context)
 

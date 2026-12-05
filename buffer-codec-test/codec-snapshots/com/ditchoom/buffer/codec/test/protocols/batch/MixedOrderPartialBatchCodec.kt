@@ -34,7 +34,7 @@ public object MixedOrderPartialBatchCodec : Codec<MixedOrderPartialBatch> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) trailingLittleRaw else swapBytes(trailingLittleRaw))
   }
 
-  override fun wireSize(`value`: MixedOrderPartialBatch, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: MixedOrderPartialBatch, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: MixedOrderPartialBatch, context: EncodeContext): Int = 8
 

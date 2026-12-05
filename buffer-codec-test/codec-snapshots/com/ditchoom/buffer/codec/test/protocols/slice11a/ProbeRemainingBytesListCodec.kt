@@ -29,7 +29,7 @@ public object ProbeRemainingBytesListCodec : Codec<ProbeRemainingBytesList> {
     }
   }
 
-  override fun wireSize(`value`: ProbeRemainingBytesList, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: ProbeRemainingBytesList, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ProbeRemainingBytesList, context: EncodeContext): Int {
     var __hint = 0

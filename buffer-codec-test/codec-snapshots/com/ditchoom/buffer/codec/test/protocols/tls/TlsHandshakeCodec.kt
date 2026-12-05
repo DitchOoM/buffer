@@ -4,11 +4,11 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
@@ -25,12 +25,7 @@ public object TlsHandshakeCodec : Codec<TlsHandshake> {
     }
     val bodyBytes = length.toInt()
     if (bodyBytes > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "TlsHandshake.body",
-            bufferPosition = buffer.position(),
-            expected = "a " + bodyBytes + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("TlsHandshake.body", buffer.position(), bodyBytes, buffer.remaining())
     }
     val bodyOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + bodyBytes)
@@ -57,7 +52,7 @@ public object TlsHandshakeCodec : Codec<TlsHandshake> {
     TlsHandshakeBodyCodec.encode(buffer, value.body, context)
   }
 
-  override fun wireSize(`value`: TlsHandshake, context: EncodeContext): WireSize = WireSize.Exact(4 + value.length.toInt())
+  override fun wireSize(`value`: TlsHandshake, context: EncodeContext): WireSize = WireSize.exact(4 + value.length.toInt())
 
   override fun sizeHint(`value`: TlsHandshake, context: EncodeContext): Int = 4
 

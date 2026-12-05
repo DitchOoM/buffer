@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -67,6 +68,33 @@ public class MqttPacketCodec<P : Payload>(
       is MqttPacket.PingReq -> MqttPacketPingReqCodec.encode(value, context, factory)
       is MqttPacket.PingResp -> MqttPacketPingRespCodec.encode(value, context, factory)
       is MqttPacket.Disconnect -> MqttPacketDisconnectCodec.encode(value, context, factory)
+    }
+  }
+
+  /**
+   * Writes [value]'s frame at [buffer]'s position, in place, through its variant's `encodeInto`.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: MqttPacket<P>,
+    context: EncodeContext,
+  ) {
+    @Suppress("UNCHECKED_CAST")
+    when (value) {
+      is MqttPacket.Connect -> MqttPacketConnectCodec.encodeInto(buffer, value, context)
+      is MqttPacket.ConnAck -> MqttPacketConnAckCodec.encodeInto(buffer, value, context)
+      is MqttPacket.Publish<*> -> publishCodec.encodeInto(buffer, value as MqttPacket.Publish<P>, context)
+      is MqttPacket.PubAck -> MqttPacketPubAckCodec.encodeInto(buffer, value, context)
+      is MqttPacket.PubRec -> MqttPacketPubRecCodec.encodeInto(buffer, value, context)
+      is MqttPacket.PubRel -> MqttPacketPubRelCodec.encodeInto(buffer, value, context)
+      is MqttPacket.PubComp -> MqttPacketPubCompCodec.encodeInto(buffer, value, context)
+      is MqttPacket.Subscribe -> MqttPacketSubscribeCodec.encodeInto(buffer, value, context)
+      is MqttPacket.SubAck -> MqttPacketSubAckCodec.encodeInto(buffer, value, context)
+      is MqttPacket.Unsubscribe -> MqttPacketUnsubscribeCodec.encodeInto(buffer, value, context)
+      is MqttPacket.UnsubAck -> MqttPacketUnsubAckCodec.encodeInto(buffer, value, context)
+      is MqttPacket.PingReq -> MqttPacketPingReqCodec.encodeInto(buffer, value, context)
+      is MqttPacket.PingResp -> MqttPacketPingRespCodec.encodeInto(buffer, value, context)
+      is MqttPacket.Disconnect -> MqttPacketDisconnectCodec.encodeInto(buffer, value, context)
     }
   }
 

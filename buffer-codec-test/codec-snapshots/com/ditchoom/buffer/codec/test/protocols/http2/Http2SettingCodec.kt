@@ -32,7 +32,7 @@ public object Http2SettingCodec : Codec<Http2Setting> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valueRaw else swapBytes(valueRaw))
   }
 
-  override fun wireSize(`value`: Http2Setting, context: EncodeContext): WireSize = WireSize.Exact(6)
+  override fun wireSize(`value`: Http2Setting, context: EncodeContext): WireSize = WireSize.exact(6)
 
   override fun sizeHint(`value`: Http2Setting, context: EncodeContext): Int = 6
 

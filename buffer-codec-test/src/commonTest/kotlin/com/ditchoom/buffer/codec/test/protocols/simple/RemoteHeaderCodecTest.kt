@@ -103,7 +103,7 @@ class RemoteHeaderCodecTest {
     fun wireSizeIsExactBasedOnPayloadLength() {
         // WireSize.Exact = headerBytes + value.payloadLength.toInt.
         val msg = RemoteHeader(payloadLength = 5u, flags = 0u, correlationId = 0u, payload = "12345")
-        assertEquals(WireSize.Exact(2 + 1 + 4 + 5), RemoteHeaderCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(2 + 1 + 4 + 5), RemoteHeaderCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test

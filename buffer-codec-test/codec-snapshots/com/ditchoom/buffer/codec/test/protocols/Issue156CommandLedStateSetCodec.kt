@@ -26,7 +26,7 @@ public object Issue156CommandLedStateSetCodec : Codec<Issue156Command.LedStateSe
     buffer.writeUShort(value.duty)
   }
 
-  override fun wireSize(`value`: Issue156Command.LedStateSet, context: EncodeContext): WireSize = WireSize.Exact(3)
+  override fun wireSize(`value`: Issue156Command.LedStateSet, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: Issue156Command.LedStateSet, context: EncodeContext): Int = 3
 

@@ -33,7 +33,7 @@ public object CountSealedEntryListCodec : Codec<CountSealedEntryList> {
     }
   }
 
-  override fun wireSize(`value`: CountSealedEntryList, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: CountSealedEntryList, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountSealedEntryList, context: EncodeContext): Int {
     var __hint = 1

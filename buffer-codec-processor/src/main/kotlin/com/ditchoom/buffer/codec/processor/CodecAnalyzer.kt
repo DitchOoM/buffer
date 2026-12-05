@@ -2087,7 +2087,7 @@ internal fun analyzeLengthPrefixedListSpec(
  * Analyze-time predicate driving the
  * scratch-vs-pre-measure path selection in
  * [appendEncodeLengthPrefixedListBody]. Returns `true` when the
- * element's variant codec will produce a `WireSize.BackPatch` at
+ * element's variant codec will produce a `WireSize.Unknown` at
  * runtime, in which case the encode emit must use the scratch
  * buffer (the pre-measure path's `as WireSize.Exact` cast would
  * `ClassCastException`).
@@ -3375,20 +3375,20 @@ internal fun resolveForwardCompatibleConfig(subclasses: List<KSClassDeclaration>
 internal fun classifyVariantWireSize(shape: CodecShape): VariantWireSize {
     // Any `@When` field collapses wireSize to
     // BackPatch — including inside a sealed variant.
-    if (shape.fields.any { it is FieldSpec.Conditional }) return VariantWireSize.BackPatch
+    if (shape.fields.any { it is FieldSpec.Conditional }) return VariantWireSize.Unknown
     // Any `@LengthPrefixed val: String` (terminal or otherwise)
     // collapses wireSize to BackPatch per row 15. The variant codec's
     // own wireSize already produces BackPatch in this case (see
     // buildWireSizeFun); the dispatcher size table needs to know not to
     // attempt a literal sum.
-    if (shape.fields.any { it is FieldSpec.LengthPrefixedString }) return VariantWireSize.BackPatch
+    if (shape.fields.any { it is FieldSpec.LengthPrefixedString }) return VariantWireSize.Unknown
     // Same BackPatch classification — `@RemainingBytes val: String` collapses
     // wireSize per the buildWireSizeFun early-return rule.
-    if (shape.fields.any { it is FieldSpec.RemainingBytesString }) return VariantWireSize.BackPatch
+    if (shape.fields.any { it is FieldSpec.RemainingBytesString }) return VariantWireSize.Unknown
     // Same BackPatch classification — variant codec's own
     // wireSize is BackPatch (see buildWireSizeFun's DeferredPayload
     // early-return); the dispatcher must skip the runtime-Exact cast.
-    if (shape.fields.any { it is FieldSpec.DeferredPayload }) return VariantWireSize.BackPatch
+    if (shape.fields.any { it is FieldSpec.DeferredPayload }) return VariantWireSize.Unknown
     // `@UseCodec` shapes (bare scalar, `@LengthPrefixed` payload/list) are
     // RuntimeExact: the variant codec's wireSize probes the user codec per
     // value (Exact composes, BackPatch degrades), and the dispatcher's
@@ -3396,7 +3396,7 @@ internal fun classifyVariantWireSize(shape: CodecShape): VariantWireSize {
     // casts, so a runtime BackPatch is safe. A known-BackPatch list element
     // type keeps the constant collapse (its wireSize fun never probes).
     if (shape.fields.any { it is FieldSpec.LengthPrefixedUseCodecList && it.spec.elementIsBackPatch }) {
-        return VariantWireSize.BackPatch
+        return VariantWireSize.Unknown
     }
     if (shape.fields.any {
             it is FieldSpec.UseCodecScalar ||
@@ -3408,7 +3408,7 @@ internal fun classifyVariantWireSize(shape: CodecShape): VariantWireSize {
     }
     // Same — buildWireSizeFun collapses bare
     // `val: T : @ProtocolMessage` shapes to BackPatch.
-    if (shape.fields.any { it is FieldSpec.ProtocolMessageScalar }) return VariantWireSize.BackPatch
+    if (shape.fields.any { it is FieldSpec.ProtocolMessageScalar }) return VariantWireSize.Unknown
     // `@RemainingBytes List<E>` with sealed-parent
     // (or otherwise BackPatch-element) collapses to BackPatch — see
     // [buildWireSizeFun] for the rationale (the runtime `as Exact` cast
@@ -3417,12 +3417,12 @@ internal fun classifyVariantWireSize(shape: CodecShape): VariantWireSize {
             it is FieldSpec.RemainingBytesProtocolMessageList && it.elementIsBackPatch
         }
     ) {
-        return VariantWireSize.BackPatch
+        return VariantWireSize.Unknown
     }
     // `@Count List<E>` with a BackPatch-shaped element collapses to
     // BackPatch for the same reason — see [buildWireSizeFun].
     if (shape.fields.any { it is FieldSpec.CountPrefixedProtocolMessageList && it.elementIsBackPatch }) {
-        return VariantWireSize.BackPatch
+        return VariantWireSize.Unknown
     }
     // A `@Count List<E>` (Exact-element) is runtime-Exact: the variant
     // codec's own wireSize sums the varint count width and the element
@@ -3439,7 +3439,7 @@ internal fun classifyVariantWireSize(shape: CodecShape): VariantWireSize {
             it is FieldSpec.RemainingBytesProtocolMessageList && it.reservedTrailingBytes != 0
         }
     ) {
-        return VariantWireSize.BackPatch
+        return VariantWireSize.Unknown
     }
     // A `VariableLengthCodec`-backed `@UseCodec` scalar reports `Exact(encodedLength)` at runtime, so
     // any variant carrying one is runtime-Exact (the variant codec's own wireSize sums it via the
@@ -3476,28 +3476,28 @@ internal fun classifyVariantWireSize(shape: CodecShape): VariantWireSize {
         is FieldSpec.CountPrefixedProtocolMessageList -> VariantWireSize.RuntimeExact
         is FieldSpec.Scalar, is FieldSpec.ValueClassScalar, null ->
             VariantWireSize.LiteralExact(shape.fields.sumOfFixedWireBytes().requireFixed("sumOfFixedWireBytes"))
-        is FieldSpec.LengthPrefixedString, is FieldSpec.Conditional -> VariantWireSize.BackPatch
+        is FieldSpec.LengthPrefixedString, is FieldSpec.Conditional -> VariantWireSize.Unknown
         // Handled by the upfront BackPatch short-circuit; this
         // branch is unreachable because the early return collapses any
         // shape carrying a DeferredPayload field before the
         // terminal-shape `when` runs.
-        is FieldSpec.DeferredPayload -> VariantWireSize.BackPatch
+        is FieldSpec.DeferredPayload -> VariantWireSize.Unknown
         // Both cases handled upfront — a non-VariableLengthCodec `@UseCodec` scalar by the BackPatch
         // short-circuit, a VariableLengthCodec one by the RuntimeExact early-return. This defensive
         // branch is unreachable; it keeps the `when` exhaustive (BackPatch is the conservative arm).
-        is FieldSpec.UseCodecScalar -> VariantWireSize.BackPatch
+        is FieldSpec.UseCodecScalar -> VariantWireSize.Unknown
         // Same — handled by the upfront BackPatch
         // short-circuit above.
-        is FieldSpec.LengthPrefixedUseCodecList -> VariantWireSize.BackPatch
+        is FieldSpec.LengthPrefixedUseCodecList -> VariantWireSize.Unknown
         // Same — handled by the upfront BackPatch
         // short-circuit above.
-        is FieldSpec.LengthPrefixedUseCodecPayload -> VariantWireSize.BackPatch
+        is FieldSpec.LengthPrefixedUseCodecPayload -> VariantWireSize.Unknown
         // Same — handled by the upfront BackPatch
         // short-circuit above.
-        is FieldSpec.ProtocolMessageScalar -> VariantWireSize.BackPatch
+        is FieldSpec.ProtocolMessageScalar -> VariantWireSize.Unknown
         // `@RemainingBytes val: String` — handled by the upfront BackPatch
         // short-circuit above.
-        is FieldSpec.RemainingBytesString -> VariantWireSize.BackPatch
+        is FieldSpec.RemainingBytesString -> VariantWireSize.Unknown
         // Handled by the upfront `any EnumScalar -> RuntimeExact` early-return above; defensive
         // branch keeps the `when` exhaustive.
         is FieldSpec.EnumScalar -> VariantWireSize.RuntimeExact

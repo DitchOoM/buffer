@@ -30,7 +30,7 @@ public object UnsignedMagicFrameFirstCodec : Codec<UnsignedMagicFrame.First> {
     buffer.writeInt(value.payload)
   }
 
-  override fun wireSize(`value`: UnsignedMagicFrame.First, context: EncodeContext): WireSize = WireSize.Exact(12)
+  override fun wireSize(`value`: UnsignedMagicFrame.First, context: EncodeContext): WireSize = WireSize.exact(12)
 
   override fun sizeHint(`value`: UnsignedMagicFrame.First, context: EncodeContext): Int = 12
 

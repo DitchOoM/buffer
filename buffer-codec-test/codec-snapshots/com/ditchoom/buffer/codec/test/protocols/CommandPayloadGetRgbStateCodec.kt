@@ -20,7 +20,7 @@ public object CommandPayloadGetRgbStateCodec : Codec<CommandPayload.GetRgbState>
   ) {
   }
 
-  override fun wireSize(`value`: CommandPayload.GetRgbState, context: EncodeContext): WireSize = WireSize.Exact(0)
+  override fun wireSize(`value`: CommandPayload.GetRgbState, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: CommandPayload.GetRgbState, context: EncodeContext): Int = 0
 

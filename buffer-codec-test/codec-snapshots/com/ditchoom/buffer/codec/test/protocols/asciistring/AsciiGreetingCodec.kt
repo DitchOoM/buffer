@@ -1,35 +1,28 @@
 package com.ditchoom.buffer.codec.test.protocols.asciistring
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.AsciiStringCodec
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object AsciiGreetingCodec : Codec<AsciiGreeting> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): AsciiGreeting {
-    val commandPrefixB0 = buffer.readUByte().toUInt()
-    val commandPrefixB1 = buffer.readUByte().toUInt()
-    val commandPrefix = ((commandPrefixB0 shl 8) or commandPrefixB1)
-    if (commandPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = commandPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val commandPrefixRaw = buffer.readShort()
+    val commandPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) commandPrefixRaw else swapBytes(commandPrefixRaw)).toUShort().toUInt()
     val commandLength = commandPrefix.toInt()
     if (commandLength > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "AsciiGreeting.command",
-            bufferPosition = buffer.position(),
-            expected = "a " + commandLength + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("AsciiGreeting.command", buffer.position(), commandLength, buffer.remaining())
     }
     val __commandOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + commandLength)
@@ -57,17 +50,13 @@ public object AsciiGreetingCodec : Codec<AsciiGreeting> {
     }
     buffer.position(commandSizePosition)
     val commandPrefix = commandByteCount.toUInt()
-    buffer.writeUByte(((commandPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((commandPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) commandPrefix.toShort() else swapBytes(commandPrefix.toShort()))
     buffer.position(commandEndPosition)
   }
 
   override fun wireSize(`value`: AsciiGreeting, context: EncodeContext): WireSize {
-    val __commandSize = when (val __s = AsciiStringCodec.wireSize(value.command, context)) {
-      is WireSize.Exact -> 2 + __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(0 + __commandSize)
+    val __commandSize = 2 + AsciiStringCodec.wireSize(value.command, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(0 + __commandSize)
   }
 
   override fun sizeHint(`value`: AsciiGreeting, context: EncodeContext): Int = 2

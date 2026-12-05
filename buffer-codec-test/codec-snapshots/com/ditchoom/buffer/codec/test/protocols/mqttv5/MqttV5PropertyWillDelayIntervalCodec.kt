@@ -30,7 +30,7 @@ public object MqttV5PropertyWillDelayIntervalCodec : Codec<MqttV5Property.WillDe
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) secondsRaw else swapBytes(secondsRaw))
   }
 
-  override fun wireSize(`value`: MqttV5Property.WillDelayInterval, context: EncodeContext): WireSize = WireSize.Exact(5)
+  override fun wireSize(`value`: MqttV5Property.WillDelayInterval, context: EncodeContext): WireSize = WireSize.exact(5)
 
   override fun sizeHint(`value`: MqttV5Property.WillDelayInterval, context: EncodeContext): Int = 5
 

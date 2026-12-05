@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -10,25 +11,23 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.String
 import kotlin.UShort
 
 public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpFrameWithTrailer {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val payloadLength = buffer.readUShort()
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "SmpFrameWithTrailer.payload",
-            bufferPosition = buffer.position(),
-            expected = "a " + payloadBytes + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("SmpFrameWithTrailer.payload", buffer.position(), payloadBytes, buffer.remaining())
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -47,14 +46,10 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
           )
     }
     val checksum = buffer.readUShort()
-    val notePrefixB0 = buffer.readUByte().toUInt()
-    val notePrefixB1 = buffer.readUByte().toUInt()
-    val notePrefix = ((notePrefixB0 shl 8) or notePrefixB1)
-    if (notePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = notePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val notePrefixRaw = buffer.readShort()
+    val notePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefixRaw else swapBytes(notePrefixRaw)).toUShort().toUInt()
     val noteLength = notePrefix.toInt()
-    val note = buffer.readText(noteLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val note = buffer.readText(noteLength, __textPolicy)
     return SmpFrameWithTrailer(payloadLength = payloadLength, payload = payload, checksum = checksum, note = note)
   }
 
@@ -63,13 +58,14 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
     `value`: SmpFrameWithTrailer,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUShort(value.payloadLength)
     TextPayloadCodec.encode(buffer, value.payload, context)
     buffer.writeUShort(value.checksum)
     val noteSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val noteBodyStart = buffer.position()
-    buffer.writeText(value.note, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.note, __textPolicy)
     val noteEndPosition = buffer.position()
     val noteByteCount = noteEndPosition - noteBodyStart
     if (noteByteCount > 65_535) {
@@ -77,12 +73,11 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
     }
     buffer.position(noteSizePosition)
     val notePrefix = noteByteCount.toUInt()
-    buffer.writeUByte(((notePrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((notePrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefix.toShort() else swapBytes(notePrefix.toShort()))
     buffer.position(noteEndPosition)
   }
 
-  override fun wireSize(`value`: SmpFrameWithTrailer, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: SmpFrameWithTrailer, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SmpFrameWithTrailer, context: EncodeContext): Int = 6 + value.note.length
 
@@ -113,27 +108,19 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
   }
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val payloadLength = buffer.readUShort()
     val __payloadStart = buffer.position()
     if (payloadLength.toInt() > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "SmpFrameWithTrailer.payload",
-            bufferPosition = buffer.position(),
-            expected = "a " + payloadLength.toInt() + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("SmpFrameWithTrailer.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
     }
     val __payloadEnd = __payloadStart + payloadLength.toInt()
     buffer.position(__payloadEnd)
     val checksum = buffer.readUShort()
-    val notePrefixB0 = buffer.readUByte().toUInt()
-    val notePrefixB1 = buffer.readUByte().toUInt()
-    val notePrefix = ((notePrefixB0 shl 8) or notePrefixB1)
-    if (notePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = notePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val notePrefixRaw = buffer.readShort()
+    val notePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefixRaw else swapBytes(notePrefixRaw)).toUShort().toUInt()
     val noteLength = notePrefix.toInt()
-    val note = buffer.readText(noteLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val note = buffer.readText(noteLength, __textPolicy)
     return Partial(payloadLength = payloadLength, checksum = checksum, note = note, payloadStart = __payloadStart, payloadEnd = __payloadEnd, buffer = buffer, context = context)
   }
 

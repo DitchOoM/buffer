@@ -58,7 +58,7 @@ import com.squareup.kotlinpoet.TypeVariableName
  *     prefix in the message wire order. Encode reserves the prefix
  *     slot, writes the body via the runtime's `writeString(text,
  *     Charset.UTF8)`, measures the byte count from the position
- *     delta, and patches the prefix in place (`WireSize.BackPatch` —
+ *     delta, and patches the prefix in place (`WireSize.Unknown` —
  *     locked decision row 15). Encode emits an `EncodeException`
  *     runtime guard when the UTF-8 byte length exceeds the prefix's
  *     range; for 4-byte prefixes the check is skipped because Int
@@ -154,7 +154,7 @@ internal class CodecEmitter(
                             shape.packageName,
                             shape.codecSimpleName,
                         ).bufferedWriter()
-                        .use { writer -> file.writeTo(writer) }
+                        .use { writer -> file.hoistTextPolicy().writeTo(writer) }
                 }
                 // A recognized-but-unsupported dispatcher shape with no paired
                 // validator diagnostic — emit the diagnostic(s) so the build
@@ -180,7 +180,7 @@ internal class CodecEmitter(
                         shape.codecSimpleName,
                     ).bufferedWriter()
                     .use { writer ->
-                        file.writeTo(writer)
+                        file.hoistTextPolicy().writeTo(writer)
                     }
             }
             // A recognized-but-unsupported shape: emit the diagnostic(s)
@@ -244,6 +244,7 @@ internal class CodecEmitter(
                 .addSuperinterface(FRAME_DETECTOR_CN)
                 .addFunction(buildFramedByDecodeFun(shape, framedBy))
                 .addFunction(buildFramedByEncodeFun(shape, framedBy))
+                .addFunctions(buildEncodeIntoFuns(shape, framedBy))
                 .addFunction(buildFramedByPeekFrameFun(shape, framedBy))
                 .build()
         return FileSpec
@@ -279,10 +280,8 @@ internal class CodecEmitter(
         appendDecodeFields(body, shape.fields.filter { it !== afterField })
         body.beginControlFlow("if (buffer.position() != __framingBound)")
         body.addStatement(
-            "throw %T(\n  fieldPath = %S,\n  bufferPosition = buffer.position(),\n" +
-                "  expected = \"body to consume \" + __framingLength + \" bytes\",\n" +
-                "  actual = (buffer.position() - __framingStart).toString() + \" bytes\",\n)",
-            DECODE_EXCEPTION_CN,
+            "throw %T(%S, buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)",
+            FRAMED_BODY_LENGTH_MISMATCH_CN,
             "${shape.ownerSimpleName}.@FramedBy",
         )
         body.endControlFlow()
@@ -300,6 +299,23 @@ internal class CodecEmitter(
             .build()
     }
 
+    private fun buildEncodeIntoFuns(
+        shape: CodecShape,
+        framedBy: FramedByConfig,
+        messageType: TypeName = shape.messageClassName,
+    ): List<FunSpec> =
+        buildFramedByEncodeIntoFuns(
+            shape = shape,
+            framingCodec = framedBy.codecClassName,
+            afterField = framedByAfterField(shape, framedBy),
+            writers =
+                IntoFieldWriters(
+                    one = { body, field -> appendEncodeField(body, field, shape) },
+                    run = { body, fields -> appendEncodeFields(body, fields, shape) },
+                ),
+            messageType = messageType,
+        )
+
     private fun buildFramedByEncodeFun(
         shape: CodecShape,
         framedBy: FramedByConfig,
@@ -315,17 +331,13 @@ internal class CodecEmitter(
         val variableAfter = afterField as? FieldSpec.UseCodecScalar
         if (variableAfter != null) {
             body.addStatement(
-                "val __framingHeaderSize = %T.wireSize(value.%L, context)",
+                "val __framingHeaderSize = %T.wireSize(value.%L, context).fold(exact = { it }) { throw %T(%S) }",
                 variableAfter.codecType,
                 variableAfter.name,
-            )
-            body.beginControlFlow("require(__framingHeaderSize is %T.Exact)", WIRE_SIZE_CN)
-            body.addStatement(
-                "%S",
-                "framing header codec returned a non-Exact wire size for " +
+                ILLEGAL_ARGUMENT_EXCEPTION_CN,
+                "framing header codec returned an unknown wire size for " +
                     "${shape.ownerSimpleName}.${variableAfter.name}",
             )
-            body.endControlFlow()
         }
         val headerWireWidthLiteral: Int? =
             if (variableAfter == null) {
@@ -341,7 +353,7 @@ internal class CodecEmitter(
         body.add("context = context,\n")
         if (afterField != null) {
             if (variableAfter != null) {
-                body.add("headerWireWidth = __framingHeaderSize.bytes,\n")
+                body.add("headerWireWidth = __framingHeaderSize,\n")
             } else {
                 body.add("headerWireWidth = %L,\n", headerWireWidthLiteral)
             }
@@ -705,6 +717,7 @@ internal class CodecEmitter(
             ).addSuperinterface(FRAME_DETECTOR_CN)
             .addFunction(buildFramedByDecodeFun(shape, framedBy, parameterizedMessage))
             .addFunction(buildFramedByEncodeFun(shape, framedBy, parameterizedMessage))
+            .addFunctions(buildEncodeIntoFuns(shape, framedBy, parameterizedMessage))
             .addFunction(memberPeekFun(peek))
             .also { builder ->
                 // Same placement rule as the unframed generic codec, through the
@@ -2096,10 +2109,8 @@ internal fun appendFramedBodyTruncationGuard(
 ) {
     body.beginControlFlow("if (%M(0, %L) > buffer.remaining())", DECLARED_FRAME_BYTES_MN, lengthArg)
     body.addStatement(
-        "throw %T(\n  fieldPath = %S,\n  bufferPosition = buffer.position(),\n" +
-            "  expected = \"a fully-buffered \" + %L + \"-byte framed body\",\n" +
-            "  actual = buffer.remaining().toString() + \" bytes available\",\n)",
-        DECODE_EXCEPTION_CN,
+        "throw %T(%S, buffer.position(), %L.toLong(), buffer.remaining())",
+        FRAMED_BODY_TRUNCATED_CN,
         fieldPath,
         lengthLocal,
     )
@@ -2126,10 +2137,8 @@ internal fun appendOuterBoundWidenGuard(
 ) {
     body.beginControlFlow("if (%L > buffer.remaining())", lengthExpr)
     body.addStatement(
-        "throw %T(\n  fieldPath = %S,\n  bufferPosition = buffer.position(),\n" +
-            "  expected = \"a \" + %L + \"-byte bounded region within the enclosing limit\",\n" +
-            "  actual = buffer.remaining().toString() + \" bytes available\",\n)",
-        DECODE_EXCEPTION_CN,
+        "throw %T(%S, buffer.position(), %L, buffer.remaining())",
+        REGION_PAST_LIMIT_CN,
         fieldPath,
         lengthExpr,
     )

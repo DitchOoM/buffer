@@ -26,11 +26,8 @@ public object DispatchVarintUnionSingleCodec : Codec<DispatchVarintUnion.Single>
   }
 
   override fun wireSize(`value`: DispatchVarintUnion.Single, context: EncodeContext): WireSize {
-    val __vSize = when (val __s = QuicVarintCodec.wireSize(value.v, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(0 + __vSize)
+    val __vSize = QuicVarintCodec.wireSize(value.v, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(0 + __vSize)
   }
 
   override fun sizeHint(`value`: DispatchVarintUnion.Single, context: EncodeContext): Int = 0

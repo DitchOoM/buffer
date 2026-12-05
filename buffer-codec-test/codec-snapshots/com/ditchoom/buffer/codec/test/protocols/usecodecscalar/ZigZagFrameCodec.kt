@@ -27,11 +27,8 @@ public object ZigZagFrameCodec : Codec<ZigZagFrame> {
   }
 
   override fun wireSize(`value`: ZigZagFrame, context: EncodeContext): WireSize {
-    val __valueSize = when (val __s = ZigZagUIntCodec.wireSize(value.value, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(4 + __valueSize)
+    val __valueSize = ZigZagUIntCodec.wireSize(value.value, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(4 + __valueSize)
   }
 
   override fun sizeHint(`value`: ZigZagFrame, context: EncodeContext): Int = 4

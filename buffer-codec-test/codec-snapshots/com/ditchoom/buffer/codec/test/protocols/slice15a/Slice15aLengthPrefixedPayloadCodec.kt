@@ -1,35 +1,28 @@
 package com.ditchoom.buffer.codec.test.protocols.slice15a
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedPayload> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Slice15aLengthPrefixedPayload {
-    val dataPrefixB0 = buffer.readUByte().toUInt()
-    val dataPrefixB1 = buffer.readUByte().toUInt()
-    val dataPrefix = ((dataPrefixB0 shl 8) or dataPrefixB1)
-    if (dataPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = dataPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val dataPrefixRaw = buffer.readShort()
+    val dataPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefixRaw else swapBytes(dataPrefixRaw)).toUShort().toUInt()
     val dataLength = dataPrefix.toInt()
     if (dataLength > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Slice15aLengthPrefixedPayload.data",
-            bufferPosition = buffer.position(),
-            expected = "a " + dataLength + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("Slice15aLengthPrefixedPayload.data", buffer.position(), dataLength, buffer.remaining())
     }
     val __dataOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + dataLength)
@@ -57,17 +50,13 @@ public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedP
     }
     buffer.position(dataSizePosition)
     val dataPrefix = dataByteCount.toUInt()
-    buffer.writeUByte(((dataPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((dataPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefix.toShort() else swapBytes(dataPrefix.toShort()))
     buffer.position(dataEndPosition)
   }
 
   override fun wireSize(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): WireSize {
-    val __dataSize = when (val __s = BinaryDataCodec.wireSize(value.data, context)) {
-      is WireSize.Exact -> 2 + __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(0 + __dataSize)
+    val __dataSize = 2 + BinaryDataCodec.wireSize(value.data, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(0 + __dataSize)
   }
 
   override fun sizeHint(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): Int = 2

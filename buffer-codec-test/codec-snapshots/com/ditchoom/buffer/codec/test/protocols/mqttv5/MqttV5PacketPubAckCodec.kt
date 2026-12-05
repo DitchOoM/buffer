@@ -4,13 +4,18 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.EncodedSizeMismatchException
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.StagedParts
+import com.ditchoom.buffer.codec.WhenFieldMissingException
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
@@ -19,6 +24,7 @@ import com.ditchoom.buffer.codec.test.protocols.mqttv5.puback.V5PubAckReasonCode
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
+import kotlin.Suppress
 import kotlin.Throwable
 
 public object MqttV5PacketPubAckCodec : FrameDetector {
@@ -27,12 +33,7 @@ public object MqttV5PacketPubAckCodec : FrameDetector {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "PubAck.@FramedBy",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __framingLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("PubAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -43,12 +44,7 @@ public object MqttV5PacketPubAckCodec : FrameDetector {
       val reasonCode: V5PubAckReasonCode? = if (buffer.remaining() >= 1) V5PubAckReasonCodeCodec.decode(buffer, context) else null
       val properties: V5PropertyBag? = if (buffer.remaining() >= 1) V5PropertyBagCodec.decode(buffer, context) else null
       if (buffer.position() != __framingBound) {
-        throw DecodeException(
-              fieldPath = "PubAck.@FramedBy",
-              bufferPosition = buffer.position(),
-              expected = "body to consume " + __framingLength + " bytes",
-              actual = (buffer.position() - __framingStart).toString() + " bytes",
-            )
+        throw FramedBodyLengthMismatchException("PubAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
       MqttV5Packet.PubAck(header = header, packetIdentifier = packetIdentifier, reasonCode = reasonCode, properties = properties)
     } finally {
@@ -78,6 +74,89 @@ public object MqttV5PacketPubAckCodec : FrameDetector {
     if (value.properties != null) {
       val propertiesValue = value.properties ?: throw EncodeException(fieldPath = "PubAck.properties", reason = "@When(\"remaining >= 1\") predicate is true but field is null")
       V5PropertyBagCodec.encode(buffer, propertiesValue, context)
+    }
+  }
+
+  /**
+   * Writes `[header][length][body]` at [buffer]'s position: every part is sized first, so the frame is written once, in place.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: MqttV5Packet.PubAck,
+    context: EncodeContext,
+  ) {
+    val __reasonCodeBytes = if (value.reasonCode != null) {
+      val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("PubAck.reasonCode", "remaining >= 1")
+      val __reasonCodeContent = V5PubAckReasonCodeCodec.wireSize(reasonCodeValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      __reasonCodeContent
+    } else {
+      0
+    }
+    val __propertiesBytes = if (value.properties != null) {
+      val propertiesValue = value.properties ?: throw WhenFieldMissingException("PubAck.properties", "remaining >= 1")
+      val __propertiesContent = V5PropertyBagCodec.wireSize(propertiesValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      __propertiesContent
+    } else {
+      0
+    }
+    val __bodyBytes = 2 + __reasonCodeBytes + __propertiesBytes
+    buffer.writeUByte(value.header.raw)
+    MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+    val __bodyStart = buffer.position()
+    val packetIdentifierRaw = value.packetIdentifier.toShort()
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) packetIdentifierRaw else swapBytes(packetIdentifierRaw))
+    if (value.reasonCode != null) {
+      val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("PubAck.reasonCode", "remaining >= 1")
+      V5PubAckReasonCodeCodec.encode(buffer, reasonCodeValue, context)
+    }
+    if (value.properties != null) {
+      val propertiesValue = value.properties ?: throw WhenFieldMissingException("PubAck.properties", "remaining >= 1")
+      V5PropertyBagCodec.encode(buffer, propertiesValue, context)
+    }
+    val __written = buffer.position() - __bodyStart
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("PubAck.@FramedBy", __bodyBytes, __written)
+  }
+
+  @Suppress("NAME_SHADOWING")
+  private fun encodeIntoStaged(
+    buffer: WriteBuffer,
+    `value`: MqttV5Packet.PubAck,
+    context: EncodeContext,
+  ) {
+    val __staged = StagedParts.acquire()
+    try {
+      val __reasonCodeBytes = if (value.reasonCode != null) {
+        val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("PubAck.reasonCode", "remaining >= 1")
+        val __reasonCodeContent = __staged.stage(V5PubAckReasonCodeCodec, reasonCodeValue, context, buffer.byteOrder)
+        __reasonCodeContent
+      } else {
+        0
+      }
+      val __propertiesBytes = if (value.properties != null) {
+        val propertiesValue = value.properties ?: throw WhenFieldMissingException("PubAck.properties", "remaining >= 1")
+        val __propertiesContent = __staged.stage(V5PropertyBagCodec, propertiesValue, context, buffer.byteOrder)
+        __propertiesContent
+      } else {
+        0
+      }
+      val __bodyBytes = 2 + __reasonCodeBytes + __propertiesBytes
+      buffer.writeUByte(value.header.raw)
+      MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+      val __bodyStart = buffer.position()
+      val packetIdentifierRaw = value.packetIdentifier.toShort()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) packetIdentifierRaw else swapBytes(packetIdentifierRaw))
+      if (value.reasonCode != null) {
+        val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("PubAck.reasonCode", "remaining >= 1")
+        __staged.writeNext(buffer)
+      }
+      if (value.properties != null) {
+        val propertiesValue = value.properties ?: throw WhenFieldMissingException("PubAck.properties", "remaining >= 1")
+        __staged.writeNext(buffer)
+      }
+      val __written = buffer.position() - __bodyStart
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("PubAck.@FramedBy", __bodyBytes, __written)
+    } finally {
+      __staged.release()
     }
   }
 

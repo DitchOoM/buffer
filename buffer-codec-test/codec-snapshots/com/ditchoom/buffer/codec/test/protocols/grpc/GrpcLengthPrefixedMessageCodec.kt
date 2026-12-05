@@ -1,37 +1,31 @@
 package com.ditchoom.buffer.codec.test.protocols.grpc
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object GrpcLengthPrefixedMessageCodec : Codec<GrpcLengthPrefixedMessage> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): GrpcLengthPrefixedMessage {
     val compressedFlag = buffer.readUByte()
-    val messagePrefixB0 = buffer.readUByte().toUInt()
-    val messagePrefixB1 = buffer.readUByte().toUInt()
-    val messagePrefixB2 = buffer.readUByte().toUInt()
-    val messagePrefixB3 = buffer.readUByte().toUInt()
-    val messagePrefix = ((messagePrefixB0 shl 24) or (messagePrefixB1 shl 16) or (messagePrefixB2 shl 8) or messagePrefixB3)
+    val messagePrefixRaw = buffer.readInt()
+    val messagePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefixRaw else swapBytes(messagePrefixRaw)).toUInt()
     if (messagePrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = messagePrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     val messageLength = messagePrefix.toInt()
     if (messageLength > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "GrpcLengthPrefixedMessage.message",
-            bufferPosition = buffer.position(),
-            expected = "a " + messageLength + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("GrpcLengthPrefixedMessage.message", buffer.position(), messageLength, buffer.remaining())
     }
     val __messageOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + messageLength)
@@ -57,19 +51,13 @@ public object GrpcLengthPrefixedMessageCodec : Codec<GrpcLengthPrefixedMessage> 
     val messageByteCount = messageEndPosition - messageBodyStart
     buffer.position(messageSizePosition)
     val messagePrefix = messageByteCount.toUInt()
-    buffer.writeUByte(((messagePrefix shr 24) and 0xFFu).toUByte())
-    buffer.writeUByte(((messagePrefix shr 16) and 0xFFu).toUByte())
-    buffer.writeUByte(((messagePrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((messagePrefix and 0xFFu).toUByte())
+    buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefix.toInt() else swapBytes(messagePrefix.toInt()))
     buffer.position(messageEndPosition)
   }
 
   override fun wireSize(`value`: GrpcLengthPrefixedMessage, context: EncodeContext): WireSize {
-    val __messageSize = when (val __s = BinaryDataCodec.wireSize(value.message, context)) {
-      is WireSize.Exact -> 4 + __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(1 + __messageSize)
+    val __messageSize = 4 + BinaryDataCodec.wireSize(value.message, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(1 + __messageSize)
   }
 
   override fun sizeHint(`value`: GrpcLengthPrefixedMessage, context: EncodeContext): Int = 5

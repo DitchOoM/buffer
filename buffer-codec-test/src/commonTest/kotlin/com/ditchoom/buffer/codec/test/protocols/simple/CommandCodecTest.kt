@@ -61,7 +61,7 @@ class CommandCodecTest {
         // Per-variant tightness: Ping reports its real fixed size 1 + 8 = 9
         // even though it shares a sealed parent with the variable-length Echo.
         assertEquals(
-            WireSize.Exact(9),
+            WireSize.exact(9),
             CommandCodec.wireSize(Command.Ping(ts = 0L), EncodeContext.Empty),
         )
     }
@@ -71,7 +71,7 @@ class CommandCodecTest {
         // Echo's terminal is @LengthPrefixed val: String
         // forces BackPatch on that field shape; the dispatcher propagates.
         assertEquals(
-            WireSize.BackPatch,
+            WireSize.Unknown,
             CommandCodec.wireSize(Command.Echo(msg = "anything"), EncodeContext.Empty),
         )
     }

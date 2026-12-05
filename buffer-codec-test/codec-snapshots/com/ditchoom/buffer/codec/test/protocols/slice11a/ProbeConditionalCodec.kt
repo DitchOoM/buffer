@@ -30,7 +30,7 @@ public object ProbeConditionalCodec : Codec<ProbeConditional> {
     }
   }
 
-  override fun wireSize(`value`: ProbeConditional, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: ProbeConditional, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ProbeConditional, context: EncodeContext): Int = 1
 

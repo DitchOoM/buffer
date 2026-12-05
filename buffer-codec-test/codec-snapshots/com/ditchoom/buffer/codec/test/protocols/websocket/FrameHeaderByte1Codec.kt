@@ -24,7 +24,7 @@ public object FrameHeaderByte1Codec : Codec<FrameHeaderByte1> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: FrameHeaderByte1, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: FrameHeaderByte1, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: FrameHeaderByte1, context: EncodeContext): Int = 1
 

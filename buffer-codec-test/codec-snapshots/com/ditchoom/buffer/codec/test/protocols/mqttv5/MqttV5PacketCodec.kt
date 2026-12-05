@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -71,6 +72,34 @@ public class MqttV5PacketCodec<P : Payload>(
       is MqttV5Packet.PingResp -> MqttV5PacketPingRespCodec.encode(value, context, factory)
       is MqttV5Packet.Disconnect -> MqttV5PacketDisconnectCodec.encode(value, context, factory)
       is MqttV5Packet.Auth -> MqttV5PacketAuthCodec.encode(value, context, factory)
+    }
+  }
+
+  /**
+   * Writes [value]'s frame at [buffer]'s position, in place, through its variant's `encodeInto`.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: MqttV5Packet<P>,
+    context: EncodeContext,
+  ) {
+    @Suppress("UNCHECKED_CAST")
+    when (value) {
+      is MqttV5Packet.Connect -> MqttV5PacketConnectCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.ConnAck -> MqttV5PacketConnAckCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.Publish<*> -> publishCodec.encodeInto(buffer, value as MqttV5Packet.Publish<P>, context)
+      is MqttV5Packet.PubAck -> MqttV5PacketPubAckCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.PubRec -> MqttV5PacketPubRecCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.PubRel -> MqttV5PacketPubRelCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.PubComp -> MqttV5PacketPubCompCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.Subscribe -> MqttV5PacketSubscribeCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.SubAck -> MqttV5PacketSubAckCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.Unsubscribe -> MqttV5PacketUnsubscribeCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.UnsubAck -> MqttV5PacketUnsubAckCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.PingReq -> MqttV5PacketPingReqCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.PingResp -> MqttV5PacketPingRespCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.Disconnect -> MqttV5PacketDisconnectCodec.encodeInto(buffer, value, context)
+      is MqttV5Packet.Auth -> MqttV5PacketAuthCodec.encodeInto(buffer, value, context)
     }
   }
 

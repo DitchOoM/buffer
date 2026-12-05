@@ -13,7 +13,6 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
@@ -111,8 +110,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
         // Before the @UseCodec promotion this collapsed to BackPatch.
         val msg = Slice15aLengthPrefixedPayload(data = BinaryData(byteArrayOf(0x42)))
         val ws = Slice15aLengthPrefixedPayloadCodec.wireSize(msg, EncodeContext.Empty)
-        assertIs<WireSize.Exact>(ws)
-        assertEquals(3, ws.bytes)
+        assertEquals(WireSize.exact(3), ws)
     }
 
     @Test

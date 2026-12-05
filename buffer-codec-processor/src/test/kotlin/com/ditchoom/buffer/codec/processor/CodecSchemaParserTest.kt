@@ -138,7 +138,7 @@ class CodecSchemaParserTest {
                             ClassName("com.acme", "Ipv4Codec"),
                             2048,
                             VariantCodecRef.StaticObject,
-                            VariantWireSize.BackPatch,
+                            VariantWireSize.Unknown,
                         ),
                     ),
                 genericity = Genericity.Monomorphic,

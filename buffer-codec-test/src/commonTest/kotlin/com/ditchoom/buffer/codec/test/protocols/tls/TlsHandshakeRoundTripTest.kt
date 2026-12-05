@@ -74,7 +74,7 @@ class TlsHandshakeRoundTripTest {
             TlsHandshake(msgType = 0x01u, length = bodyBytes.toUInt(), body = body)
         // Header = 1 (msgType) + 3 (length) = 4; body = 2 (legacyVersion) + 3 (random)
         assertEquals(
-            WireSize.Exact(4 + bodyBytes),
+            WireSize.exact(4 + bodyBytes),
             TlsHandshakeCodec.wireSize(handshake, EncodeContext.Empty),
         )
     }

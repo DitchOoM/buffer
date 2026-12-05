@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqtt
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,18 +13,16 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object MqttTopicFilterCodec : Codec<MqttTopicFilter> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttTopicFilter {
-    val filterPrefixB0 = buffer.readUByte().toUInt()
-    val filterPrefixB1 = buffer.readUByte().toUInt()
-    val filterPrefix = ((filterPrefixB0 shl 8) or filterPrefixB1)
-    if (filterPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = filterPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val filterPrefixRaw = buffer.readShort()
+    val filterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) filterPrefixRaw else swapBytes(filterPrefixRaw)).toUShort().toUInt()
     val filterLength = filterPrefix.toInt()
-    val filter = buffer.readText(filterLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val filter = buffer.readText(filterLength, __textPolicy)
     val qos = buffer.readUByte()
     return MqttTopicFilter(filter = filter, qos = qos)
   }
@@ -33,10 +32,11 @@ public object MqttTopicFilterCodec : Codec<MqttTopicFilter> {
     `value`: MqttTopicFilter,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val filterSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val filterBodyStart = buffer.position()
-    buffer.writeText(value.filter, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.filter, __textPolicy)
     val filterEndPosition = buffer.position()
     val filterByteCount = filterEndPosition - filterBodyStart
     if (filterByteCount > 65_535) {
@@ -44,13 +44,12 @@ public object MqttTopicFilterCodec : Codec<MqttTopicFilter> {
     }
     buffer.position(filterSizePosition)
     val filterPrefix = filterByteCount.toUInt()
-    buffer.writeUByte(((filterPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((filterPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) filterPrefix.toShort() else swapBytes(filterPrefix.toShort()))
     buffer.position(filterEndPosition)
     buffer.writeUByte(value.qos)
   }
 
-  override fun wireSize(`value`: MqttTopicFilter, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: MqttTopicFilter, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: MqttTopicFilter, context: EncodeContext): Int = 3 + value.filter.length
 

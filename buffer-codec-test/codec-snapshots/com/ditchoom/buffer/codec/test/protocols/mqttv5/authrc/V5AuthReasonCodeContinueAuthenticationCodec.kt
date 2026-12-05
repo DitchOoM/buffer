@@ -24,7 +24,7 @@ public object V5AuthReasonCodeContinueAuthenticationCodec : Codec<V5AuthReasonCo
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5AuthReasonCode.ContinueAuthentication, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5AuthReasonCode.ContinueAuthentication, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5AuthReasonCode.ContinueAuthentication, context: EncodeContext): Int = 1
 

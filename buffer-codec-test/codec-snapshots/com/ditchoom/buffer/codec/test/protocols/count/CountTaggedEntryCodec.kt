@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.count
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,18 +13,16 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object CountTaggedEntryCodec : Codec<CountTaggedEntry> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountTaggedEntry {
-    val tagPrefixB0 = buffer.readUByte().toUInt()
-    val tagPrefixB1 = buffer.readUByte().toUInt()
-    val tagPrefix = ((tagPrefixB0 shl 8) or tagPrefixB1)
-    if (tagPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = tagPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val tagPrefixRaw = buffer.readShort()
+    val tagPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefixRaw else swapBytes(tagPrefixRaw)).toUShort().toUInt()
     val tagLength = tagPrefix.toInt()
-    val tag = CountTag(buffer.readText(tagLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY)))
+    val tag = CountTag(buffer.readText(tagLength, __textPolicy))
     return CountTaggedEntry(tag = tag)
   }
 
@@ -32,10 +31,11 @@ public object CountTaggedEntryCodec : Codec<CountTaggedEntry> {
     `value`: CountTaggedEntry,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val tagSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val tagBodyStart = buffer.position()
-    buffer.writeText(value.tag.value, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.tag.value, __textPolicy)
     val tagEndPosition = buffer.position()
     val tagByteCount = tagEndPosition - tagBodyStart
     if (tagByteCount > 65_535) {
@@ -43,12 +43,11 @@ public object CountTaggedEntryCodec : Codec<CountTaggedEntry> {
     }
     buffer.position(tagSizePosition)
     val tagPrefix = tagByteCount.toUInt()
-    buffer.writeUByte(((tagPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((tagPrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefix.toShort() else swapBytes(tagPrefix.toShort()))
     buffer.position(tagEndPosition)
   }
 
-  override fun wireSize(`value`: CountTaggedEntry, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: CountTaggedEntry, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountTaggedEntry, context: EncodeContext): Int = 2 + value.tag.value.length
 

@@ -32,7 +32,7 @@ public object BigDispatchFrameTypeBCodec : Codec<BigDispatchFrame.TypeB> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch2 else swapBytes(__batch2))
   }
 
-  override fun wireSize(`value`: BigDispatchFrame.TypeB, context: EncodeContext): WireSize = WireSize.Exact(8)
+  override fun wireSize(`value`: BigDispatchFrame.TypeB, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: BigDispatchFrame.TypeB, context: EncodeContext): Int = 8
 

@@ -138,7 +138,7 @@ class MqttPublishV3ConcreteCodecTest {
         // the user codec itself returns Exact (JpegImageCodec does).
         // Promotion to runtime-Exact is a follow-on with a vector that
         // measurably benefits.
-        assertEquals(WireSize.BackPatch, MqttPublishV3ConcreteCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.Unknown, MqttPublishV3ConcreteCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test

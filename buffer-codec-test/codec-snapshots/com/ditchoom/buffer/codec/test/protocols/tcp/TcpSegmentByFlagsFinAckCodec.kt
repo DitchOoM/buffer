@@ -24,7 +24,7 @@ public object TcpSegmentByFlagsFinAckCodec : Codec<TcpSegmentByFlags.FinAck> {
     buffer.writeUByte(value.flags.raw)
   }
 
-  override fun wireSize(`value`: TcpSegmentByFlags.FinAck, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: TcpSegmentByFlags.FinAck, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: TcpSegmentByFlags.FinAck, context: EncodeContext): Int = 1
 

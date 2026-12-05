@@ -3,11 +3,12 @@ package com.ditchoom.buffer.codec.test.protocols.forwardcompat
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ForwardCompatibleFactoryKey
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.declaredFrameBytes
@@ -31,12 +32,7 @@ public object ForwardCompatibleOpCodec : FrameDetector {
         val __fcOpcode = buffer.readUByte().toInt()
         val __fcLength = MqttRemainingLengthCodec.decode(buffer, context)
         if (declaredFrameBytes(0, __fcLength.toLong()) > buffer.remaining()) {
-          throw DecodeException(
-                fieldPath = "Unknown.@ForwardCompatible",
-                bufferPosition = buffer.position(),
-                expected = "a fully-buffered " + __fcLength + "-byte framed body",
-                actual = buffer.remaining().toString() + " bytes available",
-              )
+          throw FramedBodyTruncatedException("Unknown.@ForwardCompatible", buffer.position(), __fcLength.toLong(), buffer.remaining())
         }
         val __fcFrameEnd = buffer.position() + __fcLength.toInt()
         val __fcFactory = context[ForwardCompatibleFactoryKey] ?: BufferFactory.managed()
@@ -66,6 +62,26 @@ public object ForwardCompatibleOpCodec : FrameDetector {
       writeHeader = { __fcBuf -> __fcBuf.writeUByte(value.opcode.toUByte()) },
     ) { __fcBuf ->
       __fcBuf.write(value.raw.slice())
+    }
+  }
+
+  /**
+   * Writes [value]'s frame at [buffer]'s position, in place, through its variant's `encodeInto`.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: ForwardCompatibleOp,
+    context: EncodeContext,
+  ) {
+    when (value) {
+      is ForwardCompatibleOp.Scroll -> ForwardCompatibleOpScrollCodec.encodeInto(buffer, value, context)
+      is ForwardCompatibleOp.SetTitle -> ForwardCompatibleOpSetTitleCodec.encodeInto(buffer, value, context)
+      is ForwardCompatibleOp.Unknown -> {
+        buffer.writeUByte(value.opcode.toUByte())
+        val __fcRaw = value.raw
+        MqttRemainingLengthCodec.encode(buffer, __fcRaw.remaining().toUInt(), context)
+        buffer.write(__fcRaw, __fcRaw.position(), __fcRaw.remaining())
+      }
     }
   }
 

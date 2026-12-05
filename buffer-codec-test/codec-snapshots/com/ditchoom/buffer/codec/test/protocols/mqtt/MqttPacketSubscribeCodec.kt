@@ -4,16 +4,21 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.EncodedSizeMismatchException
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.StagedParts
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
+import kotlin.Suppress
 import kotlin.Throwable
 
 public object MqttPacketSubscribeCodec : FrameDetector {
@@ -22,12 +27,7 @@ public object MqttPacketSubscribeCodec : FrameDetector {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Subscribe.@FramedBy",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __framingLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("Subscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -40,12 +40,7 @@ public object MqttPacketSubscribeCodec : FrameDetector {
         topicFilters += MqttTopicFilterCodec.decode(buffer, context)
       }
       if (buffer.position() != __framingBound) {
-        throw DecodeException(
-              fieldPath = "Subscribe.@FramedBy",
-              bufferPosition = buffer.position(),
-              expected = "body to consume " + __framingLength + " bytes",
-              actual = (buffer.position() - __framingStart).toString() + " bytes",
-            )
+        throw FramedBodyLengthMismatchException("Subscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
       MqttPacket.Subscribe(header = header, packetIdentifier = packetIdentifier, topicFilters = topicFilters)
     } finally {
@@ -70,6 +65,36 @@ public object MqttPacketSubscribeCodec : FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) packetIdentifierRaw else swapBytes(packetIdentifierRaw))
     for (__elem in value.topicFilters) {
       MqttTopicFilterCodec.encode(buffer, __elem, context)
+    }
+  }
+
+  /**
+   * Writes `[header][length][body]` at [buffer]'s position: every part is sized first, so the frame is written once, in place.
+   */
+  @Suppress("NAME_SHADOWING")
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: MqttPacket.Subscribe,
+    context: EncodeContext,
+  ) {
+    val __staged = StagedParts.acquire()
+    try {
+      val __topicFiltersBytes = __staged.stage(buffer.byteOrder) { buffer ->
+        for (__elem in value.topicFilters) {
+          MqttTopicFilterCodec.encode(buffer, __elem, context)
+        }
+      }
+      val __bodyBytes = 2 + __topicFiltersBytes
+      buffer.writeUByte(value.header.raw)
+      MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+      val __bodyStart = buffer.position()
+      val packetIdentifierRaw = value.packetIdentifier.toShort()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) packetIdentifierRaw else swapBytes(packetIdentifierRaw))
+      __staged.writeNext(buffer)
+      val __written = buffer.position() - __bodyStart
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Subscribe.@FramedBy", __bodyBytes, __written)
+    } finally {
+      __staged.release()
     }
   }
 

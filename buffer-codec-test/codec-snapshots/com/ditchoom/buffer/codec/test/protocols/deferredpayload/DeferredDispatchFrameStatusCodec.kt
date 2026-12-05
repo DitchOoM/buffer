@@ -24,7 +24,7 @@ public object DeferredDispatchFrameStatusCodec : Codec<DeferredDispatchFrame.Sta
     buffer.writeUByte(value.code)
   }
 
-  override fun wireSize(`value`: DeferredDispatchFrame.Status, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: DeferredDispatchFrame.Status, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: DeferredDispatchFrame.Status, context: EncodeContext): Int = 1
 

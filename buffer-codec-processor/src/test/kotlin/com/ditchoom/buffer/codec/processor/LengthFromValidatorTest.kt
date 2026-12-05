@@ -402,7 +402,7 @@ class LengthFromValidatorTest {
                 object BlobCodec : Codec<Blob> {
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Blob = Blob(0)
                     override fun encode(buffer: WriteBuffer, value: Blob, context: EncodeContext) {}
-                    override fun wireSize(value: Blob, context: EncodeContext): WireSize = WireSize.BackPatch
+                    override fun wireSize(value: Blob, context: EncodeContext): WireSize = WireSize.Unknown
                 }
 
                 @ProtocolMessage
@@ -463,7 +463,7 @@ class LengthFromValidatorTest {
                 object PlainCodec : Codec<Plain> {
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Plain = Plain(0)
                     override fun encode(buffer: WriteBuffer, value: Plain, context: EncodeContext) {}
-                    override fun wireSize(value: Plain, context: EncodeContext): WireSize = WireSize.BackPatch
+                    override fun wireSize(value: Plain, context: EncodeContext): WireSize = WireSize.Unknown
                 }
 
                 @ProtocolMessage

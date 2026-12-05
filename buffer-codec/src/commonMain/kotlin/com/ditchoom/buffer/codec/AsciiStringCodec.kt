@@ -86,7 +86,7 @@ object AsciiStringCodec : Codec<String> {
     override fun wireSize(
         value: String,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(value.length)
+    ): WireSize = WireSize.exact(value.length)
 
     override fun peekFrameSize(
         stream: StreamProcessor,

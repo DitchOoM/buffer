@@ -50,7 +50,7 @@ class ForwardCompatibleValidatorTest {
             override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                 buffer.writeUByte(value.toUByte())
             }
-            override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.Exact(1)
+            override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(1)
             override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                 buffer.setLimit(buffer.position() + decodedValue.toInt())
             }

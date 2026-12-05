@@ -24,7 +24,7 @@ public object WsMaskingKeyCodec : Codec<WsMaskingKey> {
     buffer.writeUInt(value.raw)
   }
 
-  override fun wireSize(`value`: WsMaskingKey, context: EncodeContext): WireSize = WireSize.Exact(4)
+  override fun wireSize(`value`: WsMaskingKey, context: EncodeContext): WireSize = WireSize.exact(4)
 
   override fun sizeHint(`value`: WsMaskingKey, context: EncodeContext): Int = 4
 

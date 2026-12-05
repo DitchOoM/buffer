@@ -3,16 +3,21 @@ package com.ditchoom.buffer.codec.test.protocols.http3fc
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.EncodedSizeMismatchException
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.StagedParts
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.IllegalArgumentException
 import kotlin.Int
+import kotlin.Suppress
 import kotlin.Throwable
 
 public object Http3FcFrameSettingsCodec : FrameDetector {
@@ -21,12 +26,7 @@ public object Http3FcFrameSettingsCodec : FrameDetector {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = Http3FcLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Settings.@FramedBy",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __framingLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("Settings.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
     }
     Http3FcLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -37,12 +37,7 @@ public object Http3FcFrameSettingsCodec : FrameDetector {
         entries += Http3FcSettingCodec.decode(buffer, context)
       }
       if (buffer.position() != __framingBound) {
-        throw DecodeException(
-              fieldPath = "Settings.@FramedBy",
-              bufferPosition = buffer.position(),
-              expected = "body to consume " + __framingLength + " bytes",
-              actual = (buffer.position() - __framingStart).toString() + " bytes",
-            )
+        throw FramedBodyLengthMismatchException("Settings.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
       Http3FcFrame.Settings(frameType = frameType, entries = entries)
     } finally {
@@ -55,15 +50,12 @@ public object Http3FcFrameSettingsCodec : FrameDetector {
     context: EncodeContext,
     factory: BufferFactory,
   ): ReadBuffer {
-    val __framingHeaderSize = Http3FcFrameTypeCodec.wireSize(value.frameType, context)
-    require(__framingHeaderSize is WireSize.Exact) {
-      "framing header codec returned a non-Exact wire size for Settings.frameType"
-    }
+    val __framingHeaderSize = Http3FcFrameTypeCodec.wireSize(value.frameType, context).fold(exact = { it }) { throw IllegalArgumentException("framing header codec returned an unknown wire size for Settings.frameType") }
     return FramedEncoder.encode(
       factory = factory,
       framingCodec = Http3FcLengthCodec,
       context = context,
-      headerWireWidth = __framingHeaderSize.bytes,
+      headerWireWidth = __framingHeaderSize,
       writeHeader = { buffer ->
         Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)
       },
@@ -71,6 +63,34 @@ public object Http3FcFrameSettingsCodec : FrameDetector {
       for (__elem in value.entries) {
         Http3FcSettingCodec.encode(buffer, __elem, context)
       }
+    }
+  }
+
+  /**
+   * Writes `[header][length][body]` at [buffer]'s position: every part is sized first, so the frame is written once, in place.
+   */
+  @Suppress("NAME_SHADOWING")
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: Http3FcFrame.Settings,
+    context: EncodeContext,
+  ) {
+    val __staged = StagedParts.acquire()
+    try {
+      val __entriesBytes = __staged.stage(buffer.byteOrder) { buffer ->
+        for (__elem in value.entries) {
+          Http3FcSettingCodec.encode(buffer, __elem, context)
+        }
+      }
+      val __bodyBytes = 0 + __entriesBytes
+      Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)
+      Http3FcLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+      val __bodyStart = buffer.position()
+      __staged.writeNext(buffer)
+      val __written = buffer.position() - __bodyStart
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Settings.@FramedBy", __bodyBytes, __written)
+    } finally {
+      __staged.release()
     }
   }
 

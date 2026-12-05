@@ -451,5 +451,5 @@ private object WholeStringCodec : Codec<String> {
     override fun wireSize(
         value: String,
         context: EncodeContext,
-    ): WireSize = WireSize.BackPatch
+    ): WireSize = WireSize.Unknown
 }

@@ -30,7 +30,7 @@ public object RepeatedBlockCodec : Codec<RepeatedBlock> {
     buffer.writeUByte(value.blockKind)
   }
 
-  override fun wireSize(`value`: RepeatedBlock, context: EncodeContext): WireSize = WireSize.Exact(3)
+  override fun wireSize(`value`: RepeatedBlock, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: RepeatedBlock, context: EncodeContext): Int = 3
 

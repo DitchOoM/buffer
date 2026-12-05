@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
@@ -22,12 +23,7 @@ public object Http3FrameDataCodec : Codec<Http3Frame.Data> {
     val __lengthOuterLimit = buffer.limit()
     val length = Http3LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Data.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("Data.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     Http3LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {
@@ -58,7 +54,7 @@ public object Http3FrameDataCodec : Codec<Http3Frame.Data> {
     BinaryDataCodec.encode(buffer, value.payload, context)
   }
 
-  override fun wireSize(`value`: Http3Frame.Data, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: Http3Frame.Data, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: Http3Frame.Data, context: EncodeContext): Int = 0
 
@@ -94,12 +90,7 @@ public object Http3FrameDataCodec : Codec<Http3Frame.Data> {
     val __lengthOuterLimit = buffer.limit()
     val length = Http3LengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, length) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Data.length",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + length + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("Data.length", buffer.position(), length.toLong(), buffer.remaining())
     }
     Http3LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {

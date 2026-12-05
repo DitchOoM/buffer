@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.visibility
 
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -12,19 +13,17 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 internal object InternalPacketCodec : Codec<InternalPacket> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): InternalPacket {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val id = buffer.readInt()
-    val namePrefixB0 = buffer.readUByte().toUInt()
-    val namePrefixB1 = buffer.readUByte().toUInt()
-    val namePrefix = ((namePrefixB0 shl 8) or namePrefixB1)
-    if (namePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val namePrefixRaw = buffer.readShort()
+    val namePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefixRaw else swapBytes(namePrefixRaw)).toUShort().toUInt()
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val name = buffer.readText(nameLength, __textPolicy)
     return InternalPacket(id = id, name = name)
   }
 
@@ -33,11 +32,12 @@ internal object InternalPacketCodec : Codec<InternalPacket> {
     `value`: InternalPacket,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeInt(value.id)
     val nameSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.name, __textPolicy)
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     if (nameByteCount > 65_535) {
@@ -45,12 +45,11 @@ internal object InternalPacketCodec : Codec<InternalPacket> {
     }
     buffer.position(nameSizePosition)
     val namePrefix = nameByteCount.toUInt()
-    buffer.writeUByte(((namePrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((namePrefix and 0xFFu).toUByte())
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefix.toShort() else swapBytes(namePrefix.toShort()))
     buffer.position(nameEndPosition)
   }
 
-  override fun wireSize(`value`: InternalPacket, context: EncodeContext): WireSize = WireSize.BackPatch
+  override fun wireSize(`value`: InternalPacket, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: InternalPacket, context: EncodeContext): Int = 6 + value.name.length
 

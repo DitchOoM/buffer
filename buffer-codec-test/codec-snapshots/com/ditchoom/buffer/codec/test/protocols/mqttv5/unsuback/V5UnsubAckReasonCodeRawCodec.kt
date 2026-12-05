@@ -24,7 +24,7 @@ public object V5UnsubAckReasonCodeRawCodec : Codec<V5UnsubAckReasonCodeRaw> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: V5UnsubAckReasonCodeRaw, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5UnsubAckReasonCodeRaw, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5UnsubAckReasonCodeRaw, context: EncodeContext): Int = 1
 

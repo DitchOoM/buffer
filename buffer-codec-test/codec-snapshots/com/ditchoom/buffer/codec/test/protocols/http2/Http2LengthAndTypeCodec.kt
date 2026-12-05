@@ -28,7 +28,7 @@ public object Http2LengthAndTypeCodec : Codec<Http2LengthAndType> {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) rawRaw else swapBytes(rawRaw))
   }
 
-  override fun wireSize(`value`: Http2LengthAndType, context: EncodeContext): WireSize = WireSize.Exact(4)
+  override fun wireSize(`value`: Http2LengthAndType, context: EncodeContext): WireSize = WireSize.exact(4)
 
   override fun sizeHint(`value`: Http2LengthAndType, context: EncodeContext): Int = 4
 

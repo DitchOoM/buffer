@@ -28,11 +28,8 @@ public object VarintLengthFrameCodec : Codec<VarintLengthFrame> {
   }
 
   override fun wireSize(`value`: VarintLengthFrame, context: EncodeContext): WireSize {
-    val __valueSize = when (val __s = QuicVarintCodec.wireSize(value.value, context)) {
-      is WireSize.Exact -> __s.bytes
-      WireSize.BackPatch -> return WireSize.BackPatch
-    }
-    return WireSize.Exact(1 + __valueSize)
+    val __valueSize = QuicVarintCodec.wireSize(value.value, context).fold(exact = { it }) { return WireSize.Unknown }
+    return WireSize.exact(1 + __valueSize)
   }
 
   override fun sizeHint(`value`: VarintLengthFrame, context: EncodeContext): Int = 1

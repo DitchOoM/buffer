@@ -147,10 +147,10 @@ class RepeatedBlocksCodecTest {
                         RepeatedBlock(blockId = 2u, blockKind = 2u),
                     ),
             )
-        assertEquals(WireSize.Exact(11), RepeatedBlocksCodec.wireSize(three, EncodeContext.Empty))
+        assertEquals(WireSize.exact(11), RepeatedBlocksCodec.wireSize(three, EncodeContext.Empty))
 
         val empty = RepeatedBlocks(streamId = 1u, blocks = emptyList())
-        assertEquals(WireSize.Exact(2), RepeatedBlocksCodec.wireSize(empty, EncodeContext.Empty))
+        assertEquals(WireSize.exact(2), RepeatedBlocksCodec.wireSize(empty, EncodeContext.Empty))
     }
 
     @Test

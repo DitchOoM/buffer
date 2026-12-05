@@ -39,7 +39,7 @@ object RawBytesCodec : ViewCodec<ReadBuffer> {
     override fun wireSize(
         value: ReadBuffer,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(value.remaining())
+    ): WireSize = WireSize.exact(value.remaining())
 
     override fun peekFrameSize(
         stream: StreamProcessor,

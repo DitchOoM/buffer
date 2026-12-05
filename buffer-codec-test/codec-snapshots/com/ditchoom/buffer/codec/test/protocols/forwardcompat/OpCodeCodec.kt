@@ -24,7 +24,7 @@ public object OpCodeCodec : Codec<OpCode> {
     buffer.writeUByte(value.raw)
   }
 
-  override fun wireSize(`value`: OpCode, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: OpCode, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: OpCode, context: EncodeContext): Int = 1
 

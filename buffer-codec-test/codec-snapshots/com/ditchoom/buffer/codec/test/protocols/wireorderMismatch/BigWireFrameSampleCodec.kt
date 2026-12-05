@@ -44,7 +44,7 @@ public object BigWireFrameSampleCodec : Codec<BigWireFrame.Sample> {
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) doubleRaw else swapBytes(doubleRaw))
   }
 
-  override fun wireSize(`value`: BigWireFrame.Sample, context: EncodeContext): WireSize = WireSize.Exact(26)
+  override fun wireSize(`value`: BigWireFrame.Sample, context: EncodeContext): WireSize = WireSize.exact(26)
 
   override fun sizeHint(`value`: BigWireFrame.Sample, context: EncodeContext): Int = 26
 

@@ -52,10 +52,10 @@ public object ConnectionStatusCodec : Codec<ConnectionStatus> {
   }
 
   override fun wireSize(`value`: ConnectionStatus, context: EncodeContext): WireSize = when (value) {
-    is ConnectionStatus.Disconnected -> WireSize.Exact(1)
-    is ConnectionStatus.Connecting -> WireSize.Exact(2)
-    is ConnectionStatus.Connected -> WireSize.Exact(1)
-    is ConnectionStatus.Failed -> WireSize.Exact(1)
+    is ConnectionStatus.Disconnected -> WireSize.exact(1)
+    is ConnectionStatus.Connecting -> WireSize.exact(2)
+    is ConnectionStatus.Connected -> WireSize.exact(1)
+    is ConnectionStatus.Failed -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: ConnectionStatus, context: EncodeContext): Int = 1 + when (value) {

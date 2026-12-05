@@ -17,13 +17,14 @@ import kotlin.Int
 
 public object WideLengthFrameCodec : Codec<WideLengthFrame> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WideLengthFrame {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val lengthRaw = buffer.readInt()
     val length = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) lengthRaw else swapBytes(lengthRaw)).toUInt()
     val flags = buffer.readUByte()
     if (length > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = Int.MAX_VALUE)
     }
-    val payload = buffer.readText(length.toInt(), (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    val payload = buffer.readText(length.toInt(), __textPolicy)
     return WideLengthFrame(length = length, flags = flags, payload = payload)
   }
 
@@ -32,13 +33,14 @@ public object WideLengthFrameCodec : Codec<WideLengthFrame> {
     `value`: WideLengthFrame,
     context: EncodeContext,
   ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val lengthRaw = value.length.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) lengthRaw else swapBytes(lengthRaw))
     buffer.writeUByte(value.flags)
-    buffer.writeText(value.payload, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+    buffer.writeText(value.payload, __textPolicy)
   }
 
-  override fun wireSize(`value`: WideLengthFrame, context: EncodeContext): WireSize = WireSize.Exact(5 + value.length.toInt())
+  override fun wireSize(`value`: WideLengthFrame, context: EncodeContext): WireSize = WireSize.exact(5 + value.length.toInt())
 
   override fun sizeHint(`value`: WideLengthFrame, context: EncodeContext): Int = 5 + value.payload.length
 

@@ -24,7 +24,7 @@ public object V5PubAckReasonCodeImplementationSpecificErrorCodec : Codec<V5PubAc
     buffer.writeUByte(value.id.raw)
   }
 
-  override fun wireSize(`value`: V5PubAckReasonCode.ImplementationSpecificError, context: EncodeContext): WireSize = WireSize.Exact(1)
+  override fun wireSize(`value`: V5PubAckReasonCode.ImplementationSpecificError, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5PubAckReasonCode.ImplementationSpecificError, context: EncodeContext): Int = 1
 

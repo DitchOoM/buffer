@@ -4,49 +4,49 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.EncodedSizeMismatchException
 import com.ditchoom.buffer.codec.FrameDetector
-import com.ditchoom.buffer.codec.FrameTooLargeException
+import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
+import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
+import com.ditchoom.buffer.codec.LengthPrefixOverflowException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
+import com.ditchoom.buffer.codec.StagedParts
 import com.ditchoom.buffer.codec.TextPolicyKey
+import com.ditchoom.buffer.codec.WhenFieldMissingException
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.String
+import kotlin.Suppress
 import kotlin.Throwable
 
 public object MqttPacketConnectCodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): MqttPacket.Connect {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val header = MqttFixedHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "Connect.@FramedBy",
-            bufferPosition = buffer.position(),
-            expected = "a fully-buffered " + __framingLength + "-byte framed body",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw FramedBodyTruncatedException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
     val __framingBound = __framingStart + __framingLength.toInt()
     return try {
-      val protocolNamePrefixB0 = buffer.readUByte().toUInt()
-      val protocolNamePrefixB1 = buffer.readUByte().toUInt()
-      val protocolNamePrefix = ((protocolNamePrefixB0 shl 8) or protocolNamePrefixB1)
-      if (protocolNamePrefix > Int.MAX_VALUE.toUInt()) {
-        throw FrameTooLargeException(declaredBytes = protocolNamePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-      }
+      val protocolNamePrefixRaw = buffer.readShort()
+      val protocolNamePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) protocolNamePrefixRaw else swapBytes(protocolNamePrefixRaw)).toUShort().toUInt()
       val protocolNameLength = protocolNamePrefix.toInt()
-      val protocolName = buffer.readText(protocolNameLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+      val protocolName = buffer.readText(protocolNameLength, __textPolicy)
       val __batch1 = buffer.readInt()
       val protocolLevel: kotlin.UByte
       val connectFlags: com.ditchoom.buffer.codec.test.protocols.mqtt.MqttConnectFlags
@@ -60,41 +60,24 @@ public object MqttPacketConnectCodec : FrameDetector {
         connectFlags = MqttConnectFlags((__batch1 ushr 8 and 0xFF).toUByte())
         keepAliveSeconds = (__batch1 ushr 16 and 0xFFFF).toUShort()
       }
-      val clientIdPrefixB0 = buffer.readUByte().toUInt()
-      val clientIdPrefixB1 = buffer.readUByte().toUInt()
-      val clientIdPrefix = ((clientIdPrefixB0 shl 8) or clientIdPrefixB1)
-      if (clientIdPrefix > Int.MAX_VALUE.toUInt()) {
-        throw FrameTooLargeException(declaredBytes = clientIdPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-      }
+      val clientIdPrefixRaw = buffer.readShort()
+      val clientIdPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) clientIdPrefixRaw else swapBytes(clientIdPrefixRaw)).toUShort().toUInt()
       val clientIdLength = clientIdPrefix.toInt()
-      val clientId = buffer.readText(clientIdLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+      val clientId = buffer.readText(clientIdLength, __textPolicy)
       val willTopic: String? = if (connectFlags.willPresent) {
-        val willTopicPrefixB0 = buffer.readUByte().toUInt()
-        val willTopicPrefixB1 = buffer.readUByte().toUInt()
-        val willTopicPrefix = ((willTopicPrefixB0 shl 8) or willTopicPrefixB1)
-        if (willTopicPrefix > Int.MAX_VALUE.toUInt()) {
-          throw FrameTooLargeException(declaredBytes = willTopicPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-        }
+        val willTopicPrefixRaw = buffer.readShort()
+        val willTopicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willTopicPrefixRaw else swapBytes(willTopicPrefixRaw)).toUShort().toUInt()
         val willTopicLength = willTopicPrefix.toInt()
-        buffer.readText(willTopicLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+        buffer.readText(willTopicLength, __textPolicy)
       } else {
         null
       }
       val willPayload: BinaryData? = if (connectFlags.willPresent) {
-        val willPayloadPrefixB0 = buffer.readUByte().toUInt()
-        val willPayloadPrefixB1 = buffer.readUByte().toUInt()
-        val willPayloadPrefix = ((willPayloadPrefixB0 shl 8) or willPayloadPrefixB1)
-        if (willPayloadPrefix > Int.MAX_VALUE.toUInt()) {
-          throw FrameTooLargeException(declaredBytes = willPayloadPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-        }
+        val willPayloadPrefixRaw = buffer.readShort()
+        val willPayloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willPayloadPrefixRaw else swapBytes(willPayloadPrefixRaw)).toUShort().toUInt()
         val willPayloadLength = willPayloadPrefix.toInt()
         if (willPayloadLength > buffer.remaining()) {
-          throw DecodeException(
-                fieldPath = "Connect.willPayload",
-                bufferPosition = buffer.position(),
-                expected = "a " + willPayloadLength + "-byte bounded region within the enclosing limit",
-                actual = buffer.remaining().toString() + " bytes available",
-              )
+          throw RegionPastLimitException("Connect.willPayload", buffer.position(), willPayloadLength, buffer.remaining())
         }
         val __willPayloadOuterLimit = buffer.limit()
         buffer.setLimit(buffer.position() + willPayloadLength)
@@ -107,32 +90,19 @@ public object MqttPacketConnectCodec : FrameDetector {
         null
       }
       val username: String? = if (connectFlags.usernamePresent) {
-        val usernamePrefixB0 = buffer.readUByte().toUInt()
-        val usernamePrefixB1 = buffer.readUByte().toUInt()
-        val usernamePrefix = ((usernamePrefixB0 shl 8) or usernamePrefixB1)
-        if (usernamePrefix > Int.MAX_VALUE.toUInt()) {
-          throw FrameTooLargeException(declaredBytes = usernamePrefix.toLong(), maxBytes = Int.MAX_VALUE)
-        }
+        val usernamePrefixRaw = buffer.readShort()
+        val usernamePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) usernamePrefixRaw else swapBytes(usernamePrefixRaw)).toUShort().toUInt()
         val usernameLength = usernamePrefix.toInt()
-        buffer.readText(usernameLength, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
+        buffer.readText(usernameLength, __textPolicy)
       } else {
         null
       }
       val password: BinaryData? = if (connectFlags.passwordPresent) {
-        val passwordPrefixB0 = buffer.readUByte().toUInt()
-        val passwordPrefixB1 = buffer.readUByte().toUInt()
-        val passwordPrefix = ((passwordPrefixB0 shl 8) or passwordPrefixB1)
-        if (passwordPrefix > Int.MAX_VALUE.toUInt()) {
-          throw FrameTooLargeException(declaredBytes = passwordPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-        }
+        val passwordPrefixRaw = buffer.readShort()
+        val passwordPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) passwordPrefixRaw else swapBytes(passwordPrefixRaw)).toUShort().toUInt()
         val passwordLength = passwordPrefix.toInt()
         if (passwordLength > buffer.remaining()) {
-          throw DecodeException(
-                fieldPath = "Connect.password",
-                bufferPosition = buffer.position(),
-                expected = "a " + passwordLength + "-byte bounded region within the enclosing limit",
-                actual = buffer.remaining().toString() + " bytes available",
-              )
+          throw RegionPastLimitException("Connect.password", buffer.position(), passwordLength, buffer.remaining())
         }
         val __passwordOuterLimit = buffer.limit()
         buffer.setLimit(buffer.position() + passwordLength)
@@ -145,12 +115,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         null
       }
       if (buffer.position() != __framingBound) {
-        throw DecodeException(
-              fieldPath = "Connect.@FramedBy",
-              bufferPosition = buffer.position(),
-              expected = "body to consume " + __framingLength + " bytes",
-              actual = (buffer.position() - __framingStart).toString() + " bytes",
-            )
+        throw FramedBodyLengthMismatchException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
       MqttPacket.Connect(header = header, protocolName = protocolName, protocolLevel = protocolLevel, connectFlags = connectFlags, keepAliveSeconds = keepAliveSeconds, clientId = clientId, willTopic = willTopic, willPayload = willPayload, username = username, password = password)
     } finally {
@@ -162,115 +127,295 @@ public object MqttPacketConnectCodec : FrameDetector {
     `value`: MqttPacket.Connect,
     context: EncodeContext,
     factory: BufferFactory,
-  ): ReadBuffer = FramedEncoder.encode(
-    factory = factory,
-    framingCodec = MqttRemainingLengthCodec,
-    context = context,
-    headerWireWidth = 1,
-    writeHeader = { buffer ->
-      buffer.writeUByte(value.header.raw)
-    },
-  ) { buffer ->
-    val protocolNameSizePosition = buffer.position()
-    repeat(2) { buffer.writeUByte(0u) }
-    val protocolNameBodyStart = buffer.position()
-    buffer.writeText(value.protocolName, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-    val protocolNameEndPosition = buffer.position()
-    val protocolNameByteCount = protocolNameEndPosition - protocolNameBodyStart
-    if (protocolNameByteCount > 65_535) {
-      throw EncodeException(fieldPath = "Connect.protocolName", reason = """UTF-8 byte length ${protocolNameByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+  ): ReadBuffer {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    return FramedEncoder.encode(
+      factory = factory,
+      framingCodec = MqttRemainingLengthCodec,
+      context = context,
+      headerWireWidth = 1,
+      writeHeader = { buffer ->
+        buffer.writeUByte(value.header.raw)
+      },
+    ) { buffer ->
+      val protocolNameSizePosition = buffer.position()
+      repeat(2) { buffer.writeUByte(0u) }
+      val protocolNameBodyStart = buffer.position()
+      buffer.writeText(value.protocolName, __textPolicy)
+      val protocolNameEndPosition = buffer.position()
+      val protocolNameByteCount = protocolNameEndPosition - protocolNameBodyStart
+      if (protocolNameByteCount > 65_535) {
+        throw EncodeException(fieldPath = "Connect.protocolName", reason = """UTF-8 byte length ${protocolNameByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+      }
+      buffer.position(protocolNameSizePosition)
+      val protocolNamePrefix = protocolNameByteCount.toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) protocolNamePrefix.toShort() else swapBytes(protocolNamePrefix.toShort()))
+      buffer.position(protocolNameEndPosition)
+      if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) {
+        buffer.writeInt(((value.protocolLevel.toInt() and 0xFF) shl 24) or ((value.connectFlags.raw.toInt() and 0xFF) shl 16) or (value.keepAliveSeconds.toInt() and 0xFFFF))
+      } else {
+        buffer.writeInt((value.protocolLevel.toInt() and 0xFF) or ((value.connectFlags.raw.toInt() and 0xFF) shl 8) or ((value.keepAliveSeconds.toInt() and 0xFFFF) shl 16))
+      }
+      val clientIdSizePosition = buffer.position()
+      repeat(2) { buffer.writeUByte(0u) }
+      val clientIdBodyStart = buffer.position()
+      buffer.writeText(value.clientId, __textPolicy)
+      val clientIdEndPosition = buffer.position()
+      val clientIdByteCount = clientIdEndPosition - clientIdBodyStart
+      if (clientIdByteCount > 65_535) {
+        throw EncodeException(fieldPath = "Connect.clientId", reason = """UTF-8 byte length ${clientIdByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+      }
+      buffer.position(clientIdSizePosition)
+      val clientIdPrefix = clientIdByteCount.toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) clientIdPrefix.toShort() else swapBytes(clientIdPrefix.toShort()))
+      buffer.position(clientIdEndPosition)
+      if (value.connectFlags.willPresent) {
+        val willTopicValue = value.willTopic ?: throw EncodeException(fieldPath = "Connect.willTopic", reason = "@When(\"connectFlags.willPresent\") predicate is true but field is null")
+        val willTopicSizePosition = buffer.position()
+        repeat(2) { buffer.writeUByte(0u) }
+        val willTopicBodyStart = buffer.position()
+        buffer.writeText(willTopicValue, __textPolicy)
+        val willTopicEndPosition = buffer.position()
+        val willTopicByteCount = willTopicEndPosition - willTopicBodyStart
+        if (willTopicByteCount > 65_535) {
+          throw EncodeException(fieldPath = "Connect.willTopic", reason = """UTF-8 byte length ${willTopicByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+        }
+        buffer.position(willTopicSizePosition)
+        val willTopicPrefix = willTopicByteCount.toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willTopicPrefix.toShort() else swapBytes(willTopicPrefix.toShort()))
+        buffer.position(willTopicEndPosition)
+      }
+      if (value.connectFlags.willPresent) {
+        val willPayloadValue = value.willPayload ?: throw EncodeException(fieldPath = "Connect.willPayload", reason = "@When(\"connectFlags.willPresent\") predicate is true but field is null")
+        val willPayloadSizePosition = buffer.position()
+        repeat(2) { buffer.writeUByte(0u) }
+        val willPayloadBodyStart = buffer.position()
+        BinaryDataCodec.encode(buffer, willPayloadValue, context)
+        val willPayloadEndPosition = buffer.position()
+        val willPayloadByteCount = willPayloadEndPosition - willPayloadBodyStart
+        if (willPayloadByteCount > 65_535) {
+          throw EncodeException(fieldPath = "Connect.willPayload", reason = """encoded payload byte length ${willPayloadByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+        }
+        buffer.position(willPayloadSizePosition)
+        val willPayloadPrefix = willPayloadByteCount.toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willPayloadPrefix.toShort() else swapBytes(willPayloadPrefix.toShort()))
+        buffer.position(willPayloadEndPosition)
+      }
+      if (value.connectFlags.usernamePresent) {
+        val usernameValue = value.username ?: throw EncodeException(fieldPath = "Connect.username", reason = "@When(\"connectFlags.usernamePresent\") predicate is true but field is null")
+        val usernameSizePosition = buffer.position()
+        repeat(2) { buffer.writeUByte(0u) }
+        val usernameBodyStart = buffer.position()
+        buffer.writeText(usernameValue, __textPolicy)
+        val usernameEndPosition = buffer.position()
+        val usernameByteCount = usernameEndPosition - usernameBodyStart
+        if (usernameByteCount > 65_535) {
+          throw EncodeException(fieldPath = "Connect.username", reason = """UTF-8 byte length ${usernameByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+        }
+        buffer.position(usernameSizePosition)
+        val usernamePrefix = usernameByteCount.toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) usernamePrefix.toShort() else swapBytes(usernamePrefix.toShort()))
+        buffer.position(usernameEndPosition)
+      }
+      if (value.connectFlags.passwordPresent) {
+        val passwordValue = value.password ?: throw EncodeException(fieldPath = "Connect.password", reason = "@When(\"connectFlags.passwordPresent\") predicate is true but field is null")
+        val passwordSizePosition = buffer.position()
+        repeat(2) { buffer.writeUByte(0u) }
+        val passwordBodyStart = buffer.position()
+        BinaryDataCodec.encode(buffer, passwordValue, context)
+        val passwordEndPosition = buffer.position()
+        val passwordByteCount = passwordEndPosition - passwordBodyStart
+        if (passwordByteCount > 65_535) {
+          throw EncodeException(fieldPath = "Connect.password", reason = """encoded payload byte length ${passwordByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+        }
+        buffer.position(passwordSizePosition)
+        val passwordPrefix = passwordByteCount.toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) passwordPrefix.toShort() else swapBytes(passwordPrefix.toShort()))
+        buffer.position(passwordEndPosition)
+      }
     }
-    buffer.position(protocolNameSizePosition)
-    val protocolNamePrefix = protocolNameByteCount.toUInt()
-    buffer.writeUByte(((protocolNamePrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((protocolNamePrefix and 0xFFu).toUByte())
-    buffer.position(protocolNameEndPosition)
+  }
+
+  /**
+   * Writes `[header][length][body]` at [buffer]'s position: every part is sized first, so the frame is written once, in place.
+   */
+  public fun encodeInto(
+    buffer: WriteBuffer,
+    `value`: MqttPacket.Connect,
+    context: EncodeContext,
+  ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val __protocolNameContent = __textPolicy.size(value.protocolName)
+    if (__protocolNameContent > 65_535) throw LengthPrefixOverflowException("Connect.protocolName", __protocolNameContent, 65_535L)
+    val __protocolNameBytes = 2 + __protocolNameContent
+    val __clientIdContent = __textPolicy.size(value.clientId)
+    if (__clientIdContent > 65_535) throw LengthPrefixOverflowException("Connect.clientId", __clientIdContent, 65_535L)
+    val __clientIdBytes = 2 + __clientIdContent
+    val __willTopicBytes = if (value.connectFlags.willPresent) {
+      val willTopicValue = value.willTopic ?: throw WhenFieldMissingException("Connect.willTopic", "connectFlags.willPresent")
+      val __willTopicContent = __textPolicy.size(willTopicValue)
+      if (__willTopicContent > 65_535) throw LengthPrefixOverflowException("Connect.willTopic", __willTopicContent, 65_535L)
+      2 + __willTopicContent
+    } else {
+      0
+    }
+    val __willPayloadBytes = if (value.connectFlags.willPresent) {
+      val willPayloadValue = value.willPayload ?: throw WhenFieldMissingException("Connect.willPayload", "connectFlags.willPresent")
+      val __willPayloadContent = BinaryDataCodec.wireSize(willPayloadValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      if (__willPayloadContent > 65_535) throw LengthPrefixOverflowException("Connect.willPayload", __willPayloadContent, 65_535L)
+      2 + __willPayloadContent
+    } else {
+      0
+    }
+    val __usernameBytes = if (value.connectFlags.usernamePresent) {
+      val usernameValue = value.username ?: throw WhenFieldMissingException("Connect.username", "connectFlags.usernamePresent")
+      val __usernameContent = __textPolicy.size(usernameValue)
+      if (__usernameContent > 65_535) throw LengthPrefixOverflowException("Connect.username", __usernameContent, 65_535L)
+      2 + __usernameContent
+    } else {
+      0
+    }
+    val __passwordBytes = if (value.connectFlags.passwordPresent) {
+      val passwordValue = value.password ?: throw WhenFieldMissingException("Connect.password", "connectFlags.passwordPresent")
+      val __passwordContent = BinaryDataCodec.wireSize(passwordValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      if (__passwordContent > 65_535) throw LengthPrefixOverflowException("Connect.password", __passwordContent, 65_535L)
+      2 + __passwordContent
+    } else {
+      0
+    }
+    val __bodyBytes = 4 + __protocolNameBytes + __clientIdBytes + __willTopicBytes + __willPayloadBytes + __usernameBytes + __passwordBytes
+    buffer.writeUByte(value.header.raw)
+    MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+    val __bodyStart = buffer.position()
+    val __protocolNamePrefix = (__protocolNameBytes - 2).toUInt()
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __protocolNamePrefix.toShort() else swapBytes(__protocolNamePrefix.toShort()))
+    buffer.writeText(value.protocolName, __textPolicy)
     if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) {
       buffer.writeInt(((value.protocolLevel.toInt() and 0xFF) shl 24) or ((value.connectFlags.raw.toInt() and 0xFF) shl 16) or (value.keepAliveSeconds.toInt() and 0xFFFF))
     } else {
       buffer.writeInt((value.protocolLevel.toInt() and 0xFF) or ((value.connectFlags.raw.toInt() and 0xFF) shl 8) or ((value.keepAliveSeconds.toInt() and 0xFFFF) shl 16))
     }
-    val clientIdSizePosition = buffer.position()
-    repeat(2) { buffer.writeUByte(0u) }
-    val clientIdBodyStart = buffer.position()
-    buffer.writeText(value.clientId, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-    val clientIdEndPosition = buffer.position()
-    val clientIdByteCount = clientIdEndPosition - clientIdBodyStart
-    if (clientIdByteCount > 65_535) {
-      throw EncodeException(fieldPath = "Connect.clientId", reason = """UTF-8 byte length ${clientIdByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
-    }
-    buffer.position(clientIdSizePosition)
-    val clientIdPrefix = clientIdByteCount.toUInt()
-    buffer.writeUByte(((clientIdPrefix shr 8) and 0xFFu).toUByte())
-    buffer.writeUByte((clientIdPrefix and 0xFFu).toUByte())
-    buffer.position(clientIdEndPosition)
+    val __clientIdPrefix = (__clientIdBytes - 2).toUInt()
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __clientIdPrefix.toShort() else swapBytes(__clientIdPrefix.toShort()))
+    buffer.writeText(value.clientId, __textPolicy)
     if (value.connectFlags.willPresent) {
-      val willTopicValue = value.willTopic ?: throw EncodeException(fieldPath = "Connect.willTopic", reason = "@When(\"connectFlags.willPresent\") predicate is true but field is null")
-      val willTopicSizePosition = buffer.position()
-      repeat(2) { buffer.writeUByte(0u) }
-      val willTopicBodyStart = buffer.position()
-      buffer.writeText(willTopicValue, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-      val willTopicEndPosition = buffer.position()
-      val willTopicByteCount = willTopicEndPosition - willTopicBodyStart
-      if (willTopicByteCount > 65_535) {
-        throw EncodeException(fieldPath = "Connect.willTopic", reason = """UTF-8 byte length ${willTopicByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
-      }
-      buffer.position(willTopicSizePosition)
-      val willTopicPrefix = willTopicByteCount.toUInt()
-      buffer.writeUByte(((willTopicPrefix shr 8) and 0xFFu).toUByte())
-      buffer.writeUByte((willTopicPrefix and 0xFFu).toUByte())
-      buffer.position(willTopicEndPosition)
+      val willTopicValue = value.willTopic ?: throw WhenFieldMissingException("Connect.willTopic", "connectFlags.willPresent")
+      val __willTopicPrefix = (__willTopicBytes - 2).toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __willTopicPrefix.toShort() else swapBytes(__willTopicPrefix.toShort()))
+      buffer.writeText(willTopicValue, __textPolicy)
     }
     if (value.connectFlags.willPresent) {
-      val willPayloadValue = value.willPayload ?: throw EncodeException(fieldPath = "Connect.willPayload", reason = "@When(\"connectFlags.willPresent\") predicate is true but field is null")
-      val willPayloadSizePosition = buffer.position()
-      repeat(2) { buffer.writeUByte(0u) }
-      val willPayloadBodyStart = buffer.position()
+      val willPayloadValue = value.willPayload ?: throw WhenFieldMissingException("Connect.willPayload", "connectFlags.willPresent")
+      val __willPayloadPrefix = (__willPayloadBytes - 2).toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __willPayloadPrefix.toShort() else swapBytes(__willPayloadPrefix.toShort()))
       BinaryDataCodec.encode(buffer, willPayloadValue, context)
-      val willPayloadEndPosition = buffer.position()
-      val willPayloadByteCount = willPayloadEndPosition - willPayloadBodyStart
-      if (willPayloadByteCount > 65_535) {
-        throw EncodeException(fieldPath = "Connect.willPayload", reason = """encoded payload byte length ${willPayloadByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
-      }
-      buffer.position(willPayloadSizePosition)
-      val willPayloadPrefix = willPayloadByteCount.toUInt()
-      buffer.writeUByte(((willPayloadPrefix shr 8) and 0xFFu).toUByte())
-      buffer.writeUByte((willPayloadPrefix and 0xFFu).toUByte())
-      buffer.position(willPayloadEndPosition)
     }
     if (value.connectFlags.usernamePresent) {
-      val usernameValue = value.username ?: throw EncodeException(fieldPath = "Connect.username", reason = "@When(\"connectFlags.usernamePresent\") predicate is true but field is null")
-      val usernameSizePosition = buffer.position()
-      repeat(2) { buffer.writeUByte(0u) }
-      val usernameBodyStart = buffer.position()
-      buffer.writeText(usernameValue, (context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY))
-      val usernameEndPosition = buffer.position()
-      val usernameByteCount = usernameEndPosition - usernameBodyStart
-      if (usernameByteCount > 65_535) {
-        throw EncodeException(fieldPath = "Connect.username", reason = """UTF-8 byte length ${usernameByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
-      }
-      buffer.position(usernameSizePosition)
-      val usernamePrefix = usernameByteCount.toUInt()
-      buffer.writeUByte(((usernamePrefix shr 8) and 0xFFu).toUByte())
-      buffer.writeUByte((usernamePrefix and 0xFFu).toUByte())
-      buffer.position(usernameEndPosition)
+      val usernameValue = value.username ?: throw WhenFieldMissingException("Connect.username", "connectFlags.usernamePresent")
+      val __usernamePrefix = (__usernameBytes - 2).toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __usernamePrefix.toShort() else swapBytes(__usernamePrefix.toShort()))
+      buffer.writeText(usernameValue, __textPolicy)
     }
     if (value.connectFlags.passwordPresent) {
-      val passwordValue = value.password ?: throw EncodeException(fieldPath = "Connect.password", reason = "@When(\"connectFlags.passwordPresent\") predicate is true but field is null")
-      val passwordSizePosition = buffer.position()
-      repeat(2) { buffer.writeUByte(0u) }
-      val passwordBodyStart = buffer.position()
+      val passwordValue = value.password ?: throw WhenFieldMissingException("Connect.password", "connectFlags.passwordPresent")
+      val __passwordPrefix = (__passwordBytes - 2).toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __passwordPrefix.toShort() else swapBytes(__passwordPrefix.toShort()))
       BinaryDataCodec.encode(buffer, passwordValue, context)
-      val passwordEndPosition = buffer.position()
-      val passwordByteCount = passwordEndPosition - passwordBodyStart
-      if (passwordByteCount > 65_535) {
-        throw EncodeException(fieldPath = "Connect.password", reason = """encoded payload byte length ${passwordByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
+    }
+    val __written = buffer.position() - __bodyStart
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Connect.@FramedBy", __bodyBytes, __written)
+  }
+
+  @Suppress("NAME_SHADOWING")
+  private fun encodeIntoStaged(
+    buffer: WriteBuffer,
+    `value`: MqttPacket.Connect,
+    context: EncodeContext,
+  ) {
+    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
+    val __staged = StagedParts.acquire()
+    try {
+      val __protocolNameContent = __textPolicy.size(value.protocolName)
+      if (__protocolNameContent > 65_535) throw LengthPrefixOverflowException("Connect.protocolName", __protocolNameContent, 65_535L)
+      val __protocolNameBytes = 2 + __protocolNameContent
+      val __clientIdContent = __textPolicy.size(value.clientId)
+      if (__clientIdContent > 65_535) throw LengthPrefixOverflowException("Connect.clientId", __clientIdContent, 65_535L)
+      val __clientIdBytes = 2 + __clientIdContent
+      val __willTopicBytes = if (value.connectFlags.willPresent) {
+        val willTopicValue = value.willTopic ?: throw WhenFieldMissingException("Connect.willTopic", "connectFlags.willPresent")
+        val __willTopicContent = __textPolicy.size(willTopicValue)
+        if (__willTopicContent > 65_535) throw LengthPrefixOverflowException("Connect.willTopic", __willTopicContent, 65_535L)
+        2 + __willTopicContent
+      } else {
+        0
       }
-      buffer.position(passwordSizePosition)
-      val passwordPrefix = passwordByteCount.toUInt()
-      buffer.writeUByte(((passwordPrefix shr 8) and 0xFFu).toUByte())
-      buffer.writeUByte((passwordPrefix and 0xFFu).toUByte())
-      buffer.position(passwordEndPosition)
+      val __willPayloadBytes = if (value.connectFlags.willPresent) {
+        val willPayloadValue = value.willPayload ?: throw WhenFieldMissingException("Connect.willPayload", "connectFlags.willPresent")
+        val __willPayloadContent = __staged.stage(BinaryDataCodec, willPayloadValue, context, buffer.byteOrder)
+        if (__willPayloadContent > 65_535) throw LengthPrefixOverflowException("Connect.willPayload", __willPayloadContent, 65_535L)
+        2 + __willPayloadContent
+      } else {
+        0
+      }
+      val __usernameBytes = if (value.connectFlags.usernamePresent) {
+        val usernameValue = value.username ?: throw WhenFieldMissingException("Connect.username", "connectFlags.usernamePresent")
+        val __usernameContent = __textPolicy.size(usernameValue)
+        if (__usernameContent > 65_535) throw LengthPrefixOverflowException("Connect.username", __usernameContent, 65_535L)
+        2 + __usernameContent
+      } else {
+        0
+      }
+      val __passwordBytes = if (value.connectFlags.passwordPresent) {
+        val passwordValue = value.password ?: throw WhenFieldMissingException("Connect.password", "connectFlags.passwordPresent")
+        val __passwordContent = __staged.stage(BinaryDataCodec, passwordValue, context, buffer.byteOrder)
+        if (__passwordContent > 65_535) throw LengthPrefixOverflowException("Connect.password", __passwordContent, 65_535L)
+        2 + __passwordContent
+      } else {
+        0
+      }
+      val __bodyBytes = 4 + __protocolNameBytes + __clientIdBytes + __willTopicBytes + __willPayloadBytes + __usernameBytes + __passwordBytes
+      buffer.writeUByte(value.header.raw)
+      MqttRemainingLengthCodec.encode(buffer, __bodyBytes.toUInt(), context)
+      val __bodyStart = buffer.position()
+      val __protocolNamePrefix = (__protocolNameBytes - 2).toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __protocolNamePrefix.toShort() else swapBytes(__protocolNamePrefix.toShort()))
+      buffer.writeText(value.protocolName, __textPolicy)
+      if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) {
+        buffer.writeInt(((value.protocolLevel.toInt() and 0xFF) shl 24) or ((value.connectFlags.raw.toInt() and 0xFF) shl 16) or (value.keepAliveSeconds.toInt() and 0xFFFF))
+      } else {
+        buffer.writeInt((value.protocolLevel.toInt() and 0xFF) or ((value.connectFlags.raw.toInt() and 0xFF) shl 8) or ((value.keepAliveSeconds.toInt() and 0xFFFF) shl 16))
+      }
+      val __clientIdPrefix = (__clientIdBytes - 2).toUInt()
+      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __clientIdPrefix.toShort() else swapBytes(__clientIdPrefix.toShort()))
+      buffer.writeText(value.clientId, __textPolicy)
+      if (value.connectFlags.willPresent) {
+        val willTopicValue = value.willTopic ?: throw WhenFieldMissingException("Connect.willTopic", "connectFlags.willPresent")
+        val __willTopicPrefix = (__willTopicBytes - 2).toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __willTopicPrefix.toShort() else swapBytes(__willTopicPrefix.toShort()))
+        buffer.writeText(willTopicValue, __textPolicy)
+      }
+      if (value.connectFlags.willPresent) {
+        val willPayloadValue = value.willPayload ?: throw WhenFieldMissingException("Connect.willPayload", "connectFlags.willPresent")
+        val __willPayloadPrefix = (__willPayloadBytes - 2).toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __willPayloadPrefix.toShort() else swapBytes(__willPayloadPrefix.toShort()))
+        __staged.writeNext(buffer)
+      }
+      if (value.connectFlags.usernamePresent) {
+        val usernameValue = value.username ?: throw WhenFieldMissingException("Connect.username", "connectFlags.usernamePresent")
+        val __usernamePrefix = (__usernameBytes - 2).toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __usernamePrefix.toShort() else swapBytes(__usernamePrefix.toShort()))
+        buffer.writeText(usernameValue, __textPolicy)
+      }
+      if (value.connectFlags.passwordPresent) {
+        val passwordValue = value.password ?: throw WhenFieldMissingException("Connect.password", "connectFlags.passwordPresent")
+        val __passwordPrefix = (__passwordBytes - 2).toUInt()
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __passwordPrefix.toShort() else swapBytes(__passwordPrefix.toShort()))
+        __staged.writeNext(buffer)
+      }
+      val __written = buffer.position() - __bodyStart
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Connect.@FramedBy", __bodyBytes, __written)
+    } finally {
+      __staged.release()
     }
   }
 

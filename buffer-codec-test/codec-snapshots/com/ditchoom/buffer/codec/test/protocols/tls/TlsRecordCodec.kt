@@ -5,11 +5,11 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
-import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -20,20 +20,11 @@ public object TlsRecordCodec : Codec<TlsRecord> {
     val contentType = buffer.readUByte()
     val legacyRecordVersionRaw = buffer.readShort()
     val legacyRecordVersion = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) legacyRecordVersionRaw else swapBytes(legacyRecordVersionRaw)).toUShort()
-    val fragmentPrefixB0 = buffer.readUByte().toUInt()
-    val fragmentPrefixB1 = buffer.readUByte().toUInt()
-    val fragmentPrefix = ((fragmentPrefixB0 shl 8) or fragmentPrefixB1)
-    if (fragmentPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = fragmentPrefix.toLong(), maxBytes = Int.MAX_VALUE)
-    }
+    val fragmentPrefixRaw = buffer.readShort()
+    val fragmentPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fragmentPrefixRaw else swapBytes(fragmentPrefixRaw)).toUShort().toUInt()
     val fragmentLength = fragmentPrefix.toInt()
     if (fragmentLength > buffer.remaining()) {
-      throw DecodeException(
-            fieldPath = "TlsRecord.fragment",
-            bufferPosition = buffer.position(),
-            expected = "a " + fragmentLength + "-byte bounded region within the enclosing limit",
-            actual = buffer.remaining().toString() + " bytes available",
-          )
+      throw RegionPastLimitException("TlsRecord.fragment", buffer.position(), fragmentLength, buffer.remaining())
     }
     val fragmentOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + fragmentLength)
@@ -53,22 +44,21 @@ public object TlsRecordCodec : Codec<TlsRecord> {
     buffer.writeUByte(value.contentType)
     val legacyRecordVersionRaw = value.legacyRecordVersion.toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) legacyRecordVersionRaw else swapBytes(legacyRecordVersionRaw))
-    when (val fragmentWireSize = TlsHandshakeCodec.wireSize(value.fragment, context)) {
-      is WireSize.Exact -> {
-        val fragmentByteCount = fragmentWireSize.bytes
+    TlsHandshakeCodec.wireSize(value.fragment, context).fold(
+      exact = { fragmentWireSize ->
+        val fragmentByteCount = fragmentWireSize
         if (fragmentByteCount > 65_535) {
           throw EncodeException(fieldPath = "TlsRecord.fragment", reason = """encoded message byte length ${fragmentByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
         }
         val fragmentPrefix = fragmentByteCount.toUInt()
-        buffer.writeUByte(((fragmentPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte((fragmentPrefix and 0xFFu).toUByte())
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fragmentPrefix.toShort() else swapBytes(fragmentPrefix.toShort()))
         val fragmentBodyStart = buffer.position()
         TlsHandshakeCodec.encode(buffer, value.fragment, context)
         if (buffer.position() - fragmentBodyStart != fragmentByteCount) {
           throw EncodeException(fieldPath = "TlsRecord.fragment", reason = """wireSize declared ${fragmentByteCount} bytes but encode wrote ${buffer.position() - fragmentBodyStart} — the codec's wireSize and encode disagree""")
         }
-      }
-      WireSize.BackPatch -> {
+      },
+      unknown = {
         val fragmentSizePosition = buffer.position()
         repeat(2) { buffer.writeUByte(0u) }
         val fragmentBodyStart = buffer.position()
@@ -80,17 +70,13 @@ public object TlsRecordCodec : Codec<TlsRecord> {
         }
         buffer.position(fragmentSizePosition)
         val fragmentPatchPrefix = fragmentPatchByteCount.toUInt()
-        buffer.writeUByte(((fragmentPatchPrefix shr 8) and 0xFFu).toUByte())
-        buffer.writeUByte((fragmentPatchPrefix and 0xFFu).toUByte())
+        buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fragmentPatchPrefix.toShort() else swapBytes(fragmentPatchPrefix.toShort()))
         buffer.position(fragmentEndPosition)
-      }
-    }
+      },
+    )
   }
 
-  override fun wireSize(`value`: TlsRecord, context: EncodeContext): WireSize = when (val fragmentSize = TlsHandshakeCodec.wireSize(value.fragment, context)) {
-    is WireSize.Exact -> WireSize.Exact(5 + fragmentSize.bytes)
-    WireSize.BackPatch -> WireSize.BackPatch
-  }
+  override fun wireSize(`value`: TlsRecord, context: EncodeContext): WireSize = TlsHandshakeCodec.wireSize(value.fragment, context).fold(exact = { WireSize.exact(5 + it) }, unknown = { WireSize.Unknown })
 
   override fun sizeHint(`value`: TlsRecord, context: EncodeContext): Int = 5 + TlsHandshakeCodec.sizeHint(value.fragment, context)
 

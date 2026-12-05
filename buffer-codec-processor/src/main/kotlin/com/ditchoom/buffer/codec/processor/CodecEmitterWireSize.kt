@@ -30,7 +30,7 @@ internal fun buildWireSizeFun(
     // Any `@When` field collapses the message
     // wireSize to BackPatch — we don't attempt conditional-Exact arithmetic.
     if (shape.fields.any { it is FieldSpec.Conditional }) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     // A `@RemainingBytes @UseCodec val: P` field's
@@ -40,7 +40,7 @@ internal fun buildWireSizeFun(
     // LengthPrefixedMessage) is a follow-on once we have a vector
     // where the size optimization actually matters.
     if (shape.fields.any { it is FieldSpec.DeferredPayload }) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     // `@UseCodec` field shapes (bare scalar, `@LengthPrefixed` payload,
@@ -58,7 +58,7 @@ internal fun buildWireSizeFun(
     // BackPatch collapse on the parent — promoting to runtime-Exact-via-
     // cast is a follow-on once a vector benefits.
     if (shape.fields.any { it is FieldSpec.ProtocolMessageScalar }) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     // Any `@LengthPrefixed val: String` collapses
@@ -67,7 +67,7 @@ internal fun buildWireSizeFun(
     // The rule applies regardless of position now that LPS
     // String can appear non-terminally.
     if (shape.fields.any { it is FieldSpec.LengthPrefixedString }) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     // `@RemainingBytes val: String` collapses wireSize to BackPatch for the
@@ -75,7 +75,7 @@ internal fun buildWireSizeFun(
     // UTF-8 byte count is the walk the BackPatch path collapses into the
     // single writeString call.
     if (shape.fields.any { it is FieldSpec.RemainingBytesString }) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     // `@RemainingBytes List<E>` where E is a
@@ -90,7 +90,7 @@ internal fun buildWireSizeFun(
             it is FieldSpec.RemainingBytesProtocolMessageList && it.elementIsBackPatch
         }
     ) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     // Non-terminal `@RemainingBytes*` fields collapse the
@@ -107,7 +107,7 @@ internal fun buildWireSizeFun(
             it is FieldSpec.RemainingBytesProtocolMessageList && it.reservedTrailingBytes != 0
         }
     ) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     // `@Count List<E>` with a BackPatch-shaped element collapses to BackPatch
@@ -115,7 +115,7 @@ internal fun buildWireSizeFun(
     // below casts each element wireSize `as Exact`, which would CCE on a
     // BackPatch element variant.
     if (shape.fields.any { it is FieldSpec.CountPrefixedProtocolMessageList && it.elementIsBackPatch }) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
 
@@ -138,37 +138,33 @@ internal fun buildWireSizeFun(
                     // `Exact(encodedLength(value))`, but a user codec may
                     // override it — degrade to BackPatch instead of casting
                     // (a cast would CCE on a contract violation).
-                    builder.beginControlFlow(
-                        "val %L = when (val __s = %T.wireSize(value.%L, context))",
+                    builder.addStatement(
+                        "val %L = %T.wireSize(value.%L, context).fold(exact = { it }) { return %T.Unknown }",
                         "__${f.name}Size",
                         f.codecType,
                         f.name,
+                        WIRE_SIZE_CN,
                     )
-                    builder.addStatement("is %T.Exact -> __s.bytes", WIRE_SIZE_CN)
-                    builder.addStatement("%T.BackPatch -> return %T.BackPatch", WIRE_SIZE_CN, WIRE_SIZE_CN)
-                    builder.endControlFlow()
                 }
                 is FieldSpec.EnumScalar ->
                     builder.addStatement(
-                        "val %L = (%T.wireSize(value.%L.ordinal.toUInt(), context) as %T.Exact).bytes",
+                        "val %L = %T.encodedLength(value.%L.ordinal.toUInt())",
                         "__${f.name}Size",
                         UNSIGNED_VARINT_CODEC_CN,
                         f.name,
-                        WIRE_SIZE_CN,
                     )
                 is FieldSpec.CountPrefixedProtocolMessageList ->
                     appendCountListWireSizeLocal(builder, f)
                 is FieldSpec.LengthPrefixedUseCodecPayload -> {
                     // Fixed-width prefix + probed payload body size.
-                    builder.beginControlFlow(
-                        "val %L = when (val __s = %T.wireSize(value.%L, context))",
+                    builder.addStatement(
+                        "val %L = %L + %T.wireSize(value.%L, context).fold(exact = { it }) { return %T.Unknown }",
                         "__${f.name}Size",
+                        f.prefixWidth,
                         f.payloadCodecType,
                         f.name,
+                        WIRE_SIZE_CN,
                     )
-                    builder.addStatement("is %T.Exact -> %L + __s.bytes", WIRE_SIZE_CN, f.prefixWidth)
-                    builder.addStatement("%T.BackPatch -> return %T.BackPatch", WIRE_SIZE_CN, WIRE_SIZE_CN)
-                    builder.endControlFlow()
                 }
                 is FieldSpec.LengthPrefixedUseCodecList -> {
                     // Probed element-size sum + the prefix codec's width for
@@ -180,22 +176,21 @@ internal fun buildWireSizeFun(
                         elementCodec = f.spec.elementCodecClassName,
                         sumVar = bodyBytesVar,
                     )
-                    builder.beginControlFlow(
-                        "val %L = when (val __p = %T.wireSize(%L.toUInt(), context))",
+                    builder.addStatement(
+                        "val %L = %T.wireSize(%L.toUInt(), context).fold(exact = { it }) { return %T.Unknown } + %L",
                         "__${f.name}Size",
                         f.spec.codecType,
                         bodyBytesVar,
+                        WIRE_SIZE_CN,
+                        bodyBytesVar,
                     )
-                    builder.addStatement("is %T.Exact -> __p.bytes + %L", WIRE_SIZE_CN, bodyBytesVar)
-                    builder.addStatement("%T.BackPatch -> return %T.BackPatch", WIRE_SIZE_CN, WIRE_SIZE_CN)
-                    builder.endControlFlow()
                 }
                 else -> {}
             }
         }
         val sizeTerms = listOf(fixedBytes.toString()) + runtimeExactVarFields.map { "__${it.name}Size" }
         val sumExpr = sizeTerms.joinToString(" + ")
-        builder.addStatement("return %T.Exact(%L)", WIRE_SIZE_CN, sumExpr)
+        builder.addStatement("return %T.exact(%L)", WIRE_SIZE_CN, sumExpr)
         return builder.build()
     }
     // Conservative fallbacks for `@UseCodec` shapes that did NOT qualify for
@@ -209,7 +204,7 @@ internal fun buildWireSizeFun(
                 it is FieldSpec.LengthPrefixedUseCodecPayload
         }
     ) {
-        builder.addStatement("return %T.BackPatch", WIRE_SIZE_CN)
+        builder.addStatement("return %T.Unknown", WIRE_SIZE_CN)
         return builder.build()
     }
     when (val terminal = shape.fields.lastOrNull()) {
@@ -220,21 +215,14 @@ internal fun buildWireSizeFun(
             // BackPatch instead of casting (a cast threw ClassCastException
             // on every encode).
             val headerBytes = shape.scalarHeaderBytes() + terminal.prefixWidth
-            builder.beginControlFlow(
-                "return when (val %L = %T.wireSize(value.%L, context))",
-                "${terminal.name}Size",
+            builder.addStatement(
+                "return %T.wireSize(value.%L, context).fold(exact = { %T.exact(%L + it) }, unknown = { %T.Unknown })",
                 terminal.codecType,
                 terminal.name,
-            )
-            builder.addStatement(
-                "is %T.Exact -> %T.Exact(%L + %L.bytes)",
-                WIRE_SIZE_CN,
                 WIRE_SIZE_CN,
                 headerBytes,
-                "${terminal.name}Size",
+                WIRE_SIZE_CN,
             )
-            builder.addStatement("%T.BackPatch -> %T.BackPatch", WIRE_SIZE_CN, WIRE_SIZE_CN)
-            builder.endControlFlow()
         }
         is FieldSpec.LengthFromString -> {
             // Body byte count comes from the resolved LengthSource
@@ -242,7 +230,7 @@ internal fun buildWireSizeFun(
             // dotted). User-trusted.
             val prefixBytes = shape.scalarHeaderBytes()
             builder.addStatement(
-                "return %T.Exact(%L + %L)",
+                "return %T.exact(%L + %L)",
                 WIRE_SIZE_CN,
                 prefixBytes,
                 terminal.source.encodeAccessor(),
@@ -252,7 +240,7 @@ internal fun buildWireSizeFun(
             // Same Exact shape via LengthSource.
             val prefixBytes = shape.scalarHeaderBytes()
             builder.addStatement(
-                "return %T.Exact(%L + %L)",
+                "return %T.exact(%L + %L)",
                 WIRE_SIZE_CN,
                 prefixBytes,
                 terminal.source.encodeAccessor(),
@@ -267,7 +255,7 @@ internal fun buildWireSizeFun(
             // keeping it consistent with the body's encoded size.
             val prefixBytes = shape.scalarHeaderBytes()
             builder.addStatement(
-                "return %T.Exact(%L + %L)",
+                "return %T.exact(%L + %L)",
                 WIRE_SIZE_CN,
                 prefixBytes,
                 terminal.source.encodeAccessor(),
@@ -289,7 +277,7 @@ internal fun buildWireSizeFun(
                 sumVar = bodySizeVar,
             )
             builder.addStatement(
-                "return %T.Exact(%L + %L)",
+                "return %T.exact(%L + %L)",
                 WIRE_SIZE_CN,
                 prefixBytes,
                 bodySizeVar,
@@ -313,7 +301,7 @@ internal fun buildWireSizeFun(
                 (shape.singletonDispatchDiscriminator?.wireWidth ?: WireWidth.Zero)
                     .requireFixed("singletonDiscriminator")
             val total = shape.fields.sumOfFixedWireBytes().requireFixed("sumOfFixedWireBytes") + discriminatorBytes
-            builder.addStatement("return %T.Exact(%L)", WIRE_SIZE_CN, total)
+            builder.addStatement("return %T.exact(%L)", WIRE_SIZE_CN, total)
         }
     }
     return builder.build()
@@ -335,11 +323,10 @@ internal fun appendCountListWireSizeLocal(
 ) {
     val countSizeVar = "__${field.name}CountSize"
     builder.addStatement(
-        "val %L = (%T.wireSize(value.%L.size.toUInt(), context) as %T.Exact).bytes",
+        "val %L = %T.encodedLength(value.%L.size.toUInt())",
         countSizeVar,
         UNSIGNED_VARINT_CODEC_CN,
         field.name,
-        WIRE_SIZE_CN,
     )
     val elementsSizeVar = "__${field.name}ElementsSize"
     appendElementWireSizeProbeLoop(
@@ -362,10 +349,7 @@ internal fun appendCountListWireSizeLocal(
  * ```
  * var <sumVar> = 0
  * for (__elem in <listAccessor>) {
- *     when (val __elemSize = ElementCodec.wireSize(__elem, context)) {
- *         is WireSize.Exact -> <sumVar> += __elemSize.bytes
- *         WireSize.BackPatch -> return WireSize.BackPatch
- *     }
+ *     <sumVar> += ElementCodec.wireSize(__elem, context).fold(exact = { it }) { return WireSize.Unknown }
  * }
  * ```
  * The short-circuit is what keeps a mixed-shape element type safe: only when
@@ -379,10 +363,12 @@ private fun appendElementWireSizeProbeLoop(
 ) {
     builder.addStatement("var %L = 0", sumVar)
     builder.beginControlFlow("for (__elem in %L)", listAccessor)
-    builder.beginControlFlow("when (val __elemSize = %T.wireSize(__elem, context))", elementCodec)
-    builder.addStatement("is %T.Exact -> %L += __elemSize.bytes", WIRE_SIZE_CN, sumVar)
-    builder.addStatement("%T.BackPatch -> return %T.BackPatch", WIRE_SIZE_CN, WIRE_SIZE_CN)
-    builder.endControlFlow()
+    builder.addStatement(
+        "%L += %T.wireSize(__elem, context).fold(exact = { it }) { return %T.Unknown }",
+        sumVar,
+        elementCodec,
+        WIRE_SIZE_CN,
+    )
     builder.endControlFlow()
 }
 

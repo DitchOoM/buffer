@@ -37,7 +37,7 @@ public object Issue156CommandCodec : Codec<Issue156Command> {
   }
 
   override fun wireSize(`value`: Issue156Command, context: EncodeContext): WireSize = when (value) {
-    is Issue156Command.LedStateSet -> WireSize.Exact(4)
+    is Issue156Command.LedStateSet -> WireSize.exact(4)
   }
 
   override fun sizeHint(`value`: Issue156Command, context: EncodeContext): Int = 1 + when (value) {

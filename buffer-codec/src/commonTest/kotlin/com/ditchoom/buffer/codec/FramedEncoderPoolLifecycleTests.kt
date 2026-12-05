@@ -75,7 +75,7 @@ class FramedEncoderPoolLifecycleTests {
         override fun wireSize(
             value: UInt,
             context: EncodeContext,
-        ): WireSize = WireSize.Exact(2)
+        ): WireSize = WireSize.exact(2)
 
         override fun applyBound(
             buffer: ReadBuffer,

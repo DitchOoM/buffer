@@ -20,7 +20,7 @@ public object CountBadgeAnonymousCodec : Codec<CountBadge.Anonymous> {
   ) {
   }
 
-  override fun wireSize(`value`: CountBadge.Anonymous, context: EncodeContext): WireSize = WireSize.Exact(0)
+  override fun wireSize(`value`: CountBadge.Anonymous, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: CountBadge.Anonymous, context: EncodeContext): Int = 0
 

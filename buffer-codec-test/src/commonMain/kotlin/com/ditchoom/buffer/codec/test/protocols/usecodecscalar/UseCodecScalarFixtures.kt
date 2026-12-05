@@ -18,7 +18,7 @@ import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
  * <scalar>` (no framing annotation) against:
  *   - a plain `Codec<UInt>` user codec ([ZigZagUIntCodec]) — non-bounding
  *     emit path: `decode` reads via the codec, `encode` writes via the
- *     codec, `wireSize` collapses to `WireSize.BackPatch`,
+ *     codec, `wireSize` collapses to `WireSize.Unknown`,
  *     `peekFrameSize` to `PeekResult.NoFraming`. No try/finally wrapping.
  *   - a `BoundingLengthCodec<UInt>` user codec ([Le32LengthCodec]) — the
  *     bounding emit path: outer limit captured into `__lengthOuterLimit`
@@ -58,7 +58,7 @@ object ZigZagUIntCodec : Codec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(4)
+    ): WireSize = WireSize.exact(4)
 }
 
 /**
@@ -97,7 +97,7 @@ object Le32LengthCodec : BoundingLengthCodec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(4)
+    ): WireSize = WireSize.exact(4)
 
     override fun applyBound(
         buffer: ReadBuffer,
@@ -172,7 +172,7 @@ object Be64LengthCodec : BoundingLengthCodec<ULong> {
     override fun wireSize(
         value: ULong,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(8)
+    ): WireSize = WireSize.exact(8)
 
     override fun applyBound(
         buffer: ReadBuffer,
@@ -202,7 +202,7 @@ object SignedBe32LengthCodec : BoundingLengthCodec<Int> {
     override fun wireSize(
         value: Int,
         context: EncodeContext,
-    ): WireSize = WireSize.Exact(4)
+    ): WireSize = WireSize.exact(4)
 
     override fun applyBound(
         buffer: ReadBuffer,
