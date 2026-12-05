@@ -41,7 +41,9 @@ class LentApiSurfaceTest {
         }
         val ours = surface(classesOf(PacketId::class.java) + classesOf(Mqtt5Publish::class.java), OUR_PACKAGES, OUR_MARKER)
         val expected = byClass(baseline.readText())
-        val actual = byClass(ours)
+        // The stale-head check is the one member the hand-written head has no counterpart for: the
+        // inline `withX` accessors call it, so it is published (as @PublishedApi internal).
+        val actual = byClass(ours).mapValues { (_, members) -> members.filterNot { STALE_CHECK in it }.toSet() }
         val problems =
             (expected.keys + actual.keys).sorted().mapNotNull { c ->
                 val e = expected[c].orEmpty()
@@ -180,6 +182,7 @@ class LentApiSurfaceTest {
         // Ours: the oracle copy, then the generated package, which is where GENERATED names are taken from.
         val OUR_PACKAGES = listOf("com/ditchoom/buffer/codec/test/lent/mqtt/", "com/ditchoom/buffer/codec/test/lent/gen/")
         val HAND_PACKAGES = listOf("com/ditchoom/mqtt/core/", "com/ditchoom/mqtt/v5/")
+        const val STALE_CHECK = " fresh-impl (JLcom/ditchoom/buffer/ReadBuffer;)V"
         const val OUR_MARKER = "com/ditchoom/buffer/codec/test/lent/mqtt/MqttCodecInternals"
         const val HAND_MARKER = "com/ditchoom/mqtt/core/MqttCodecInternals"
     }

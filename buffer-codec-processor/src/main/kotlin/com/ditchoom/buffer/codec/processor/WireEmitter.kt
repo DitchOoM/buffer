@@ -50,6 +50,13 @@ private fun broadcast(c: Int): String =
 
 private fun maskLiteral(m: Long): String = if (m < 0) "${m}L" else "0x${m.toString(16).uppercase()}L"
 
+/** Layout slot names: the header's length less 2, and the generation stamp. */
+private const val HEADER = "headerLength"
+private const val STAMP = "stamp"
+
+/** The fewest stamp bits a head that reads its input may carry: a stale head passes only after 2^24 handouts. */
+private const val MIN_STAMP_BITS = 24
+
 private fun cap(s: String): String = s.replaceFirstChar { it.uppercase() }
 
 private fun bitsOf(m: Long): List<Int> = (0 until 64).filter { (m ushr it) and 1L != 0L }
@@ -834,6 +841,9 @@ internal object WireEmitter {
     ) {
         val long: Boolean get() = bits > 32
 
+        /** The stamp's width: the bits the fields leave in the `Long`, at most 32. Zero for a head that reads nothing. */
+        val stampBits: Int get() = slots.firstOrNull { it.first == STAMP }?.third ?: 0
+
         fun slot(name: String) = slots.first { it.first == name }
     }
 
@@ -848,7 +858,9 @@ internal object WireEmitter {
             slots += Triple(name, at, width)
             at += width
         }
-        if (p.hasLent) add("remainingLength", p.root.lengthBits)
+        // A head that reads its input stores the header's length (2-5 bytes, so 2 bits) rather than the
+        // remaining length, which is read back from the header when needed: that leaves room for the stamp.
+        if (p.hasLent) add(HEADER, 2)
         for (f in p.fields) {
             when (f) {
                 is LentField.LentText -> add(f.name + "Length", 16)
@@ -858,7 +870,13 @@ internal object WireEmitter {
             }
         }
         if (p.flagFields.isNotEmpty()) add("flags", 4)
-        require(at <= 64) { "${p.decl.simpleName.asString()}: the head needs $at bits; at most 64 fit in one Long" }
+        if (p.hasLent) {
+            val left = minOf(32, 64 - at)
+            require(left >= MIN_STAMP_BITS) {
+                "${p.decl.simpleName.asString()}: the head needs $at bits, leaving $left for the generation stamp; it needs $MIN_STAMP_BITS"
+            }
+            add(STAMP, left)
+        }
         return Layout(slots, at)
     }
 
@@ -1248,8 +1266,25 @@ internal object WireEmitter {
         s.l(") {")
         if (p.flagFields.isNotEmpty()) s.l("    private val flags: Int get() = ${get(l, "flags")}")
         if (p.hasLent) {
-            s.l("    private val remainingLength: Int get() = ${get(l, "remainingLength")}")
-            s.l("    private val headerBytes: Int get() = 1 + ${n.vbi}.size(remainingLength)")
+            val stampMask = maskLiteral((1L shl l.stampBits) - 1).removeSuffix("L")
+            s.l("    private val headerBytes: Int get() = 2 + ${get(l, HEADER)}")
+            s.l("    private val stamp: Int get() = ${get(l, STAMP)}")
+            s.l()
+            s.l("    /** Fails through `staleHead` unless [input] is the handout this head was read from ([${n.rb}.generation]). */")
+            s.l("    @PublishedApi internal fun fresh(input: ${n.rb}) {")
+            s.l("        val current = input.generation and $stampMask")
+            s.l("        if (current != stamp) ${n.f}.staleHead($msg, stamp, current)")
+            s.l("    }")
+            s.l()
+            s.l("    private fun remainingLength(input: ${n.rb}): Int {")
+            s.l("        val at = input.position() + 1")
+            s.l("        val first = input[at].toInt()")
+            s.l("        if (first >= 0) return first")
+            s.l("        var value = first and 0x7F")
+            s.l("        for (i in 1 until headerBytes - 1) value = value or ((input[at + i].toInt() and 0x7F) shl (7 * i))")
+            s.l("        return value")
+            s.l("    }")
+            s.l()
         }
         for (f in p.flagFields) {
             val c = f.carries
@@ -1270,14 +1305,20 @@ internal object WireEmitter {
                     s.l()
                     s.l("    /** The ${f.name} as a string. Allocates the string. */")
                     s.l(
-                        "    public fun ${f.name}(input: ${n.rb}): String = ${n.text}.read(input, input.position() + ${f.name}Offset, ${f.name}Length)",
+                        "    public fun ${f.name}(input: ${n.rb}): String {",
                     )
+                    s.l("        fresh(input)")
+                    s.l("        return ${n.text}.read(input, input.position() + ${f.name}Offset, ${f.name}Length)")
+                    s.l("    }")
                     s.l()
                     s.l("    /** Runs [block] with [input] narrowed to the ${f.name}'s bytes, then restores it. Allocates nothing. */")
                     s.l("    public inline fun <R> with${cap(f.name)}(")
                     s.l("        input: ${n.rb},")
                     s.l("        block: (${n.rb}) -> R,")
-                    s.l("    ): R = $lend(input, ${f.name}Offset, ${f.name}Length, block)")
+                    s.l("    ): R {")
+                    s.l("        fresh(input)")
+                    s.l("        return $lend(input, ${f.name}Offset, ${f.name}Length, block)")
+                    s.l("    }")
                     s.l()
                     offset = "${f.name}Offset + ${f.name}Length"
                 }
@@ -1295,14 +1336,18 @@ internal object WireEmitter {
                     for (t in f.block.tags.filter { it.find }) {
                         s.l("    /** The ${t.name}, read from the lent block. Allocates nothing. */")
                         s.l(
-                            "    public fun ${t.name}(input: ${n.rb}): ${s.t(
-                                t.type,
-                            )} = $bt.find${cap(t.name)}(input, input.position() + ${f.name}Offset)",
+                            "    public fun ${t.name}(input: ${n.rb}): ${s.t(t.type)} {",
                         )
+                        s.l("        fresh(input)")
+                        s.l("        return $bt.find${cap(t.name)}(input, input.position() + ${f.name}Offset)")
+                        s.l("    }")
                         s.l()
                     }
                     s.l("    /** Every value of the block, copied out. [$bt.${f.block.empty}], shared, when it is empty. */")
-                    s.l("    public fun ${f.name}(input: ${n.rb}): $bt = $bt.read(input, input.position() + ${f.name}Offset)")
+                    s.l("    public fun ${f.name}(input: ${n.rb}): $bt {")
+                    s.l("        fresh(input)")
+                    s.l("        return $bt.read(input, input.position() + ${f.name}Offset)")
+                    s.l("    }")
                     s.l()
                     s.l("    private fun ${f.name}End(input: ${n.rb}): Int {")
                     s.l("        val at = input.position() + ${f.name}Offset")
@@ -1315,18 +1360,27 @@ internal object WireEmitter {
                     offset = "${f.name}End(input)"
                 }
                 is LentField.LentBytes -> {
-                    s.l("    /** Where the ${f.name} starts, counted from the frame's first byte. */")
-                    s.l("    public fun ${f.name}Offset(input: ${n.rb}): Int = $offset")
+                    s.l("    private fun ${f.name}Start(input: ${n.rb}): Int = $offset")
                     s.l()
-                    s.l("    public fun ${f.name}Length(input: ${n.rb}): Int = headerBytes + remainingLength - ${f.name}Offset(input)")
+                    s.l("    private fun ${f.name}End(input: ${n.rb}): Int = headerBytes + remainingLength(input)")
+                    s.l()
+                    s.l("    /** Where the ${f.name} starts, counted from the frame's first byte. */")
+                    s.l("    public fun ${f.name}Offset(input: ${n.rb}): Int {")
+                    s.l("        fresh(input)")
+                    s.l("        return ${f.name}Start(input)")
+                    s.l("    }")
+                    s.l()
+                    s.l("    public fun ${f.name}Length(input: ${n.rb}): Int {")
+                    s.l("        fresh(input)")
+                    s.l("        return ${f.name}End(input) - ${f.name}Start(input)")
+                    s.l("    }")
                     s.l()
                     s.l("    /** Runs [block] with [input] narrowed to the ${f.name}, which must be whole in [input], then restores it. */")
                     s.l("    public inline fun <R> with${cap(f.name)}(")
                     s.l("        input: ${n.rb},")
                     s.l("        block: (${n.rb}) -> R,")
                     s.l("    ): R {")
-                    s.l("        val offset = ${f.name}Offset(input)")
-                    s.l("        return $lend(input, offset, ${f.name}Length(input), block)")
+                    s.l("        return $lend(input, ${f.name}Offset(input), ${f.name}Length(input), block)")
                     s.l("    }")
                     s.l()
                 }
@@ -1401,7 +1455,8 @@ internal object WireEmitter {
         for ((name, _, _) in l.slots) {
             values[name] =
                 when (name) {
-                    "remainingLength" -> "remaining"
+                    HEADER -> "(frame.headerBytes - 2)"
+                    STAMP -> "(input.generation and ${maskLiteral((1L shl l.stampBits) - 1).removeSuffix("L")})"
                     "flags" -> "flags"
                     else -> name
                 }

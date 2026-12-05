@@ -18,38 +18,66 @@ import kotlin.jvm.JvmInline
 
 /**
  * The head of a Publish read in place from the lent bytes, checked and copying nothing. One `Long`:
- * bits 0-27 remainingLength, bits 28-43 topicLength, bits 44-59 packetId, bits 60-63 flags.
+ * bits 0-1 headerLength, bits 2-17 topicLength, bits 18-33 packetId, bits 34-37 flags, bits 38-63 stamp.
  * Every accessor takes the same input, positioned at the frame's first byte, that [Mqtt5Publish.head] read.
  */
 @JvmInline
 public value class Mqtt5PublishHead internal constructor(
     private val bits: Long,
 ) {
-    private val flags: Int get() = ((bits ushr 60) and 0xFL).toInt()
-    private val remainingLength: Int get() = ((bits ushr 0) and 0xFFFFFFFL).toInt()
-    private val headerBytes: Int get() = 1 + Vbi.size(remainingLength)
-    public val delivery: Delivery get() = DeliveryWire.fromWire(flags and 14, ((bits ushr 44) and 0xFFFFL).toInt())
+    private val flags: Int get() = ((bits ushr 34) and 0xFL).toInt()
+    private val headerBytes: Int get() = 2 + ((bits ushr 0) and 0x3L).toInt()
+    private val stamp: Int get() = ((bits ushr 38) and 0x3FFFFFFL).toInt()
+
+    /** Fails through `staleHead` unless [input] is the handout this head was read from ([ReadBuffer.generation]). */
+    @PublishedApi internal fun fresh(input: ReadBuffer) {
+        val current = input.generation and 0x3FFFFFF
+        if (current != stamp) MqttFailures.staleHead(PacketType.Publish, stamp, current)
+    }
+
+    private fun remainingLength(input: ReadBuffer): Int {
+        val at = input.position() + 1
+        val first = input[at].toInt()
+        if (first >= 0) return first
+        var value = first and 0x7F
+        for (i in 1 until headerBytes - 1) value = value or ((input[at + i].toInt() and 0x7F) shl (7 * i))
+        return value
+    }
+
+    public val delivery: Delivery get() = DeliveryWire.fromWire(flags and 14, ((bits ushr 18) and 0xFFFFL).toInt())
     public val retain: Retain get() = RetainWire.fromWire(flags and 1)
-    public val topicLength: Int get() = ((bits ushr 28) and 0xFFFFL).toInt()
+    public val topicLength: Int get() = ((bits ushr 2) and 0xFFFFL).toInt()
 
     @PublishedApi internal val topicOffset: Int get() = headerBytes + 2
 
     /** The topic as a string. Allocates the string. */
-    public fun topic(input: ReadBuffer): String = WireText.read(input, input.position() + topicOffset, topicLength)
+    public fun topic(input: ReadBuffer): String {
+        fresh(input)
+        return WireText.read(input, input.position() + topicOffset, topicLength)
+    }
 
     /** Runs [block] with [input] narrowed to the topic's bytes, then restores it. Allocates nothing. */
     public inline fun <R> withTopic(
         input: ReadBuffer,
         block: (ReadBuffer) -> R,
-    ): R = lend(input, topicOffset, topicLength, block)
+    ): R {
+        fresh(input)
+        return lend(input, topicOffset, topicLength, block)
+    }
 
     private val propertiesOffset: Int get() = topicOffset + topicLength + (if (DeliveryWire.carries(flags and 14)) 2 else 0)
 
     /** The topicAlias, read from the lent block. Allocates nothing. */
-    public fun topicAlias(input: ReadBuffer): TopicAlias = PublishProperties.findTopicAlias(input, input.position() + propertiesOffset)
+    public fun topicAlias(input: ReadBuffer): TopicAlias {
+        fresh(input)
+        return PublishProperties.findTopicAlias(input, input.position() + propertiesOffset)
+    }
 
     /** Every value of the block, copied out. [PublishProperties.None], shared, when it is empty. */
-    public fun properties(input: ReadBuffer): PublishProperties = PublishProperties.read(input, input.position() + propertiesOffset)
+    public fun properties(input: ReadBuffer): PublishProperties {
+        fresh(input)
+        return PublishProperties.read(input, input.position() + propertiesOffset)
+    }
 
     private fun propertiesEnd(input: ReadBuffer): Int {
         val at = input.position() + propertiesOffset
@@ -59,18 +87,27 @@ public value class Mqtt5PublishHead internal constructor(
         return propertiesOffset + read.length + read.value
     }
 
-    /** Where the payload starts, counted from the frame's first byte. */
-    public fun payloadOffset(input: ReadBuffer): Int = propertiesEnd(input)
+    private fun payloadStart(input: ReadBuffer): Int = propertiesEnd(input)
 
-    public fun payloadLength(input: ReadBuffer): Int = headerBytes + remainingLength - payloadOffset(input)
+    private fun payloadEnd(input: ReadBuffer): Int = headerBytes + remainingLength(input)
+
+    /** Where the payload starts, counted from the frame's first byte. */
+    public fun payloadOffset(input: ReadBuffer): Int {
+        fresh(input)
+        return payloadStart(input)
+    }
+
+    public fun payloadLength(input: ReadBuffer): Int {
+        fresh(input)
+        return payloadEnd(input) - payloadStart(input)
+    }
 
     /** Runs [block] with [input] narrowed to the payload, which must be whole in [input], then restores it. */
     public inline fun <R> withPayload(
         input: ReadBuffer,
         block: (ReadBuffer) -> R,
     ): R {
-        val offset = payloadOffset(input)
-        return lend(input, offset, payloadLength(input), block)
+        return lend(input, payloadOffset(input), payloadLength(input), block)
     }
 
     override fun toString(): String = "Mqtt5PublishHead(delivery=$delivery, retain=$retain, topic=$topicLength B)"
@@ -133,7 +170,7 @@ public object Mqtt5Publish {
             if (packetId == 0) MqttFailures.zeroNotAllowed(PacketType.Publish, WireField.PacketIdentifier)
         }
         p = PublishProperties.validate(input, bodyStart, propertiesAt, bodyEnd, PacketType.Publish)
-        val head = Mqtt5PublishHead((remaining.toLong() shl 0) or (topicLength.toLong() shl 28) or (packetId.toLong() shl 44) or (flags.toLong() shl 60))
+        val head = Mqtt5PublishHead(((frame.headerBytes - 2).toLong() shl 0) or (topicLength.toLong() shl 2) or (packetId.toLong() shl 18) or (flags.toLong() shl 34) or ((input.generation and 0x3FFFFFF).toLong() shl 38))
         PublishTopicPresent.decode(input, head)
         return head
     }
