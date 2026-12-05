@@ -52,6 +52,10 @@ class ChainedWriteBuffer(
     // The tail link; `current` is it except while a seek-back patch writes through `stage`.
     private var tail: PlatformBuffer = noChunk
     private val stage = BufferFactory.managed().allocate(Long.SIZE_BYTES)
+
+    // Where settle's writer puts a prefix before it is copied into its gap: a small heap buffer in
+    // the chain's byte order, so the link's own position and limit are never touched to bound it.
+    private var prefixStage = BufferFactory.managed().allocate(Long.SIZE_BYTES, byteOrder)
     private var patchAt = 0
     private var patchEnd = 0
     private var swap = false
@@ -63,6 +67,9 @@ class ChainedWriteBuffer(
     private var sinkArrayOffset = 0
     private var sinkAddress = 0L
     private var addressesReadable = UnsafeMemory.isSupported
+
+    // Text is encoded from here, a window at a time (see writeUtf8Substituting).
+    private val chars = CharArray(TEXT_WINDOW_CHARS)
 
     // Past maxBytes, bytes are counted into this one reused link and never handed out.
     private var discardLink = -1
@@ -88,7 +95,6 @@ class ChainedWriteBuffer(
     private var slotOffset = IntArray(INITIAL_SLOTS)
     private var depth = 0
 
-    private var savedPosition = 0
     private var runEnd = 0
 
     /** Largest move [settle] makes to close a gap inside a link; above it the link is split. */
@@ -340,9 +346,12 @@ class ChainedWriteBuffer(
         val gapStart = current.position()
         val gapEnd = gapStart + maxWidth
         val tail = segments - 1
-        val tailHoldsAPrefix = depth > 0 && slotSegment[depth - 1] == tail
-        if (segStart[tail] == gapStart && !tailHoldsAPrefix) {
-            segStart[tail] = gapEnd // nothing written to the tail yet: the gap becomes headroom
+        val bodyOffset = closedBytes + gapStart - segStart[tail]
+        // Nothing written to the tail since its start: the gap becomes headroom, or, when the
+        // innermost open gap ends right here, stacks on it in the same segment.
+        val tailEmpty = segStart[tail] == gapStart
+        if (tailEmpty && (depth == 0 || slotSegment[depth - 1] != tail || slotGapEnd[depth - 1] == gapStart)) {
+            segStart[tail] = gapEnd
         } else {
             closeTail()
             openSegment(segLink[tail], gapEnd)
@@ -352,7 +361,7 @@ class ChainedWriteBuffer(
         slotSegment[depth] = segments - 1
         slotGapEnd[depth] = gapEnd
         slotMax[depth] = maxWidth
-        slotOffset[depth] = position()
+        slotOffset[depth] = bodyOffset
         return PrefixSlot(depth++)
     }
 
@@ -372,15 +381,7 @@ class ChainedWriteBuffer(
         width: Int,
         write: (WriteBuffer) -> Unit,
     ) {
-        val target = openPrefix(slot, width)
-        try {
-            write(target)
-        } catch (
-            @Suppress("TooGenericExceptionCaught") failure: Throwable,
-        ) {
-            abandonPrefix(slot)
-            throw failure
-        }
+        write(openPrefix(slot, width))
         commitPrefix(slot, width)
     }
 
@@ -394,12 +395,10 @@ class ChainedWriteBuffer(
         if (phase == Phase.Patching) throw ChainStateException.NotAtEnd(patchAt + stage.position(), patchEnd)
         if (d != depth - 1) throw ChainStateException.PrefixOutOfOrder(d, depth - 1)
         if (width < 0 || width > slotMax[d]) throw ChainStateException.PrefixTooLarge(width, slotMax[d])
-        val chunk = links[segLink[slotSegment[d]]] as PlatformBuffer
-        savedPosition = current.position()
-        chunk.setLimit(chunk.capacity)
-        chunk.position(slotGapEnd[d] - width)
-        chunk.setLimit(slotGapEnd[d])
-        return chunk
+        if (width > prefixStage.capacity) prefixStage = BufferFactory.managed().allocate(width, byteOrder)
+        prefixStage.resetForWrite()
+        prefixStage.setLimit(width)
+        return prefixStage
     }
 
     @PublishedApi
@@ -407,24 +406,43 @@ class ChainedWriteBuffer(
         slot: PrefixSlot,
         width: Int,
     ) {
+        val written = prefixStage.position()
+        if (written != width) throw ChainStateException.PrefixLengthMismatch(width, written)
         val d = slot.depth
         val s = slotSegment[d]
         val gapEnd = slotGapEnd[d]
-        val written = links[segLink[s]].position() - (gapEnd - width)
-        abandonPrefix(slot)
-        if (written != width) throw ChainStateException.PrefixLengthMismatch(width, written)
+        putPrefix(segLink[s], gapEnd - width, width)
         segStart[s] = gapEnd - width
         if (s != segments - 1) closedBytes += width
         depth--
-        closeGap(s, gapEnd - slotMax[d], gapEnd - width)
+        val gapStart = gapEnd - slotMax[d]
+        if (d > 0 && slotSegment[d - 1] == s && slotGapEnd[d - 1] == gapStart) {
+            // Stacked on the next gap out: the unused bytes join that gap, nothing moves.
+            slotGapEnd[d - 1] = gapEnd - width
+            slotMax[d - 1] += slotMax[d] - width
+        } else {
+            closeGap(s, gapStart, gapEnd - width)
+        }
     }
 
-    /** Restores the link [openPrefix] bounded; the slot stays open. */
-    @PublishedApi
-    internal fun abandonPrefix(slot: PrefixSlot) {
-        val chunk = links[segLink[slotSegment[slot.depth]]] as PlatformBuffer
-        chunk.setLimit(chunk.capacity)
-        current.position(savedPosition)
+    // Copies the staged prefix into link [link] at [at]: through the resolved sink when it is the
+    // current link, else through the link itself.
+    private fun putPrefix(
+        link: Int,
+        at: Int,
+        width: Int,
+    ) {
+        val staged = prefixStage
+        if (link == currentLink) {
+            when (sink) {
+                Sink.Array -> for (i in 0 until width) sinkArray[sinkArrayOffset + at + i] = staged[i]
+                Sink.Address -> for (i in 0 until width) UnsafeMemory.putByte(sinkAddress + at + i, staged[i])
+                Sink.Generic -> for (i in 0 until width) tail[at + i] = staged[i]
+            }
+        } else {
+            val chunk = links[link] as PlatformBuffer
+            for (i in 0 until width) chunk[at + i] = staged[i]
+        }
     }
 
     // Closes the unused part of a settled gap inside a link by moving whichever side of it is
@@ -453,7 +471,7 @@ class ChainedWriteBuffer(
         if (before <= after) moveRunForward(chunk, first, s, delta) else moveRestBack(chunk, s, last, delta)
     }
 
-    // Segments [first, s) move forward by delta; an open slot among them gets the wider gap.
+    // Segments [first, s) move forward by delta; the open gap ending where they start gets wider.
     private fun moveRunForward(
         chunk: PlatformBuffer,
         first: Int,
@@ -461,15 +479,16 @@ class ChainedWriteBuffer(
         delta: Int,
     ) {
         moveBytes(chunk, segStart[first], segEnd[s - 1], delta)
-        for (k in first until s) {
-            segStart[k] += delta
-            segEnd[k] += delta
-        }
         for (d in 0 until depth) {
-            if (slotSegment[d] in first until s) {
+            // Only the gap the run starts at grows; gaps stacked beneath it stay where they are.
+            if (slotSegment[d] == first && slotGapEnd[d] == segStart[first]) {
                 slotGapEnd[d] += delta
                 slotMax[d] += delta
             }
+        }
+        for (k in first until s) {
+            segStart[k] += delta
+            segEnd[k] += delta
         }
     }
 
@@ -735,22 +754,39 @@ class ChainedWriteBuffer(
     /**
      * Encodes [text] with U+FFFD substitution, returning the bytes written: each link takes every
      * whole code point that fits, and the next link resumes at the first that did not.
+     *
+     * Chars are copied a window at a time into [chars] and encoded from there. Reading them one by
+     * one through `CharSequence.get` costs a call per char on the JVM whenever C2 judges
+     * `String.charAt`'s UTF-16 branch cold, which its process-wide profile decides, not this text.
      */
     private fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
-        var i = 0
         val length = text.length
-        while (i < length) {
-            val next = encodeIntoCurrent(text, i)
-            if (next == i) advance() else i = next
+        var from = 0
+        while (from < length) {
+            var count = minOf(chars.size, length - from)
+            // A pair split by the window's end would read as a lone surrogate: leave it for the next.
+            if (from + count < length && text[from + count - 1].isHighSurrogate()) count--
+            if (text is String) {
+                text.toCharArray(chars, 0, from, from + count)
+            } else {
+                for (k in 0 until count) chars[k] = text[from + k]
+            }
+            var i = 0
+            while (i < count) {
+                val next = encodeIntoCurrent(count, i)
+                if (next == i) advance() else i = next
+            }
+            from += count
         }
         return position() - start
     }
 
     private fun encodeIntoCurrent(
-        text: CharSequence,
+        count: Int,
         from: Int,
     ): Int {
+        val window = chars
         val chunk = current
         val start = chunk.position()
         val end = chunk.limit()
@@ -759,13 +795,15 @@ class ChainedWriteBuffer(
                 Sink.Array -> {
                     val array = sinkArray
                     val base = sinkArrayOffset
-                    encodeUtf8(text, from, start, end) { index, value -> array[base + index] = value.toByte() }
+                    encodeUtf8(window, from, count, start, end) { index, value -> array[base + index] = value.toByte() }
                 }
                 Sink.Address -> {
                     val base = sinkAddress
-                    encodeUtf8(text, from, start, end) { i, value -> UnsafeMemory.putByte(base + i, value.toByte()) }
+                    encodeUtf8(window, from, count, start, end) { i, value ->
+                        UnsafeMemory.putByte(base + i, value.toByte())
+                    }
                 }
-                Sink.Generic -> encodeUtf8(text, from, start, end) { index, value -> chunk[index] = value.toByte() }
+                Sink.Generic -> encodeUtf8(window, from, count, start, end) { index, value -> chunk[index] = value.toByte() }
             }
         chunk.position(packed.toInt())
         return (packed ushr Int.SIZE_BITS).toInt()
@@ -776,25 +814,26 @@ class ChainedWriteBuffer(
         const val INITIAL_SLOTS = 2
         const val MIN_LINK_BYTES = 8
         const val DEFAULT_GAP_CLOSE_LIMIT = 1024
+        const val TEXT_WINDOW_CHARS = 512
         const val NO_FILL = "a chain has no remaining space to fill"
         val EMPTY = ByteArray(0)
     }
 }
 
 /**
- * Encodes [text] from [from] as UTF-8 into byte indices `[start, end)` through [put], stopping at
- * the first code point that does not fit whole. Returns `(next char index shl 32) or next byte`.
- * Unpaired surrogates become U+FFFD, matching the library's substituting encoder byte for byte.
+ * Encodes chars `[from, length)` of [text] as UTF-8 into byte indices `[start, end)` through [put],
+ * stopping at the first code point that does not fit whole. Returns `(next char index shl 32) or
+ * next byte`. Unpaired surrogates become U+FFFD, matching the library's substituting encoder.
  */
-@Suppress("MagicNumber", "CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
+@Suppress("MagicNumber", "CyclomaticComplexMethod", "LoopWithTooManyJumpStatements", "LongParameterList")
 private inline fun encodeUtf8(
-    text: CharSequence,
+    text: CharArray,
     from: Int,
+    length: Int,
     start: Int,
     end: Int,
     put: (Int, Int) -> Unit,
 ): Long {
-    val length = text.length
     var i = from
     var p = start
     while (i < length) {

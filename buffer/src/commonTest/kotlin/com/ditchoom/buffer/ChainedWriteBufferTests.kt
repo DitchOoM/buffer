@@ -101,6 +101,21 @@ class ChainedWriteBufferTests {
     }
 
     @Test
+    fun surrogatesAtEveryOffsetAroundTheTextWindowMatchContiguous() {
+        // The chain encodes text 512 chars at a time; pairs and lone surrogates land on that edge.
+        for (lead in 505..516) {
+            val text = "a".repeat(lead) + "😀\uD800b\uDC00" + "😀".repeat(300) + "é\uD83D"
+            for (input in listOf<CharSequence>(text, StringBuilder(text))) {
+                val chain = ChainedWriteBuffer(smallPool())
+                chain.writeText(input, Utf8.Lenient)
+                val expected = contiguous { it.writeText(text, Utf8.Lenient) }
+                assertContentEquals(expected, chain.handOutBytes(), "lead=$lead ${input::class.simpleName}")
+                chain.release()
+            }
+        }
+    }
+
+    @Test
     fun strictRejectionWritesNothing() {
         val chain = ChainedWriteBuffer(smallPool())
         chain.writeText("prefix that spans chunks")
@@ -190,6 +205,66 @@ class ChainedWriteBufferTests {
                 }
             assertContentEquals(expected, chain.handOutBytes(), "body=$body")
             chain.release()
+        }
+    }
+
+    // A frame of [type], a varint length, then [body]; the chain settles the prefix after the body.
+    private fun ChainedWriteBuffer.frame(
+        type: Int,
+        body: ChainedWriteBuffer.() -> Unit,
+    ) {
+        val slot = reserve(5)
+        body()
+        val length = bytesAfter(slot)
+        settle(slot, 1 + variableByteSizeInt(length)) {
+            it.writeByte(type.toByte())
+            it.writeVariableByteInteger(length)
+        }
+    }
+
+    private fun WriteBuffer.sizedFrame(
+        type: Int,
+        body: WriteBuffer.() -> Unit,
+    ) {
+        val scratch = BufferFactory.managed().allocate(1 shl 16)
+        scratch.body()
+        scratch.resetForRead()
+        writeByte(type.toByte())
+        writeVariableByteInteger(scratch.remaining())
+        write(scratch)
+    }
+
+    @Test
+    fun stackedPrefixesWithASiblingFrameMatchContiguous() {
+        // Frames 1 and 2 open with nothing between them (their gaps stack); frame 3 follows bytes
+        // inside frame 2, so settling it moves the run that holds both stacked gaps' body.
+        for (link in listOf(16, 64, 4096)) {
+            for (body in listOf(0, 3, 15, 40, 300)) {
+                val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 4096, defaultBufferSize = link))
+                chain.writeByte(0x55)
+                chain.frame(1) {
+                    frame(2) {
+                        repeat(body) { writeByte(it.toByte()) }
+                        frame(3) { repeat(body / 2 + 1) { writeByte((it + 7).toByte()) } }
+                        writeByte(0x66)
+                    }
+                    frame(4) { frame(5) { frame(6) { writeByte(0x77) } } }
+                }
+                val expected =
+                    contiguous {
+                        it.writeByte(0x55)
+                        it.sizedFrame(1) {
+                            sizedFrame(2) {
+                                repeat(body) { writeByte(it.toByte()) }
+                                sizedFrame(3) { repeat(body / 2 + 1) { writeByte((it + 7).toByte()) } }
+                                writeByte(0x66)
+                            }
+                            sizedFrame(4) { sizedFrame(5) { sizedFrame(6) { writeByte(0x77) } } }
+                        }
+                    }
+                assertContentEquals(expected, chain.handOutBytes(), "link=$link body=$body")
+                chain.release()
+            }
         }
     }
 
