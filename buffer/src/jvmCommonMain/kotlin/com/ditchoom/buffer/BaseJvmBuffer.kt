@@ -470,6 +470,18 @@ abstract class BaseJvmBuffer(
                     "(limit=${limit()}, remaining=${remaining()})",
             )
         }
+        // Fast path: the JDK's String(byte[], UTF_8) — an ASCII/Latin-1 intrinsic plus a tight
+        // multi-byte loop — straight off the backing array, or after ONE bulk copy out of native
+        // memory. It substitutes U+FFFD for ill-formed input and never throws, so a result free of
+        // U+FFFD proves the input well-formed (the JDK decoder rejects overlongs, surrogates and
+        // > U+10FFFF); any U+FFFD (real or substituted) defers to the reference path below, which
+        // owns U+FFFD placement and the reported offset. (The read-only window below hides the
+        // backing array, so the JDK decoder ran its byte-at-a-time buffer loop even on heap.)
+        val fast = decodeUtf8Fast(start, length)
+        if (fast.indexOf('\uFFFD') < 0) {
+            buffer.position(start + length)
+            return policy.decoded(fast)
+        }
         // Decode straight off the (possibly native) ByteBuffer with the JDK decoder in REPORT
         // mode — one pass, no staging: for well-formed input any correct UTF-8 decoder produces
         // identical UTF-16, so the cross-platform byte contract is safe. Only ill-formed input
@@ -511,6 +523,20 @@ abstract class BaseJvmBuffer(
                 is CustomTextPolicy -> error("unreachable: handled above")
             }
         }
+    }
+
+    /** UTF-8 bytes [start, start + length) as a String via the JDK's substituting decoder. */
+    private fun decodeUtf8Fast(
+        start: Int,
+        length: Int,
+    ): String {
+        val bb = byteBuffer
+        if (bb.hasArray()) return String(bb.array(), bb.arrayOffset() + start, length, Charsets.UTF_8)
+        val scratch = utf8DecodeScratch(length)
+        // Relative bulk get, then restore: the absolute form needs Android API 34.
+        bb.get(scratch, 0, length)
+        (bb as Buffer).position(start)
+        return String(scratch, 0, length, Charsets.UTF_8)
     }
 
     /** Encodes with U+FFFD substitution and returns the bytes written. */

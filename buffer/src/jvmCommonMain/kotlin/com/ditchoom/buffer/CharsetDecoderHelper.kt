@@ -102,3 +102,22 @@ internal fun CharsetDecoder.decodeReusing(
     (out as Buffer).flip()
     return out.toString()
 }
+
+/** Per-thread staging array for [BaseJvmBuffer]'s native-memory UTF-8 decode; grows, capped. */
+private val utf8DecodeScratchHolder =
+    object : ThreadLocal<ByteArray>() {
+        override fun initialValue(): ByteArray = ByteArray(UTF8_SCRATCH_INITIAL)
+    }
+
+private const val UTF8_SCRATCH_INITIAL = 256
+private const val UTF8_SCRATCH_MAX = 64 * 1024
+
+@Suppress("NoByteArrayInProd") // JDK String(byte[], UTF_8) is the only intrinsified UTF-8 decode entry
+internal fun utf8DecodeScratch(length: Int): ByteArray {
+    val held = utf8DecodeScratchHolder.get()
+    if (held.size >= length) return held
+    if (length > UTF8_SCRATCH_MAX) return ByteArray(length)
+    val grown = ByteArray(maxOf(length, held.size * 2).coerceAtMost(UTF8_SCRATCH_MAX))
+    utf8DecodeScratchHolder.set(grown)
+    return grown
+}
