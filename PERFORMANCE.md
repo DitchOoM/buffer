@@ -208,6 +208,14 @@ Takeaways:
 # /sdcard/Android/media/com.ditchoom.buffer.test/additional_test_output/
 ```
 
+## Text matrix
+
+UTF-8 text changes are judged on `Utf8TextMatrixBenchmark` (all operations, contents, lengths, buffer kinds,
+fresh and polluted JVM profile) and `Utf8TextMatrixTests`; see `scripts/text-matrix/` and the CLAUDE.md note.
+`String.charAt` has one JVM-wide branch profile: after any code reads a UTF-16 string through it (locale
+data does), C2 keeps its UTF-16 branch as a call in every per-char loop. The JVM text paths therefore copy
+the text into a per-thread char window with `String.getChars` and loop over the array.
+
 ## Platform-Specific Recommendations
 
 ### JVM/Android
