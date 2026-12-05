@@ -552,44 +552,42 @@ abstract class BaseJvmBuffer protected constructor(
                     "(limit=${limit()}, remaining=${remaining()})",
             )
         }
-        // Decode straight off the (possibly native) ByteBuffer with the JDK decoder in REPORT
-        // mode — one pass, no staging: for well-formed input any correct UTF-8 decoder produces
-        // identical UTF-16, so the cross-platform byte contract is safe. Only ill-formed input
-        // (the rare path) stages a copy for the reference decoder's canonical answer.
-        val window = byteBuffer.asReadOnlyBuffer()
-        (window as Buffer).limit(start + length)
+        // One strict pass on the happy path (Utf8DecodeScratch: straight off a heap array, or after
+        // one bulk copy out of native memory). The read-only window this replaced hid the backing
+        // array, so the JDK decoder took its byte-at-a-time buffer loop even on heap, and the
+        // window itself was a per-call allocation.
+        val source = byteBuffer
+        val scratch = utf8DecodeScratch.get()
         return try {
-            val decoded = Charset.UTF8.toDecoder().decodeReusing(window, length)
+            val decoded = scratch.decode(source, start, length)
             buffer.position(start + length)
             policy.decoded(decoded)
         } catch (
             @Suppress("SwallowedException") e: java.nio.charset.CharacterCodingException,
         ) {
-            // Deliberately swallowed: the JDK error is only a detection signal — the canonical
-            // answer comes from the reference contract below.
-            //
-            // The one staging copy in the read pipeline, and it serves BOTH results. U+FFFD
-            // placement and the reported byte offset are this library's implementation-
-            // independent contract, so the reference decoder is the single authority for each —
-            // never the platform decoder, whose replacement behavior AND whose stopping point on
-            // ill-formed input both vary (JDK versions, Android libcore). Reading the offset off
-            // `window.position()` would make this the one platform whose `byteOffset` is produced
-            // by different code than the contract it must match, leaving agreement to hold only
-            // for the vectors someone remembered to test.
-            val bytes = ByteArray(length)
-            val staging = byteBuffer.asReadOnlyBuffer()
-            (staging as Buffer).limit(start + length)
-            staging.get(bytes)
+            // Deliberately swallowed: the decode error is only a detection signal. U+FFFD placement
+            // and the reported byte offset are this library's implementation-independent contract,
+            // so the reference decoder is the single authority for both — never a platform
+            // decoder, whose replacement behavior and stopping point on ill-formed input vary
+            // (JDK versions, Android libcore).
+            val bytes: ByteArray
+            val offset: Int
+            if (source.hasArray()) {
+                bytes = source.array()
+                offset = source.arrayOffset() + start
+            } else {
+                bytes = scratch.stage(source, start, length)
+                offset = 0
+            }
             when (policy) {
                 Utf8.Lenient -> {
-                    val value = Utf8TextDecoder.decodeSubstituting(bytes, 0, length)
+                    val value = Utf8TextDecoder.decodeSubstituting(bytes, offset, length)
                     buffer.position(start + length)
                     policy.decoded(value)
                 }
-                // Atomic rejection: the decode ran against `window`, a duplicate, so this
-                // buffer's position never left `start`.
+                // Atomic rejection: the decode never moved this buffer's position off `start`.
                 Utf8.Strict, Utf8.Checked ->
-                    policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
+                    policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, offset, length))
                 is CustomTextPolicy -> error("unreachable: handled above")
             }
         }

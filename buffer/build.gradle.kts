@@ -662,9 +662,10 @@ kotlin
         runtimeDependencyFiles += java21Output
     }
 
-// jvmFfmTest: runs ALL JVM tests with java21 classes first on classpath.
-// This makes BufferFactoryJvm from jvm21Main shadow jvmMain's version,
-// so BufferFactory.Default.allocate() returns FfmBuffer instead of DirectJvmBuffer.
+// jvmFfmTest: runs ALL JVM tests with java21, then java11 classes first on classpath, the order a
+// JDK 21 resolves the multi-release JAR in. This makes BufferFactoryJvm from jvm21Main shadow
+// jvmMain's version (BufferFactory.Default.allocate() returns FfmBuffer instead of
+// DirectJvmBuffer), and jvm11Main's classes shadow theirs.
 // Configured in afterEvaluate so jvmTest's classpath is fully resolved by all plugins.
 tasks.register<Test>("jvmFfmTest") {
     description = "Runs JVM tests with FFM-backed BufferFactory (Java 21+)"
@@ -675,15 +676,12 @@ afterEvaluate {
     tasks.named<Test>("jvmFfmTest") {
         val jvmTestTask = tasks.named<Test>("jvmTest").get()
         // Depend on test class compilation, not on jvmTest execution
-        dependsOn("compileTestKotlinJvm", "transformJvmTestAtomicfu", "compileJava21KotlinJvm")
+        dependsOn("compileTestKotlinJvm", "transformJvmTestAtomicfu", "compileJava21KotlinJvm", "compileJava11KotlinJvm")
         testClassesDirs = jvmTestTask.testClassesDirs
-        val java21Output =
-            kotlin
-                .jvm()
-                .compilations["java21"]
-                .output
-                .classesDirs
-        classpath = java21Output + jvmTestTask.classpath
+        val compilations = kotlin.jvm().compilations
+        val java21Output = compilations["java21"].output.classesDirs
+        val java11Output = compilations["java11"].output.classesDirs
+        classpath = java21Output + java11Output + jvmTestTask.classpath
     }
 }
 
