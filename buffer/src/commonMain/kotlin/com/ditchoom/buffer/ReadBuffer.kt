@@ -51,6 +51,14 @@ package com.ditchoom.buffer
  */
 interface ReadBuffer : PositionBuffer {
     /**
+     * Which handout of this buffer's storage this is. A pooled chunk takes a new value each time its
+     * pool hands it out, and a slice reports its chunk's; any other buffer is `0`. A lent codec head
+     * stamps it when it is read and compares it on every later read, so a head kept past its chunk's
+     * recycling fails as stale instead of reading another frame's bytes.
+     */
+    val generation: Int get() = 0
+
+    /**
      * Prepares the buffer for reading by setting limit to current position and position to 0.
      *
      * Call this after writing to switch to read mode:

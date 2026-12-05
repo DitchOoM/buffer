@@ -76,7 +76,7 @@ class LockFreeBufferPoolAllocationTest {
         repeat(20) { cycle() }
         val raw = BufferFactory.managed().allocate(64)
         val handle = {
-            for (i in 0 until calls) sink[i and 15] = PooledBuffer(raw, pool)
+            for (i in 0 until calls) sink[i and 15] = PooledBuffer(raw, pool, i)
         }
         repeat(20) { handle() }
         val yardstick = fewestBytesOver8Rounds(handle) / calls
