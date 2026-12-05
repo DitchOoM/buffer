@@ -365,15 +365,23 @@ abstract class BaseJvmBuffer protected constructor(
         return decoded
     }
 
+    // Out of line so each fixed-width write stays under C2's always-inline size: the message is
+    // built only when a write overflows.
+    private fun writeOverflow(
+        bytes: Int,
+        cause: java.nio.BufferOverflowException,
+    ): BufferOverflowException =
+        BufferOverflowException(
+            "Buffer overflow: cannot write $bytes byte(s) at position ${position()} " +
+                "(limit=${limit()}, remaining=${remaining()})",
+            cause,
+        )
+
     override fun writeByte(byte: Byte): WriteBuffer {
         try {
             byteBuffer.put(byte)
         } catch (e: java.nio.BufferOverflowException) {
-            throw BufferOverflowException(
-                "Buffer overflow: cannot write 1 byte(s) at position ${position()} " +
-                    "(limit=${limit()}, remaining=${remaining()})",
-                e,
-            )
+            throw writeOverflow(1, e)
         }
         return this
     }
@@ -414,11 +422,7 @@ abstract class BaseJvmBuffer protected constructor(
         try {
             byteBuffer.putShort(short)
         } catch (e: java.nio.BufferOverflowException) {
-            throw BufferOverflowException(
-                "Buffer overflow: cannot write 2 byte(s) at position ${position()} " +
-                    "(limit=${limit()}, remaining=${remaining()})",
-                e,
-            )
+            throw writeOverflow(2, e)
         }
         return this
     }
@@ -442,11 +446,7 @@ abstract class BaseJvmBuffer protected constructor(
         try {
             byteBuffer.putInt(int)
         } catch (e: java.nio.BufferOverflowException) {
-            throw BufferOverflowException(
-                "Buffer overflow: cannot write 4 byte(s) at position ${position()} " +
-                    "(limit=${limit()}, remaining=${remaining()})",
-                e,
-            )
+            throw writeOverflow(4, e)
         }
         return this
     }
@@ -470,11 +470,7 @@ abstract class BaseJvmBuffer protected constructor(
         try {
             byteBuffer.putLong(long)
         } catch (e: java.nio.BufferOverflowException) {
-            throw BufferOverflowException(
-                "Buffer overflow: cannot write 8 byte(s) at position ${position()} " +
-                    "(limit=${limit()}, remaining=${remaining()})",
-                e,
-            )
+            throw writeOverflow(8, e)
         }
         return this
     }
