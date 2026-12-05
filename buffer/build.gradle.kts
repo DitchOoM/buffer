@@ -824,11 +824,13 @@ afterEvaluate {
         classpath = jvmTestTask.classpath
         filter { includeTestsMatching("*Lincheck*") }
     }
-    // Kept out of jvmTest so they are never run under the agent that silences them.
-    tasks.named<Test>("jvmTest") {
-        filter {
-            excludeTestsMatching("*Lincheck*")
-            isFailOnNoMatchingTests = false
+    // Kept out of jvmTest and jvmFfmTest so they are never run under the agent that silences them.
+    listOf("jvmTest", "jvmFfmTest").forEach { name ->
+        tasks.named<Test>(name) {
+            filter {
+                excludeTestsMatching("*Lincheck*")
+                isFailOnNoMatchingTests = false
+            }
         }
     }
 }

@@ -53,7 +53,10 @@ jobs:
           - name: jvm
             # lincheckTest is a SEPARATE task (Kover's agent silences Lincheck), so it must be
             # named explicitly here — `check` does not depend on it and jvmTest excludes it.
-            tasks: ":buffer-codec-processor:test jvmTest :buffer:lincheckTest"
+            # jvmFfmTest reruns the JVM suite against the JDK 21+ classes of the multi-release jar
+            # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
+            # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
+            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer:lincheckTest"
           - name: js-wasm
             tasks: "jsNodeTest jsBrowserTest wasmJsNodeTest wasmJsBrowserTest"
           # The host-JVM Android unit tasks run here so contributors can reproduce them on
