@@ -1,6 +1,9 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.BaseJvmBuffer
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.TextOutcome
@@ -19,6 +22,7 @@ import kotlinx.benchmark.Scope
 import kotlinx.benchmark.Setup
 import kotlinx.benchmark.State
 import kotlinx.benchmark.Warmup
+import java.nio.ByteBuffer
 
 /**
  * The standing text matrix: UTF-8 encode (lenient and strict), decode, and encoded size (lenient and
@@ -34,6 +38,9 @@ import kotlinx.benchmark.Warmup
  * its strict cells use the policy that reports them as data instead of throwing.
  *
  * Chars 255, 256 and 257 straddle a 256-char window; 1024 and above cross the 512-char one.
+ *
+ * `buffer = addressless` is a direct buffer whose address the library cannot resolve: what Android's direct
+ * buffers, JDK 8-20 without `--add-opens`, and a fat jar without `Multi-Release` get.
  */
 @State(Scope.Thread)
 @Warmup(iterations = 60, time = 10, timeUnit = BenchmarkTimeUnit.MILLISECONDS)
@@ -47,7 +54,7 @@ open class Utf8TextMatrixBenchmark {
     @Param("0", "1", "7", "8", "15", "16", "27", "64", "255", "256", "257", "1024", "65536")
     var chars = 0
 
-    @Param("heap", "native")
+    @Param("heap", "native", "addressless")
     var buffer = ""
 
     @Param("fresh", "polluted")
@@ -64,9 +71,15 @@ open class Utf8TextMatrixBenchmark {
         if (profile == "polluted") pollute()
         text = textOf(content, chars)
         lone = content == "lone"
-        val factory = if (buffer == "heap") BufferFactory.managed() else BufferFactory.Default
-        target = factory.allocate(MAX_BYTES_PER_CHAR * chars + Long.SIZE_BYTES)
-        encoded = factory.allocate(MAX_BYTES_PER_CHAR * chars + Long.SIZE_BYTES)
+        val size = MAX_BYTES_PER_CHAR * chars + Long.SIZE_BYTES
+        val allocate: (Int) -> PlatformBuffer =
+            when (buffer) {
+                "heap" -> { n -> BufferFactory.managed().allocate(n) }
+                "addressless" -> { n -> AddresslessDirectBuffer(ByteBuffer.allocateDirect(n)) }
+                else -> { n -> BufferFactory.Default.allocate(n) }
+            }
+        target = allocate(size)
+        encoded = allocate(size)
         encoded.writeText(text, Utf8.Lenient)
         byteCount = encoded.position()
     }
@@ -86,6 +99,14 @@ open class Utf8TextMatrixBenchmark {
         } else {
             target.writeText(text, Utf8.Strict)
         }
+        return target.position()
+    }
+
+    /** `writeString(UTF-8)`, which throws on lone surrogates: those cells write nothing. */
+    @Benchmark
+    fun encodeWriteString(): Int {
+        target.position(0)
+        if (!lone) target.writeString(text, Charset.UTF8)
         return target.position()
     }
 
@@ -121,6 +142,12 @@ open class Utf8TextMatrixBenchmark {
         var sink = 0
         var sinkText = ""
     }
+}
+
+private class AddresslessDirectBuffer(
+    byteBuffer: ByteBuffer,
+) : BaseJvmBuffer(byteBuffer) {
+    override fun slice(byteOrder: ByteOrder): PlatformBuffer = AddresslessDirectBuffer(byteBuffer.slice())
 }
 
 private const val MIXED = "éあ😀"
