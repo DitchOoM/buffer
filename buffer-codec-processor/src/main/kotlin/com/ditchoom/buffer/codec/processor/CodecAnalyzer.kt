@@ -3696,6 +3696,10 @@ internal fun analyzeLentSchemas(resolver: Resolver): LentAnalysis {
     }
     if (analyzer.diagnostics.isNotEmpty()) return LentAnalysis.Rejected(analyzer.diagnostics)
     for (root in roots.values) {
+        // KSP visits files in filesystem order; the output is a function of the schemas, so settle every list by name.
+        root.blocks.sortBy { it.decl.qualifiedName!!.asString() }
+        root.packets.sortBy { it.decl.qualifiedName!!.asString() }
+        root.entryShapes.sortBy { it.decl.qualifiedName!!.asString() }
         for (block in root.blocks) for (tag in block.tags) root.spaceTags.putIfAbsent(tag.id, tag.kind)
     }
     return LentAnalysis.Supported(roots.values.toList(), roots.values.associateWith { analyzer.sources(it) })

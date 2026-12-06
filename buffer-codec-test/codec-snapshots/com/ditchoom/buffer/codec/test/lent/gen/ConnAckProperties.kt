@@ -108,17 +108,17 @@ public class ConnAckProperties private constructor(
         AuthenticationDataNeedsMethod.encode(this)
         if (checkedTags == 0) return fixedBytes
         var n = fixedBytes
-        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(assignedClientIdentifier, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.AssignedClientIdentifier) })
-        if (checkedTags and 2 != 0) n += TextPropertyWire.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ReasonString) })
+        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(assignedClientIdentifier, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.AssignedClientIdentifier) })
+        if (checkedTags and 2 != 0) n += TextPropertyWire.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ReasonString) })
         if (checkedTags and 4 != 0) {
             for (k in 0 until userProperties.size) {
-                n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
-                    Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
+                n += 5 + Mqtt5Frames.textSize0(userProperties.name(k), WireField.UserPropertyName) +
+                    Mqtt5Frames.textSize0(userProperties.value(k), WireField.UserPropertyValue)
             }
         }
-        if (checkedTags and 8 != 0) n += TextPropertyWire.fold(responseInformation, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ResponseInformation) })
-        if (checkedTags and 16 != 0) n += TextPropertyWire.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ServerReference) })
-        if (checkedTags and 32 != 0) n += TextPropertyWire.fold(authenticationMethod, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.AuthenticationMethod) })
+        if (checkedTags and 8 != 0) n += TextPropertyWire.fold(responseInformation, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ResponseInformation) })
+        if (checkedTags and 16 != 0) n += TextPropertyWire.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ServerReference) })
+        if (checkedTags and 32 != 0) n += TextPropertyWire.fold(authenticationMethod, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.AuthenticationMethod) })
         if (checkedTags and 64 != 0) n += BinaryPropertyWire.fold(authenticationData, { 0 }, { 3 + Mqtt5Frames.bytesSize(it, WireField.AuthenticationData) })
         return n
     }
@@ -131,14 +131,14 @@ public class ConnAckProperties private constructor(
         AvailabilityWire.fold(retainAvailable, {}, { out.writeByte(0x25); out.writeByte(it.toByte()) })
         MaximumPacketSizeWire.fold(maximumPacketSize, {}, { out.writeByte(0x27); out.writeInt(it.toInt()) })
         TextPropertyWire.fold(assignedClientIdentifier, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.AssignedClientIdentifier)
+            val size = Mqtt5Frames.textSize0(it, WireField.AssignedClientIdentifier)
             out.writeByte(0x12)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
         })
         TopicAliasMaximumWire.fold(topicAliasMaximum, {}, { out.writeByte(0x22); out.writeShort(it.toShort()) })
         TextPropertyWire.fold(reasonString, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.ReasonString)
+            val size = Mqtt5Frames.textSize0(it, WireField.ReasonString)
             out.writeByte(0x1F)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
@@ -146,8 +146,8 @@ public class ConnAckProperties private constructor(
         for (k in 0 until userProperties.size) {
             val name = userProperties.name(k)
             val value = userProperties.value(k)
-            val nameSize = Mqtt5Frames.textSize1(name, WireField.UserPropertyName)
-            val valueSize = Mqtt5Frames.textSize1(value, WireField.UserPropertyValue)
+            val nameSize = Mqtt5Frames.textSize0(name, WireField.UserPropertyName)
+            val valueSize = Mqtt5Frames.textSize0(value, WireField.UserPropertyValue)
             out.writeByte(0x26)
             out.writeShort(nameSize.toShort())
             WireText.write(out, name, nameSize)
@@ -159,19 +159,19 @@ public class ConnAckProperties private constructor(
         AvailabilityWire.fold(sharedSubscriptions, {}, { out.writeByte(0x2A); out.writeByte(it.toByte()) })
         ServerKeepAliveWire.fold(serverKeepAlive, {}, { out.writeByte(0x13); out.writeShort(it.toShort()) })
         TextPropertyWire.fold(responseInformation, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.ResponseInformation)
+            val size = Mqtt5Frames.textSize0(it, WireField.ResponseInformation)
             out.writeByte(0x1A)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
         })
         TextPropertyWire.fold(serverReference, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.ServerReference)
+            val size = Mqtt5Frames.textSize0(it, WireField.ServerReference)
             out.writeByte(0x1C)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
         })
         TextPropertyWire.fold(authenticationMethod, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.AuthenticationMethod)
+            val size = Mqtt5Frames.textSize0(it, WireField.AuthenticationMethod)
             out.writeByte(0x15)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
@@ -277,7 +277,7 @@ public class ConnAckProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.AssignedClientIdentifier, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.AssignedClientIdentifier)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.AssignedClientIdentifier)
                         i += length
                     }
                     0x22 -> {
@@ -294,19 +294,19 @@ public class ConnAckProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.ReasonString, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.ReasonString)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.ReasonString)
                         i += length
                     }
                     0x26 -> {
                         if (i + 2 > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyName, blockEnd - at, i + 2 - at)
                         val nameLength = (input.getShort(i).toInt() and 0xFFFF)
                         if (i + 2 + nameLength > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyName, blockEnd - at, i + 2 + nameLength - at)
-                        Mqtt5Frames.checkText1(input, i + 2, nameLength, WireField.UserPropertyName)
+                        Mqtt5Frames.checkText0(input, i + 2, nameLength, WireField.UserPropertyName)
                         i += 2 + nameLength
                         if (i + 2 > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyValue, blockEnd - at, i + 2 - at)
                         val valueLength = (input.getShort(i).toInt() and 0xFFFF)
                         if (i + 2 + valueLength > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyValue, blockEnd - at, i + 2 + valueLength - at)
-                        Mqtt5Frames.checkText1(input, i + 2, valueLength, WireField.UserPropertyValue)
+                        Mqtt5Frames.checkText0(input, i + 2, valueLength, WireField.UserPropertyValue)
                         i += 2 + valueLength
                     }
                     0x28 -> {
@@ -347,7 +347,7 @@ public class ConnAckProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.ResponseInformation, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.ResponseInformation)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.ResponseInformation)
                         i += length
                     }
                     0x1C -> {
@@ -357,7 +357,7 @@ public class ConnAckProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.ServerReference, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.ServerReference)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.ServerReference)
                         i += length
                     }
                     0x15 -> {
@@ -367,7 +367,7 @@ public class ConnAckProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.AuthenticationMethod, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.AuthenticationMethod)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.AuthenticationMethod)
                         i += length
                     }
                     0x16 -> {

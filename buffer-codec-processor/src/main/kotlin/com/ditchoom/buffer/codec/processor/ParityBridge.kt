@@ -31,9 +31,8 @@ internal class ParityBridge {
 
     private val bridged = ArrayList<Bridged>()
     private val ledger = ArrayList<String>()
-    private val idents = HashSet<String>()
-    private val tags = linkedSetOf("RemainingLength")
-    private val valueContracts = LinkedHashMap<String, FieldSpec.ValueClassScalar>()
+    private val tags = sortedSetOf("RemainingLength")
+    private val valueContracts = java.util.TreeMap<String, FieldSpec.ValueClassScalar>()
 
     fun unsupported(
         schema: String,
@@ -58,7 +57,7 @@ internal class ParityBridge {
                 else -> null
             }
         if (refused != null) return unsupported(schema, refused)
-        val ident = identFor(decl.simpleName.asString())
+        val ident = schema.replace('.', '_')
         val root =
             LentRoot(
                 decl = decl,
@@ -121,15 +120,7 @@ internal class ParityBridge {
                 fields = fields,
             )
         root.packets += packet
-        idents += ident
         bridged += Bridged(decl, shape, ident, packet, randoms)
-    }
-
-    private fun identFor(simple: String): String {
-        var ident = simple
-        var k = 2
-        while (ident in idents) ident = "${simple}_${k++}"
-        return ident
     }
 
     private fun contractName(type: String): String = "Parity" + type.substringAfterLast('.').replace("$", "") + "Wire"
@@ -185,7 +176,7 @@ internal class ParityBridge {
             text: String,
         ) = codeGenerator.createNewFile(deps, PARITY_PKG, name).bufferedWriter().use { it.write(internal(text)) }
         file("ParityShared", shared())
-        for (b in bridged) {
+        for (b in bridged.sortedBy { it.decl.qualifiedName!!.asString() }) {
             file(b.packet.root.framesName, WireEmitter.frames(b.packet.root))
             file(b.packet.codecName, WireEmitter.packet(b.packet))
             file("${b.ident}Parity", case(b))
@@ -202,7 +193,7 @@ internal class ParityBridge {
             append("import com.ditchoom.buffer.codec.wire.DecodeFailures\n")
             append("import com.ditchoom.buffer.codec.wire.EncodeFailures\n\n")
             append("/** One entry per bridged schema. */\n")
-            append("public enum class ParityMessage { ${bridged.joinToString(", ") { it.ident }} }\n\n")
+            append("public enum class ParityMessage { ${bridged.sortedBy { it.ident }.joinToString(", ") { it.ident }} }\n\n")
             append("/** Every field tag of the bridged schemas. */\n")
             append("public enum class ParityField { ${tags.joinToString(", ")} }\n\n")
             append("public object ParityFailures : DecodeFailures<ParityMessage, ParityField>\n\n")

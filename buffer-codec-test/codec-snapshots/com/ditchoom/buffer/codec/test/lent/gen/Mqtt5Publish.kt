@@ -167,7 +167,7 @@ public object Mqtt5Publish {
         if (packetIdPresent) p += 2
         if (p > bodyEnd) MqttFailures.lengthMismatch(PacketType.Publish, WireField.PropertyLength, remaining, p + 1 - bodyStart)
         val propertiesAt = p
-        Mqtt5Frames.checkText0(input, topicAt, topicLength, WireField.TopicName)
+        Mqtt5Frames.checkText1(input, topicAt, topicLength, WireField.TopicName)
         var packetId = 0
         if (packetIdPresent) {
             packetId = (input.getShort(packetIdAt).toInt() and 0xFFFF)
@@ -187,7 +187,7 @@ public object Mqtt5Publish {
         properties: PublishProperties,
         payloadBytes: Int,
     ): Int {
-        val topicBytes = Mqtt5Frames.textSize0(topic, WireField.TopicName)
+        val topicBytes = Mqtt5Frames.textSize1(topic, WireField.TopicName)
         PublishTopicPresent.encode(topicBytes = topicBytes, properties = properties)
         val packetIdPresent = DeliveryWire.carries(DeliveryWire.toWire(delivery))
         val propertiesContent = if (properties === PublishProperties.None) 0 else properties.size()
@@ -228,7 +228,7 @@ public object Mqtt5Publish {
         payloadBytes: Int,
         roomForPayload: Int,
     ) {
-        val topicBytes = Mqtt5Frames.textSize0(topic, WireField.TopicName)
+        val topicBytes = Mqtt5Frames.textSize1(topic, WireField.TopicName)
         PublishTopicPresent.encode(topicBytes = topicBytes, properties = properties)
         val packetIdPresent = DeliveryWire.carries(DeliveryWire.toWire(delivery))
         val propertiesContent = if (properties === PublishProperties.None) 0 else properties.size()

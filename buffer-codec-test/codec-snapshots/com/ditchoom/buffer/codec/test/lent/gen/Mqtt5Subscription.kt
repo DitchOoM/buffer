@@ -25,13 +25,13 @@ public class Mqtt5Subscription(
     internal fun size(): Int {
         SubscriptionRules.encode(filter = filter, options = options)
         var n = 0
-        n += 2 + Mqtt5Frames.textSize1(filter, WireField.TopicFilter)
+        n += 2 + Mqtt5Frames.textSize0(filter, WireField.TopicFilter)
         n += 1
         return n
     }
 
     internal fun write(out: WriteBuffer) {
-        val filterBytes = Mqtt5Frames.textSize1(filter, WireField.TopicFilter)
+        val filterBytes = Mqtt5Frames.textSize0(filter, WireField.TopicFilter)
         out.writeShort(filterBytes.toShort())
         WireText.write(out, filter, filterBytes)
         out.writeByte((SubscriptionOptionsWire.toWire(options)).toByte())
@@ -51,7 +51,7 @@ public class Mqtt5Subscription(
             val filterLength = (input.getShort(p).toInt() and 0xFFFF)
             p += 2
             if (p + filterLength > end) MqttFailures.lengthMismatch(PacketType.Subscribe, WireField.TopicFilter, remaining, p + filterLength - bodyStart)
-            Mqtt5Frames.checkText1(input, p, filterLength, WireField.TopicFilter)
+            Mqtt5Frames.checkText0(input, p, filterLength, WireField.TopicFilter)
             p += filterLength
             if (p + 1 > end) MqttFailures.lengthMismatch(PacketType.Subscribe, WireField.SubscriptionOptions, remaining, p + 1 - bodyStart)
             val options = (input[p].toInt() and 0xFF)

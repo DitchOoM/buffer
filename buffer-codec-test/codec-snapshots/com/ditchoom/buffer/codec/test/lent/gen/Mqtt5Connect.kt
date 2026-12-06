@@ -327,7 +327,7 @@ public object Mqtt5Connect {
         val willPropertiesPresent = ConnectFlagsWire.fromWire(flags).hasWill
         if (willPropertiesPresent) if (p > bodyEnd) MqttFailures.lengthMismatch(PacketType.Connect, WireField.PropertyLength, remaining, p + 1 - bodyStart)
         val willPropertiesAt = p
-        Mqtt5Frames.checkText1(input, clientIdAt, clientIdLength, WireField.ClientId)
+        Mqtt5Frames.checkText0(input, clientIdAt, clientIdLength, WireField.ClientId)
         if (willPropertiesPresent) p = WillProperties.validate(input, bodyStart, willPropertiesAt, bodyEnd, PacketType.Connect)
         val willTopicPresent = ConnectFlagsWire.fromWire(flags).hasWill
         var willTopicLength = 0
@@ -365,8 +365,8 @@ public object Mqtt5Connect {
             p = passwordAt + passwordLength
             if (p > bodyEnd) MqttFailures.lengthMismatch(PacketType.Connect, WireField.Password, remaining, p - bodyStart)
         }
-        if (willTopicPresent) Mqtt5Frames.checkText0(input, willTopicAt, willTopicLength, WireField.WillTopic)
-        if (usernamePresent) Mqtt5Frames.checkText1(input, usernameAt, usernameLength, WireField.Username)
+        if (willTopicPresent) Mqtt5Frames.checkText1(input, willTopicAt, willTopicLength, WireField.WillTopic)
+        if (usernamePresent) Mqtt5Frames.checkText0(input, usernameAt, usernameLength, WireField.Username)
         if (p != bodyEnd) MqttFailures.lengthMismatch(PacketType.Connect, WireField.Password, remaining, p - bodyStart)
         val head = Mqtt5ConnectHead(((frame.headerBytes - 2).toLong() shl 0) or (protocolNameLength.toLong() shl 2) or (level.toLong() shl 18) or (flags.toLong() shl 26) or ((input.generation and 0x3FFFFFFF).toLong() shl 34))
         ConnectWillTopic.decode(input, head)
@@ -386,7 +386,7 @@ public object Mqtt5Connect {
     ): Int {
         ConnectWillTopic.encode(willTopic = willTopic)
         val propertiesContent = if (properties === ConnectProperties.None) 0 else properties.size()
-        val clientIdBytes = Mqtt5Frames.textSize1(clientId, WireField.ClientId)
+        val clientIdBytes = Mqtt5Frames.textSize0(clientId, WireField.ClientId)
         val willPropertiesContent = if (willProperties === WillProperties.None) 0 else willProperties.size()
         val willPropertiesPresent = flags.hasWill
         if (!willPropertiesPresent && willProperties !== WillProperties.None) MqttEncodeFailures.conditionMismatch(WireField.PropertyLength)
@@ -395,7 +395,7 @@ public object Mqtt5Connect {
             TextPropertyWire.fold(
                 willTopic,
                 { if (willTopicPresent) MqttEncodeFailures.conditionMismatch(WireField.WillTopic) else 0 },
-                { if (!willTopicPresent) MqttEncodeFailures.conditionMismatch(WireField.WillTopic) else Mqtt5Frames.textSize0(it, WireField.WillTopic) },
+                { if (!willTopicPresent) MqttEncodeFailures.conditionMismatch(WireField.WillTopic) else Mqtt5Frames.textSize1(it, WireField.WillTopic) },
             )
         val willPayloadPresent = flags.hasWill
         val willPayloadBytes: Int =
@@ -409,7 +409,7 @@ public object Mqtt5Connect {
             TextPropertyWire.fold(
                 username,
                 { if (usernamePresent) MqttEncodeFailures.conditionMismatch(WireField.Username) else 0 },
-                { if (!usernamePresent) MqttEncodeFailures.conditionMismatch(WireField.Username) else Mqtt5Frames.textSize1(it, WireField.Username) },
+                { if (!usernamePresent) MqttEncodeFailures.conditionMismatch(WireField.Username) else Mqtt5Frames.textSize0(it, WireField.Username) },
             )
         val passwordPresent = flags.hasPassword
         val passwordBytes: Int =
@@ -440,7 +440,7 @@ public object Mqtt5Connect {
     ) {
         ConnectWillTopic.encode(willTopic = willTopic)
         val propertiesContent = if (properties === ConnectProperties.None) 0 else properties.size()
-        val clientIdBytes = Mqtt5Frames.textSize1(clientId, WireField.ClientId)
+        val clientIdBytes = Mqtt5Frames.textSize0(clientId, WireField.ClientId)
         val willPropertiesContent = if (willProperties === WillProperties.None) 0 else willProperties.size()
         val willPropertiesPresent = flags.hasWill
         if (!willPropertiesPresent && willProperties !== WillProperties.None) MqttEncodeFailures.conditionMismatch(WireField.PropertyLength)
@@ -449,7 +449,7 @@ public object Mqtt5Connect {
             TextPropertyWire.fold(
                 willTopic,
                 { if (willTopicPresent) MqttEncodeFailures.conditionMismatch(WireField.WillTopic) else 0 },
-                { if (!willTopicPresent) MqttEncodeFailures.conditionMismatch(WireField.WillTopic) else Mqtt5Frames.textSize0(it, WireField.WillTopic) },
+                { if (!willTopicPresent) MqttEncodeFailures.conditionMismatch(WireField.WillTopic) else Mqtt5Frames.textSize1(it, WireField.WillTopic) },
             )
         val willPayloadPresent = flags.hasWill
         val willPayloadBytes: Int =
@@ -463,7 +463,7 @@ public object Mqtt5Connect {
             TextPropertyWire.fold(
                 username,
                 { if (usernamePresent) MqttEncodeFailures.conditionMismatch(WireField.Username) else 0 },
-                { if (!usernamePresent) MqttEncodeFailures.conditionMismatch(WireField.Username) else Mqtt5Frames.textSize1(it, WireField.Username) },
+                { if (!usernamePresent) MqttEncodeFailures.conditionMismatch(WireField.Username) else Mqtt5Frames.textSize0(it, WireField.Username) },
             )
         val passwordPresent = flags.hasPassword
         val passwordBytes: Int =

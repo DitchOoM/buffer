@@ -1529,6 +1529,8 @@ internal const val WIRE = "com.ditchoom.buffer.codec.wire"
 internal enum class TagKindSpec { U8, U16, U32, Vbi, Text, Binary, TextPair }
 
 /** A mask of forbidden ASCII characters below 64, in two groups (see `@Text`). */
+internal val TEXT_RULE_ORDER: Comparator<TextRule> = compareBy<TextRule>({ it.encodingForbids }, { it.forbids })
+
 internal data class TextRule(
     val encodingForbids: Long,
     val forbids: Long,
@@ -1551,9 +1553,10 @@ internal class LentRoot(
     val blocks = ArrayList<TagBlockShape>()
     val entryShapes = ArrayList<EntryShape>()
     val spaceTags = LinkedHashMap<Int, TagKindSpec>()
-    val textRules = LinkedHashSet<TextRule>()
+    val textRules = java.util.TreeSet<TextRule>(TEXT_RULE_ORDER)
 
-    fun textIndex(rule: TextRule): Int = textRules.indexOf(rule)
+    /** A rule's helper number is its rank among the distinct rules, so it depends on the rules alone, never on visit order. */
+    fun textIndex(rule: TextRule): Int = textRules.headSet(rule).size
 
     val lengthBits: Int get() = 32 - Integer.numberOfLeadingZeros(maxLength)
 }

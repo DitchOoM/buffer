@@ -29,20 +29,20 @@ public object Mqtt311Frames {
                 val flags = first and 0x0F
                 val accepted =
                     when (first ushr 4) {
-                        1 -> flags == 0
-                        2 -> flags == 0
-                        3 -> DeliveryWire.accepts(flags and 14)
                         4 -> flags == 0
                         5 -> flags == 0
                         6 -> flags == 2
                         7 -> flags == 0
                         11 -> flags == 0
-                        8 -> flags == 2
-                        9 -> flags == 0
-                        10 -> flags == 2
+                        2 -> flags == 0
+                        1 -> flags == 0
                         12 -> flags == 0
                         13 -> flags == 0
                         14 -> flags == 0
+                        3 -> DeliveryWire.accepts(flags and 14)
+                        9 -> flags == 0
+                        8 -> flags == 2
+                        10 -> flags == 2
                         else -> false
                     }
                 if (accepted) set[first ushr 6] = set[first ushr 6] or (1L shl (first and 63))
@@ -90,40 +90,40 @@ public object Mqtt311Frames {
 
     private fun refuse(first: Int): Nothing =
         when (first ushr 4) {
-            1 -> Mqtt311Failures.invalidFlags(PacketType.Connect, first and 0x0F)
-            2 -> Mqtt311Failures.invalidFlags(PacketType.ConnAck, first and 0x0F)
-            3 -> Mqtt311Failures.invalidFlags(PacketType.Publish, first and 0x0F)
             4 -> Mqtt311Failures.invalidFlags(PacketType.PubAck, first and 0x0F)
             5 -> Mqtt311Failures.invalidFlags(PacketType.PubRec, first and 0x0F)
             6 -> Mqtt311Failures.invalidFlags(PacketType.PubRel, first and 0x0F)
             7 -> Mqtt311Failures.invalidFlags(PacketType.PubComp, first and 0x0F)
             11 -> Mqtt311Failures.invalidFlags(PacketType.UnsubAck, first and 0x0F)
-            8 -> Mqtt311Failures.invalidFlags(PacketType.Subscribe, first and 0x0F)
-            9 -> Mqtt311Failures.invalidFlags(PacketType.SubAck, first and 0x0F)
-            10 -> Mqtt311Failures.invalidFlags(PacketType.Unsubscribe, first and 0x0F)
+            2 -> Mqtt311Failures.invalidFlags(PacketType.ConnAck, first and 0x0F)
+            1 -> Mqtt311Failures.invalidFlags(PacketType.Connect, first and 0x0F)
             12 -> Mqtt311Failures.invalidFlags(PacketType.PingReq, first and 0x0F)
             13 -> Mqtt311Failures.invalidFlags(PacketType.PingResp, first and 0x0F)
             14 -> Mqtt311Failures.invalidFlags(PacketType.Disconnect, first and 0x0F)
+            3 -> Mqtt311Failures.invalidFlags(PacketType.Publish, first and 0x0F)
+            9 -> Mqtt311Failures.invalidFlags(PacketType.SubAck, first and 0x0F)
+            8 -> Mqtt311Failures.invalidFlags(PacketType.Subscribe, first and 0x0F)
+            10 -> Mqtt311Failures.invalidFlags(PacketType.Unsubscribe, first and 0x0F)
             else -> Mqtt311Failures.reservedType(first ushr 4)
         }
 
     /** The message of type nibble [type], which [peekHeader] accepted. */
     public fun message(type: Int): PacketType =
         when (type) {
-            1 -> PacketType.Connect
-            2 -> PacketType.ConnAck
-            3 -> PacketType.Publish
             4 -> PacketType.PubAck
             5 -> PacketType.PubRec
             6 -> PacketType.PubRel
             7 -> PacketType.PubComp
             11 -> PacketType.UnsubAck
-            8 -> PacketType.Subscribe
-            9 -> PacketType.SubAck
-            10 -> PacketType.Unsubscribe
+            2 -> PacketType.ConnAck
+            1 -> PacketType.Connect
             12 -> PacketType.PingReq
             13 -> PacketType.PingResp
             14 -> PacketType.Disconnect
+            3 -> PacketType.Publish
+            9 -> PacketType.SubAck
+            8 -> PacketType.Subscribe
+            10 -> PacketType.Unsubscribe
             else -> Mqtt311Failures.reservedType(type)
         }
 

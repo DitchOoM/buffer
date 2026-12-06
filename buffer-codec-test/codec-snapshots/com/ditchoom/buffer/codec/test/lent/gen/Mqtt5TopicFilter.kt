@@ -23,12 +23,12 @@ public class Mqtt5TopicFilter(
     internal fun size(): Int {
         TopicFilterRules.encode(filter = filter)
         var n = 0
-        n += 2 + Mqtt5Frames.textSize1(filter, WireField.TopicFilter)
+        n += 2 + Mqtt5Frames.textSize0(filter, WireField.TopicFilter)
         return n
     }
 
     internal fun write(out: WriteBuffer) {
-        val filterBytes = Mqtt5Frames.textSize1(filter, WireField.TopicFilter)
+        val filterBytes = Mqtt5Frames.textSize0(filter, WireField.TopicFilter)
         out.writeShort(filterBytes.toShort())
         WireText.write(out, filter, filterBytes)
     }
@@ -47,7 +47,7 @@ public class Mqtt5TopicFilter(
             val filterLength = (input.getShort(p).toInt() and 0xFFFF)
             p += 2
             if (p + filterLength > end) MqttFailures.lengthMismatch(PacketType.Unsubscribe, WireField.TopicFilter, remaining, p + filterLength - bodyStart)
-            Mqtt5Frames.checkText1(input, p, filterLength, WireField.TopicFilter)
+            Mqtt5Frames.checkText0(input, p, filterLength, WireField.TopicFilter)
             p += filterLength
             TopicFilterRules.decode(input, Mqtt5TopicFilterHead.of(input, at - input.position()))
             return p

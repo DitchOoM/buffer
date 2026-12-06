@@ -69,15 +69,15 @@ public class PublishProperties private constructor(
     internal fun size(): Int {
         if (checkedTags == 0) return fixedBytes
         var n = fixedBytes
-        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(responseTopic, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ResponseTopic) })
+        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(responseTopic, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ResponseTopic) })
         if (checkedTags and 2 != 0) n += BinaryPropertyWire.fold(correlationData, { 0 }, { 3 + Mqtt5Frames.bytesSize(it, WireField.CorrelationData) })
         if (checkedTags and 4 != 0) {
             for (k in 0 until userProperties.size) {
-                n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
-                    Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
+                n += 5 + Mqtt5Frames.textSize0(userProperties.name(k), WireField.UserPropertyName) +
+                    Mqtt5Frames.textSize0(userProperties.value(k), WireField.UserPropertyValue)
             }
         }
-        if (checkedTags and 8 != 0) n += TextPropertyWire.fold(contentType, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ContentType) })
+        if (checkedTags and 8 != 0) n += TextPropertyWire.fold(contentType, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ContentType) })
         return n
     }
 
@@ -87,7 +87,7 @@ public class PublishProperties private constructor(
         IntervalWire.fold(messageExpiry, {}, { out.writeByte(0x02); out.writeInt(it.toInt()) })
         TopicAliasWire.fold(topicAlias, {}, { out.writeByte(0x23); out.writeShort(it.toShort()) })
         TextPropertyWire.fold(responseTopic, {}, {
-            val size = Mqtt5Frames.textSize0(it, WireField.ResponseTopic)
+            val size = Mqtt5Frames.textSize1(it, WireField.ResponseTopic)
             out.writeByte(0x08)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
@@ -100,8 +100,8 @@ public class PublishProperties private constructor(
         for (k in 0 until userProperties.size) {
             val name = userProperties.name(k)
             val value = userProperties.value(k)
-            val nameSize = Mqtt5Frames.textSize1(name, WireField.UserPropertyName)
-            val valueSize = Mqtt5Frames.textSize1(value, WireField.UserPropertyValue)
+            val nameSize = Mqtt5Frames.textSize0(name, WireField.UserPropertyName)
+            val valueSize = Mqtt5Frames.textSize0(value, WireField.UserPropertyValue)
             out.writeByte(0x26)
             out.writeShort(nameSize.toShort())
             WireText.write(out, name, nameSize)
@@ -113,7 +113,7 @@ public class PublishProperties private constructor(
             Vbi.write(out, subscriptionIdentifiers[k])
         }
         TextPropertyWire.fold(contentType, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.ContentType)
+            val size = Mqtt5Frames.textSize0(it, WireField.ContentType)
             out.writeByte(0x03)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
@@ -198,7 +198,7 @@ public class PublishProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.ResponseTopic, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText0(input, i, length, WireField.ResponseTopic)
+                        Mqtt5Frames.checkText1(input, i, length, WireField.ResponseTopic)
                         i += length
                     }
                     0x09 -> {
@@ -214,12 +214,12 @@ public class PublishProperties private constructor(
                         if (i + 2 > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyName, blockEnd - at, i + 2 - at)
                         val nameLength = (input.getShort(i).toInt() and 0xFFFF)
                         if (i + 2 + nameLength > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyName, blockEnd - at, i + 2 + nameLength - at)
-                        Mqtt5Frames.checkText1(input, i + 2, nameLength, WireField.UserPropertyName)
+                        Mqtt5Frames.checkText0(input, i + 2, nameLength, WireField.UserPropertyName)
                         i += 2 + nameLength
                         if (i + 2 > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyValue, blockEnd - at, i + 2 - at)
                         val valueLength = (input.getShort(i).toInt() and 0xFFFF)
                         if (i + 2 + valueLength > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyValue, blockEnd - at, i + 2 + valueLength - at)
-                        Mqtt5Frames.checkText1(input, i + 2, valueLength, WireField.UserPropertyValue)
+                        Mqtt5Frames.checkText0(input, i + 2, valueLength, WireField.UserPropertyValue)
                         i += 2 + valueLength
                     }
                     0x0B -> {
@@ -238,7 +238,7 @@ public class PublishProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.ContentType, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.ContentType)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.ContentType)
                         i += length
                     }
                     else ->
