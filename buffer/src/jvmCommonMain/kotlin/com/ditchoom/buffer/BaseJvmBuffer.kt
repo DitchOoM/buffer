@@ -648,9 +648,23 @@ abstract class BaseJvmBuffer protected constructor(
         }
     }
 
+    // Address of byteBuffer's index 0 for unchecked 8-byte access (see UncheckedLongAccess.kt), resolved
+    // on first use and kept in a plain field: a race only recomputes the same address. 0 = unavailable.
+    private var uncheckedBase: Long = UNRESOLVED_BASE
+
+    private fun uncheckedBase(): Long {
+        var base = uncheckedBase
+        if (base == UNRESOLVED_BASE) {
+            base = uncheckedBaseAddress(view)
+            uncheckedBase = base
+        }
+        return base
+    }
+
     /**
-     * XOR mask 8 bytes at a time with absolute getLong/putLong in the buffer's own byte order (the
-     * mask is byte-swapped to match), so nothing is allocated: no BIG_ENDIAN duplicate per call.
+     * XOR mask 8 bytes at a time. A direct buffer goes through its address in native order; otherwise
+     * absolute getLong/putLong in the buffer's own order. The mask is byte-swapped to match either
+     * way, so nothing is allocated.
      */
     override fun xorMask(
         mask: Int,
@@ -661,12 +675,22 @@ abstract class BaseJvmBuffer protected constructor(
         val lim = limit()
         if (lim == pos) return
         val bb = byteBuffer
-        val maskLong = maskLongInOrderOf(bb, mask, maskOffset)
+        val base = uncheckedBase()
 
         var offset = pos
-        while (offset + Long.SIZE_BYTES <= lim) {
-            bb.putLong(offset, bb.getLong(offset) xor maskLong)
-            offset += Long.SIZE_BYTES
+        if (base != 0L) {
+            val maskLong = maskLongIn(NATIVE_ORDER, mask, maskOffset)
+            while (offset + Long.SIZE_BYTES <= lim) {
+                val address = base + offset
+                uncheckedPutLong(address, uncheckedGetLong(address) xor maskLong)
+                offset += Long.SIZE_BYTES
+            }
+        } else {
+            val maskLong = maskLongIn(bb.order(), mask, maskOffset)
+            while (offset + Long.SIZE_BYTES <= lim) {
+                bb.putLong(offset, bb.getLong(offset) xor maskLong)
+                offset += Long.SIZE_BYTES
+            }
         }
 
         // Tail: byte by byte with the original mask, from the mask byte where the longs stopped.
@@ -679,8 +703,9 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     /**
-     * Fused copy + XOR mask, 8 bytes at a time with absolute getLong/putLong on both ByteBuffers in
-     * their own byte orders (a source of the other order is byte-swapped), so nothing is allocated.
+     * Fused copy + XOR mask, 8 bytes at a time: through both addresses in native order when both are
+     * direct, else absolute getLong/putLong in each ByteBuffer's own order (a source of the other
+     * order is byte-swapped). Nothing is allocated.
      */
     override fun xorMaskCopy(
         source: ReadBuffer,
@@ -693,6 +718,12 @@ abstract class BaseJvmBuffer protected constructor(
             write(source)
             return
         }
+        if (size > remaining()) {
+            throw BufferOverflowException(
+                "Buffer overflow: cannot xorMaskCopy $size byte(s) at position ${position()} " +
+                    "(limit=${limit()}, remaining=${remaining()})",
+            )
+        }
 
         val dst = byteBuffer
         var srcOff = source.position()
@@ -702,20 +733,32 @@ abstract class BaseJvmBuffer protected constructor(
         val actualSource = source.unwrapFully()
         if (actualSource is BaseJvmBuffer) {
             val src = actualSource.byteBuffer
-            val maskLong = maskLongInOrderOf(dst, mask, maskOffset)
-            if (src.order() == dst.order()) {
+            val srcBase = actualSource.uncheckedBase()
+            val dstBase = uncheckedBase()
+            if (srcBase != 0L && dstBase != 0L) {
+                val maskLong = maskLongIn(NATIVE_ORDER, mask, maskOffset)
                 while (processed + Long.SIZE_BYTES <= size) {
-                    dst.putLong(dstOff, src.getLong(srcOff) xor maskLong)
+                    uncheckedPutLong(dstBase + dstOff, uncheckedGetLong(srcBase + srcOff) xor maskLong)
                     srcOff += Long.SIZE_BYTES
                     dstOff += Long.SIZE_BYTES
                     processed += Long.SIZE_BYTES
                 }
             } else {
-                while (processed + Long.SIZE_BYTES <= size) {
-                    dst.putLong(dstOff, java.lang.Long.reverseBytes(src.getLong(srcOff)) xor maskLong)
-                    srcOff += Long.SIZE_BYTES
-                    dstOff += Long.SIZE_BYTES
-                    processed += Long.SIZE_BYTES
+                val maskLong = maskLongIn(dst.order(), mask, maskOffset)
+                if (src.order() == dst.order()) {
+                    while (processed + Long.SIZE_BYTES <= size) {
+                        dst.putLong(dstOff, src.getLong(srcOff) xor maskLong)
+                        srcOff += Long.SIZE_BYTES
+                        dstOff += Long.SIZE_BYTES
+                        processed += Long.SIZE_BYTES
+                    }
+                } else {
+                    while (processed + Long.SIZE_BYTES <= size) {
+                        dst.putLong(dstOff, java.lang.Long.reverseBytes(src.getLong(srcOff)) xor maskLong)
+                        srcOff += Long.SIZE_BYTES
+                        dstOff += Long.SIZE_BYTES
+                        processed += Long.SIZE_BYTES
+                    }
                 }
             }
             while (processed < size) {
@@ -898,19 +941,24 @@ abstract class BaseJvmBuffer protected constructor(
         /** Bit shift to extract mask byte 0 (most-significant byte) of a 4-byte mask. */
         const val MASK_BYTE0_SHIFT = 24
 
+        /** Not yet looked up; [uncheckedBaseAddress] never returns it (0 means unavailable). */
+        const val UNRESOLVED_BASE = -1L
+
+        val NATIVE_ORDER: java.nio.ByteOrder = java.nio.ByteOrder.nativeOrder()
+
         /**
          * The 4-byte big-endian [mask], started at mask byte [maskOffset] and repeated twice, as the
-         * Long that [bb]'s own-order getLong/putLong XOR byte for byte.
+         * Long that a getLong/putLong in [order] XORs byte for byte.
          */
-        fun maskLongInOrderOf(
-            bb: ByteBuffer,
+        fun maskLongIn(
+            order: java.nio.ByteOrder,
             mask: Int,
             maskOffset: Int,
         ): Long {
             val shift = (maskOffset and 3) * Byte.SIZE_BITS
             val rotated = if (shift == 0) mask else (mask shl shift) or (mask ushr (Int.SIZE_BITS - shift))
             val bigEndian = (rotated.toLong() shl Int.SIZE_BITS) or (rotated.toLong() and LOW_INT_MASK)
-            return if (bb.order() == java.nio.ByteOrder.BIG_ENDIAN) bigEndian else java.lang.Long.reverseBytes(bigEndian)
+            return if (order == java.nio.ByteOrder.BIG_ENDIAN) bigEndian else java.lang.Long.reverseBytes(bigEndian)
         }
 
         /** Byte [index] (mod 4) of the 4-byte big-endian [mask], as an Int for XOR. */
