@@ -98,6 +98,13 @@ interface DecodeFailures<M : Any, F : Any> {
         current: Int,
     ): Nothing = throw WireDecodeException(WireFailure.StaleHead(message, stamped, current))
 
+    /** A scalar whose type's contract does not accept [value] (its `accepts`). */
+    fun invalidValue(
+        message: M,
+        field: F,
+        value: Int,
+    ): Nothing = throw WireDecodeException(WireFailure.InvalidValue(message, field, value))
+
     /** A tag value its type does not accept, or a zero for a [NonZero] tag. */
     fun invalidTagValue(
         tag: Int,
@@ -135,6 +142,15 @@ interface EncodeFailures<M : Any, F : Any> {
         field: F,
         bytes: Int,
     ): Nothing = throw WireEncodeException(WireRefusal.BytesTooLong(field, bytes))
+
+    /** A `@When` field is present while its predicate is false, or absent while it is true. */
+    fun conditionMismatch(field: F): Nothing = throw WireEncodeException(WireRefusal.ConditionMismatch(field))
+
+    /** A [NonZero] list of [message] is empty. */
+    fun zeroNotAllowed(
+        message: M,
+        field: F,
+    ): Nothing = throw WireEncodeException(WireRefusal.ZeroNotAllowed(message, field))
 }
 
 /** The default decode failures: numbers and enums only. */
@@ -216,6 +232,14 @@ sealed interface WireFailure {
         override fun toString(): String = "DuplicateTag($tag)"
     }
 
+    class InvalidValue(
+        val message: Any,
+        val field: Any,
+        val value: Int,
+    ) : WireFailure {
+        override fun toString(): String = "InvalidValue($message, $field, $value)"
+    }
+
     class InvalidTagValue(
         val tag: Int,
         val value: Long,
@@ -267,6 +291,19 @@ sealed interface WireRefusal {
         val bytes: Int,
     ) : WireRefusal {
         override fun toString(): String = "BytesTooLong($field, $bytes)"
+    }
+
+    class ConditionMismatch(
+        val field: Any,
+    ) : WireRefusal {
+        override fun toString(): String = "ConditionMismatch($field)"
+    }
+
+    class ZeroNotAllowed(
+        val message: Any,
+        val field: Any,
+    ) : WireRefusal {
+        override fun toString(): String = "ZeroNotAllowed($message, $field)"
     }
 }
 

@@ -31,7 +31,7 @@ public value class Mqtt5PublishHead internal constructor(
 
     /** Fails through `staleHead` unless [input] is the handout this head was read from ([ReadBuffer.generation]). */
     @PublishedApi internal fun fresh(input: ReadBuffer) {
-        val current = input.generation and 0x3FFFFFF
+        val current = (input.generation and 0x3FFFFFF)
         if (current != stamp) MqttFailures.staleHead(PacketType.Publish, stamp, current)
     }
 
@@ -50,9 +50,9 @@ public value class Mqtt5PublishHead internal constructor(
 
     public val delivery: Delivery get() = DeliveryWire.fromWire(flags and 14, ((bits ushr 18) and 0xFFFFL).toInt())
     public val retain: Retain get() = RetainWire.fromWire(flags and 1)
-    public val topicLength: Int get() = ((bits ushr 2) and 0xFFFFL).toInt()
-
     @PublishedApi internal val topicOffset: Int get() = headerBytes + 2
+
+    public val topicLength: Int get() = ((bits ushr 2) and 0xFFFFL).toInt()
 
     /** The topic as a string. Allocates the string. */
     public fun topic(input: ReadBuffer): String {
@@ -133,12 +133,12 @@ public object Mqtt5Publish {
         if (available < p + 2) return p + 2
         p += 2 + (input.getShort(start + p).toInt() and 0xFFFF)
         if (DeliveryWire.carries(frame.flags and 14)) p += 2
-        val read = Vbi.read(input, start + p, start + available)
-        if (!read.complete) {
-            if (read.malformed) MqttFailures.invalidVarint(WireField.PropertyLength)
-            return p + read.needed
+        val read0 = Vbi.read(input, start + p, start + available)
+        if (!read0.complete) {
+            if (read0.malformed) MqttFailures.invalidVarint(WireField.PropertyLength)
+            return p + read0.needed
         }
-        p += read.length + read.value
+        p += read0.length + read0.value
         return p
     }
 
@@ -167,13 +167,14 @@ public object Mqtt5Publish {
         if (packetIdPresent) p += 2
         if (p > bodyEnd) MqttFailures.lengthMismatch(PacketType.Publish, WireField.PropertyLength, remaining, p + 1 - bodyStart)
         val propertiesAt = p
-        Mqtt5Frames.checkText0(input, topicAt, topicLength, WireField.TopicName)
+        Mqtt5Frames.checkText1(input, topicAt, topicLength, WireField.TopicName)
         var packetId = 0
         if (packetIdPresent) {
             packetId = (input.getShort(packetIdAt).toInt() and 0xFFFF)
             if (packetId == 0) MqttFailures.zeroNotAllowed(PacketType.Publish, WireField.PacketIdentifier)
         }
         p = PublishProperties.validate(input, bodyStart, propertiesAt, bodyEnd, PacketType.Publish)
+        val payloadAt = p
         val head = Mqtt5PublishHead(((frame.headerBytes - 2).toLong() shl 0) or (topicLength.toLong() shl 2) or (packetId.toLong() shl 18) or (flags.toLong() shl 34) or ((input.generation and 0x3FFFFFF).toLong() shl 38))
         PublishTopicPresent.decode(input, head)
         return head
@@ -186,7 +187,7 @@ public object Mqtt5Publish {
         properties: PublishProperties,
         payloadBytes: Int,
     ): Int {
-        val topicBytes = Mqtt5Frames.textSize0(topic, WireField.TopicName)
+        val topicBytes = Mqtt5Frames.textSize1(topic, WireField.TopicName)
         PublishTopicPresent.encode(topicBytes = topicBytes, properties = properties)
         val packetIdPresent = DeliveryWire.carries(DeliveryWire.toWire(delivery))
         val propertiesContent = if (properties === PublishProperties.None) 0 else properties.size()
@@ -227,7 +228,7 @@ public object Mqtt5Publish {
         payloadBytes: Int,
         roomForPayload: Int,
     ) {
-        val topicBytes = Mqtt5Frames.textSize0(topic, WireField.TopicName)
+        val topicBytes = Mqtt5Frames.textSize1(topic, WireField.TopicName)
         PublishTopicPresent.encode(topicBytes = topicBytes, properties = properties)
         val packetIdPresent = DeliveryWire.carries(DeliveryWire.toWire(delivery))
         val propertiesContent = if (properties === PublishProperties.None) 0 else properties.size()

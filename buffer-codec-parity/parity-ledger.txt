@@ -1,0 +1,216 @@
+com.ditchoom.buffer.codec.test.protocols.CommandPayload.GetRgbState: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.CommandPayload.ResetDevice: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.CommandPayload: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.ConnectionStatus.Connected: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.ConnectionStatus.Disconnected: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.ConnectionStatus.Failed: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.ConnectionStatus: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.DeviceState: field deviceId: little-endian UByte
+com.ditchoom.buffer.codec.test.protocols.Issue156Command: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.Issue156Response: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.asciistring.AsciiGreeting: field command: LengthPrefixedUseCodecPayload
+com.ditchoom.buffer.codec.test.protocols.batch.BigDispatchFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.batch.ConditionalBreaksBatch: field extra: Conditional
+com.ditchoom.buffer.codec.test.protocols.batch.FramedBatchedBody: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.batch.LittleHeader: field type: little-endian UByte
+com.ditchoom.buffer.codec.test.protocols.batch.LittleTag: field raw: little-endian UShort
+com.ditchoom.buffer.codec.test.protocols.batch.MixedOrderFlush: field middleLittle: little-endian UShort
+com.ditchoom.buffer.codec.test.protocols.batch.MixedOrderPartialBatch: field trailingLittle: little-endian UInt
+com.ditchoom.buffer.codec.test.protocols.batch.MixedOrderValueClass: field littleTag: value class over UShort (2 bytes, Little)
+com.ditchoom.buffer.codec.test.protocols.batch.SandwichBatch: field middle: Conditional
+com.ditchoom.buffer.codec.test.protocols.boundary.BigTail: field b: text with a 4-byte prefix
+com.ditchoom.buffer.codec.test.protocols.boundary.BoundaryDisp.Inherits: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.boundary.BoundaryDisp: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.boundary.BoundaryHost: field disp: ProtocolMessageScalar
+com.ditchoom.buffer.codec.test.protocols.boundary.HonestHost: field inner: LengthPrefixedMessage
+com.ditchoom.buffer.codec.test.protocols.boundary.HonestInner: field v: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.boundary.LpByteWrappedTail: field body: LengthPrefixedMessage
+com.ditchoom.buffer.codec.test.protocols.boundary.LpWrappedTail: field body: LengthPrefixedMessage
+com.ditchoom.buffer.codec.test.protocols.boundary.MisdeclaredHost: field inner: LengthPrefixedMessage
+com.ditchoom.buffer.codec.test.protocols.boundary.MisdeclaredInner: field v: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.boundary.WithVid: field id: text in a value class
+com.ditchoom.buffer.codec.test.protocols.count.CountBadge.Anonymous: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.count.CountBadge: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.count.CountFixedList: field points: CountPrefixedProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.count.CountNestedEntry: field inner: ProtocolMessageScalar
+com.ditchoom.buffer.codec.test.protocols.count.CountNestedEntryList: field entries: CountPrefixedProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.count.CountSealedEntry: field badge: ProtocolMessageScalar
+com.ditchoom.buffer.codec.test.protocols.count.CountSealedEntryList: field entries: CountPrefixedProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.count.CountTaggedEntry: field tag: text in a value class
+com.ditchoom.buffer.codec.test.protocols.count.CountTaggedList: field tags: CountPrefixedProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.count.CountThenTrailer: field points: CountPrefixedProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.count.CountVariableList: field names: CountPrefixedProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.deferredpayload.DeferredDispatchFrame.Command: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.deferredpayload.DeferredDispatchFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.deferredpayload.ShortReadFrame: field payload: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.deferredpayload.SmpFrame: field payload: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.deferredpayload.SmpFrameWithTrailer: field payload: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.deferredpayload.SmpGenericFrame: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.deferredpayload.WideLengthDeferredFrame: field payload: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.enums.Style: field color: EnumScalar
+com.ditchoom.buffer.codec.test.protocols.enums.Tagged: field level: EnumScalar
+com.ditchoom.buffer.codec.test.protocols.ethernet.EthernetFrameByEtherType: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.flv.FlvTagHeader: field dataSize: UInt narrowed to @WireBytes(3)
+com.ditchoom.buffer.codec.test.protocols.forwardcompat.ForwardCompatibleOp.Scroll: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.forwardcompat.ForwardCompatibleOp.SetTitle: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.forwardcompat.ForwardCompatibleOp: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.grpc.GrpcLengthPrefixedMessage: field message: LengthPrefixedUseCodecPayload
+com.ditchoom.buffer.codec.test.protocols.http2.Http2Frame.Data: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.http2.Http2Frame.Ping: field opaqueData: ULong (8-byte scalars; the lent contract carries an Int)
+com.ditchoom.buffer.codec.test.protocols.http2.Http2Frame.Settings: field entries: LengthFromList
+com.ditchoom.buffer.codec.test.protocols.http2.Http2Frame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.http2.Http2SettingsFrame: field length: UInt narrowed to @WireBytes(3)
+com.ditchoom.buffer.codec.test.protocols.http3.Http3Frame.Data: field frameType: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.http3.Http3Frame.Extension: field frameType: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.http3.Http3Frame.Headers: field frameType: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.http3.Http3Frame.Settings: field frameType: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.http3.Http3Frame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.http3.Http3FrameType: field raw: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcFrame.Data: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcFrame.Extension: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcFrame.GoAway: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcFrame.PushPromise: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcFrame.Settings: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcFrameType: field raw: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.http3fc.Http3FcSetting: field identifier: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec.Le32PropertyBag: field properties: LengthPrefixedUseCodecList
+com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec.PropertyBagFrame: field properties: LengthPrefixedUseCodecList
+com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec.StringTaggedPropertyBag: field properties: LengthPrefixedUseCodecList
+com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec.TaggedPropertyBag: field properties: LengthPrefixedUseCodecList
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.ConnAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.Connect: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.Disconnect: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.PingReq: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.PingResp: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.PubAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.PubComp: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.PubRec: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.PubRel: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.Publish: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.SubAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.Subscribe: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.UnsubAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket.Unsubscribe: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqtt.suback.MqttV3SubAckReturnCode.Failure: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.mqtt.suback.MqttV3SubAckReturnCode.SuccessMaximumQoS0: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.mqtt.suback.MqttV3SubAckReturnCode.SuccessMaximumQoS1: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.mqtt.suback.MqttV3SubAckReturnCode.SuccessMaximumQoS2: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.mqtt.suback.MqttV3SubAckReturnCode: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.Auth: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.ConnAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.Connect: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.Disconnect: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.PingReq: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.PingResp: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.PubAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.PubComp: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.PubRec: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.PubRel: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.Publish: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.SubAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.Subscribe: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.UnsubAck: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet.Unsubscribe: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Packet: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Property.AuthenticationData: field data: LengthPrefixedUseCodecPayload
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Property.CorrelationData: field data: LengthPrefixedUseCodecPayload
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Property.SubscriptionIdentifier: field value: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.mqttv5.MqttV5Property: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.authrc.V5AuthReasonCode: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.connack.V5ConnectReasonCode: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.disconnectrc.V5DisconnectReasonCode: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.puback.V5PubAckReasonCode: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.suback.V5SubAckReasonCode: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mqttv5.unsuback.V5UnsubAckReasonCode: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedOpcodeFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedSelector: field raw: Long (8-byte scalars; the lent contract carries an Int)
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedSelectorFrame.Nine: field selector: value class over Long (8 bytes, Big)
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedSelectorFrame.Two: field selector: value class over Long (8 bytes, Big)
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedSelectorFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedTag: field raw: little-endian Int
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedTagFrame.Alpha: field tag: value class over Int (4 bytes, Little)
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedTagFrame.Beta: field tag: value class over Int (4 bytes, Little)
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.SignedTagFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.UnsignedMagic: field raw: little-endian ULong
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.UnsignedMagicFrame.First: field magic: value class over ULong (8 bytes, Little)
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.UnsignedMagicFrame.Second: field magic: value class over ULong (8 bytes, Little)
+com.ditchoom.buffer.codec.test.protocols.multibytedisc.UnsignedMagicFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.mysql.MySqlPacketHeader: field raw: little-endian UInt
+com.ditchoom.buffer.codec.test.protocols.partialnonterminal.CommandFrame: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.payload.MqttPublishV3: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.payload.MqttPublishV3Concrete: field payload: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.png.PngChunk: field data: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.quic.QuicPacketHeader: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.riff.RiffChunkHeader: field chunkSize: little-endian UInt
+com.ditchoom.buffer.codec.test.protocols.riff.WavFmtBody: field audioFormat: little-endian UShort
+com.ditchoom.buffer.codec.test.protocols.riff.WavFmtChunk: field body: LengthPrefixedMessage
+com.ditchoom.buffer.codec.test.protocols.simple.BytePrefixedString: field name: text with a 1-byte prefix
+com.ditchoom.buffer.codec.test.protocols.simple.Command.Ping: field ts: Long (8-byte scalars; the lent contract carries an Int)
+com.ditchoom.buffer.codec.test.protocols.simple.Command: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.simple.IntPrefixedString: field name: text with a 4-byte prefix
+com.ditchoom.buffer.codec.test.protocols.simple.LeHeader: field raw: little-endian UShort
+com.ditchoom.buffer.codec.test.protocols.simple.LePacket: field header: value class over UShort (2 bytes, Little)
+com.ditchoom.buffer.codec.test.protocols.simple.RemoteHeader: field payload: LengthFromString
+com.ditchoom.buffer.codec.test.protocols.simple.SignedLengthFromFrame: field payload: LengthFromString
+com.ditchoom.buffer.codec.test.protocols.simple.WideLengthFrame: field payload: LengthFromString
+com.ditchoom.buffer.codec.test.protocols.simple.WithFlagPayload: field payload: Conditional
+com.ditchoom.buffer.codec.test.protocols.simple.WithOptional: field extra: Conditional
+com.ditchoom.buffer.codec.test.protocols.simplegeneric.SimpleGenericFrame.Command: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.simplegeneric.SimpleGenericFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.slice10e.RemoteCommand: field payload: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.slice11a.ProbeConditional: field seal: Conditional
+com.ditchoom.buffer.codec.test.protocols.slice11a.ProbeRemainingBytesList: field xs: RemainingBytesProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.slice11a.ProbeSealed: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.slice14b.Slice14bFramedFrameFixed: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.slice14b.Slice14bFramedFrameVariable: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cFramedDispatch.A: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cFramedDispatch.B: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cFramedDispatch: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.slice14cgeneric.Slice14cGenericFramedDispatch.Headered: @FramedBy
+com.ditchoom.buffer.codec.test.protocols.slice14cgeneric.Slice14cGenericFramedDispatch.WithPayload: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.slice14cgeneric.Slice14cGenericFramedDispatch: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.slice15a.Slice15aLengthPrefixedPayload: field data: LengthPrefixedUseCodecPayload
+com.ditchoom.buffer.codec.test.protocols.slice7c.RepeatedBlocks: field blocks: RemainingBytesProtocolMessageList
+com.ditchoom.buffer.codec.test.protocols.tcp.TcpSegmentByFlags: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.textpolicy.TextPolicyMessage: field note: text under @UseTextPolicy
+com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshake: field length: UInt narrowed to @WireBytes(3)
+com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshakeBody: field random: DeferredPayload
+com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshakeSealedBody.EndOfEarlyData: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshakeSealedBody: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshakeWithSealedBody: field length: UInt narrowed to @WireBytes(3)
+com.ditchoom.buffer.codec.test.protocols.tls.TlsRecord: field fragment: LengthPrefixedMessage
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.BoundedFrame: field length: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.DispatchVarintUnion.Marker: an object (no fields)
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.DispatchVarintUnion.Mixed: field v: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.DispatchVarintUnion.Plain: field value: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.DispatchVarintUnion.Single: field v: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.DispatchVarintUnion: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.SignedBoundedFrame: field length: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.U64BoundedFrame: field length: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.usecodecscalar.ZigZagFrame: field value: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.valueclassstring.LengthFromValueClassId: field payload: LengthFromString
+com.ditchoom.buffer.codec.test.protocols.valueclassstring.LpByteValueClassId: field id: text with a 1-byte prefix
+com.ditchoom.buffer.codec.test.protocols.valueclassstring.LpIntValueClassId: field id: text with a 4-byte prefix
+com.ditchoom.buffer.codec.test.protocols.valueclassstring.LpValueClassId: field id: text in a value class
+com.ditchoom.buffer.codec.test.protocols.valueclassstring.OptionalValueClassId: field id: Conditional
+com.ditchoom.buffer.codec.test.protocols.valueclassstring.RemainingValueClassId: field id: RemainingBytesString
+com.ditchoom.buffer.codec.test.protocols.valueclassstring.RemainingValueClassWithTrailer: field id: RemainingBytesString
+com.ditchoom.buffer.codec.test.protocols.varintfield.VarintLengthFrame: field value: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.visibility.InternalCommand.Ping: field ts: Long (8-byte scalars; the lent contract carries an Int)
+com.ditchoom.buffer.codec.test.protocols.visibility.InternalCommand: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.websocket.WsCloseBody: field reason: RemainingBytesString
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrame.Binary: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrame.Close: field extendedLength16: Conditional
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrame.Continuation: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrame.Ping: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrame.Pong: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrame.Text: a generic payload type parameter
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.websocket.WsFrameHeader: field extendedLength16: Conditional
+com.ditchoom.buffer.codec.test.protocols.wireorderMismatch.BigWireFrame.Sample: field long: Long (8-byte scalars; the lent contract carries an Int)
+com.ditchoom.buffer.codec.test.protocols.wireorderMismatch.BigWireFrame.Status: field ratio: Double (8-byte scalars; the lent contract carries an Int)
+com.ditchoom.buffer.codec.test.protocols.wireorderMismatch.BigWireFrame: a sealed dispatcher
+com.ditchoom.buffer.codec.test.protocols.wireorderMismatch.BigWirePacket: field long: Long (8-byte scalars; the lent contract carries an Int)
+com.ditchoom.buffer.codec.test.protocols.wireorderMismatch.LittleWirePacket: field byte: little-endian Byte

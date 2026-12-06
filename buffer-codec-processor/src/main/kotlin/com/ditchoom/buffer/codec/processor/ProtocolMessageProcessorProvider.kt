@@ -6,5 +6,5 @@ import com.google.devtools.ksp.processing.SymbolProcessorProvider
 
 class ProtocolMessageProcessorProvider : SymbolProcessorProvider {
     override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor =
-        ProtocolMessageProcessor(environment.codeGenerator, environment.logger)
+        ProtocolMessageProcessor(environment.codeGenerator, environment.logger, environment.options)
 }

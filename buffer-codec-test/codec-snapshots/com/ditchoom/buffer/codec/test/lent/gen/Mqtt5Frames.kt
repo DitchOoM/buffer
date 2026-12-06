@@ -29,10 +29,21 @@ public object Mqtt5Frames {
                 val flags = first and 0x0F
                 val accepted =
                     when (first ushr 4) {
-                        3 -> DeliveryWire.accepts(flags and 14)
+                        15 -> flags == 0
+                        2 -> flags == 0
+                        1 -> flags == 0
+                        14 -> flags == 0
+                        12 -> flags == 0
+                        13 -> flags == 0
                         4 -> flags == 0
                         5 -> flags == 0
-                        14 -> flags == 0
+                        6 -> flags == 2
+                        7 -> flags == 0
+                        3 -> DeliveryWire.accepts(flags and 14)
+                        9 -> flags == 0
+                        8 -> flags == 2
+                        11 -> flags == 0
+                        10 -> flags == 2
                         else -> false
                     }
                 if (accepted) set[first ushr 6] = set[first ushr 6] or (1L shl (first and 63))
@@ -80,20 +91,42 @@ public object Mqtt5Frames {
 
     private fun refuse(first: Int): Nothing =
         when (first ushr 4) {
-            3 -> MqttFailures.invalidFlags(PacketType.Publish, first and 0x0F)
+            15 -> MqttFailures.invalidFlags(PacketType.Auth, first and 0x0F)
+            2 -> MqttFailures.invalidFlags(PacketType.ConnAck, first and 0x0F)
+            1 -> MqttFailures.invalidFlags(PacketType.Connect, first and 0x0F)
+            14 -> MqttFailures.invalidFlags(PacketType.Disconnect, first and 0x0F)
+            12 -> MqttFailures.invalidFlags(PacketType.PingReq, first and 0x0F)
+            13 -> MqttFailures.invalidFlags(PacketType.PingResp, first and 0x0F)
             4 -> MqttFailures.invalidFlags(PacketType.PubAck, first and 0x0F)
             5 -> MqttFailures.invalidFlags(PacketType.PubRec, first and 0x0F)
-            14 -> MqttFailures.invalidFlags(PacketType.Disconnect, first and 0x0F)
+            6 -> MqttFailures.invalidFlags(PacketType.PubRel, first and 0x0F)
+            7 -> MqttFailures.invalidFlags(PacketType.PubComp, first and 0x0F)
+            3 -> MqttFailures.invalidFlags(PacketType.Publish, first and 0x0F)
+            9 -> MqttFailures.invalidFlags(PacketType.SubAck, first and 0x0F)
+            8 -> MqttFailures.invalidFlags(PacketType.Subscribe, first and 0x0F)
+            11 -> MqttFailures.invalidFlags(PacketType.UnsubAck, first and 0x0F)
+            10 -> MqttFailures.invalidFlags(PacketType.Unsubscribe, first and 0x0F)
             else -> MqttFailures.reservedType(first ushr 4)
         }
 
     /** The message of type nibble [type], which [peekHeader] accepted. */
     public fun message(type: Int): PacketType =
         when (type) {
-            3 -> PacketType.Publish
+            15 -> PacketType.Auth
+            2 -> PacketType.ConnAck
+            1 -> PacketType.Connect
+            14 -> PacketType.Disconnect
+            12 -> PacketType.PingReq
+            13 -> PacketType.PingResp
             4 -> PacketType.PubAck
             5 -> PacketType.PubRec
-            14 -> PacketType.Disconnect
+            6 -> PacketType.PubRel
+            7 -> PacketType.PubComp
+            3 -> PacketType.Publish
+            9 -> PacketType.SubAck
+            8 -> PacketType.Subscribe
+            11 -> PacketType.UnsubAck
+            10 -> PacketType.Unsubscribe
             else -> MqttFailures.reservedType(type)
         }
 
@@ -135,8 +168,60 @@ public object Mqtt5Frames {
         return size
     }
 
-    // ASCII without 0x0, 0x23, 0x2b: the common case, 8 bytes per step.
+    // ASCII without 0x0: the common case, 8 bytes per step.
     private fun plain0(
+        input: ReadBuffer,
+        start: Int,
+        length: Int,
+    ): Boolean {
+        val end = start + length
+        var i = start
+        while (i + 8 <= end) {
+            val w = input.getLongUnchecked(i)
+            if (w and -0x7F7F7F7F7F7F7F80L != 0L) return false
+            if ((w - 0x0101010101010101L) and -0x7F7F7F7F7F7F7F80L != 0L) return false
+            i += 8
+        }
+        while (i < end) {
+            val b = input.getUnchecked(i).toInt()
+            if (b < 0 || b == 0x00) return false
+            i++
+        }
+        return true
+    }
+
+    /** Checks text whose bytes are in bounds; a 1-character rule specialised from `@Text`. */
+    internal fun checkText0(
+        input: ReadBuffer,
+        start: Int,
+        length: Int,
+        field: WireField,
+    ) {
+        if (plain0(input, start, length)) return
+        val check = WireText.check(input, start, length, 0x1L, 0x0L)
+        if (!check.passed) MqttFailures.invalidText(field, check.fault)
+    }
+
+    /** The UTF-8 size of [text] behind a two-byte prefix, refusing what the rule or the prefix cannot carry. */
+    internal fun textSize0(
+        text: String,
+        field: WireField,
+    ): Int {
+        // ASCII without the rule's characters (the common case) is one byte per char; anything else
+        // takes the full check.
+        if (WireText.isPlain(text, 0x1L)) {
+            val n = text.length
+            if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, n)
+            return n
+        }
+        val size = WireText.size(text, 0x1L, 0x0L)
+        if (!size.passed) MqttEncodeFailures.invalidText(field, size.fault)
+        if (size.bytes > 0xFFFF) MqttEncodeFailures.textTooLong(field, size.bytes)
+        return size.bytes
+    }
+
+    // ASCII without 0x0, 0x23, 0x2b: the common case, 8 bytes per step.
+    private fun plain1(
         input: ReadBuffer,
         start: Int,
         length: Int,
@@ -160,19 +245,19 @@ public object Mqtt5Frames {
     }
 
     /** Checks text whose bytes are in bounds; a 3-character rule specialised from `@Text`. */
-    internal fun checkText0(
+    internal fun checkText1(
         input: ReadBuffer,
         start: Int,
         length: Int,
         field: WireField,
     ) {
-        if (plain0(input, start, length)) return
+        if (plain1(input, start, length)) return
         val check = WireText.check(input, start, length, 0x1L, 0x80800000000L)
         if (!check.passed) MqttFailures.invalidText(field, check.fault)
     }
 
     /** The UTF-8 size of [text] behind a two-byte prefix, refusing what the rule or the prefix cannot carry. */
-    internal fun textSize0(
+    internal fun textSize1(
         text: String,
         field: WireField,
     ): Int {
@@ -184,58 +269,6 @@ public object Mqtt5Frames {
             return n
         }
         val size = WireText.size(text, 0x1L, 0x80800000000L)
-        if (!size.passed) MqttEncodeFailures.invalidText(field, size.fault)
-        if (size.bytes > 0xFFFF) MqttEncodeFailures.textTooLong(field, size.bytes)
-        return size.bytes
-    }
-
-    // ASCII without 0x0: the common case, 8 bytes per step.
-    private fun plain1(
-        input: ReadBuffer,
-        start: Int,
-        length: Int,
-    ): Boolean {
-        val end = start + length
-        var i = start
-        while (i + 8 <= end) {
-            val w = input.getLongUnchecked(i)
-            if (w and -0x7F7F7F7F7F7F7F80L != 0L) return false
-            if ((w - 0x0101010101010101L) and -0x7F7F7F7F7F7F7F80L != 0L) return false
-            i += 8
-        }
-        while (i < end) {
-            val b = input.getUnchecked(i).toInt()
-            if (b < 0 || b == 0x00) return false
-            i++
-        }
-        return true
-    }
-
-    /** Checks text whose bytes are in bounds; a 1-character rule specialised from `@Text`. */
-    internal fun checkText1(
-        input: ReadBuffer,
-        start: Int,
-        length: Int,
-        field: WireField,
-    ) {
-        if (plain1(input, start, length)) return
-        val check = WireText.check(input, start, length, 0x1L, 0x0L)
-        if (!check.passed) MqttFailures.invalidText(field, check.fault)
-    }
-
-    /** The UTF-8 size of [text] behind a two-byte prefix, refusing what the rule or the prefix cannot carry. */
-    internal fun textSize1(
-        text: String,
-        field: WireField,
-    ): Int {
-        // ASCII without the rule's characters (the common case) is one byte per char; anything else
-        // takes the full check.
-        if (WireText.isPlain(text, 0x1L)) {
-            val n = text.length
-            if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, n)
-            return n
-        }
-        val size = WireText.size(text, 0x1L, 0x0L)
         if (!size.passed) MqttEncodeFailures.invalidText(field, size.fault)
         if (size.bytes > 0xFFFF) MqttEncodeFailures.textTooLong(field, size.bytes)
         return size.bytes

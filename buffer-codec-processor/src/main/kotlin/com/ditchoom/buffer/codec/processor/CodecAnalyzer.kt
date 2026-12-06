@@ -3696,6 +3696,10 @@ internal fun analyzeLentSchemas(resolver: Resolver): LentAnalysis {
     }
     if (analyzer.diagnostics.isNotEmpty()) return LentAnalysis.Rejected(analyzer.diagnostics)
     for (root in roots.values) {
+        // KSP visits files in filesystem order; the output is a function of the schemas, so settle every list by name.
+        root.blocks.sortBy { it.decl.qualifiedName!!.asString() }
+        root.packets.sortBy { it.decl.qualifiedName!!.asString() }
+        root.entryShapes.sortBy { it.decl.qualifiedName!!.asString() }
         for (block in root.blocks) for (tag in block.tags) root.spaceTags.putIfAbsent(tag.id, tag.kind)
     }
     return LentAnalysis.Supported(roots.values.toList(), roots.values.associateWith { analyzer.sources(it) })
@@ -3859,16 +3863,24 @@ internal class LentAnalyzer {
             .declaration.qualifiedName!!
             .asString()
 
-    /** A scalar's `@WireBytes` width: 1 or 2 bytes, the widths a head packs. */
+    /** A scalar's `@WireBytes` width: 1, 2 or 4 bytes (an `Int` on the wire contract). */
     private fun width(
         p: KSPropertyDeclaration,
         at: KSClassDeclaration,
     ): WireWidth.Fixed? {
         val bytes = shared(p, "WireBytes")?.let { int(it, "value") }
-        if (bytes == 1 || bytes == 2) return WireWidth.Fixed(bytes)
-        error("${at.simpleName.asString()}.${p.simpleName.asString()}: a scalar takes @WireBytes(1) or @WireBytes(2), not $bytes", at)
+        if (bytes == 1 || bytes == 2 || bytes == 4) return WireWidth.Fixed(bytes)
+        error("${at.simpleName.asString()}.${p.simpleName.asString()}: a scalar takes @WireBytes(1), (2) or (4), not $bytes", at)
         return null
     }
+
+    /** A schema's `@Check` hook: its type and the field names its `encode` takes. */
+    private fun checkHook(decl: KSClassDeclaration): CheckHook? =
+        annotation(decl, "Check")?.let {
+            val hookDecl = (arg(it, "hook") as KSType).declaration as KSClassDeclaration
+            val encode = hookDecl.getDeclaredFunctions().firstOrNull { f -> f.simpleName.asString() == "encode" }
+            CheckHook(hookDecl.qualifiedName!!.asString(), encode?.parameters?.map { p -> p.name!!.asString() } ?: emptyList())
+        }
 
     fun block(
         decl: KSClassDeclaration,
@@ -3910,7 +3922,11 @@ internal class LentAnalyzer {
             if (tag.id >= 64) error("block ${decl.simpleName.asString()}: tag ${tag.id} >= 64 is not supported yet", decl)
             tag.rule?.let { root.textRules += it }
         }
-        return TagBlockShape(decl, root, str(a, "name"), str(a, "empty", "None"), tagField, str(a, "lengthField"), tags)
+        val hook =
+            annotation(decl, "Check")?.let { c ->
+                (c.arguments.first { it.name?.asString() == "hook" }.value as KSType).declaration.qualifiedName!!.asString()
+            }
+        return TagBlockShape(decl, root, str(a, "name"), str(a, "empty", "None"), tagField, str(a, "lengthField"), tags, hook)
     }
 
     fun space(
@@ -3922,6 +3938,322 @@ internal class LentAnalyzer {
             root.spaceTags[int(t, "id")] = TagKindSpec.valueOf(enumName(t, "kind", "U8"))
         }
     }
+
+    /** The lent and shared annotations on [p], by simple name: what [field] must consume, or refuse. */
+    private fun vocabulary(p: KSPropertyDeclaration): Set<String> =
+        p.annotations
+            .filter {
+                val pkg =
+                    it.annotationType
+                        .resolve()
+                        .declaration.packageName
+                        .asString()
+                pkg == WIRE || pkg == ANNOTATIONS
+            }.map { it.shortName.asString() }
+            .toSet()
+
+    /** Refuses every annotation of [p] that the field kind [kind] does not read: nothing is ignored. */
+    private fun consumes(
+        p: KSPropertyDeclaration,
+        at: KSClassDeclaration,
+        kind: String,
+        allowed: Set<String>,
+    ): Boolean {
+        val extra = vocabulary(p) - allowed
+        for (a in extra.sorted()) {
+            error("${at.simpleName.asString()}.${p.simpleName.asString()}: @$a is not supported on $kind", at)
+        }
+        return extra.isEmpty()
+    }
+
+    private fun hasFunction(
+        decl: KSClassDeclaration,
+        name: String,
+    ): Boolean =
+        decl.getDeclaredFunctions().any { it.simpleName.asString() == name } ||
+            decl.getDeclaredProperties().any { it.simpleName.asString() == name }
+
+    /**
+     * The presence of [p]: always, or a `@When("field.property")` on an earlier scalar or (non-carrier)
+     * flag field whose type has a `Boolean` property of that name. `null` after reporting a bad predicate.
+     */
+    private fun presence(
+        p: KSPropertyDeclaration,
+        at: KSClassDeclaration,
+        earlier: List<LentField>,
+        types: Map<String, KSClassDeclaration>,
+    ): Presence? {
+        val w = shared(p, "When") ?: return Presence.Always
+        val predicate = str(w, "predicate")
+        val parts = predicate.split('.')
+        val where = "${at.simpleName.asString()}.${p.simpleName.asString()}"
+        if (parts.size != 2) {
+            error(
+                "$where: @When(\"$predicate\") on a lent field takes \"field.property\", a Boolean property of an earlier field's type",
+                at,
+            )
+            return null
+        }
+        val on = earlier.firstOrNull { it.name == parts[0] }
+        if (on == null || !(on is LentField.Scalar || (on is LentField.Flag && on.carries == null))) {
+            error("$where: @When(\"$predicate\") names no earlier @WireBytes scalar or @FlagBits field '${parts[0]}'", at)
+            return null
+        }
+        val type = types.getValue(on.name)
+        val prop = type.getAllProperties().firstOrNull { it.simpleName.asString() == parts[1] }
+        val boolean =
+            prop
+                ?.type
+                ?.resolve()
+                ?.declaration
+                ?.qualifiedName
+                ?.asString() == "kotlin.Boolean"
+        if (!boolean) {
+            error("$where: @When(\"$predicate\"): ${type.simpleName.asString()} has no Boolean property '${parts[1]}'", at)
+            return null
+        }
+        return Presence.Gated(on, parts[1])
+    }
+
+    /** The kind (text or bytes) and contract of a gated lent field's absence-owning type, reporting what is missing. */
+    private fun owning(
+        p: KSPropertyDeclaration,
+        at: KSClassDeclaration,
+    ): Pair<Boolean, LentValue.Owning>? {
+        val contract = contract(p, at) ?: return null
+        val where = "${at.simpleName.asString()}.${p.simpleName.asString()}"
+        val missing = listOf("Absent", "fromWire", "fold").filterNot { hasFunction(contract, it) }
+        if (missing.isNotEmpty()) {
+            error("$where: a @When field's type owns its absence; ${contract.simpleName.asString()} lacks ${missing.joinToString()}", at)
+            return null
+        }
+        val from =
+            contract
+                .getDeclaredFunctions()
+                .first { it.simpleName.asString() == "fromWire" }
+                .parameters
+                .singleOrNull()
+                ?.type
+                ?.resolve()
+                ?.declaration
+                ?.qualifiedName
+                ?.asString()
+        val text =
+            when (from) {
+                "kotlin.String" -> true
+                "com.ditchoom.buffer.ReadBuffer" -> false
+                else -> {
+                    error("$where: ${contract.simpleName.asString()}.fromWire takes a String (text) or a ReadBuffer (bytes)", at)
+                    return null
+                }
+            }
+        return text to LentValue.Owning(fqn(p), contract.qualifiedName!!.asString())
+    }
+
+    /** Where a field sits: a packet body, or a list entry (no flags, gates, tails or blocks). */
+    private enum class Place { Packet, Entry }
+
+    /**
+     * Reads one property into a [LentField], refusing any annotation the kind does not read. `null`
+     * after reporting.
+     */
+    private fun field(
+        p: KSPropertyDeclaration,
+        decl: KSClassDeclaration,
+        root: LentRoot,
+        place: Place,
+        earlier: List<LentField>,
+        types: HashMap<String, KSClassDeclaration>,
+        blocksBySchema: Map<String, TagBlockShape>,
+    ): LentField? {
+        val name = p.simpleName.asString()
+        val where = "${decl.simpleName.asString()}.$name"
+        val tag = prop(p, "Field")?.let { str(it, "name") } ?: name.replaceFirstChar { it.uppercase() }
+        val nonZero = prop(p, "NonZero") != null
+        val tailAnn = prop(p, "Tail")
+        val tail = if (tailAnn != null) Tail.Yes(int(tailAnn, "group")) else Tail.No
+        val flagBits = prop(p, "FlagBits")
+        val resolved = p.type.resolve()
+        val typeName = fqn(p)
+        (resolved.declaration as? KSClassDeclaration)?.let { types[name] = it }
+        val gated = shared(p, "When") != null
+        if (place == Place.Entry && (flagBits != null || gated || tailAnn != null || prop(p, "CarriedBy") != null)) {
+            error("$where: an entry field takes @WireBytes scalars and @Lent text or bytes only", decl)
+            return null
+        }
+        return when {
+            flagBits != null -> {
+                if (!consumes(p, decl, "a @FlagBits field", setOf("FlagBits"))) return null
+                val from = int(flagBits, "from")
+                val w = int(flagBits, "width")
+                val contract = contract(p, decl) ?: return null
+                LentField.Flag(name, typeName, contract.qualifiedName!!.asString(), ((1 shl w) - 1) shl from, contract.has("accepts"))
+            }
+            prop(p, "CarriedBy") != null -> {
+                if (!consumes(p, decl, "a @CarriedBy field", setOf("CarriedBy", "WireBytes", "NonZero", "Field"))) return null
+                val carrier = earlier.filterIsInstance<LentField.Flag>().firstOrNull { it.name == str(prop(p, "CarriedBy")!!, "carrier") }
+                if (carrier == null) {
+                    error("$where: @CarriedBy names no earlier @FlagBits field", decl)
+                    return null
+                }
+                val w = width(p, decl) ?: return null
+                LentField.Carried(name, tag, carrier, w, nonZero).also { carrier.carries = it }
+            }
+            typeName == "kotlin.collections.List" -> list(p, decl, root, place, tag, nonZero)
+            prop(p, "Lent") != null && shared(p, "LengthPrefixed") != null -> {
+                val prefix = enumName(shared(p, "LengthPrefixed")!!, "prefix", "Short")
+                if (prefix != "Short") {
+                    error("$where: a lent field takes @LengthPrefixed(LengthPrefix.Short), not $prefix", decl)
+                    return null
+                }
+                val presence = presence(p, decl, earlier, types) ?: return null
+                val (text, value) =
+                    when (typeName) {
+                        "$WIRE.LentText", "$WIRE.LentBytes" -> {
+                            if (presence is Presence.Gated) {
+                                error(
+                                    "$where: a @When field's type owns its absence, and ${typeName.substringAfterLast(
+                                        '.',
+                                    )} has none; use a " +
+                                        "type whose @WireContract has Absent, fromWire and fold",
+                                    decl,
+                                )
+                                return null
+                            }
+                            (typeName == "$WIRE.LentText") to LentValue.Plain
+                        }
+                        else -> {
+                            if (presence !is Presence.Gated) {
+                                error("$where: @Lent takes LentText or LentBytes; a type owning its absence needs @When", decl)
+                                return null
+                            }
+                            owning(p, decl) ?: return null
+                        }
+                    }
+                if (text) {
+                    if (!consumes(p, decl, "lent text", setOf("LengthPrefixed", "Lent", "Text", "Field", "When"))) return null
+                    val r = rule(p) ?: TextRule(0, 0)
+                    root.textRules += r
+                    LentField.LentText(name, tag, r, presence, value)
+                } else {
+                    if (!consumes(p, decl, "lent bytes", setOf("LengthPrefixed", "Lent", "Field", "When"))) return null
+                    LentField.PrefixedBytes(name, tag, presence, value)
+                }
+            }
+            typeName == "$WIRE.LentText" -> {
+                error("$where: lent text takes @Lent @LengthPrefixed(LengthPrefix.Short)", decl)
+                null
+            }
+            typeName == "$WIRE.LentBytes" -> {
+                if (shared(p, "RemainingBytes") == null || prop(p, "Lent") == null) {
+                    error("$where: lent bytes take @Lent with @LengthPrefixed(LengthPrefix.Short) or @RemainingBytes", decl)
+                    return null
+                }
+                if (place == Place.Entry) {
+                    error("$where: an entry field takes @WireBytes scalars and @Lent text or bytes only", decl)
+                    return null
+                }
+                if (!consumes(p, decl, "bytes to the body's end", setOf("RemainingBytes", "Lent", "Field"))) return null
+                LentField.LentBytes(name)
+            }
+            blocksBySchema.containsKey(typeName) -> {
+                if (place == Place.Entry) {
+                    error("$where: an entry field takes @WireBytes scalars and @Lent text or bytes only", decl)
+                    return null
+                }
+                if (!consumes(p, decl, "a @TagBlock field", setOf("Tail", "When"))) return null
+                val presence = presence(p, decl, earlier, types) ?: return null
+                if (presence is Presence.Gated && tail is Tail.Yes) {
+                    error("$where: a block is @When or @Tail, not both", decl)
+                    return null
+                }
+                LentField.Block(name, blocksBySchema.getValue(typeName), tail, presence)
+            }
+            shared(p, "WireBytes") != null -> {
+                if (!consumes(p, decl, "a @WireBytes scalar", setOf("WireBytes", "NonZero", "Tail", "Field"))) return null
+                val contract = contract(p, decl) ?: return null
+                val w = width(p, decl) ?: return null
+                LentField.Scalar(name, tag, typeName, contract.qualifiedName!!.asString(), w, nonZero, tail, contract.has("accepts"))
+            }
+            else -> {
+                error(
+                    "$where: no wire shape (@FlagBits, @WireBytes, @Lent text or bytes, a @TagBlock schema, a @RemainingBytes list)",
+                    decl,
+                )
+                null
+            }
+        }
+    }
+
+    /** A `@RemainingBytes` list: of `@WireBytes` scalars, or of an entry schema's entries. */
+    private fun list(
+        p: KSPropertyDeclaration,
+        decl: KSClassDeclaration,
+        root: LentRoot,
+        place: Place,
+        tag: String,
+        nonZero: Boolean,
+    ): LentField? {
+        val name = p.simpleName.asString()
+        val where = "${decl.simpleName.asString()}.$name"
+        if (place == Place.Entry || shared(p, "RemainingBytes") == null) {
+            error("$where: a list field takes @RemainingBytes (its entries run to the body's end), in a packet", decl)
+            return null
+        }
+        val elementType =
+            p.type
+                .resolve()
+                .arguments
+                .single()
+                .type!!
+                .resolve()
+        val elementDecl = elementType.declaration as KSClassDeclaration
+        if (shared(p, "WireBytes") != null) {
+            if (!consumes(p, decl, "a scalar list", setOf("RemainingBytes", "WireBytes", "NonZero", "Field"))) return null
+            val contract =
+                contractOf[elementDecl.qualifiedName!!.asString()] ?: run {
+                    error("$where: ${elementDecl.qualifiedName!!.asString()} has no wire contract", decl)
+                    return null
+                }
+            val w = width(p, decl) ?: return null
+            return LentField.ListField(
+                name,
+                tag,
+                ListElement.Scalar(elementDecl.qualifiedName!!.asString(), contract.qualifiedName!!.asString(), w, contract.has("accepts")),
+                nonZero,
+            )
+        }
+        if (!consumes(p, decl, "an entry list", setOf("RemainingBytes", "NonZero", "Field"))) return null
+        val schema = elementDecl.simpleName.asString()
+        if (elementDecl.classKind != ClassKind.INTERFACE || !schema.endsWith("Wire") || schema == "Wire") {
+            error(
+                "$where: a list's element is a @WireBytes scalar or an entry schema, an interface named <Entry>Wire " +
+                    "(generating <Entry> and <Entry>Head), not ${elementDecl.qualifiedName!!.asString()}",
+                decl,
+            )
+            return null
+        }
+        val qualified = elementDecl.qualifiedName!!.asString()
+        if (entriesBySchema.containsKey(qualified)) {
+            error("$where: the entry schema $schema already serves another list; an entry schema serves one list", decl)
+            return null
+        }
+        val types = HashMap<String, KSClassDeclaration>()
+        val fields = ArrayList<LentField>()
+        for (ep in elementDecl.getDeclaredProperties()) {
+            fields += field(ep, elementDecl, root, Place.Entry, fields, types, emptyMap()) ?: return null
+        }
+        if (fields.isEmpty()) {
+            error("$where: the entry schema $schema has no fields", decl)
+            return null
+        }
+        val shape = EntryShape(elementDecl, root, schema.removeSuffix("Wire"), fields, checkHook(elementDecl))
+        entriesBySchema[qualified] = shape
+        root.entryShapes += shape
+        return LentField.ListField(name, tag, ListElement.Entry(shape), nonZero)
+    }
+
+    private val entriesBySchema = HashMap<String, EntryShape>()
 
     fun packet(
         decl: KSClassDeclaration,
@@ -3939,95 +4271,81 @@ internal class LentAnalyzer {
                 enumName(first, "shape", "Head") == "Owned" -> LentOutput.Owned
                 else -> LentOutput.Head
             }
+        val schema = decl.simpleName.asString()
         if (entries.size > 1 && kinds == null) {
-            error("${decl.simpleName.asString()}: several @Packet need @Kinds", decl)
+            error("$schema: several @Packet need @Kinds", decl)
             return null
         }
-        val flags = LinkedHashMap<String, LentField.Flag>()
+        // reported beside the fields' own errors, not instead of them
+        val headless = shape == LentOutput.Head && str(first, "head").isEmpty()
+        if (headless) error("$schema: a head-shaped @Packet names its head (@Packet(head = …))", decl)
         val fields = ArrayList<LentField>()
+        val types = HashMap<String, KSClassDeclaration>()
         for (p in decl.getDeclaredProperties()) {
-            val name = p.simpleName.asString()
-            val tag = prop(p, "Field")?.let { str(it, "name") } ?: name.replaceFirstChar { it.uppercase() }
-            val nonZero = prop(p, "NonZero") != null
-            val tail = prop(p, "Tail") != null
-            val flagBits = prop(p, "FlagBits")
-            val typeName = fqn(p)
-            val field: LentField =
-                when {
-                    flagBits != null -> {
-                        val from = int(flagBits, "from")
-                        val w = int(flagBits, "width")
-                        val contract = contract(p, decl) ?: return null
-                        LentField
-                            .Flag(name, typeName, contract.qualifiedName!!.asString(), ((1 shl w) - 1) shl from, contract.has("accepts"))
-                            .also { flags[name] = it }
-                    }
-                    prop(p, "CarriedBy") != null -> {
-                        val carrier = flags[str(prop(p, "CarriedBy")!!, "carrier")]
-                        if (carrier == null) {
-                            error("${decl.simpleName.asString()}.$name: @CarriedBy names no earlier @FlagBits field", decl)
-                            return null
-                        }
-                        val w = width(p, decl) ?: return null
-                        LentField.Carried(name, tag, carrier, w, nonZero).also { carrier.carries = it }
-                    }
-                    typeName == "$WIRE.LentText" -> {
-                        val prefix = shared(p, "LengthPrefixed")?.let { enumName(it, "prefix", "Short") }
-                        if (prefix != "Short") {
-                            error("${decl.simpleName.asString()}.$name: lent text takes @LengthPrefixed(LengthPrefix.Short)", decl)
-                            return null
-                        }
-                        val r = rule(p) ?: TextRule(0, 0)
-                        root.textRules += r
-                        LentField.LentText(name, tag, r)
-                    }
-                    typeName == "$WIRE.LentBytes" -> {
-                        if (shared(p, "RemainingBytes") == null) {
-                            error("${decl.simpleName.asString()}.$name: lent bytes take @RemainingBytes (they run to the body's end)", decl)
-                            return null
-                        }
-                        LentField.LentBytes(name)
-                    }
-                    blocksBySchema.containsKey(typeName) -> LentField.Block(name, blocksBySchema.getValue(typeName), tail)
-                    shared(p, "WireBytes") != null -> {
-                        val contract = contract(p, decl) ?: return null
-                        val w = width(p, decl) ?: return null
-                        LentField.Scalar(name, tag, typeName, contract.qualifiedName!!.asString(), w, nonZero, tail)
-                    }
-                    else -> {
-                        error(
-                            "${decl.simpleName.asString()}.$name: no wire shape (@FlagBits, @WireBytes, @Lent text/bytes, a @TagBlock schema)",
-                            decl,
-                        )
-                        return null
-                    }
-                }
-            fields += field
+            fields += field(p, decl, root, Place.Packet, fields, types, blocksBySchema) ?: return null
         }
-        val hookAnn = annotation(decl, "Check")
-        val hook =
-            hookAnn?.let {
-                val hookType = arg(it, "hook") as KSType
-                val hookDecl = hookType.declaration as KSClassDeclaration
-                val encode = hookDecl.getDeclaredFunctions().firstOrNull { f -> f.simpleName.asString() == "encode" }
-                CheckHook(hookDecl.qualifiedName!!.asString(), encode?.parameters?.map { p -> p.name!!.asString() } ?: emptyList())
+        if (headless) return null
+        val toEnd = fields.indexOfFirst { it is LentField.LentBytes || it is LentField.ListField }
+        if (toEnd >= 0 && toEnd != fields.lastIndex) {
+            error("$schema.${fields[toEnd].name}: runs to the body's end, so it is the last field", decl)
+            return null
+        }
+        val firstTail = fields.indexOfFirst { it.isTail }
+        if (firstTail >= 0 && fields.drop(firstTail).any { !it.isTail }) {
+            error("$schema.${fields[firstTail].name}: @Tail fields are a suffix of the body", decl)
+            return null
+        }
+        val kindName =
+            when (shape) {
+                LentOutput.Kinds -> "@Kinds"
+                LentOutput.Owned -> "an owned @Packet"
+                LentOutput.Head -> null
             }
-        return LentPacket(
-            decl = decl,
-            root = root,
-            entries = entries,
-            shape = shape,
-            codecName = if (shape == LentOutput.Kinds) str(kinds!!, "name") else str(first, "name"),
-            headName = if (shape == LentOutput.Kinds) str(kinds!!, "head") else str(first, "head"),
-            defaultName = str(first, "defaultName", "Default"),
-            hook = hook,
-            fields = fields,
-        )
+        if (kindName != null) {
+            val refused =
+                fields.firstOrNull {
+                    it is LentField.Flag ||
+                        it is LentField.Carried ||
+                        (shape == LentOutput.Kinds && !(it is LentField.Scalar || it is LentField.Block))
+                }
+            if (refused != null) {
+                error(
+                    "$schema.${refused.name}: $kindName takes ${if (shape == LentOutput.Kinds) "scalars and blocks" else "no flag bits"}",
+                    decl,
+                )
+                return null
+            }
+        }
+        val hook = checkHook(decl)
+        val packet =
+            LentPacket(
+                decl = decl,
+                root = root,
+                entries = entries,
+                shape = shape,
+                codecName = if (shape == LentOutput.Kinds) str(kinds!!, "name") else str(first, "name"),
+                headName = if (shape == LentOutput.Kinds) str(kinds!!, "head") else str(first, "head"),
+                defaultName = str(first, "defaultName", "Default"),
+                hook = hook,
+                fields = fields,
+            )
+        for (f in fields) {
+            if (f is LentField.ListField) {
+                val e = f.element
+                if (e is ListElement.Entry) {
+                    e.shape.packet = packet
+                    e.shape.message = entries.single().message
+                }
+            }
+        }
+        return packet
     }
 
     /** Every file the root's output reads, contracts included, so incremental KSP hands them all back when one changes. */
     fun sources(root: LentRoot): List<KSFile> =
-        (listOf(root.decl) + root.packets.map { it.decl } + root.blocks.map { it.decl } + contractOf.values)
-            .mapNotNull { it.containingFile }
+        (
+            listOf(root.decl) + root.packets.map { it.decl } + root.blocks.map { it.decl } + root.entryShapes.map { it.decl } +
+                contractOf.values
+        ).mapNotNull { it.containingFile }
             .distinct()
 }

@@ -35,7 +35,6 @@ import com.ditchoom.buffer.codec.wire.Shape
 import com.ditchoom.buffer.codec.wire.Tag
 import com.ditchoom.buffer.codec.wire.TagBlock
 import com.ditchoom.buffer.codec.wire.TagKind
-import com.ditchoom.buffer.codec.wire.TagSpace
 import com.ditchoom.buffer.codec.wire.Tail
 import com.ditchoom.buffer.codec.wire.Text
 
@@ -183,56 +182,4 @@ internal interface DisconnectPropertiesWire {
     @Tag(0x1C, TagKind.Text, field = "ServerReference")
     @Text(encodingForbids = "\u0000")
     val serverReference: TextProperty
-}
-
-/** The MQTT 5.0 properties of packets this fixture does not generate, so they decode as not allowed rather than unknown. */
-@TagSpace(of = Mqtt5Wire::class)
-internal interface Mqtt5OtherProperties {
-    @Tag(0x12, TagKind.Text)
-    val assignedClientIdentifier: Unit
-
-    @Tag(0x13, TagKind.U16)
-    val serverKeepAlive: Unit
-
-    @Tag(0x15, TagKind.Text)
-    val authenticationMethod: Unit
-
-    @Tag(0x16, TagKind.Binary)
-    val authenticationData: Unit
-
-    @Tag(0x17, TagKind.U8)
-    val requestProblemInformation: Unit
-
-    @Tag(0x18, TagKind.U32)
-    val willDelayInterval: Unit
-
-    @Tag(0x19, TagKind.U8)
-    val requestResponseInformation: Unit
-
-    @Tag(0x1A, TagKind.Text)
-    val responseInformation: Unit
-
-    @Tag(0x21, TagKind.U16)
-    val receiveMaximum: Unit
-
-    @Tag(0x22, TagKind.U16)
-    val topicAliasMaximum: Unit
-
-    @Tag(0x24, TagKind.U8)
-    val maximumQoS: Unit
-
-    @Tag(0x25, TagKind.U8)
-    val retainAvailable: Unit
-
-    @Tag(0x27, TagKind.U32)
-    val maximumPacketSize: Unit
-
-    @Tag(0x28, TagKind.U8)
-    val wildcardSubscriptionAvailable: Unit
-
-    @Tag(0x29, TagKind.U8)
-    val subscriptionIdentifierAvailable: Unit
-
-    @Tag(0x2A, TagKind.U8)
-    val sharedSubscriptionAvailable: Unit
 }

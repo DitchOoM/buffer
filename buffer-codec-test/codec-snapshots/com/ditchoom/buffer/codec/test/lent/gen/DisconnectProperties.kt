@@ -49,14 +49,14 @@ public class DisconnectProperties private constructor(
     internal fun size(): Int {
         if (checkedTags == 0) return fixedBytes
         var n = fixedBytes
-        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ReasonString) })
+        if (checkedTags and 1 != 0) n += TextPropertyWire.fold(reasonString, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ReasonString) })
         if (checkedTags and 2 != 0) {
             for (k in 0 until userProperties.size) {
-                n += 5 + Mqtt5Frames.textSize1(userProperties.name(k), WireField.UserPropertyName) +
-                    Mqtt5Frames.textSize1(userProperties.value(k), WireField.UserPropertyValue)
+                n += 5 + Mqtt5Frames.textSize0(userProperties.name(k), WireField.UserPropertyName) +
+                    Mqtt5Frames.textSize0(userProperties.value(k), WireField.UserPropertyValue)
             }
         }
-        if (checkedTags and 4 != 0) n += TextPropertyWire.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize1(it, WireField.ServerReference) })
+        if (checkedTags and 4 != 0) n += TextPropertyWire.fold(serverReference, { 0 }, { 3 + Mqtt5Frames.textSize0(it, WireField.ServerReference) })
         return n
     }
 
@@ -64,7 +64,7 @@ public class DisconnectProperties private constructor(
     internal fun write(out: WriteBuffer) {
         IntervalWire.fold(sessionExpiry, {}, { out.writeByte(0x11); out.writeInt(it.toInt()) })
         TextPropertyWire.fold(reasonString, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.ReasonString)
+            val size = Mqtt5Frames.textSize0(it, WireField.ReasonString)
             out.writeByte(0x1F)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
@@ -72,8 +72,8 @@ public class DisconnectProperties private constructor(
         for (k in 0 until userProperties.size) {
             val name = userProperties.name(k)
             val value = userProperties.value(k)
-            val nameSize = Mqtt5Frames.textSize1(name, WireField.UserPropertyName)
-            val valueSize = Mqtt5Frames.textSize1(value, WireField.UserPropertyValue)
+            val nameSize = Mqtt5Frames.textSize0(name, WireField.UserPropertyName)
+            val valueSize = Mqtt5Frames.textSize0(value, WireField.UserPropertyValue)
             out.writeByte(0x26)
             out.writeShort(nameSize.toShort())
             WireText.write(out, name, nameSize)
@@ -81,7 +81,7 @@ public class DisconnectProperties private constructor(
             WireText.write(out, value, valueSize)
         }
         TextPropertyWire.fold(serverReference, {}, {
-            val size = Mqtt5Frames.textSize1(it, WireField.ServerReference)
+            val size = Mqtt5Frames.textSize0(it, WireField.ServerReference)
             out.writeByte(0x1C)
             out.writeShort(size.toShort())
             WireText.write(out, it, size)
@@ -150,19 +150,19 @@ public class DisconnectProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.ReasonString, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.ReasonString)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.ReasonString)
                         i += length
                     }
                     0x26 -> {
                         if (i + 2 > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyName, blockEnd - at, i + 2 - at)
                         val nameLength = (input.getShort(i).toInt() and 0xFFFF)
                         if (i + 2 + nameLength > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyName, blockEnd - at, i + 2 + nameLength - at)
-                        Mqtt5Frames.checkText1(input, i + 2, nameLength, WireField.UserPropertyName)
+                        Mqtt5Frames.checkText0(input, i + 2, nameLength, WireField.UserPropertyName)
                         i += 2 + nameLength
                         if (i + 2 > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyValue, blockEnd - at, i + 2 - at)
                         val valueLength = (input.getShort(i).toInt() and 0xFFFF)
                         if (i + 2 + valueLength > blockEnd) MqttFailures.lengthMismatch(message, WireField.UserPropertyValue, blockEnd - at, i + 2 + valueLength - at)
-                        Mqtt5Frames.checkText1(input, i + 2, valueLength, WireField.UserPropertyValue)
+                        Mqtt5Frames.checkText0(input, i + 2, valueLength, WireField.UserPropertyValue)
                         i += 2 + valueLength
                     }
                     0x1C -> {
@@ -172,7 +172,7 @@ public class DisconnectProperties private constructor(
                         val length = (input.getShort(i).toInt() and 0xFFFF)
                         i += 2
                         if (i + length > blockEnd) MqttFailures.lengthMismatch(message, WireField.ServerReference, blockEnd - at, i + length - at)
-                        Mqtt5Frames.checkText1(input, i, length, WireField.ServerReference)
+                        Mqtt5Frames.checkText0(input, i, length, WireField.ServerReference)
                         i += length
                     }
                     else ->

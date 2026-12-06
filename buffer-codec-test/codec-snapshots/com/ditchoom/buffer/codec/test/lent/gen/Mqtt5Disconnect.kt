@@ -82,7 +82,11 @@ public class Mqtt5Disconnect(
             if (p < bodyEnd) p = DisconnectProperties.validate(input, bodyStart, p, bodyEnd, PacketType.Disconnect)
             if (p != bodyEnd) MqttFailures.lengthMismatch(PacketType.Disconnect, WireField.PropertyLength, remaining, p - bodyStart)
             if (reason == DisconnectReasonWire.toWire(DisconnectReasonWire.Default) && (propertiesAt >= bodyEnd || input[propertiesAt].toInt() == 0)) return Normal
-            return Mqtt5Disconnect(DisconnectReasonWire.fromWire(reason), if (propertiesAt >= bodyEnd) DisconnectProperties.None else DisconnectProperties.read(input, propertiesAt))
+            val value = Mqtt5Disconnect(
+                DisconnectReasonWire.fromWire(reason),
+                if (propertiesAt >= bodyEnd) DisconnectProperties.None else DisconnectProperties.read(input, propertiesAt),
+            )
+            return value
         }
     }
 }
