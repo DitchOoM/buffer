@@ -3870,6 +3870,14 @@ internal class LentAnalyzer {
         return null
     }
 
+    /** A schema's `@Check` hook: its type and the field names its `encode` takes. */
+    private fun checkHook(decl: KSClassDeclaration): CheckHook? =
+        annotation(decl, "Check")?.let {
+            val hookDecl = (arg(it, "hook") as KSType).declaration as KSClassDeclaration
+            val encode = hookDecl.getDeclaredFunctions().firstOrNull { f -> f.simpleName.asString() == "encode" }
+            CheckHook(hookDecl.qualifiedName!!.asString(), encode?.parameters?.map { p -> p.name!!.asString() } ?: emptyList())
+        }
+
     fun block(
         decl: KSClassDeclaration,
         root: LentRoot,
@@ -3910,7 +3918,11 @@ internal class LentAnalyzer {
             if (tag.id >= 64) error("block ${decl.simpleName.asString()}: tag ${tag.id} >= 64 is not supported yet", decl)
             tag.rule?.let { root.textRules += it }
         }
-        return TagBlockShape(decl, root, str(a, "name"), str(a, "empty", "None"), tagField, str(a, "lengthField"), tags)
+        val hook =
+            annotation(decl, "Check")?.let { c ->
+                (c.arguments.first { it.name?.asString() == "hook" }.value as KSType).declaration.qualifiedName!!.asString()
+            }
+        return TagBlockShape(decl, root, str(a, "name"), str(a, "empty", "None"), tagField, str(a, "lengthField"), tags, hook)
     }
 
     fun space(
@@ -4224,7 +4236,7 @@ internal class LentAnalyzer {
             error("$where: the entry schema $schema has no fields", decl)
             return null
         }
-        val shape = EntryShape(elementDecl, root, schema.removeSuffix("Wire"), fields)
+        val shape = EntryShape(elementDecl, root, schema.removeSuffix("Wire"), fields, checkHook(elementDecl))
         entriesBySchema[qualified] = shape
         root.entryShapes += shape
         return LentField.ListField(name, tag, ListElement.Entry(shape), nonZero)
@@ -4290,14 +4302,7 @@ internal class LentAnalyzer {
                 return null
             }
         }
-        val hookAnn = annotation(decl, "Check")
-        val hook =
-            hookAnn?.let {
-                val hookType = arg(it, "hook") as KSType
-                val hookDecl = hookType.declaration as KSClassDeclaration
-                val encode = hookDecl.getDeclaredFunctions().firstOrNull { f -> f.simpleName.asString() == "encode" }
-                CheckHook(hookDecl.qualifiedName!!.asString(), encode?.parameters?.map { p -> p.name!!.asString() } ?: emptyList())
-            }
+        val hook = checkHook(decl)
         val packet =
             LentPacket(
                 decl = decl,

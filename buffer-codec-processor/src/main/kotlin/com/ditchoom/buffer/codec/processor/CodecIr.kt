@@ -1727,6 +1727,8 @@ internal class EntryShape(
     val root: LentRoot,
     val name: String,
     val fields: List<LentField>,
+    /** A rule across the entry's fields: `decode(input, head)` after its checks, `encode(fields...)` before sizing. */
+    val hook: CheckHook? = null,
 ) {
     val pkg: String get() = root.pkg
     val headName: String get() = name + "Head"
@@ -1801,6 +1803,8 @@ internal class TagBlockShape(
     val tagField: String,
     val lengthField: String,
     val tags: List<TagSpec>,
+    /** A `@Check` object across the block's tags: `decode(present: Long)` (bit `id` per non-repeated tag seen) and `encode(block)`. */
+    val hook: String? = null,
 ) {
     val pkg: String get() = root.pkg
 }

@@ -51,7 +51,22 @@ internal object MqttFailures : DecodeFailures<PacketType, WireField> {
     override fun zeroNotAllowed(
         message: PacketType,
         field: WireField,
-    ): Nothing = fail(DecodeFailure.ZeroPacketId(message))
+    ): Nothing = fail(if (field == WireField.PacketIdentifier) DecodeFailure.ZeroPacketId(message) else DecodeFailure.EmptyList(message))
+
+    override fun invalidValue(
+        message: PacketType,
+        field: WireField,
+        value: Int,
+    ): Nothing =
+        fail(
+            when (field) {
+                WireField.ProtocolName -> DecodeFailure.InvalidProtocolName
+                WireField.ProtocolLevel -> DecodeFailure.UnsupportedProtocolLevel(value)
+                WireField.ConnectFlags -> ConnectFlags.failure(value)
+                WireField.SubscriptionOptions -> SubscriptionOptionsWire.failure(value)
+                else -> DecodeFailure.ReservedBitSet(field, value)
+            },
+        )
 
     override fun unknownTag(tag: Int): Nothing = fail(DecodeFailure.UnknownProperty(tag))
 
@@ -95,6 +110,11 @@ internal object MqttEncodeFailures : EncodeFailures<PacketType, WireField> {
         field: WireField,
         bytes: Int,
     ): Nothing = refuse(EncodeRefusal.BinaryTooLong(field, bytes))
+
+    override fun zeroNotAllowed(
+        message: PacketType,
+        field: WireField,
+    ): Nothing = refuse(EncodeRefusal.EmptyList(message))
 
     private fun refuse(refusal: EncodeRefusal): Nothing = throw MqttEncodeException(refusal)
 }

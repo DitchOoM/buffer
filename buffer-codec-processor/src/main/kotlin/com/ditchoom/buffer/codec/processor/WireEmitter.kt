@@ -373,6 +373,7 @@ internal object WireEmitter {
         s.l()
         s.l("    /** Content bytes, without the length prefix. Refuses what cannot be sent, before anything is written. */")
         s.l("    internal fun size(): Int {")
+        b.hook?.let { s.l("        ${s.t(it)}.encode(this)") }
         s.l("        if (checkedTags == 0) return fixedBytes")
         s.l("        var n = fixedBytes")
         checked.forEachIndexed { k, t ->
@@ -620,6 +621,7 @@ internal object WireEmitter {
         s.l("                        }")
         s.l("                }")
         s.l("            }")
+        b.hook?.let { s.l("            ${s.t(it)}.decode(seen)") }
         s.l("            return blockEnd")
         s.l("        }")
         s.l()
@@ -1027,7 +1029,6 @@ internal object WireEmitter {
     ) {
         val fixed = p.wireFields.filter { !it.isTail }
         val tails = p.wireFields.filter { it.isTail }
-        val sources = p.gateSources
         if (p.flagFields.isNotEmpty()) s.l("${ind}val flags = frame.flags")
         s.l("${ind}var p = bodyStart")
         val segments = ArrayList<List<LentField>>()
@@ -1041,17 +1042,26 @@ internal object WireEmitter {
         }
         if (current.isNotEmpty()) segments += current
         for (segment in segments) {
-            // phase A: bounds and offsets
-            for (f in segment) {
+            // phase A: bounds and offsets, and the scalars' checks, in declaration order
+            for ((k, f) in segment.withIndex()) {
                 when (f) {
                     is LentField.Prefixed -> {
                         val bound = "if (p + 2 > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.tag)}, remaining, p + 2 - bodyStart)"
+                        // A field running past the body is named itself, unless a carried field follows: then the
+                        // two are bounded together, after the carried one.
+                        val own =
+                            if (segment.getOrNull(k + 1) is LentField.Carried) {
+                                ""
+                            } else {
+                                "if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.tag)}, remaining, p - bodyStart)"
+                            }
                         when (val g = f.presence) {
                             Presence.Always -> {
                                 s.l("$ind$bound")
                                 s.l("${ind}val ${f.name}Length = ${n.u16("p")}")
                                 s.l("${ind}val ${f.name}At = p + 2")
                                 s.l("${ind}p = ${f.name}At + ${f.name}Length")
+                                if (own.isNotEmpty()) s.l("$ind$own")
                             }
                             is Presence.Gated -> {
                                 s.l("${ind}val ${f.name}Present = ${decodeGate(s, g)}")
@@ -1061,6 +1071,7 @@ internal object WireEmitter {
                                 s.l("$ind    $bound")
                                 s.l("$ind    ${f.name}Length = ${n.u16("p")}")
                                 s.l("$ind    p = ${f.name}At + ${f.name}Length")
+                                if (own.isNotEmpty()) s.l("$ind    $own")
                                 s.l("$ind}")
                             }
                         }
@@ -1078,17 +1089,16 @@ internal object WireEmitter {
                         )
                         s.l("${ind}val ${f.name}At = p")
                         s.l("${ind}p += ${f.width.bytes}")
-                        if (f in sources) {
-                            // a later field's presence reads it: checked now, before any offset depends on it
-                            s.l("${ind}val ${f.name} = ${readScalar(n, f.width, "${f.name}At")}")
-                            scalarChecks(s, n, msg, ind, f.name, f.tag, f.nonZero, f.contract, f.hasAccepts)
-                        }
+                        s.l("${ind}val ${f.name} = ${readScalar(n, f.width, "${f.name}At")}")
+                        scalarChecks(s, n, msg, ind, f.name, f.tag, f.nonZero, f.contract, f.hasAccepts)
                     }
                     is LentField.Block -> {
                         if (f.presence is Presence.Gated) {
                             s.l("${ind}val ${f.name}Present = ${decodeGate(s, f.presence)}")
                         }
-                        s.l("${ind}if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.block.lengthField)}, remaining, p + 1 - bodyStart)")
+                        // a missing length byte is the block's to name, after the checks before it
+                        val bound = "if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.block.lengthField)}, remaining, p + 1 - bodyStart)"
+                        if (f.presence is Presence.Gated) s.l("${ind}if (${f.name}Present) $bound") else s.l("$ind$bound")
                         s.l("${ind}val ${f.name}At = p")
                     }
                     is LentField.LentBytes, is LentField.ListField -> s.l("${ind}val ${f.name}At = p")
@@ -1097,7 +1107,7 @@ internal object WireEmitter {
             }
             // A prefix or carried field moves p without a bound; the segment's end checks it before any read.
             val last = segment.last()
-            if (last is LentField.Prefixed || last is LentField.Carried) {
+            if (last is LentField.Carried) {
                 s.l("${ind}if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(last.tag)}, remaining, p - bodyStart)")
             }
             // phase B: checks in declaration order
@@ -1114,17 +1124,12 @@ internal object WireEmitter {
                         if (f.nonZero) s.l("$ind    if (${f.name} == 0) ${n.f}.zeroNotAllowed($msg, ${n.field(f.tag)})")
                         s.l("$ind}")
                     }
-                    is LentField.Scalar ->
-                        if (f !in sources) {
-                            s.l("${ind}val ${f.name} = ${readScalar(n, f.width, "${f.name}At")}")
-                            scalarChecks(s, n, msg, ind, f.name, f.tag, f.nonZero, f.contract, f.hasAccepts)
-                        }
                     is LentField.Block -> {
                         val validate = "p = ${s.t(p.pkg + "." + f.block.name)}.validate(input, bodyStart, ${f.name}At, bodyEnd, $msg)"
                         if (f.presence is Presence.Gated) s.l("${ind}if (${f.name}Present) $validate") else s.l("$ind$validate")
                     }
                     is LentField.ListField -> listWalk(s, n, p, f, msg, ind)
-                    is LentField.PrefixedBytes, is LentField.LentBytes, is LentField.Flag -> Unit
+                    is LentField.Scalar, is LentField.PrefixedBytes, is LentField.LentBytes, is LentField.Flag -> Unit
                 }
             }
         }
@@ -2291,6 +2296,7 @@ internal object WireEmitter {
         s.l()
         s.l("    /** The entry's bytes. Refuses what cannot be sent, before anything is written. */")
         s.l("    internal fun size(): Int {")
+        shape.hook?.let { h -> s.l("        ${s.t(h.type)}.encode(${h.encodeParams.joinToString(", ") { "$it = $it" }})") }
         s.l("        var n = 0")
         for (f in shape.fields) {
             when (f) {
@@ -2344,11 +2350,16 @@ internal object WireEmitter {
                 is LentField.Scalar -> {
                     s.l("            if (p + ${f.width.bytes} > end) ${n.f}.lengthMismatch($msg, $fld, remaining, p + ${f.width.bytes} - bodyStart)")
                     s.l("            val ${f.name} = ${readScalar(n, f.width, "p")}")
-                    scalarChecks(s, n, msg, "            ", f.name, f.tag, f.nonZero, f.contract, f.hasAccepts)
                     s.l("            p += ${f.width.bytes}")
                 }
                 else -> Unit
             }
+        }
+        // The hook sees the entry once its bounds and text are checked, before its scalars' values are:
+        // it reads a scalar raw, through its contract's fromWire.
+        shape.hook?.let { s.l("            ${s.t(it.type)}.decode(input, ${shape.headName}.of(input, at - input.position()))") }
+        for (f in shape.fields.filterIsInstance<LentField.Scalar>()) {
+            scalarChecks(s, n, msg, "            ", f.name, f.tag, f.nonZero, f.contract, f.hasAccepts)
         }
         s.l("            return p")
         s.l("        }")
