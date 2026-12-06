@@ -35,7 +35,6 @@ import com.ditchoom.buffer.codec.wire.Shape
 import com.ditchoom.buffer.codec.wire.Tag
 import com.ditchoom.buffer.codec.wire.TagBlock
 import com.ditchoom.buffer.codec.wire.TagKind
-import com.ditchoom.buffer.codec.wire.TagSpace
 import com.ditchoom.buffer.codec.wire.Tail
 import com.ditchoom.buffer.codec.wire.Text
 

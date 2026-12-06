@@ -14,7 +14,6 @@ import com.ditchoom.buffer.codec.test.lent.mqtt.MaximumPacketSize
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttCodecInternals
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttDecodeException
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttEncodeException
-import com.ditchoom.buffer.codec.test.lent.mqtt.PacketType
 import com.ditchoom.buffer.codec.test.lent.mqtt.ProblemInformationRequest
 import com.ditchoom.buffer.codec.test.lent.mqtt.PubRelReason
 import com.ditchoom.buffer.codec.test.lent.mqtt.QoS
@@ -41,13 +40,13 @@ import kotlin.jvm.JvmInline
  */
 
 /** The protocol name's length prefix: always 4. */
-enum class ProtocolNameLength { Four }
+enum class ProtocolNameLength { Four, }
 
 /** The protocol name: always "MQTT". */
-enum class ProtocolName { Mqtt }
+enum class ProtocolName { Mqtt, }
 
 /** The protocol level this root accepts. */
-enum class ProtocolLevel { V5 }
+enum class ProtocolLevel { V5, }
 
 /** CONNECT's flags byte (§3.1.2.3). Decode has refused the reserved bit, QoS 3 and Will bits without a Will. */
 @JvmInline
@@ -378,7 +377,11 @@ internal object ConnAckSessionPresent {
         sessionPresent: SessionPresent,
         reason: ConnAckReason,
     ) {
-        if (sessionPresent == SessionPresent.Present && reason != ReasonCode.Success) MqttEncodeFailures.conditionMismatch(WireField.ConnAckFlags)
+        if (sessionPresent == SessionPresent.Present &&
+            reason != ReasonCode.Success
+        ) {
+            MqttEncodeFailures.conditionMismatch(WireField.ConnAckFlags)
+        }
     }
 }
 
@@ -463,7 +466,11 @@ internal object SubscriptionRules {
         input: ReadBuffer,
         head: Mqtt5SubscriptionHead,
     ) {
-        val shared = head.withFilter(input) { TopicFilterRules.check(it); isShared(it) }
+        val shared =
+            head.withFilter(input) {
+                TopicFilterRules.check(it)
+                isShared(it)
+            }
         val options = head.options(input)
         // an invalid options byte is the options' own failure, reported after this
         if (shared && SubscriptionOptionsWire.accepts(options.raw) && options.localDelivery == LocalDelivery.NoLocal) {

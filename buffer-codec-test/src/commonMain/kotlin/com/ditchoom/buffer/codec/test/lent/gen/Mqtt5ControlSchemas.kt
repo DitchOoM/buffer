@@ -3,10 +3,10 @@ package com.ditchoom.buffer.codec.test.lent.gen
 import com.ditchoom.buffer.codec.annotations.LengthPrefix
 import com.ditchoom.buffer.codec.annotations.LengthPrefixed
 import com.ditchoom.buffer.codec.annotations.RemainingBytes
-import com.ditchoom.buffer.codec.annotations.WireBytes
 import com.ditchoom.buffer.codec.annotations.When
-import com.ditchoom.buffer.codec.test.lent.mqtt.Availability
+import com.ditchoom.buffer.codec.annotations.WireBytes
 import com.ditchoom.buffer.codec.test.lent.mqtt.AuthReason
+import com.ditchoom.buffer.codec.test.lent.mqtt.Availability
 import com.ditchoom.buffer.codec.test.lent.mqtt.BinaryProperty
 import com.ditchoom.buffer.codec.test.lent.mqtt.ConnAckReason
 import com.ditchoom.buffer.codec.test.lent.mqtt.Interval

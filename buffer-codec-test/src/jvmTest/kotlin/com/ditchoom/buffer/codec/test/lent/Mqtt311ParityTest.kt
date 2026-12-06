@@ -83,7 +83,14 @@ class Mqtt311ParityTest {
             if (o == g) continue
             val type = (input[0].toInt() and 0xFF) ushr 4
             val d = difference(type, o, g)
-            if (d != null) tolerated.merge("type $type: $d", 1, Int::plus) else mismatches += "seed $seed ${input.toHex()}: oracle $o, generated $g"
+            if (d !=
+                null
+            ) {
+                tolerated.merge("type $type: $d", 1, Int::plus)
+            } else {
+                mismatches +=
+                    "seed $seed ${input.toHex()}: oracle $o, generated $g"
+            }
         }
         println("mqtt311 fuzz: by type $counts; tolerated differences $tolerated")
         if (mismatches.isNotEmpty()) fail("${mismatches.size} mismatches:\n" + mismatches.take(30).joinToString("\n"))
@@ -148,7 +155,8 @@ class Mqtt311ParityTest {
                     OracleConnect("c").withWill(Mqtt311Will.Message("will/t", bufferOf(payload), QoS.AtLeastOnce, Retain.Retained)),
                     OracleConnect("c").withCredentials(Mqtt311Credentials.Username("user")),
                     OracleConnect("c").withCredentials(Mqtt311Credentials.UsernameAndPassword("user", bufferOf(payload))),
-                    OracleConnect("ü-中").withWill(Mqtt311Will.Message("w", bufferOf(ByteArray(0)), QoS.ExactlyOnce, Retain.NotRetained))
+                    OracleConnect("ü-中")
+                        .withWill(Mqtt311Will.Message("w", bufferOf(ByteArray(0)), QoS.ExactlyOnce, Retain.NotRetained))
                         .withCredentials(Mqtt311Credentials.UsernameAndPassword("", bufferOf(ByteArray(0)))),
                 ).map { c -> encoded(c.wireSize()) { c.encodeInto(it) } }
             val connAcks =
@@ -166,7 +174,8 @@ class Mqtt311ParityTest {
                     encoded(OraclePublish.wireSize(d, t, payload.size)) { OraclePublish.encodeInto(it, d, r, t, bufferOf(payload)) }
                 }
             val acks = Mqtt311Ack.entries.map { k -> encoded(Mqtt311Ack.WIRE_SIZE) { k.encodeInto(it, id) } }
-            val subscribe = OracleSubscribe(id, listOf(OracleSubscription("a/+/c", QoS.AtMostOnce), OracleSubscription("#", QoS.ExactlyOnce)))
+            val subscribe =
+                OracleSubscribe(id, listOf(OracleSubscription("a/+/c", QoS.AtMostOnce), OracleSubscription("#", QoS.ExactlyOnce)))
             val subAck = OracleSubAck(id, listOf(SubAckReturnCode.granted(QoS.AtLeastOnce), SubAckReturnCode.Failure))
             val unsubscribe = OracleUnsubscribe(id, listOf("a/b", "+/x/#"))
             val empties = Mqtt311Empty.entries.map { k -> encoded(Mqtt311Empty.WIRE_SIZE) { k.encodeInto(it) } }

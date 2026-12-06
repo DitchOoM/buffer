@@ -1102,7 +1102,9 @@ internal object WireEmitter {
                             s.l("${ind}val ${f.name}Present = ${decodeGate(s, f.presence)}")
                         }
                         // a missing length byte is the block's to name, after the checks before it
-                        val bound = "if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.block.lengthField)}, remaining, p + 1 - bodyStart)"
+                        val bound = "if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(
+                            f.block.lengthField,
+                        )}, remaining, p + 1 - bodyStart)"
                         if (f.presence is Presence.Gated) s.l("${ind}if (${f.name}Present) $bound") else s.l("$ind$bound")
                         s.l("${ind}val ${f.name}At = p")
                     }
@@ -1114,7 +1116,9 @@ internal object WireEmitter {
             for (f in segment) {
                 when (f) {
                     is LentField.LentText -> {
-                        val check = "${n.frames}.checkText${p.root.textIndex(f.rule)}(input, ${f.name}At, ${f.name}Length, ${n.field(f.tag)})"
+                        val check = "${n.frames}.checkText${p.root.textIndex(
+                            f.rule,
+                        )}(input, ${f.name}At, ${f.name}Length, ${n.field(f.tag)})"
                         if (f.presence is Presence.Gated) s.l("${ind}if (${f.name}Present) $check") else s.l("$ind$check")
                     }
                     is LentField.Carried -> {
@@ -1369,7 +1373,8 @@ internal object WireEmitter {
         for (f in p.fields) {
             when (f) {
                 is LentField.Prefixed ->
-                    fixedParts += if (f.presence is Presence.Gated) "(if (${f.name}Present) 2 + ${f.name}Bytes else 0)" else "2 + ${f.name}Bytes"
+                    fixedParts +=
+                        if (f.presence is Presence.Gated) "(if (${f.name}Present) 2 + ${f.name}Bytes else 0)" else "2 + ${f.name}Bytes"
                 is LentField.Carried -> fixedParts += "(if (${f.name}Present) ${f.width.bytes} else 0)"
                 is LentField.Scalar -> if (!f.isTail) fixedParts += "${f.width.bytes}"
                 is LentField.Block ->
@@ -1456,8 +1461,8 @@ internal object WireEmitter {
                 is LentField.Prefixed -> {
                     fun put(v: String) {
                         when (f) {
-                            is LentField.LentText -> s.l("${ind}    ${n.text}.write(out, $v, ${f.name}Bytes)")
-                            is LentField.PrefixedBytes -> s.l("${ind}    ${n.text}.writeBytes(out, $v)")
+                            is LentField.LentText -> s.l("$ind    ${n.text}.write(out, $v, ${f.name}Bytes)")
+                            is LentField.PrefixedBytes -> s.l("$ind    ${n.text}.writeBytes(out, $v)")
                         }
                     }
                     when (val v = f.value) {
@@ -1470,7 +1475,7 @@ internal object WireEmitter {
                         }
                         is LentValue.Owning -> {
                             s.l("${ind}${s.t(v.contract)}.fold(${f.name}, {}, {")
-                            s.l("${ind}    out.writeShort(${f.name}Bytes.toShort())")
+                            s.l("$ind    out.writeShort(${f.name}Bytes.toShort())")
                             put("it")
                             s.l("$ind})")
                         }
@@ -1502,7 +1507,10 @@ internal object WireEmitter {
                     when (val e = f.element) {
                         is ListElement.Scalar ->
                             s.l(
-                                "${ind}for (k in 0 until ${f.name}.size) ${writeScalar(e.width, "${s.t(e.contract)}.toWire(${f.name}[k])")}",
+                                "${ind}for (k in 0 until ${f.name}.size) ${writeScalar(
+                                    e.width,
+                                    "${s.t(e.contract)}.toWire(${f.name}[k])",
+                                )}",
                             )
                         is ListElement.Entry -> s.l("${ind}for (k in 0 until ${f.name}.size) ${f.name}[k].write(out)")
                     }
@@ -1644,7 +1652,13 @@ internal object WireEmitter {
                         s.l("    public val ${f.name}: ${s.t(f.type)} get() = ${s.t(f.contract)}.fromWire(${get(l, f.name)})")
                     } else {
                         require(!f.isTail) { "${p.decl.simpleName.asString()}.${f.name}: a tail is packed" }
-                        s.l("    @PublishedApi internal fun ${f.name}Raw(input: ${n.rb}): Int = ${readScalar(n, f.width, "input.position() + ${offset.code}")}")
+                        s.l(
+                            "    @PublishedApi internal fun ${f.name}Raw(input: ${n.rb}): Int = ${readScalar(
+                                n,
+                                f.width,
+                                "input.position() + ${offset.code}",
+                            )}",
+                        )
                         s.l()
                         s.l("    public fun ${f.name}(input: ${n.rb}): ${s.t(f.type)} {")
                         s.l("        fresh(input)")
@@ -1668,7 +1682,9 @@ internal object WireEmitter {
                         s.l("    }")
                         s.l()
                     }
-                    s.l("    /** Every value of the block, copied out. [$bt.${f.block.empty}], shared, when it is empty${if (present != null) " or absent" else ""}. */")
+                    s.l(
+                        "    /** Every value of the block, copied out. [$bt.${f.block.empty}], shared, when it is empty${if (present != null) " or absent" else ""}. */",
+                    )
                     s.l("    public fun ${f.name}(input: ${n.rb}): $bt {")
                     s.l("        fresh(input)")
                     if (present != null) s.l("        if (!${present.code}) return $bt.${f.block.empty}")
@@ -1832,10 +1848,39 @@ internal object WireEmitter {
         val present = g?.let { member(s, n, "@PublishedApi internal", "${f.name}Present", "Boolean", gate(it)) }
         val length =
             if (l.packed(f.name + "Length")) {
-                member(s, n, if (g == null && text) "public" else "@PublishedApi internal", "${f.name}Length", "Int", Ex(get(l, f.name + "Length"), false))
+                member(
+                    s,
+                    n,
+                    if (g == null &&
+                        text
+                    ) {
+                        "public"
+                    } else {
+                        "@PublishedApi internal"
+                    },
+                    "${f.name}Length",
+                    "Int",
+                    Ex(get(l, f.name + "Length"), false),
+                )
             } else {
                 val read = n.u16("input.position() + ${at.code} - 2")
-                member(s, n, "@PublishedApi internal", "${f.name}Length", "Int", Ex(if (present != null) "if (${present.code}) $read else 0" else read, true))
+                member(
+                    s,
+                    n,
+                    "@PublishedApi internal",
+                    "${f.name}Length",
+                    "Int",
+                    Ex(
+                        if (present !=
+                            null
+                        ) {
+                            "if (${present.code}) $read else 0"
+                        } else {
+                            read
+                        },
+                        true,
+                    ),
+                )
             }
         val copy = if (text) "${n.text}.read" else "${n.text}.copy"
         val what = if (text) "string. Allocates the string." else "copy. Allocates the copy."
@@ -1866,7 +1911,9 @@ internal object WireEmitter {
                 s.l("        return $c.fromWire($copy(input, input.position() + ${at.code}, ${length.code}))")
                 s.l("    }")
                 s.l()
-                s.l("    /** Runs [present] with [input] narrowed to the ${f.name}'s bytes, then restores it, or [absent]. Allocates nothing. */")
+                s.l(
+                    "    /** Runs [present] with [input] narrowed to the ${f.name}'s bytes, then restores it, or [absent]. Allocates nothing. */",
+                )
                 s.l("    public inline fun <R> with${cap(f.name)}(")
                 s.l("        input: ${n.rb},")
                 s.l("        absent: () -> R,")
@@ -1904,9 +1951,15 @@ internal object WireEmitter {
         when (val e = f.element) {
             is ListElement.Scalar -> {
                 val w = e.width.bytes
-                s.l("    @PublishedApi internal fun ${f.name}At(input: ${n.rb}, at: Int): $elem = ${s.t(e.contract)}.fromWire(${readScalar(n, e.width, "at")})")
+                s.l(
+                    "    @PublishedApi internal fun ${f.name}At(input: ${n.rb}, at: Int): $elem = ${s.t(
+                        e.contract,
+                    )}.fromWire(${readScalar(n, e.width, "at")})",
+                )
                 s.l()
-                s.l("    /** Runs [block] on each ${f.name} element in order, read from the bytes [head][${f.name}] checked. Allocates nothing. */")
+                s.l(
+                    "    /** Runs [block] on each ${f.name} element in order, read from the bytes [head][${f.name}] checked. Allocates nothing. */",
+                )
                 s.l("    public inline fun forEach${elem.substringAfterLast('.')}(")
                 s.l("        input: ${n.rb},")
                 s.l("        block: ($elem) -> Unit,")
@@ -1929,7 +1982,9 @@ internal object WireEmitter {
             }
             is ListElement.Entry -> {
                 val view = s.t(e.shape.pkg + "." + e.shape.headName)
-                s.l("    /** Runs [block] on a lent view of each ${f.name} entry in order, read from the bytes [head] checked. Allocates nothing. */")
+                s.l(
+                    "    /** Runs [block] on a lent view of each ${f.name} entry in order, read from the bytes [head] checked. Allocates nothing. */",
+                )
                 s.l("    public inline fun forEach${e.shape.name}(")
                 s.l("        input: ${n.rb},")
                 s.l("        block: ($view) -> Unit,")
@@ -2247,7 +2302,8 @@ internal object WireEmitter {
                         }
                     }
                     is LentField.Prefixed -> {
-                        val copy = "${if (f is LentField.LentText) "${n.text}.read" else "${n.text}.copy"}(input, ${f.name}At, ${f.name}Length)"
+                        val reader = if (f is LentField.LentText) "${n.text}.read" else "${n.text}.copy"
+                        val copy = "$reader(input, ${f.name}At, ${f.name}Length)"
                         when (val v = f.value) {
                             LentValue.Plain -> copy
                             is LentValue.Owning -> "if (${f.name}Present) ${s.t(v.contract)}.fromWire($copy) else ${s.t(v.contract)}.Absent"
@@ -2343,12 +2399,20 @@ internal object WireEmitter {
                     s.l("            if (p + 2 > end) ${n.f}.lengthMismatch($msg, $fld, remaining, p + 2 - bodyStart)")
                     s.l("            val ${f.name}Length = ${n.u16("p")}")
                     s.l("            p += 2")
-                    s.l("            if (p + ${f.name}Length > end) ${n.f}.lengthMismatch($msg, $fld, remaining, p + ${f.name}Length - bodyStart)")
-                    if (f is LentField.LentText) s.l("            ${n.frames}.checkText${shape.root.textIndex(f.rule)}(input, p, ${f.name}Length, $fld)")
+                    s.l(
+                        "            if (p + ${f.name}Length > end) ${n.f}.lengthMismatch($msg, $fld, remaining, p + ${f.name}Length - bodyStart)",
+                    )
+                    if (f is LentField.LentText) {
+                        s.l(
+                            "            ${n.frames}.checkText${shape.root.textIndex(f.rule)}(input, p, ${f.name}Length, $fld)",
+                        )
+                    }
                     s.l("            p += ${f.name}Length")
                 }
                 is LentField.Scalar -> {
-                    s.l("            if (p + ${f.width.bytes} > end) ${n.f}.lengthMismatch($msg, $fld, remaining, p + ${f.width.bytes} - bodyStart)")
+                    s.l(
+                        "            if (p + ${f.width.bytes} > end) ${n.f}.lengthMismatch($msg, $fld, remaining, p + ${f.width.bytes} - bodyStart)",
+                    )
                     s.l("            val ${f.name} = ${readScalar(n, f.width, "p")}")
                     s.l("            p += ${f.width.bytes}")
                 }
@@ -2430,7 +2494,11 @@ internal object WireEmitter {
                 is LentField.Prefixed -> {
                     s.l("    @PublishedApi internal fun ${f.name}Offset(input: ${n.rb}): Int = ${offset.code} + 2")
                     s.l()
-                    s.l("    @PublishedApi internal fun ${f.name}Length(input: ${n.rb}): Int = ${n.u16("input.position() + ${f.name}Offset(input) - 2")}")
+                    s.l(
+                        "    @PublishedApi internal fun ${f.name}Length(input: ${n.rb}): Int = ${n.u16(
+                            "input.position() + ${f.name}Offset(input) - 2",
+                        )}",
+                    )
                     s.l()
                     val text = f is LentField.LentText
                     val copy = if (text) "${n.text}.read" else "${n.text}.copy"

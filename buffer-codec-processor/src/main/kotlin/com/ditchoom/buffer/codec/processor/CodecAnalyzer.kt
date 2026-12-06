@@ -3965,7 +3965,9 @@ internal class LentAnalyzer {
     private fun hasFunction(
         decl: KSClassDeclaration,
         name: String,
-    ): Boolean = decl.getDeclaredFunctions().any { it.simpleName.asString() == name } || decl.getDeclaredProperties().any { it.simpleName.asString() == name }
+    ): Boolean =
+        decl.getDeclaredFunctions().any { it.simpleName.asString() == name } ||
+            decl.getDeclaredProperties().any { it.simpleName.asString() == name }
 
     /**
      * The presence of [p]: always, or a `@When("field.property")` on an earlier scalar or (non-carrier)
@@ -3982,7 +3984,10 @@ internal class LentAnalyzer {
         val parts = predicate.split('.')
         val where = "${at.simpleName.asString()}.${p.simpleName.asString()}"
         if (parts.size != 2) {
-            error("$where: @When(\"$predicate\") on a lent field takes \"field.property\", a Boolean property of an earlier field's type", at)
+            error(
+                "$where: @When(\"$predicate\") on a lent field takes \"field.property\", a Boolean property of an earlier field's type",
+                at,
+            )
             return null
         }
         val on = earlier.firstOrNull { it.name == parts[0] }
@@ -4103,7 +4108,9 @@ internal class LentAnalyzer {
                         "$WIRE.LentText", "$WIRE.LentBytes" -> {
                             if (presence is Presence.Gated) {
                                 error(
-                                    "$where: a @When field's type owns its absence, and ${typeName.substringAfterLast('.')} has none; use a " +
+                                    "$where: a @When field's type owns its absence, and ${typeName.substringAfterLast(
+                                        '.',
+                                    )} has none; use a " +
                                         "type whose @WireContract has Absent, fromWire and fold",
                                     decl,
                                 )
@@ -4298,7 +4305,10 @@ internal class LentAnalyzer {
                         (shape == LentOutput.Kinds && !(it is LentField.Scalar || it is LentField.Block))
                 }
             if (refused != null) {
-                error("$schema.${refused.name}: $kindName takes ${if (shape == LentOutput.Kinds) "scalars and blocks" else "no flag bits"}", decl)
+                error(
+                    "$schema.${refused.name}: $kindName takes ${if (shape == LentOutput.Kinds) "scalars and blocks" else "no flag bits"}",
+                    decl,
+                )
                 return null
             }
         }
@@ -4329,7 +4339,9 @@ internal class LentAnalyzer {
 
     /** Every file the root's output reads, contracts included, so incremental KSP hands them all back when one changes. */
     fun sources(root: LentRoot): List<KSFile> =
-        (listOf(root.decl) + root.packets.map { it.decl } + root.blocks.map { it.decl } + root.entryShapes.map { it.decl } + contractOf.values)
-            .mapNotNull { it.containingFile }
+        (
+            listOf(root.decl) + root.packets.map { it.decl } + root.blocks.map { it.decl } + root.entryShapes.map { it.decl } +
+                contractOf.values
+        ).mapNotNull { it.containingFile }
             .distinct()
 }

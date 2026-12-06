@@ -13,9 +13,9 @@ import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5SubAck
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Subscribe
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5UnsubAck
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Unsubscribe
+import com.ditchoom.buffer.codec.test.lent.mqtt.Mqtt5Samples
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttDecodeException
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttFrames
-import com.ditchoom.buffer.codec.test.lent.mqtt.Mqtt5Samples
 import com.ditchoom.buffer.codec.test.lent.mqtt.ProtocolVersion
 import com.ditchoom.buffer.codec.test.lent.mqtt.bufferOf
 import com.ditchoom.buffer.codec.test.lent.mqtt.decodeAny
@@ -51,7 +51,12 @@ class Mqtt5ControlParityTest {
     @Test
     fun peekAgreesOnEveryFirstByte() {
         for (first in 0 until 256) {
-            for (tail in listOf(byteArrayOf(0), byteArrayOf(2, 0, 1), byteArrayOf(0x80.toByte()), byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x7F))) {
+            for (tail in listOf(
+                byteArrayOf(0),
+                byteArrayOf(2, 0, 1),
+                byteArrayOf(0x80.toByte()),
+                byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x7F),
+            )) {
                 val bytes = byteArrayOf(first.toByte()) + tail
                 assertEquals(oraclePeek(bytes), generatedPeek(bytes), "first byte 0x${first.toString(16)} ${bytes.toHex()}")
             }
@@ -167,7 +172,18 @@ class Mqtt5ControlParityTest {
                         val willPayload = h.willPayload(input)
                         val username = h.username(input)
                         val password = h.password(input)
-                        encoded(Mqtt5Connect.wireSize(h.flags, properties, clientId, willProperties, willTopic, willPayload, username, password)) {
+                        encoded(
+                            Mqtt5Connect.wireSize(
+                                h.flags,
+                                properties,
+                                clientId,
+                                willProperties,
+                                willTopic,
+                                willPayload,
+                                username,
+                                password,
+                            ),
+                        ) {
                             Mqtt5Connect.encodeInto(
                                 it,
                                 h.protocolNameLength,
@@ -240,18 +256,30 @@ class Mqtt5ControlParityTest {
                 b =
                     when (random.nextInt(6)) {
                         0 -> b.also { if (it.isNotEmpty()) it[random.nextInt(it.size)] = random.nextInt(256).toByte() }
-                        1 -> b.also { if (it.isNotEmpty()) it[random.nextInt(it.size)] = (it[random.nextInt(it.size)].toInt() xor (1 shl random.nextInt(8))).toByte() }
+                        1 ->
+                            b.also {
+                                if (it.isNotEmpty()) {
+                                    it[random.nextInt(it.size)] =
+                                        (it[random.nextInt(it.size)].toInt() xor (1 shl random.nextInt(8))).toByte()
+                                }
+                            }
                         2 -> if (b.isEmpty()) b else b.copyOf(random.nextInt(b.size))
                         3 -> {
                             val at = random.nextInt(b.size + 1)
                             b.copyOfRange(0, at) + byteArrayOf(random.nextInt(256).toByte()) + b.copyOfRange(at, b.size)
                         }
-                        4 -> if (b.size < 2) b else random.nextInt(b.size).let { at -> b.copyOfRange(0, at) + b.copyOfRange(at + 1, b.size) }
+                        4 ->
+                            if (b.size <
+                                2
+                            ) {
+                                b
+                            } else {
+                                random.nextInt(b.size).let { at -> b.copyOfRange(0, at) + b.copyOfRange(at + 1, b.size) }
+                            }
                         else -> b.also { if (it.size > 1) it[1] = (it.size - 2 + random.nextInt(-2, 3)).toByte() }
                     }
             }
             return b
         }
-
     }
 }

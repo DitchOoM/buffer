@@ -13,6 +13,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.ktlint)
 }
 
 repositories {
@@ -23,7 +24,13 @@ repositories {
 val parityRoots: List<String> =
     listOf(
         "../buffer-codec-test/src/commonMain/kotlin",
-    ) + (providers.gradleProperty("parityRoots").orNull?.split(',')?.filter { it.isNotBlank() } ?: emptyList())
+    ) + (
+        providers
+            .gradleProperty("parityRoots")
+            .orNull
+            ?.split(',')
+            ?.filter { it.isNotBlank() } ?: emptyList()
+    )
 
 kotlin {
     jvmToolchain(21)
@@ -76,3 +83,17 @@ tasks.named<Test>("jvmTest") {
 tasks
     .matching { it.name.startsWith("kspKotlin") }
     .configureEach { dependsOn("kspCommonMainKotlinMetadata") }
+
+ktlint {
+    filter {
+        // generated harness code and buffer-codec-test's schemas (checked in their own module)
+        exclude { it.file.path.contains("/build/") || !it.file.path.contains("/buffer-codec-parity/") }
+    }
+}
+
+tasks
+    .matching { it.name.startsWith("runKtlint") || it.name.startsWith("ktlint") }
+    .configureEach { dependsOn("kspCommonMainKotlinMetadata") }
+
+// The js target exists only so a metadata compilation (and its KSP run) exists; it is never built.
+tasks.matching { it.name == "compileKotlinJs" }.configureEach { enabled = false }

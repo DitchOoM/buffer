@@ -46,7 +46,7 @@ internal object Mqtt311Failures : DecodeFailures<PacketType, WireField> by MqttF
 }
 
 /** The protocol level the 3.1.1 root accepts. */
-enum class ProtocolLevel311 { V311 }
+enum class ProtocolLevel311 { V311, }
 
 /** A 3.1.1 CONNECT's flags byte (§3.1.2.3): as 5.0's, and a password needs a user name. */
 @JvmInline

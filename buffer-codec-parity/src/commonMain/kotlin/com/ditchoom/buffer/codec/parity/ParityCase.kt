@@ -47,7 +47,10 @@ internal fun randomText(r: Random): String {
     repeat(n) {
         val k = r.nextInt(TEXT.length - 1)
         val c = TEXT[k]
-        if (c.isHighSurrogate()) sb.append(c).append(TEXT[k + 1]) else if (!c.isLowSurrogate()) sb.append(c)
+        when {
+            c.isHighSurrogate() -> sb.append(c).append(TEXT[k + 1])
+            !c.isLowSurrogate() -> sb.append(c)
+        }
     }
     return sb.toString()
 }

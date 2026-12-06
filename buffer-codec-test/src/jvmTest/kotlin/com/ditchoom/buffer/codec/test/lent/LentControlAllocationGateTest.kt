@@ -73,7 +73,10 @@ class LentControlAllocationGateTest {
     private fun bytes(
         size: Int,
         write: (com.ditchoom.buffer.WriteBuffer) -> Unit,
-    ) = bufferOf(com.ditchoom.buffer.codec.test.lent.mqtt.encoded(size, write))
+    ) = bufferOf(
+        com.ditchoom.buffer.codec.test.lent.mqtt
+            .encoded(size, write),
+    )
 
     @Test
     fun connect5() {
@@ -111,7 +114,14 @@ class LentControlAllocationGateTest {
 
     @Test
     fun subscribe5() {
-        val s = OracleSubscribe(PacketId.of(3), listOf(OracleSubscription("a/+/c", SubscriptionOptions.of(QoS.AtLeastOnce)), OracleSubscription("b/#", SubscriptionOptions.of(QoS.AtMostOnce))))
+        val s =
+            OracleSubscribe(
+                PacketId.of(3),
+                listOf(
+                    OracleSubscription("a/+/c", SubscriptionOptions.of(QoS.AtLeastOnce)),
+                    OracleSubscription("b/#", SubscriptionOptions.of(QoS.AtMostOnce)),
+                ),
+            )
         val input = bytes(s.wireSize()) { s.encodeInto(it) }
         gate("SUBSCRIBE 5.0 decode, forEach") {
             val frame = Mqtt5Frames.peek(input, 1 shl 20).fold({ it }, { fail() })
@@ -120,7 +130,11 @@ class LentControlAllocationGateTest {
             h.forEachMqtt5Subscription(input) { e -> sink += e.options(input).raw + e.withFilter(input) { it.remaining() } }
             if (h.properties(input) !== SubscribeProperties.None) fail()
         }
-        val list = listOf(Mqtt5Subscription("a/+/c", SubscriptionOptions.of(QoS.AtLeastOnce)), Mqtt5Subscription("b/#", SubscriptionOptions.of(QoS.AtMostOnce)))
+        val list =
+            listOf(
+                Mqtt5Subscription("a/+/c", SubscriptionOptions.of(QoS.AtLeastOnce)),
+                Mqtt5Subscription("b/#", SubscriptionOptions.of(QoS.AtMostOnce)),
+            )
         val id = PacketId.of(3)
         gate("SUBSCRIBE 5.0 encode, prebuilt list") {
             out.position(0)
@@ -178,7 +192,10 @@ class LentControlAllocationGateTest {
         val id = PacketId.of(9)
         gate("PUBREL 3.1.1 decode and encode") {
             val frame = Mqtt311Frames.peek(ack, 1 shl 20).fold({ it }, { fail() })
-            sink += Mqtt311AckKind.PubRel.decode(ack, frame).packetId.value
+            sink +=
+                Mqtt311AckKind.PubRel
+                    .decode(ack, frame)
+                    .packetId.value
             out.position(0)
             Mqtt311AckKind.PubRel.encodeInto(out, id)
         }
