@@ -33,6 +33,17 @@ public object Mqtt5Frames {
                         4 -> flags == 0
                         5 -> flags == 0
                         14 -> flags == 0
+                        1 -> flags == 0
+                        2 -> flags == 0
+                        6 -> flags == 2
+                        7 -> flags == 0
+                        8 -> flags == 2
+                        9 -> flags == 0
+                        10 -> flags == 2
+                        11 -> flags == 0
+                        12 -> flags == 0
+                        13 -> flags == 0
+                        15 -> flags == 0
                         else -> false
                     }
                 if (accepted) set[first ushr 6] = set[first ushr 6] or (1L shl (first and 63))
@@ -84,6 +95,17 @@ public object Mqtt5Frames {
             4 -> MqttFailures.invalidFlags(PacketType.PubAck, first and 0x0F)
             5 -> MqttFailures.invalidFlags(PacketType.PubRec, first and 0x0F)
             14 -> MqttFailures.invalidFlags(PacketType.Disconnect, first and 0x0F)
+            1 -> MqttFailures.invalidFlags(PacketType.Connect, first and 0x0F)
+            2 -> MqttFailures.invalidFlags(PacketType.ConnAck, first and 0x0F)
+            6 -> MqttFailures.invalidFlags(PacketType.PubRel, first and 0x0F)
+            7 -> MqttFailures.invalidFlags(PacketType.PubComp, first and 0x0F)
+            8 -> MqttFailures.invalidFlags(PacketType.Subscribe, first and 0x0F)
+            9 -> MqttFailures.invalidFlags(PacketType.SubAck, first and 0x0F)
+            10 -> MqttFailures.invalidFlags(PacketType.Unsubscribe, first and 0x0F)
+            11 -> MqttFailures.invalidFlags(PacketType.UnsubAck, first and 0x0F)
+            12 -> MqttFailures.invalidFlags(PacketType.PingReq, first and 0x0F)
+            13 -> MqttFailures.invalidFlags(PacketType.PingResp, first and 0x0F)
+            15 -> MqttFailures.invalidFlags(PacketType.Auth, first and 0x0F)
             else -> MqttFailures.reservedType(first ushr 4)
         }
 
@@ -94,6 +116,17 @@ public object Mqtt5Frames {
             4 -> PacketType.PubAck
             5 -> PacketType.PubRec
             14 -> PacketType.Disconnect
+            1 -> PacketType.Connect
+            2 -> PacketType.ConnAck
+            6 -> PacketType.PubRel
+            7 -> PacketType.PubComp
+            8 -> PacketType.Subscribe
+            9 -> PacketType.SubAck
+            10 -> PacketType.Unsubscribe
+            11 -> PacketType.UnsubAck
+            12 -> PacketType.PingReq
+            13 -> PacketType.PingResp
+            15 -> PacketType.Auth
             else -> MqttFailures.reservedType(type)
         }
 

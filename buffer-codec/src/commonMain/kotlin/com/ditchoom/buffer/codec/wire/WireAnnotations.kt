@@ -18,8 +18,19 @@ import kotlin.reflect.KClass
  * - A [FlagBits] field that is a [CarriedBy] carrier: `fromWire(bits: Int, carried: Int): T`,
  *   `toWire(value: T): Int`, `carries(bits: Int): Boolean`, `carried(value: T): Int`, optional
  *   `accepts(bits: Int): Boolean`.
- * - `@WireBytes` scalar field `T`: `fromWire(raw: Int): T`, `toWire(value: T): Int`; a [Tail] field also
- *   `Default: T`.
+ * - `@WireBytes` scalar field `T` (1, 2 or 4 bytes): `fromWire(raw: Int): T`, `toWire(value: T): Int`,
+ *   optional `accepts(raw: Int): Boolean` (refused through `DecodeFailures.invalidValue`); a [Tail]
+ *   field also `Default: T`.
+ * - A `@When("field.property")` field `T` (prefixed text or bytes): `Absent: T`, `fromWire(text:
+ *   String)` or `fromWire(bytes: ReadBuffer)`, and `fold(value, absent, present)`. The property is a
+ *   `Boolean` of an earlier `@WireBytes` scalar's or [FlagBits] field's type; encode refuses a value
+ *   that disagrees with it (`EncodeFailures.conditionMismatch`). A [TagBlock] field may be `@When`
+ *   too: absent, it reads as the empty block.
+ * - `@RemainingBytes` list, the last field: `List<T>` of a `@WireBytes` scalar `T` (its contract
+ *   above), or `List<XWire>` of an entry schema `XWire` (an interface of scalars and prefixed fields,
+ *   which generates the owned `X` and the lent view `XHead`; a [Check] on it sees each entry once its
+ *   bounds and text are checked). The head walks it in place with an inline `forEachX`; the owned
+ *   shape holds a `List`. [NonZero] refuses an empty list both ways.
  * - [Tag] scalar value `T` (U8/U16/Vbi take `Int`, U32 takes `Long`): `Absent: T`,
  *   `fromWire(raw): T`, `fold(value: T, absent: () -> R, present: (raw) -> R): R`, optional
  *   `accepts(raw): Boolean`. Text and binary tags the same with `String` / `ReadBuffer`.
@@ -27,6 +38,8 @@ import kotlin.reflect.KClass
  *   `get(index)`.
  * - [Repeated] text-pair tag: `Empty`, `fromWire(names: List<String>, values: List<String>)`; the
  *   value type's own `size`, `name(index)`, `value(index)`.
+ *
+ * Every annotation on a lent field is read or refused at compile time: none is ignored.
  */
 
 /**
@@ -165,9 +178,10 @@ annotation class Tail(
 
 /**
  * A rule across fields. [hook] is an `object` with `decode(input: ReadBuffer, head: <Head>)`, run
- * at the end of `head()`, and `encode(...)`, whose parameters name schema fields (`x` for a value,
- * `xBytes` for a text field's computed size), run once those sizes are known and before anything
- * is written.
+ * at the end of `head()` (an owned shape passes its value), and `encode(...)`, whose parameters name
+ * schema fields (`x` for a value, `xBytes` for a text field's computed size), run once those sizes
+ * are known and before anything is written. On a [TagBlock]: `decode(present: Long)`, bit `id` set
+ * per non-[Repeated] tag seen, and `encode(block)`.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.SOURCE)
