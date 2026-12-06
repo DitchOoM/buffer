@@ -132,7 +132,8 @@ class WriteTextAllocationTest {
             assertEquals(1 + expected.size, lenient.position(), "lenient length of ${text.map { it.code }}")
             lenient.resetForRead()
             lenient.readByte()
-            assertContentEquals(expected, lenient.readByteArray(expected.size), "lenient bytes of ${text.map { it.code }}")
+            val codes = text.map { it.code }
+            assertContentEquals(expected, lenient.readByteArray(expected.size), "lenient bytes of $codes")
 
             val strict = AddresslessDirectBuffer(ByteBuffer.allocateDirect(expected.size + 2))
             strict.writeByte(7)
@@ -143,7 +144,7 @@ class WriteTextAllocationTest {
                 strict.writeString(text, Charset.UTF8)
                 strict.resetForRead()
                 strict.readByte()
-                assertContentEquals(expected, strict.readByteArray(expected.size), "strict bytes of ${text.map { it.code }}")
+                assertContentEquals(expected, strict.readByteArray(expected.size), "strict bytes of $codes")
             }
         }
     }
