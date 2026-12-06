@@ -4265,15 +4265,15 @@ internal class LentAnalyzer {
             error("$schema: several @Packet need @Kinds", decl)
             return null
         }
-        if (shape == LentOutput.Head && str(first, "head").isEmpty()) {
-            error("$schema: a head-shaped @Packet names its head (@Packet(head = …))", decl)
-            return null
-        }
+        // reported beside the fields' own errors, not instead of them
+        val headless = shape == LentOutput.Head && str(first, "head").isEmpty()
+        if (headless) error("$schema: a head-shaped @Packet names its head (@Packet(head = …))", decl)
         val fields = ArrayList<LentField>()
         val types = HashMap<String, KSClassDeclaration>()
         for (p in decl.getDeclaredProperties()) {
             fields += field(p, decl, root, Place.Packet, fields, types, blocksBySchema) ?: return null
         }
+        if (headless) return null
         val toEnd = fields.indexOfFirst { it is LentField.LentBytes || it is LentField.ListField }
         if (toEnd >= 0 && toEnd != fields.lastIndex) {
             error("$schema.${fields[toEnd].name}: runs to the body's end, so it is the last field", decl)
