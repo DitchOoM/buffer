@@ -587,29 +587,37 @@ class XorMaskTests {
         val maskBytes = intArrayOf(0x9A, 0x3C, 0x5E, 0x71)
         val factories = listOf(BufferFactory.managed(), BufferFactory.Default)
         val orders = listOf(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)
-        for (srcFactory in factories) for (srcOrder in orders) for (dstFactory in factories) for (dstOrder in orders) {
-            for (size in 0..19) for (maskOffset in 0..3) {
-                val where = "src=$srcOrder dst=$dstOrder size=$size maskOffset=$maskOffset"
-                // Positions not at 0, so absolute indexing is checked against the position.
-                val src = srcFactory.allocate(size + 3, srcOrder)
-                src.position(3)
-                for (i in 0 until size) src.writeByte((i * 31 + 5).toByte())
-                src.position(3)
-                val dst = dstFactory.allocate(size + 5, dstOrder) as ReadWriteBuffer
-                dst.position(5)
-                dst.xorMaskCopy(src, mask, maskOffset)
-                assertEquals(size + 3, src.position(), "source position, $where")
-                assertEquals(size + 5, dst.position(), "destination position, $where")
-                for (i in 0 until size) {
-                    val expected = ((i * 31 + 5) xor maskBytes[(i + maskOffset) and 3]).toByte()
-                    assertEquals(expected, dst[5 + i], "xorMaskCopy byte $i, $where")
-                }
-                // xorMask in place with the same offset undoes it.
-                dst.position(5)
-                dst.xorMask(mask, maskOffset)
-                assertEquals(size + 5, dst.limit(), "xorMask limit, $where")
-                for (i in 0 until size) {
-                    assertEquals((i * 31 + 5).toByte(), dst[5 + i], "xorMask byte $i, $where")
+        for (srcFactory in factories) {
+            for (srcOrder in orders) {
+                for (dstFactory in factories) {
+                    for (dstOrder in orders) {
+                        for (size in 0..19) {
+                            for (maskOffset in 0..3) {
+                                val where = "src=$srcOrder dst=$dstOrder size=$size maskOffset=$maskOffset"
+                                // Positions not at 0, so absolute indexing is checked against the position.
+                                val src = srcFactory.allocate(size + 3, srcOrder)
+                                src.position(3)
+                                for (i in 0 until size) src.writeByte((i * 31 + 5).toByte())
+                                src.position(3)
+                                val dst = dstFactory.allocate(size + 5, dstOrder) as ReadWriteBuffer
+                                dst.position(5)
+                                dst.xorMaskCopy(src, mask, maskOffset)
+                                assertEquals(size + 3, src.position(), "source position, $where")
+                                assertEquals(size + 5, dst.position(), "destination position, $where")
+                                for (i in 0 until size) {
+                                    val expected = ((i * 31 + 5) xor maskBytes[(i + maskOffset) and 3]).toByte()
+                                    assertEquals(expected, dst[5 + i], "xorMaskCopy byte $i, $where")
+                                }
+                                // xorMask in place with the same offset undoes it.
+                                dst.position(5)
+                                dst.xorMask(mask, maskOffset)
+                                assertEquals(size + 5, dst.limit(), "xorMask limit, $where")
+                                for (i in 0 until size) {
+                                    assertEquals((i * 31 + 5).toByte(), dst[5 + i], "xorMask byte $i, $where")
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
