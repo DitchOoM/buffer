@@ -57,6 +57,16 @@ jobs:
             # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
             # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
             tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer:lincheckTest"
+          # The allocation gates again with C1 only (no C2, so no escape analysis). An
+          # allocation that C2 happens to scalar-replace passes under jvmTest and still costs
+          # a consumer on Android, an interpreter, or a C1-tiered JVM; this leg makes it fail.
+          # Its own leg because a Test task's JVM flags are fixed for the whole invocation.
+          - name: jvm-c1-alloc
+            tasks: >-
+              :buffer:jvmTest --tests '*AllocationTest'
+              :buffer-codec-test:jvmTest --tests '*AllocationTest'
+              -PbufferTestJvmArgs=-XX:TieredStopAtLevel=1
+              -PcodecTestJvmArgs=-XX:TieredStopAtLevel=1
           - name: js-wasm
             tasks: "jsNodeTest jsBrowserTest wasmJsNodeTest wasmJsBrowserTest"
           # The host-JVM Android unit tasks run here so contributors can reproduce them on
