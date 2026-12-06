@@ -4,6 +4,7 @@ import java.io.RandomAccessFile
 import java.nio.Buffer
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
+import java.nio.charset.MalformedInputException
 
 // IndexOutOfBoundsException is exactly the type the JDK throws from absolute-index
 // ByteBuffer.get/put(index, ...) and System.arraycopy; it is the most specific catchable
@@ -494,10 +495,14 @@ abstract class BaseJvmBuffer protected constructor(
         text: CharSequence,
         charset: Charset,
     ): WriteBuffer {
-        // Native-backed buffers encode UTF-8 straight to the address (no per-byte session() check,
-        // no intermediate char[]/byte[]). Heap buffers and non-UTF-8 fall through to the encoder,
-        // whose encodeArrayLoop is already fast for heap destinations.
-        if (charset == Charset.UTF8 && tryWriteUtf8ToNative(text)) {
+        // UTF-8 never wraps the text in a CharBuffer (56 B a call): native-backed buffers encode straight
+        // to the address; the rest check the text first (rejection writes nothing, as on the native
+        // path) and then take the substituting encoder, whose bytes are the strict ones for valid text.
+        if (charset == Charset.UTF8) {
+            if (!tryWriteUtf8ToNative(text)) {
+                if (Utf8TextEncoder.firstMalformedIndex(text) >= 0) throw MalformedInputException(1)
+                writeUtf8Substituting(text)
+            }
             return this
         }
         val encoder = charset.toEncoder()
@@ -592,46 +597,13 @@ abstract class BaseJvmBuffer protected constructor(
     /** Encodes with U+FFFD substitution and returns the bytes written. */
     private fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
-        val heap = byteBuffer
-        if (heap.hasArray()) {
+        val destination = byteBuffer
+        if (destination.hasArray()) {
             // Straight into the backing array: no CharBuffer wrapper per write.
-            position(encodeUtf8SubstitutingToArray(text, heap.array(), heap.arrayOffset(), start, limit()))
+            position(encodeUtf8SubstitutingToArray(text, destination.array(), destination.arrayOffset(), start, limit()))
         } else if (!tryWriteUtf8LenientToNative(text)) {
-            // No array and no native address: the REPLACE-configured encoder.
-            val encoder = utf8LenientEncoder.get()
-            encoder.reset()
-            val result = encoder.encode(CharBuffer.wrap(text), byteBuffer, true)
-            if (result.isOverflow) {
-                throw BufferOverflowException(
-                    "Buffer overflow: cannot encode UTF-8 string of ${text.length} char(s) at position " +
-                        "${position()} (limit=${limit()}, remaining=${remaining()})",
-                )
-            }
-            // REPLACE mode cannot produce malformed/unmappable results for UTF-8, so `result` needs no
-            // malformed/unmappable branch — but the encode is not finished until `flush`, and skipping
-            // it silently dropped a TRAILING unpaired surrogate's replacement on Android.
-            //
-            // `CharsetEncoder` requires flush after the final `encode` (endOfInput = true), and the two
-            // JDKs disagree about how much that call is still owed. A trailing high surrogate leaves the
-            // encoder holding the pending half: the JDK emits its replacement during `encode`, so the
-            // omission was invisible for years, while Android's ICU-backed encoder emits it only here.
-            // Measured on ART (API 33), encoding a lone surrogate with a U+FFFD replacement:
-            //
-            //     encode -> UNDERFLOW, wrote 0, input fully consumed
-            //     flush  -> UNDERFLOW, wrote 3
-            //
-            // So `Utf8.Lenient` — documented "identical bytes on every platform" — wrote nothing at all
-            // on Android for any text ENDING in an unpaired surrogate, while `utf8Size()` still counted
-            // the three bytes it promises to match. Text with a surrogate anywhere but last was already
-            // correct, because the following char forces the encoder to resolve it during `encode`;
-            // that is why this hid behind every corpus whose ill-formed cases were not final.
-            val flushed = encoder.flush(byteBuffer)
-            if (flushed.isOverflow) {
-                throw BufferOverflowException(
-                    "Buffer overflow: cannot flush UTF-8 encoding of ${text.length} char(s) at position " +
-                        "${position()} (limit=${limit()}, remaining=${remaining()})",
-                )
-            }
+            // No array and no native address (Android, JDK 8-20 without --add-opens): absolute puts.
+            position(encodeUtf8SubstitutingToByteBuffer(text, destination, start, limit()))
         }
         return position() - start
     }

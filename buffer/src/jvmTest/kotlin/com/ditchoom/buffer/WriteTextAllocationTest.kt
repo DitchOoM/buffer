@@ -1,13 +1,17 @@
 package com.ditchoom.buffer
 
 import java.lang.management.ManagementFactory
+import java.nio.ByteBuffer
+import java.nio.charset.MalformedInputException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
- * `writeText` allocates nothing in steady state, on heap and default buffers, in every script. The
- * heap path used to wrap the text in a `CharBuffer` (56 B) on every call.
+ * `writeText` and `writeString(UTF-8)` allocate nothing in steady state, on heap, default and
+ * address-less direct buffers, in every script. Every path but the native one used to wrap the text
+ * in a `CharBuffer` (56 B) on every call.
  */
 class WriteTextAllocationTest {
     private val threadBean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
@@ -24,10 +28,16 @@ class WriteTextAllocationTest {
         listOf<Pair<String, (Int) -> PlatformBuffer>>(
             "managed" to { n -> BufferFactory.managed().allocate(n) },
             "default" to { n -> BufferFactory.Default.allocate(n) },
-            // Not `deterministic`: below JDK 21 without --add-opens its direct buffer has no native
-            // address, and that fallback still goes through a CharsetEncoder (jvmFfmTest covers the
-            // FFM deterministic buffer, which encodes straight to its address).
+            // What Android's direct buffers, JDK 8-20 without --add-opens, and a fat jar without
+            // `Multi-Release` get: a direct buffer whose address this library cannot resolve.
+            "addressless direct" to { n -> AddresslessDirectBuffer(ByteBuffer.allocateDirect(n)) },
         )
+
+    private class AddresslessDirectBuffer(
+        byteBuffer: ByteBuffer,
+    ) : BaseJvmBuffer(byteBuffer) {
+        override fun slice(byteOrder: ByteOrder): PlatformBuffer = AddresslessDirectBuffer(byteBuffer.slice())
+    }
 
     /** Fewest bytes per call over 8 rounds: one round can be charged a JIT compile request's own allocation. */
     private fun bytesPerCall(block: () -> Unit): Long {
@@ -50,26 +60,29 @@ class WriteTextAllocationTest {
             for ((kind, allocate) in kinds) {
                 for (policy in listOf(Utf8.Strict, Utf8.Lenient)) {
                     val case = "$label/$kind/${policy::class.simpleName}"
-                    val bytes = steadyStateBytes(text, allocate, policy, case)
+                    val bytes = steadyStateBytes(text, allocate, case) { writeText(text, policy) }
                     if (bytes != 0L) failures += "$bytes B/call [$case]"
                 }
+                val case = "$label/$kind/writeString"
+                val bytes = steadyStateBytes(text, allocate, case) { writeString(text, Charset.UTF8) }
+                if (bytes != 0L) failures += "$bytes B/call [$case]"
             }
         }
-        assertEquals(emptyList(), failures, "writeText allocated")
+        assertEquals(emptyList(), failures, "a UTF-8 write allocated")
     }
 
     /** Checks the bytes once, warms up, then measures one write's allocation. */
     private fun steadyStateBytes(
         text: String,
         allocate: (Int) -> PlatformBuffer,
-        policy: TextPolicy<*, *>,
         label: String,
+        writeOnce: PlatformBuffer.() -> Unit,
     ): Long {
         val expected = text.encodeToByteArray()
         val buffer = allocate(expected.size)
         val write = {
             buffer.position(0)
-            buffer.writeText(text, policy)
+            buffer.writeOnce()
         }
         write()
         buffer.resetForRead()
@@ -103,5 +116,44 @@ class WriteTextAllocationTest {
             buffer.resetForRead()
             assertContentEquals(expected, buffer.readByteArray(expected.size), "bytes for ${text.length} chars")
         }
+    }
+
+    @Test
+    fun addresslessDirectWritesTheSameBytesAsTheHeap() {
+        // Lone surrogates anywhere (last included: Android's encoder once dropped a trailing one's
+        // U+FFFD), pairs, every UTF-8 length; Lenient substitutes, writeString and Strict refuse
+        // without moving the position.
+        val cases = listOf("a", "é", "中", "😀", "\uD800", "x\uDBFF", "\uDC00\uD800", "a\uD800b", "😀é中a")
+        for (text in cases) {
+            val expected = Utf8TextEncoder.encodeSubstituting(text)
+            val lenient = AddresslessDirectBuffer(ByteBuffer.allocateDirect(expected.size + 2))
+            lenient.writeByte(7)
+            lenient.writeText(text, Utf8.Lenient)
+            assertEquals(1 + expected.size, lenient.position(), "lenient length of ${text.map { it.code }}")
+            lenient.resetForRead()
+            lenient.readByte()
+            assertContentEquals(expected, lenient.readByteArray(expected.size), "lenient bytes of ${text.map { it.code }}")
+
+            val strict = AddresslessDirectBuffer(ByteBuffer.allocateDirect(expected.size + 2))
+            strict.writeByte(7)
+            if (Utf8TextEncoder.firstMalformedIndex(text) >= 0) {
+                assertFailsWith<MalformedInputException> { strict.writeString(text, Charset.UTF8) }
+                assertEquals(1, strict.position(), "a refused write moved the position")
+            } else {
+                strict.writeString(text, Charset.UTF8)
+                strict.resetForRead()
+                strict.readByte()
+                assertContentEquals(expected, strict.readByteArray(expected.size), "strict bytes of ${text.map { it.code }}")
+            }
+        }
+    }
+
+    @Test
+    fun addresslessDirectOverflowThrowsBeforeWritingPastTheLimit() {
+        val buffer = AddresslessDirectBuffer(ByteBuffer.allocateDirect(4))
+        buffer.writeByte(7)
+        assertFailsWith<BufferOverflowException> { buffer.writeString("abcd", Charset.UTF8) }
+        assertFailsWith<BufferOverflowException> { buffer.writeText("ab中", Utf8.Lenient) }
+        assertEquals(1, buffer.position())
     }
 }
