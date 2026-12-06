@@ -9,6 +9,7 @@ import com.ditchoom.buffer.unwrapFully
 import java.nio.Buffer
 import java.nio.ByteBuffer
 import java.util.zip.CRC32
+import java.util.zip.DataFormatException
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 
@@ -168,9 +169,17 @@ private fun Inflater.setInputFrom(buffer: ReadBuffer) {
 }
 
 /**
- * Inflates into a ByteBuffer, using the most efficient method available.
+ * Inflates into a ByteBuffer, using the most efficient method available. Corrupt input
+ * ([DataFormatException]) becomes the [CompressionException] every backend raises for it.
  */
-private fun Inflater.inflateInto(buffer: ByteBuffer): Int {
+private fun Inflater.inflateInto(buffer: ByteBuffer): Int =
+    try {
+        inflateIntoUnchecked(buffer)
+    } catch (corrupt: DataFormatException) {
+        throw CompressionException("Corrupt compressed data: ${corrupt.message}", corrupt)
+    }
+
+private fun Inflater.inflateIntoUnchecked(buffer: ByteBuffer): Int {
     try {
         return inflate(buffer)
     } catch (_: NoSuchMethodError) {
