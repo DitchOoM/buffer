@@ -649,7 +649,8 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     /**
-     * Optimized XOR mask using ByteBuffer getLong/putLong with forced BIG_ENDIAN.
+     * XOR mask 8 bytes at a time with absolute getLong/putLong in the buffer's own byte order (the
+     * mask is byte-swapped to match), so nothing is allocated: no BIG_ENDIAN duplicate per call.
      */
     override fun xorMask(
         mask: Int,
@@ -658,53 +659,28 @@ abstract class BaseJvmBuffer protected constructor(
         if (mask == 0) return
         val pos = position()
         val lim = limit()
-        val size = lim - pos
-        if (size == 0) return
-
-        // Rotate the mask so that mask byte at (maskOffset % 4) becomes byte 0
-        val shift = (maskOffset and 3) * Byte.SIZE_BITS
-        val rotatedMask =
-            if (shift == 0) mask else (mask shl shift) or (mask ushr (Int.SIZE_BITS - shift))
-
-        // Create 8-byte mask (big-endian: rotatedMask repeated twice)
-        val maskLong = (rotatedMask.toLong() shl Int.SIZE_BITS) or (rotatedMask.toLong() and LOW_INT_MASK)
-
-        // Use a duplicate with BIG_ENDIAN to avoid byte-order interference
-        val dup = byteBuffer.duplicate()
-        (dup as java.nio.Buffer).position(pos)
-        (dup as java.nio.Buffer).limit(lim)
-        dup.order(java.nio.ByteOrder.BIG_ENDIAN)
+        if (lim == pos) return
+        val bb = byteBuffer
+        val maskLong = maskLongInOrderOf(bb, mask, maskOffset)
 
         var offset = pos
-        // Process 8 bytes at a time
         while (offset + Long.SIZE_BYTES <= lim) {
-            val value = dup.getLong(offset)
-            dup.putLong(offset, value xor maskLong)
+            bb.putLong(offset, bb.getLong(offset) xor maskLong)
             offset += Long.SIZE_BYTES
         }
 
-        // Handle remaining bytes using the ORIGINAL mask with offset
-        val maskByte0 = (mask ushr MASK_BYTE0_SHIFT).toByte()
-        val maskByte1 = (mask ushr MASK_BYTE1_SHIFT).toByte()
-        val maskByte2 = (mask ushr MASK_BYTE2_SHIFT).toByte()
-        val maskByte3 = mask.toByte()
-        var i = offset - pos
+        // Tail: byte by byte with the original mask, from the mask byte where the longs stopped.
+        var i = offset - pos + maskOffset
         while (offset < lim) {
-            val maskByte =
-                when ((i + maskOffset) and 3) {
-                    0 -> maskByte0
-                    1 -> maskByte1
-                    2 -> maskByte2
-                    else -> maskByte3
-                }
-            byteBuffer.put(offset, (byteBuffer.get(offset).toInt() xor maskByte.toInt()).toByte())
+            bb.put(offset, (bb.get(offset).toInt() xor maskByte(mask, i)).toByte())
             offset++
             i++
         }
     }
 
     /**
-     * Optimized fused copy + XOR mask using ByteBuffer getLong/putLong.
+     * Fused copy + XOR mask, 8 bytes at a time with absolute getLong/putLong on both ByteBuffers in
+     * their own byte orders (a source of the other order is byte-swapped), so nothing is allocated.
      */
     override fun xorMaskCopy(
         source: ReadBuffer,
@@ -718,65 +694,43 @@ abstract class BaseJvmBuffer protected constructor(
             return
         }
 
-        // Rotate the mask so that mask byte at (maskOffset % 4) becomes byte 0
-        val shift = (maskOffset and 3) * Byte.SIZE_BITS
-        val rotatedMask =
-            if (shift == 0) mask else (mask shl shift) or (mask ushr (Int.SIZE_BITS - shift))
-        val maskLong = (rotatedMask.toLong() shl Int.SIZE_BITS) or (rotatedMask.toLong() and LOW_INT_MASK)
-
-        val actualSource = source.unwrapFully()
-        val srcBB =
-            if (actualSource is BaseJvmBuffer) {
-                val dup = actualSource.byteBuffer.duplicate()
-                dup.order(java.nio.ByteOrder.BIG_ENDIAN)
-                dup
-            } else {
-                null
-            }
-
-        val dstDup = byteBuffer.duplicate()
-        (dstDup as java.nio.Buffer).position(position())
-        dstDup.order(java.nio.ByteOrder.BIG_ENDIAN)
-
+        val dst = byteBuffer
         var srcOff = source.position()
         var dstOff = position()
         var processed = 0
 
-        if (srcBB != null) {
-            // Fast path: both are JVM ByteBuffers, use getLong/putLong
-            while (processed + Long.SIZE_BYTES <= size) {
-                val value = srcBB.getLong(srcOff)
-                dstDup.putLong(dstOff, value xor maskLong)
-                srcOff += Long.SIZE_BYTES
-                dstOff += Long.SIZE_BYTES
-                processed += Long.SIZE_BYTES
+        val actualSource = source.unwrapFully()
+        if (actualSource is BaseJvmBuffer) {
+            val src = actualSource.byteBuffer
+            val maskLong = maskLongInOrderOf(dst, mask, maskOffset)
+            if (src.order() == dst.order()) {
+                while (processed + Long.SIZE_BYTES <= size) {
+                    dst.putLong(dstOff, src.getLong(srcOff) xor maskLong)
+                    srcOff += Long.SIZE_BYTES
+                    dstOff += Long.SIZE_BYTES
+                    processed += Long.SIZE_BYTES
+                }
+            } else {
+                while (processed + Long.SIZE_BYTES <= size) {
+                    dst.putLong(dstOff, java.lang.Long.reverseBytes(src.getLong(srcOff)) xor maskLong)
+                    srcOff += Long.SIZE_BYTES
+                    dstOff += Long.SIZE_BYTES
+                    processed += Long.SIZE_BYTES
+                }
             }
-        }
-
-        // Handle remaining bytes (or all bytes if source wasn't a JVM buffer)
-        val maskByte0 = (mask ushr MASK_BYTE0_SHIFT).toByte()
-        val maskByte1 = (mask ushr MASK_BYTE1_SHIFT).toByte()
-        val maskByte2 = (mask ushr MASK_BYTE2_SHIFT).toByte()
-        val maskByte3 = mask.toByte()
-
-        while (processed < size) {
-            val srcByte =
-                if (srcBB != null) {
-                    srcBB.get(srcOff)
-                } else {
-                    source.get(srcOff)
-                }
-            val maskByte =
-                when ((processed + maskOffset) and 3) {
-                    0 -> maskByte0
-                    1 -> maskByte1
-                    2 -> maskByte2
-                    else -> maskByte3
-                }
-            byteBuffer.put(dstOff, (srcByte.toInt() xor maskByte.toInt()).toByte())
-            srcOff++
-            dstOff++
-            processed++
+            while (processed < size) {
+                dst.put(dstOff, (src.get(srcOff).toInt() xor maskByte(mask, processed + maskOffset)).toByte())
+                srcOff++
+                dstOff++
+                processed++
+            }
+        } else {
+            while (processed < size) {
+                dst.put(dstOff, (source.get(srcOff).toInt() xor maskByte(mask, processed + maskOffset)).toByte())
+                srcOff++
+                dstOff++
+                processed++
+            }
         }
 
         source.position(srcOff)
@@ -944,11 +898,26 @@ abstract class BaseJvmBuffer protected constructor(
         /** Bit shift to extract mask byte 0 (most-significant byte) of a 4-byte mask. */
         const val MASK_BYTE0_SHIFT = 24
 
-        /** Bit shift to extract mask byte 1 of a 4-byte mask. */
-        const val MASK_BYTE1_SHIFT = 16
+        /**
+         * The 4-byte big-endian [mask], started at mask byte [maskOffset] and repeated twice, as the
+         * Long that [bb]'s own-order getLong/putLong XOR byte for byte.
+         */
+        fun maskLongInOrderOf(
+            bb: ByteBuffer,
+            mask: Int,
+            maskOffset: Int,
+        ): Long {
+            val shift = (maskOffset and 3) * Byte.SIZE_BITS
+            val rotated = if (shift == 0) mask else (mask shl shift) or (mask ushr (Int.SIZE_BITS - shift))
+            val bigEndian = (rotated.toLong() shl Int.SIZE_BITS) or (rotated.toLong() and LOW_INT_MASK)
+            return if (bb.order() == java.nio.ByteOrder.BIG_ENDIAN) bigEndian else java.lang.Long.reverseBytes(bigEndian)
+        }
 
-        /** Bit shift to extract mask byte 2 of a 4-byte mask. */
-        const val MASK_BYTE2_SHIFT = 8
+        /** Byte [index] (mod 4) of the 4-byte big-endian [mask], as an Int for XOR. */
+        fun maskByte(
+            mask: Int,
+            index: Int,
+        ): Int = mask ushr (MASK_BYTE0_SHIFT - (index and 3) * Byte.SIZE_BITS)
     }
 }
 
