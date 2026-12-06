@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 
 /**
- * The oracle copy in `lent/mqtt` is mqtt b9134f6's `mqtt-core` and `mqtt-v5` code with only the package
+ * The oracle copy in `lent/mqtt` is mqtt b9134f6's `mqtt-core`, `mqtt-v5` and `mqtt-v311` code with only the package
  * and import qualifiers changed. Each file, with its package line, its `com.ditchoom.mqtt` imports and
  * every package qualifier removed and its whitespace collapsed, hashes to the committed
  * `lent-baseline/oracle-b9134f6.sha256`. Anything that serves the generator lives beside the schemas,
@@ -74,7 +74,7 @@ class LentOracleDriftTest {
             .lines()
             .filterNot { it.startsWith("package ") || it.startsWith("import com.ditchoom.mqtt.") }
             .joinToString("\n")
-            .replace(Regex("""com\.ditchoom\.(mqtt\.(core|v5)|buffer\.codec\.test\.lent\.mqtt)\s*\."""), "")
+            .replace(Regex("""com\.ditchoom\.(mqtt\.(core|v5|v311)|buffer\.codec\.test\.lent\.mqtt)\s*\."""), "")
             .replace(Regex("""\s+"""), " ")
             .trim()
 
@@ -87,6 +87,7 @@ class LentOracleDriftTest {
     private companion object {
         const val CORE = "mqtt-core/src/commonMain/kotlin/com/ditchoom/mqtt/core"
         const val V5 = "mqtt-v5/src/commonMain/kotlin/com/ditchoom/mqtt/v5"
+        const val V311 = "mqtt-v311/src/commonMain/kotlin/com/ditchoom/mqtt/v311"
 
         val FILES =
             linkedMapOf(
@@ -103,6 +104,10 @@ class LentOracleDriftTest {
                 "PropertyValues.kt" to V5,
                 "PropertyWire.kt" to V5,
                 "ReasonCode.kt" to V5,
+                "Mqtt311Connect.kt" to V311,
+                "Mqtt311Control.kt" to V311,
+                "Mqtt311Publish.kt" to V311,
+                "Mqtt311Subscriptions.kt" to V311,
             )
     }
 }

@@ -1080,6 +1080,11 @@ internal object WireEmitter {
                         s.l("${ind}val ${f.name}Present = ${s.t(f.carrier.contract)}.carries(flags and ${f.carrier.mask})")
                         s.l("${ind}val ${f.name}At = p")
                         s.l("${ind}if (${f.name}Present) p += ${f.width.bytes}")
+                        // the next field bounds itself, unless it runs to the end or there is none
+                        val next = segment.getOrNull(k + 1)
+                        if (next == null || next is LentField.LentBytes || next is LentField.ListField) {
+                            s.l("${ind}if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.tag)}, remaining, p - bodyStart)")
+                        }
                     }
                     is LentField.Scalar -> {
                         s.l(
@@ -1104,11 +1109,6 @@ internal object WireEmitter {
                     is LentField.LentBytes, is LentField.ListField -> s.l("${ind}val ${f.name}At = p")
                     is LentField.Flag -> Unit
                 }
-            }
-            // A prefix or carried field moves p without a bound; the segment's end checks it before any read.
-            val last = segment.last()
-            if (last is LentField.Carried) {
-                s.l("${ind}if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(last.tag)}, remaining, p - bodyStart)")
             }
             // phase B: checks in declaration order
             for (f in segment) {
