@@ -236,6 +236,7 @@ class ProtocolMessageProcessor(
                     write(root.framesName, WireEmitter.frames(root))
                     for (block in root.blocks) write(block.name, WireEmitter.block(block))
                     for (packet in root.packets) write(packet.codecName, WireEmitter.packet(packet))
+                    for (entry in root.entryShapes) write(entry.name, WireEmitter.entry(entry))
                 }
         }
     }

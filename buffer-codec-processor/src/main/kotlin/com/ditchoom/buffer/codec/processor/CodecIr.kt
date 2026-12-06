@@ -1549,6 +1549,7 @@ internal class LentRoot(
 ) {
     val packets = ArrayList<LentPacket>()
     val blocks = ArrayList<TagBlockShape>()
+    val entryShapes = ArrayList<EntryShape>()
     val spaceTags = LinkedHashMap<Int, TagKindSpec>()
     val textRules = LinkedHashSet<TextRule>()
 
@@ -1566,6 +1567,34 @@ internal class LentEntry(
 
 internal enum class LentOutput { Head, Kinds, Owned }
 
+/**
+ * Whether a field is on the wire: always, or when a `@When("field.property")` predicate on an
+ * earlier scalar or flag field holds.
+ */
+internal sealed interface Presence {
+    data object Always : Presence
+
+    class Gated(
+        /** The field whose value's [property] decides. */
+        val on: LentField,
+        val property: String,
+    ) : Presence
+}
+
+/**
+ * The value type of a gated lent field, which owns its absence through its contract (`Absent`,
+ * `fromWire`, `fold`), and the encode / owned shape of an ungated one.
+ */
+internal sealed interface LentValue {
+    /** Ungated: a `String` (text) or a `ReadBuffer` (bytes). */
+    data object Plain : LentValue
+
+    class Owning(
+        val type: String,
+        val contract: String,
+    ) : LentValue
+}
+
 internal sealed interface LentField {
     val name: String
     val tag: String
@@ -1581,11 +1610,26 @@ internal sealed interface LentField {
         var carries: Carried? = null
     }
 
+    /** A two-byte-prefixed text or bytes region, lent by the head. */
+    sealed interface Prefixed : LentField {
+        val presence: Presence
+        val value: LentValue
+    }
+
     class LentText(
         override val name: String,
         override val tag: String,
         val rule: TextRule,
-    ) : LentField
+        override val presence: Presence = Presence.Always,
+        override val value: LentValue = LentValue.Plain,
+    ) : Prefixed
+
+    class PrefixedBytes(
+        override val name: String,
+        override val tag: String,
+        override val presence: Presence,
+        override val value: LentValue,
+    ) : Prefixed
 
     class Carried(
         override val name: String,
@@ -1602,22 +1646,94 @@ internal sealed interface LentField {
         val contract: String,
         val width: WireWidth.Fixed,
         val nonZero: Boolean,
-        val tail: Boolean,
+        val tail: Tail,
+        val hasAccepts: Boolean,
     ) : LentField
 
     class Block(
         override val name: String,
         val block: TagBlockShape,
-        val tail: Boolean,
+        val tail: Tail,
+        val presence: Presence = Presence.Always,
     ) : LentField {
         override val tag: String get() = block.lengthField
     }
 
+    /** Bytes running to the body's end. */
     class LentBytes(
         override val name: String,
     ) : LentField {
         override val tag: String get() = name.replaceFirstChar { it.uppercase() }
     }
+
+    /** Elements running to the body's end; [nonZero] refuses an empty list. */
+    class ListField(
+        override val name: String,
+        override val tag: String,
+        val element: ListElement,
+        val nonZero: Boolean,
+    ) : LentField
+}
+
+/** Whether a fixed field may be missing at the body's end (`@Tail`), and its group. */
+internal sealed interface Tail {
+    data object No : Tail
+
+    class Yes(
+        /** Fields sharing a non-zero group are present or absent together. */
+        val group: Int,
+    ) : Tail
+}
+
+internal val LentField.isTail: Boolean
+    get() = (this is LentField.Scalar && tail is Tail.Yes) || (this is LentField.Block && tail is Tail.Yes)
+
+internal val LentField.tailGroup: Int
+    get() {
+        val t =
+            when (this) {
+                is LentField.Scalar -> tail
+                is LentField.Block -> tail
+                else -> Tail.No
+            }
+        return if (t is Tail.Yes) t.group else 0
+    }
+
+/** One element of a [LentField.ListField]. */
+internal sealed interface ListElement {
+    /** The element's generated name: the entry's owned class, or the scalar's type. */
+    val type: String
+
+    class Scalar(
+        override val type: String,
+        val contract: String,
+        val width: WireWidth.Fixed,
+        val hasAccepts: Boolean,
+    ) : ListElement
+
+    class Entry(
+        val shape: EntryShape,
+    ) : ListElement {
+        override val type: String get() = shape.pkg + "." + shape.name
+    }
+}
+
+/**
+ * An entry schema: an interface of fields read in sequence, the element of a list field. Generates
+ * the owned class [name] and the lent view [headName].
+ */
+internal class EntryShape(
+    val decl: KSClassDeclaration,
+    val root: LentRoot,
+    val name: String,
+    val fields: List<LentField>,
+) {
+    val pkg: String get() = root.pkg
+    val headName: String get() = name + "Head"
+
+    /** The packet whose list holds this entry: set once, the analyzer refuses a second. */
+    lateinit var packet: LentPacket
+    lateinit var message: String
 }
 
 internal class CheckHook(
@@ -1639,8 +1755,27 @@ internal class LentPacket(
     val pkg: String get() = root.pkg
     val flagFields: List<LentField.Flag> get() = fields.filterIsInstance<LentField.Flag>()
     val wireFields: List<LentField> get() = fields.filter { it !is LentField.Flag }
-    val hasToEnd: Boolean get() = fields.any { it is LentField.LentBytes }
-    val hasLent: Boolean get() = fields.any { it is LentField.LentText || it is LentField.LentBytes || (it is LentField.Block && !it.tail) }
+
+    /** The last field runs to the body's end: bytes or a list. */
+    val toEnd: LentField? get() = fields.lastOrNull { it is LentField.LentBytes || it is LentField.ListField }
+    val hasToEnd: Boolean get() = toEnd != null
+    val hasLent: Boolean
+        get() =
+            fields.any {
+                it is LentField.Prefixed || it is LentField.LentBytes || it is LentField.ListField || (it is LentField.Block && !it.isTail)
+            }
+
+    /** Fields whose value another field's `@When` reads. */
+    val gateSources: Set<LentField>
+        get() =
+            fields
+                .mapNotNull { f ->
+                    when (f) {
+                        is LentField.Prefixed -> (f.presence as? Presence.Gated)?.on
+                        is LentField.Block -> (f.presence as? Presence.Gated)?.on
+                        else -> null
+                    }
+                }.toSet()
 }
 
 internal class TagSpec(

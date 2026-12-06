@@ -510,10 +510,20 @@ annotation class WireOrder(
  * When the predicate is `true` and the field's value is `null`, encode throws
  * `EncodeException` with field-path attribution.
  *
+ * ## On a lent schema property (`@Packet`, `com.ditchoom.buffer.codec.wire`)
+ *
+ * Grammar 1's dotted form only: `"field.property"`, where `field` is an earlier `@WireBytes` scalar
+ * or `@FlagBits` field and `property` a `Boolean` `val` of its type. The gated field is a `@Lent`
+ * length-prefixed text or bytes field whose type owns its absence (its wire contract has `Absent`,
+ * `fromWire` and `fold`, as a text or binary `@Tag` value does), or a `@TagBlock` (absent reads as
+ * its empty block). The head reads presence from the flags it already holds; encode refuses a value
+ * whose presence disagrees with the predicate (`EncodeFailures.conditionMismatch`). Any other
+ * placement is a compile error.
+ *
  * @param predicate Grammar 1 (`"siblingField"` or `"siblingField.property"`) today;
  *   grammar 2 (`"remaining <op> <int>"`) reserved for a future release.
  */
-@Target(AnnotationTarget.VALUE_PARAMETER)
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.BINARY)
 annotation class When(
     val predicate: String,
