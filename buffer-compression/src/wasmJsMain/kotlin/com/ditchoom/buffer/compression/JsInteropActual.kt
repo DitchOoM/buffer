@@ -459,7 +459,7 @@ internal actual fun createCompressStream(
     dictionary: JsByteArray?,
 ): NodeTransformHandle {
     val handle = jsCreateCompressStream(algorithm.toOrdinal(), level.value, windowBits.sizeLog2, dictionary?.ref)
-    return NodeTransformHandle(handle)
+    return NodeTransformHandle(jsWithErrorListener(handle))
 }
 
 @JsFun(
@@ -493,8 +493,14 @@ internal actual fun createDecompressStream(
     dictionary: JsByteArray?,
 ): NodeTransformHandle {
     val handle = jsCreateDecompressStream(algorithm.toOrdinal(), windowBits.sizeLog2, dictionary?.ref)
-    return NodeTransformHandle(handle)
+    return NodeTransformHandle(jsWithErrorListener(handle))
 }
+
+// A zlib error destroys the stream and emits `error` on the next tick; with no listener Node treats
+// that as uncaught and the process exits. The sync path reads the error from the stream itself and
+// the async paths add their own listeners, so this one only keeps the deferred emit from being uncaught.
+@JsFun("(stream) => { stream.on('error', () => {}); return stream; }")
+private external fun jsWithErrorListener(stream: JsAny): JsAny
 
 @JsFun(
     """
@@ -607,6 +613,13 @@ internal actual fun NodeTransformHandle.resetState() = jsResetStream(ref)
     let availOutBefore = chunkSize - offset;
     for (;;) {
         handle.writeSync(flushFlag, chunk, inOff, availInBefore, buffer, offset, availOutBefore);
+        // A zlib error (corrupt input) calls the handle's onerror synchronously, which destroys the
+        // stream and closes the handle; _writeState is then stale, and another writeSync would hit
+        // Node's native "already finalized" assertion and abort the process.
+        if (stream._handle !== handle) {
+            const e = stream.errored;
+            throw e ? new Error('zlib failed: ' + e.message + ' (' + e.code + ')') : new Error('zlib stream closed during a write');
+        }
         const availOutAfter = state[0];
         const availInAfter = state[1];
         const inDelta = availInBefore - availInAfter;

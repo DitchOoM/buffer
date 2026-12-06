@@ -3,6 +3,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import kotlin.coroutines.cancellation.CancellationException
 
 // ============================================================================
 // Platform detection
@@ -177,3 +178,20 @@ internal expect suspend fun nodeTransformDecompressOneShot(
     algorithm: CompressionAlgorithm,
     dictionary: JsByteArray? = null,
 ): JsByteArray
+
+/**
+ * Runs one zlib call and turns a zlib error into a [CompressionException]. Node reports corrupt
+ * input as a JS `Error` (thrown, or a rejected promise), which crosses the interop boundary as a
+ * plain [Throwable] (see [decompress]); cancellation passes through.
+ */
+@Suppress("TooGenericExceptionCaught")
+internal inline fun <T> zlibCall(block: () -> T): T =
+    try {
+        block()
+    } catch (e: CompressionException) {
+        throw e
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        throw CompressionException(e.message ?: "zlib failed", e)
+    }

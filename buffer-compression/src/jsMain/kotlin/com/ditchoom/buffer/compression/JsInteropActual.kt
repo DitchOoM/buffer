@@ -267,7 +267,7 @@ internal actual fun createCompressStream(
             CompressionAlgorithm.Deflate -> zlib.createDeflate(options)
             CompressionAlgorithm.Raw -> zlib.createDeflateRaw(options)
         }
-    return NodeTransformHandle(stream)
+    return NodeTransformHandle(withErrorListener(stream))
 }
 
 internal actual fun createDecompressStream(
@@ -292,7 +292,18 @@ internal actual fun createDecompressStream(
             CompressionAlgorithm.Deflate -> zlib.createInflate(options)
             CompressionAlgorithm.Raw -> zlib.createInflateRaw(options)
         }
-    return NodeTransformHandle(stream)
+    return NodeTransformHandle(withErrorListener(stream))
+}
+
+/**
+ * A zlib error destroys the stream and emits `error` on the next tick; with no listener Node
+ * treats that as uncaught and the process exits. The sync path reads the error from the stream
+ * itself ([processSyncPersistent]) and the async paths add their own listeners, so this one only
+ * keeps the deferred emit from being uncaught.
+ */
+private fun withErrorListener(stream: dynamic): dynamic {
+    stream.on("error") { _: dynamic -> }
+    return stream
 }
 
 internal actual suspend fun NodeTransformHandle.writeAndFlush(inputs: List<JsByteArray>): List<JsByteArray> {
@@ -394,6 +405,10 @@ private fun processSyncPersistent(
 
     while (true) {
         handle.writeSync(flushFlag, chunk, inOff, availInBefore, buffer, offset, availOutBefore)
+        // A zlib error (corrupt input) calls the handle's onerror synchronously, which destroys
+        // the stream and closes the handle; `_writeState` is then stale, and another writeSync
+        // would hit Node's native "already finalized" assertion and abort the process.
+        if (stream._handle !== handle) throw zlibStreamFailure(stream)
         val availOutAfter: Int = state[0] as Int
         val availInAfter: Int = state[1] as Int
         val inDelta = availInBefore - availInAfter
@@ -421,6 +436,16 @@ private fun processSyncPersistent(
     if (nread == 0) return Uint8Array(0)
     val result = js("Buffer").concat(buffers, nread)
     return Uint8Array(result.buffer, result.byteOffset, result.length)
+}
+
+/** The error a zlib handle reported (Node sets `errored` when it destroys the stream for it). */
+private fun zlibStreamFailure(stream: dynamic): CompressionException {
+    val error = stream.errored
+    return if (error != null) {
+        CompressionException("zlib failed: ${error.message} (${error.code})", error.unsafeCast<Throwable>())
+    } else {
+        CompressionException("zlib stream closed during a write")
+    }
 }
 
 internal actual fun NodeTransformHandle.processSyncOneShot(
