@@ -4,6 +4,7 @@ package com.ditchoom.buffer
 
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout
+import java.nio.ByteBuffer
 
 // FFM implementation for Java 21+ (shadows the Unsafe version in jvmMain via the multi-release JAR).
 //
@@ -24,3 +25,15 @@ internal fun directPutByte(
     address: Long,
     value: Byte,
 ): Unit = EVERYTHING.set(ValueLayout.JAVA_BYTE, address, value)
+
+// See UncheckedLongAccess.kt (jvmCommonMain). Same JVM class as the jvmMain file, so it has every
+// function that one has.
+internal fun uncheckedBaseAddress(buffer: ByteBuffer): Long =
+    if (buffer.isDirect) MemorySegment.ofBuffer(buffer.duplicate().apply { position(0) }).address() else 0L
+
+internal fun uncheckedGetLong(address: Long): Long = EVERYTHING.get(ValueLayout.JAVA_LONG_UNALIGNED, address)
+
+internal fun uncheckedPutLong(
+    address: Long,
+    value: Long,
+): Unit = EVERYTHING.set(ValueLayout.JAVA_LONG_UNALIGNED, address, value)

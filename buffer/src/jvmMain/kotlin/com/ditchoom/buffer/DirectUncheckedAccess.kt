@@ -1,5 +1,7 @@
 package com.ditchoom.buffer
 
+import java.nio.ByteBuffer
+
 // Unchecked native reads for direct buffers, addressed absolutely (the caller has already range-checked
 // the window — see ReadBuffer.getUnchecked). These bypass DirectByteBuffer.get(), whose
 // ScopedMemoryAccess path runs a per-access session-liveness check (MemorySessionImpl.checkValidStateRaw)
@@ -18,3 +20,24 @@ internal fun directPutByte(
     address: Long,
     value: Byte,
 ): Unit = UnsafeMemory.putByte(address, value)
+
+// See UncheckedLongAccess.kt. The address resolves through Buffer.address (needs --add-opens on 9-20).
+@Suppress("SwallowedException")
+internal actual fun uncheckedBaseAddress(buffer: ByteBuffer): Long =
+    if (!buffer.isDirect || !UnsafeMemory.isSupported) {
+        0L
+    } else {
+        try {
+            getDirectBufferAddress(buffer.duplicate().also { (it as java.nio.Buffer).position(0) })
+        } catch (unavailable: UnsupportedOperationException) {
+            // Buffer.address is not open to us: the ByteBuffer path stays in use.
+            0L
+        }
+    }
+
+internal actual fun uncheckedGetLong(address: Long): Long = UnsafeMemory.getLong(address)
+
+internal actual fun uncheckedPutLong(
+    address: Long,
+    value: Long,
+): Unit = UnsafeMemory.putLong(address, value)

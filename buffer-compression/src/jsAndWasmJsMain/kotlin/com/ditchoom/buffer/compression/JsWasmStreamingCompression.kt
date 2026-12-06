@@ -106,6 +106,19 @@ private class JsNodeStreamingCompressor(
     private var totalBytes = 0
     private var closed = false
 
+    /** A zlib error destroyed [s]: drop it, so [reset] makes a fresh stream rather than resetting a closed handle. */
+    private inline fun <T> failClosed(
+        s: NodeTransformHandle,
+        block: () -> T,
+    ): T =
+        try {
+            zlibCall(block)
+        } catch (e: CompressionException) {
+            stream = null
+            s.destroy()
+            throw e
+        }
+
     override fun compress(
         input: ReadBuffer,
         onOutput: (ReadBuffer) -> Unit,
@@ -124,7 +137,7 @@ private class JsNodeStreamingCompressor(
         val input = if (totalBytes == 0) emptyJsByteArray() else combineJsByteArrays(accumulatedChunks, totalBytes)
         accumulatedChunks.clear()
         totalBytes = 0
-        val result = s.processSync(input, zlibSyncFlushFlag())
+        val result = failClosed(s) { s.processSync(input, zlibSyncFlushFlag()) }
         if (result.byteLength() > 0) {
             onOutput(result.toPlatformBuffer(bufferFactory))
         }
@@ -136,8 +149,8 @@ private class JsNodeStreamingCompressor(
         val input = if (totalBytes == 0) emptyJsByteArray() else combineJsByteArrays(accumulatedChunks, totalBytes)
         accumulatedChunks.clear()
         totalBytes = 0
-        val result = s.processSyncOneShot(input, zlibFinishFlag())
         stream = null
+        val result = zlibCall { s.processSyncOneShot(input, zlibFinishFlag()) }
         if (result.byteLength() > 0) {
             onOutput(result.toPlatformBuffer(bufferFactory))
         }
@@ -185,6 +198,19 @@ private class JsNodeStreamingDecompressor(
     private var totalBytes = 0
     private var closed = false
 
+    /** A zlib error destroyed [s]: drop it, so [reset] makes a fresh stream rather than resetting a closed handle. */
+    private inline fun <T> failClosed(
+        s: NodeTransformHandle,
+        block: () -> T,
+    ): T =
+        try {
+            zlibCall(block)
+        } catch (e: CompressionException) {
+            stream = null
+            s.destroy()
+            throw e
+        }
+
     override fun decompress(
         input: ReadBuffer,
         onOutput: (ReadBuffer) -> Unit,
@@ -204,7 +230,7 @@ private class JsNodeStreamingDecompressor(
         val combined = combineJsByteArrays(accumulatedChunks, totalBytes)
         accumulatedChunks.clear()
         totalBytes = 0
-        val result = s.processSync(combined, zlibSyncFlushFlag())
+        val result = failClosed(s) { s.processSync(combined, zlibSyncFlushFlag()) }
         if (result.byteLength() > 0) {
             onOutput(result.toPlatformBuffer(bufferFactory))
         }
@@ -219,8 +245,8 @@ private class JsNodeStreamingDecompressor(
         totalBytes = 0
         // Z_SYNC_FLUSH (not Z_FINISH) — raw inflate has no end-of-stream marker,
         // and `_processChunk` destroys the handle regardless.
-        val result = s.processSyncOneShot(combined, zlibSyncFlushFlag())
         stream = null
+        val result = zlibCall { s.processSyncOneShot(combined, zlibSyncFlushFlag()) }
         if (result.byteLength() > 0) {
             onOutput(result.toPlatformBuffer(bufferFactory))
         }
@@ -285,7 +311,7 @@ private class BrowserStreamingCompressor(
             } else {
                 combineJsByteArrays(accumulatedChunks, totalBytes)
             }
-        val compressed = browserCompress(input, algorithm)
+        val compressed = zlibCall { browserCompress(input, algorithm) }
         return listOf(compressed.toPlatformBuffer(bufferFactory))
     }
 
@@ -324,7 +350,7 @@ private class BrowserStreamingDecompressor(
         check(!closed) { "Decompressor is closed" }
         if (totalBytes == 0) return emptyList()
         val combined = combineJsByteArrays(accumulatedChunks, totalBytes)
-        val decompressed = browserDecompress(combined, algorithm)
+        val decompressed = zlibCall { browserDecompress(combined, algorithm) }
         return listOf(decompressed.toPlatformBuffer(bufferFactory))
     }
 
@@ -375,7 +401,7 @@ private class NodeTransformStreamingCompressor(
         val s = stream ?: return emptyList()
         val chunks = pendingChunks.toList()
         pendingChunks.clear()
-        val output = s.writeAndFlush(chunks)
+        val output = zlibCall { s.writeAndFlush(chunks) }
         return output.map { it.toPlatformBuffer(bufferFactory) }
     }
 
@@ -384,8 +410,8 @@ private class NodeTransformStreamingCompressor(
         val s = stream ?: return emptyList()
         val chunks = pendingChunks.toList()
         pendingChunks.clear()
-        val result = s.writeAndEnd(chunks)
         stream = null
+        val result = zlibCall { s.writeAndEnd(chunks) }
         return if (result.byteLength() > 0) listOf(result.toPlatformBuffer(bufferFactory)) else emptyList()
     }
 
@@ -425,7 +451,7 @@ private class NodeTransformStreamingDecompressor(
         if (pendingChunks.isEmpty()) return emptyList()
         val chunks = pendingChunks.toList()
         pendingChunks.clear()
-        val result = nodeTransformDecompressOneShot(chunks, algorithm, dictionary)
+        val result = zlibCall { nodeTransformDecompressOneShot(chunks, algorithm, dictionary) }
         return listOf(result.toPlatformBuffer(bufferFactory))
     }
 

@@ -804,6 +804,9 @@ tasks.withType<Test>().configureEach {
     if (!isBenchmark) {
         jvmArgs("-ea")
     }
+    // Extra test-JVM flags, e.g. -PbufferTestJvmArgs=-XX:TieredStopAtLevel=1 to run the allocation
+    // gates with C1 only (no escape analysis to hide an allocation).
+    providers.gradleProperty("bufferTestJvmArgs").orNull?.let { jvmArgs(it.split(' ')) }
 }
 
 // Lincheck runs in its own test task because Kover's coverage agent and Lincheck's
