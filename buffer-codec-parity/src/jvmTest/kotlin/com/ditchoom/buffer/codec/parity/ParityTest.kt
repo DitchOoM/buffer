@@ -48,6 +48,7 @@ class ParityTest {
     fun ownedAndLentDecodeToTheSameOutcome() {
         val failures = ArrayList<String>()
         var compared = 0
+        val allowed = sortedMapOf<String, Int>()
         for (case in cases()) {
             val r = Random(case.name.hashCode() xor 0x5eed)
             repeat(VALUES) {
@@ -60,12 +61,16 @@ class ParityTest {
                     // The lent head checks every field's bounds before any field's content; the owned codec
                     // reads field by field. On bytes with a framing fault and a content fault, the lent path
                     // names the framing one: that is the one asymmetry allowed.
-                    val same = o == l || (o is Outcome.Fails && l == Outcome.Fails(Kind.Length))
-                    if (!same) failures += "${case.name} ${hex(bytes)}: owned $o, lent $l"
+                    // Never a success against a failure, nor two different values.
+                    val asymmetric = o != l && o is Outcome.Fails && o.kind != Kind.Length && l == Outcome.Fails(Kind.Length)
+                    if (asymmetric) allowed[case.name] = (allowed[case.name] ?: 0) + 1
+                    if (o != l && !asymmetric) failures += "${case.name} ${hex(bytes)}: owned $o, lent $l"
                 }
             }
         }
         println("parity: ${ParityCases.all.size} schemas bridged, ${ParityCases.ledger.size} in the ledger, $compared decodes compared")
+        println("parity: owned typed failure vs lent length fault, allowed ${allowed.values.sum()} times:")
+        allowed.forEach { (name, n) -> println("  $name: $n") }
         if (failures.isNotEmpty()) fail("${failures.size} decode mismatches:\n" + failures.take(40).joinToString("\n"))
         assertTrue(compared > 0)
     }
