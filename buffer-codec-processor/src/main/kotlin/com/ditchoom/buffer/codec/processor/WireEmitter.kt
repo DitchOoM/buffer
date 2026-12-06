@@ -838,6 +838,8 @@ internal object WireEmitter {
     private class Layout(
         val slots: List<Triple<String, Int, Int>>,
         val bits: Int,
+        /** The head reads its input (lent regions, or fields left out), so it carries a stamp. */
+        val lent: Boolean,
     ) {
         val long: Boolean get() = bits > 32
 
@@ -852,12 +854,18 @@ internal object WireEmitter {
     /**
      * Packs, in declaration order, the header length, scalars and prefix lengths, then the flag
      * bits; a field that would leave the stamp fewer than [MIN_STAMP_BITS] bits is read from the
-     * input at access instead.
+     * input at access instead. A head of fixed fields that do not all fit reads its input too.
      */
-    private fun layout(p: LentPacket): Layout {
+    private fun layout(p: LentPacket): Layout = layout(p, p.hasLent) ?: layout(p, true)!!
+
+    private fun layout(
+        p: LentPacket,
+        lent: Boolean,
+    ): Layout? {
         val slots = ArrayList<Triple<String, Int, Int>>()
         var at = 0
-        val limit = (if (p.hasLent) 64 - MIN_STAMP_BITS else 64) - (if (p.flagFields.isNotEmpty()) 4 else 0)
+        var left = false
+        val limit = (if (lent) 64 - MIN_STAMP_BITS else 64) - (if (p.flagFields.isNotEmpty()) 4 else 0)
 
         fun add(
             name: String,
@@ -871,11 +879,11 @@ internal object WireEmitter {
             name: String,
             width: Int,
         ) {
-            if (at + width <= limit) add(name, width)
+            if (at + width <= limit) add(name, width) else left = true
         }
         // A head that reads its input stores the header's length (2-5 bytes, so 2 bits) rather than the
         // remaining length, which is read back from the header when needed: that leaves room for the stamp.
-        if (p.hasLent) add(HEADER, 2)
+        if (lent) add(HEADER, 2)
         for (f in p.fields) {
             when (f) {
                 is LentField.Prefixed -> offer(f.name + "Length", 16)
@@ -884,11 +892,18 @@ internal object WireEmitter {
                 else -> Unit
             }
         }
+        if (!lent && left) return null
         if (p.flagFields.isNotEmpty()) add("flags", 4)
         require(at <= 64) { "${p.decl.simpleName.asString()}: the head's carried fields and tails need $at bits, past 64" }
-        if (p.hasLent) add(STAMP, minOf(32, 64 - at))
-        return Layout(slots, at)
+        if (lent) add(STAMP, minOf(32, 64 - at))
+        return Layout(slots, at, lent)
     }
+
+    /** How a head answers the scalar [f]: a property, or a function of the input when it was left out of the bits. */
+    fun scalarAccess(
+        p: LentPacket,
+        f: LentField.Scalar,
+    ): String = if (layout(p).packed(f.name)) f.name else "${f.name}(input)"
 
     private fun get(
         l: Layout,
@@ -896,10 +911,10 @@ internal object WireEmitter {
     ): String {
         val (_, off, w) = l.slot(name)
         val mask = if (w >= 32) "0xFFFF_FFFFL" else "0x" + ((1L shl w) - 1).toString(16).uppercase()
-        return if (l.long) {
-            "((bits ushr $off) and ${if (w >= 32) mask else mask + "L"}).toInt()"
-        } else {
-            "((bits ushr $off) and $mask)"
+        return when {
+            l.long -> "((bits ushr $off) and ${if (w >= 32) mask else mask + "L"}).toInt()"
+            w >= 32 -> "bits"
+            else -> "((bits ushr $off) and $mask)"
         }
     }
 
@@ -914,9 +929,13 @@ internal object WireEmitter {
         if (l.slots.isEmpty()) {
             "0"
         } else {
-            l.slots.joinToString(" or ") { (name, off, _) ->
+            l.slots.joinToString(" or ") { (name, off, w) ->
                 val v = values.getValue(name)
-                if (l.long) "($v.toLong() shl $off)" else "($v shl $off)"
+                when {
+                    !l.long -> "($v shl $off)"
+                    w >= 32 -> "(($v.toLong() and 0xFFFF_FFFFL) shl $off)"
+                    else -> "($v.toLong() shl $off)"
+                }
             }
         }
 
@@ -924,12 +943,22 @@ internal object WireEmitter {
         n: Names,
         w: WireWidth.Fixed,
         at: String,
-    ): String = if (w.bytes == 1) "(input[$at].toInt() and 0xFF)" else n.u16(at)
+    ): String =
+        when (w.bytes) {
+            1 -> "(input[$at].toInt() and 0xFF)"
+            2 -> n.u16(at)
+            else -> "input.getInt($at)"
+        }
 
     private fun writeScalar(
         w: WireWidth.Fixed,
         v: String,
-    ): String = if (w.bytes == 1) "out.writeByte(($v).toByte())" else "out.writeShort(($v).toShort())"
+    ): String =
+        when (w.bytes) {
+            1 -> "out.writeByte(($v).toByte())"
+            2 -> "out.writeShort(($v).toShort())"
+            else -> "out.writeInt($v)"
+        }
 
     /** Frame bounds shared by every decode: one check that the whole frame is in [input]. */
     private fun bounds(
@@ -1551,7 +1580,7 @@ internal object WireEmitter {
         s.l("    private val bits: $raw,")
         s.l(") {")
         if (p.flagFields.isNotEmpty()) s.l("    private val flags: Int get() = ${get(l, "flags")}")
-        if (p.hasLent) {
+        if (l.lent) {
             s.l("    private val headerBytes: Int get() = 2 + ${get(l, HEADER)}")
             s.l("    private val stamp: Int get() = ${get(l, STAMP)}")
             s.l()

@@ -124,6 +124,9 @@ internal class CodecEmitter(
     // into codec-schema.txt by writeSchemaDescriptor() in the processor's
     // finish(). Order does not matter — the descriptor sorts by type name.
     private val collectedCodecShapes = mutableListOf<CodecShape>()
+
+    /** The parity harness, when the build turned it on ([PARITY_OPTION]): offered every shape emitted here. */
+    var parity: ParityBridge? = null
     private val collectedDispatchShapes = mutableListOf<DispatchShape>()
     private val schemaSourceFiles = linkedSetOf<KSFile>()
 
@@ -145,6 +148,7 @@ internal class CodecEmitter(
             when (result) {
                 is DispatchAnalysisResult.Supported -> {
                     val shape = result.shape
+                    parity?.unsupported(symbol.qualifiedName!!.asString(), "a sealed dispatcher")
                     collectedDispatchShapes += shape
                     schemaSourceFiles += sourceFile
                     val file = buildDispatchFileSpec(shape)
@@ -170,6 +174,7 @@ internal class CodecEmitter(
         when (val r = analyze(symbol)) {
             is AnalysisResult.Supported -> {
                 val shape = r.shape
+                parity?.offer(symbol, shape)
                 collectedCodecShapes += shape
                 schemaSourceFiles += sourceFile
                 val file = buildFileSpec(shape)

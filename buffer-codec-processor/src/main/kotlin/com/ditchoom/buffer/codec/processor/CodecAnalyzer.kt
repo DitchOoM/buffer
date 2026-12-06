@@ -3859,14 +3859,14 @@ internal class LentAnalyzer {
             .declaration.qualifiedName!!
             .asString()
 
-    /** A scalar's `@WireBytes` width: 1 or 2 bytes, the widths a head packs. */
+    /** A scalar's `@WireBytes` width: 1, 2 or 4 bytes (an `Int` on the wire contract). */
     private fun width(
         p: KSPropertyDeclaration,
         at: KSClassDeclaration,
     ): WireWidth.Fixed? {
         val bytes = shared(p, "WireBytes")?.let { int(it, "value") }
-        if (bytes == 1 || bytes == 2) return WireWidth.Fixed(bytes)
-        error("${at.simpleName.asString()}.${p.simpleName.asString()}: a scalar takes @WireBytes(1) or @WireBytes(2), not $bytes", at)
+        if (bytes == 1 || bytes == 2 || bytes == 4) return WireWidth.Fixed(bytes)
+        error("${at.simpleName.asString()}.${p.simpleName.asString()}: a scalar takes @WireBytes(1), (2) or (4), not $bytes", at)
         return null
     }
 

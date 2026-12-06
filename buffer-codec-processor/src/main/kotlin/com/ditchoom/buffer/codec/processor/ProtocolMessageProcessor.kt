@@ -104,8 +104,10 @@ import com.google.devtools.ksp.validate
 class ProtocolMessageProcessor(
     private val codeGenerator: CodeGenerator,
     private val logger: KSPLogger,
+    options: Map<String, String> = emptyMap(),
 ) : SymbolProcessor {
-    private val emitter = CodecEmitter(codeGenerator, logger)
+    private val parity: ParityBridge? = if (options[PARITY_OPTION] == "true") ParityBridge() else null
+    private val emitter = CodecEmitter(codeGenerator, logger).also { it.parity = parity }
     private var lentDone = false
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
@@ -219,6 +221,7 @@ class ProtocolMessageProcessor(
      */
     override fun finish() {
         emitter.writeSchemaDescriptor()
+        parity?.write(codeGenerator)
     }
 
     /** The lent output: a frames object per `@Frame` root, then each of its tag blocks and packets. Runs once, in the first round. */
