@@ -2,14 +2,13 @@ package com.ditchoom.buffer.codec.test.protocols.slice10e
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,11 +17,10 @@ import kotlin.String
 
 public object RemoteCommandCodec : Codec<RemoteCommand> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteCommand {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val idPrefixRaw = buffer.readShort()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()
     val idLength = idPrefix.toInt()
-    val id = buffer.readText(idLength, __textPolicy)
+    val id = buffer.readText(idLength, Utf8.Strict)
     val payload = RemoteCommandPayloadCodec.decode(buffer, context)
     return RemoteCommand(id = id, payload = payload)
   }
@@ -32,11 +30,10 @@ public object RemoteCommandCodec : Codec<RemoteCommand> {
     `value`: RemoteCommand,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val idSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val idBodyStart = buffer.position()
-    buffer.writeText(value.id, __textPolicy)
+    buffer.writeText(value.id, Utf8.Strict)
     val idEndPosition = buffer.position()
     val idByteCount = idEndPosition - idBodyStart
     if (idByteCount > 65_535) {
@@ -56,11 +53,10 @@ public object RemoteCommandCodec : Codec<RemoteCommand> {
   override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val idPrefixRaw = buffer.readShort()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()
     val idLength = idPrefix.toInt()
-    val id = buffer.readText(idLength, __textPolicy)
+    val id = buffer.readText(idLength, Utf8.Strict)
     return Partial(id = id, buffer = buffer, context = context)
   }
 

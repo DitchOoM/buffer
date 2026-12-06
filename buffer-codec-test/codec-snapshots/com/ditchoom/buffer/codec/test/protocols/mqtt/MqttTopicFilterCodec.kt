@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,11 +17,10 @@ import kotlin.Int
 
 public object MqttTopicFilterCodec : Codec<MqttTopicFilter> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttTopicFilter {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val filterPrefixRaw = buffer.readShort()
     val filterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) filterPrefixRaw else swapBytes(filterPrefixRaw)).toUShort().toUInt()
     val filterLength = filterPrefix.toInt()
-    val filter = buffer.readText(filterLength, __textPolicy)
+    val filter = buffer.readText(filterLength, Utf8.Strict)
     val qos = buffer.readUByte()
     return MqttTopicFilter(filter = filter, qos = qos)
   }
@@ -32,11 +30,10 @@ public object MqttTopicFilterCodec : Codec<MqttTopicFilter> {
     `value`: MqttTopicFilter,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val filterSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val filterBodyStart = buffer.position()
-    buffer.writeText(value.filter, __textPolicy)
+    buffer.writeText(value.filter, Utf8.Strict)
     val filterEndPosition = buffer.position()
     val filterByteCount = filterEndPosition - filterBodyStart
     if (filterByteCount > 65_535) {

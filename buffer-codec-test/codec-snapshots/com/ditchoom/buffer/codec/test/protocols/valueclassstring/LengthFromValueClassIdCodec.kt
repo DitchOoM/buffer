@@ -2,21 +2,19 @@ package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LengthFromValueClassId {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val len: kotlin.UByte
     val flags: kotlin.Byte
@@ -27,7 +25,7 @@ public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId> {
       len = (__batch1 and 0xFF).toUByte()
       flags = (__batch1 ushr 8 and 0xFF).toByte()
     }
-    val payload = UserId(buffer.readText(len.toInt(), __textPolicy))
+    val payload = UserId(buffer.readText(len.toInt(), Utf8.Strict))
     return LengthFromValueClassId(len = len, flags = flags, payload = payload)
   }
 
@@ -36,13 +34,12 @@ public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId> {
     `value`: LengthFromValueClassId,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) {
       buffer.writeShort((((value.len.toInt() and 0xFF) shl 8) or (value.flags.toInt() and 0xFF)).toShort())
     } else {
       buffer.writeShort(((value.len.toInt() and 0xFF) or ((value.flags.toInt() and 0xFF) shl 8)).toShort())
     }
-    buffer.writeText(value.payload.value, __textPolicy)
+    buffer.writeText(value.payload.value, Utf8.Strict)
   }
 
   override fun wireSize(`value`: LengthFromValueClassId, context: EncodeContext): WireSize = WireSize.exact(2 + value.len.toInt())

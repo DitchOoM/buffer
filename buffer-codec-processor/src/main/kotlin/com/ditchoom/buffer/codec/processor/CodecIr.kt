@@ -1,24 +1,27 @@
 package com.ditchoom.buffer.codec.processor
 
+import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSNode
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.TypeName
 
 /**
- * How a String field's [com.ditchoom.buffer.TextPolicy] is resolved in generated code.
- * Precedence (resolved at analysis time): field `@UseTextPolicy` > message `@UseTextPolicy` >
- * [FromContext] (runtime `context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY`).
+ * A String field's [com.ditchoom.buffer.TextPolicy], fixed at compile time: field `@UseTextPolicy` >
+ * message `@UseTextPolicy` > [Default] (`Utf8.Strict`). Generated code names it statically; there is
+ * no per-decode context lookup.
  */
 internal sealed interface TextPolicyRef {
-    /** Compile-time pinned: a built-in fluent singleton, or a TextPolicyProvider object. */
+    /** A built-in fluent singleton, or a TextPolicyProvider object. */
     data class Pinned(
         val className: ClassName,
         val isProvider: Boolean,
     ) : TextPolicyRef
 
-    /** Unpinned: generated code resolves the policy from the codec context at runtime. */
-    data object FromContext : TextPolicyRef
+    companion object {
+        /** `Utf8.Strict`: protocols never silently rewrite text; ill-formed text fails loudly. */
+        val Default: TextPolicyRef = Pinned(ClassName("com.ditchoom.buffer", "Utf8", "Strict"), isProvider = false)
+    }
 }
 
 /**
@@ -589,7 +592,7 @@ internal sealed interface FieldSpec {
          * [ValueClassStringWrapper].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : FieldSpec
 
     /**
@@ -699,7 +702,7 @@ internal sealed interface FieldSpec {
          * [ValueClassStringWrapper] / [LengthPrefixedString.valueClass].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : FieldSpec
 
     /**
@@ -960,7 +963,7 @@ internal sealed interface FieldSpec {
          * [ValueClassStringWrapper] / [LengthPrefixedString.valueClass].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : FieldSpec
 
     /**
@@ -1082,7 +1085,7 @@ internal sealed interface ConditionalInner {
          * [FieldSpec.LengthPrefixedString.valueClass].
          */
         val valueClass: ValueClassStringWrapper? = null,
-        val textPolicy: TextPolicyRef = TextPolicyRef.FromContext,
+        val textPolicy: TextPolicyRef = TextPolicyRef.Default,
     ) : ConditionalInner
 
     data class ValueClassScalar(
@@ -1509,4 +1512,160 @@ internal enum class RemainingComparisonOp(
     GreaterOrEqual(">="),
     Greater(">"),
     Equal("=="),
+}
+
+// ---------------------------------------------------------------------------
+// Lent output: what a `@Packet` / `@TagBlock` schema adds to the IR. The analyzer
+// ([analyzeLentSchemas]) reads these off the same annotation vocabulary as the owned
+// path (`@LengthPrefixed`, `@RemainingBytes`, `@WireBytes`) plus the concepts the owned
+// IR has no node for: lent text and bytes, absence carried by a type's wire contract,
+// the protocol's typed failure hook, generated tag blocks, and the generation stamp a
+// lent head carries. [WireEmitter] consumes it.
+// ---------------------------------------------------------------------------
+
+/** The runtime package of the lent vocabulary and its helpers. */
+internal const val WIRE = "com.ditchoom.buffer.codec.wire"
+
+internal enum class TagKindSpec { U8, U16, U32, Vbi, Text, Binary, TextPair }
+
+/** A mask of forbidden ASCII characters below 64, in two groups (see `@Text`). */
+internal data class TextRule(
+    val encodingForbids: Long,
+    val forbids: Long,
+) {
+    val all: Long get() = encodingForbids or forbids
+}
+
+internal class LentRoot(
+    val decl: KSClassDeclaration,
+    val pkg: String,
+    val framesName: String,
+    val messages: String,
+    val fields: String,
+    val failures: String,
+    val encodeFailures: String,
+    val lengthField: String,
+    val maxLength: Int,
+) {
+    val packets = ArrayList<LentPacket>()
+    val blocks = ArrayList<TagBlockShape>()
+    val spaceTags = LinkedHashMap<Int, TagKindSpec>()
+    val textRules = LinkedHashSet<TextRule>()
+
+    fun textIndex(rule: TextRule): Int = textRules.indexOf(rule)
+
+    val lengthBits: Int get() = 32 - Integer.numberOfLeadingZeros(maxLength)
+}
+
+internal class LentEntry(
+    val type: Int,
+    val name: String,
+    val message: String,
+    val flags: Int,
+)
+
+internal enum class LentOutput { Head, Kinds, Owned }
+
+internal sealed interface LentField {
+    val name: String
+    val tag: String
+
+    class Flag(
+        override val name: String,
+        val type: String,
+        val contract: String,
+        val mask: Int,
+        val hasAccepts: Boolean,
+    ) : LentField {
+        override val tag: String get() = name.replaceFirstChar { it.uppercase() }
+        var carries: Carried? = null
+    }
+
+    class LentText(
+        override val name: String,
+        override val tag: String,
+        val rule: TextRule,
+    ) : LentField
+
+    class Carried(
+        override val name: String,
+        override val tag: String,
+        val carrier: Flag,
+        val width: WireWidth.Fixed,
+        val nonZero: Boolean,
+    ) : LentField
+
+    class Scalar(
+        override val name: String,
+        override val tag: String,
+        val type: String,
+        val contract: String,
+        val width: WireWidth.Fixed,
+        val nonZero: Boolean,
+        val tail: Boolean,
+    ) : LentField
+
+    class Block(
+        override val name: String,
+        val block: TagBlockShape,
+        val tail: Boolean,
+    ) : LentField {
+        override val tag: String get() = block.lengthField
+    }
+
+    class LentBytes(
+        override val name: String,
+    ) : LentField {
+        override val tag: String get() = name.replaceFirstChar { it.uppercase() }
+    }
+}
+
+internal class CheckHook(
+    val type: String,
+    val encodeParams: List<String>,
+)
+
+internal class LentPacket(
+    val decl: KSClassDeclaration,
+    val root: LentRoot,
+    val entries: List<LentEntry>,
+    val shape: LentOutput,
+    val codecName: String,
+    val headName: String,
+    val defaultName: String,
+    val hook: CheckHook?,
+    val fields: List<LentField>,
+) {
+    val pkg: String get() = root.pkg
+    val flagFields: List<LentField.Flag> get() = fields.filterIsInstance<LentField.Flag>()
+    val wireFields: List<LentField> get() = fields.filter { it !is LentField.Flag }
+    val hasToEnd: Boolean get() = fields.any { it is LentField.LentBytes }
+    val hasLent: Boolean get() = fields.any { it is LentField.LentText || it is LentField.LentBytes || (it is LentField.Block && !it.tail) }
+}
+
+internal class TagSpec(
+    val id: Int,
+    val kind: TagKindSpec,
+    val name: String,
+    val type: String,
+    val contract: String,
+    val repeated: Boolean,
+    val find: Boolean,
+    val nonZero: Boolean,
+    val field: String,
+    val pairValueField: String,
+    val rule: TextRule?,
+    val hasAccepts: Boolean,
+)
+
+internal class TagBlockShape(
+    val decl: KSClassDeclaration,
+    val root: LentRoot,
+    val name: String,
+    val empty: String,
+    val tagField: String,
+    val lengthField: String,
+    val tags: List<TagSpec>,
+) {
+    val pkg: String get() = root.pkg
 }

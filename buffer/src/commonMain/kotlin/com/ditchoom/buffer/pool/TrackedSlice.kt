@@ -61,6 +61,9 @@ internal class TrackedSlice(
     // `AtomicInt` is a heap object and a slice is constructed per `slice()` call, so making the
     // atomic conditional would trade a branch for an allocation.
     private val shared = parent.shared
+
+    /** The chunk's handout: a slice is stale exactly when its chunk is. */
+    override val generation: Int get() = parent.generation
     private var plainReleased = false
     private val sharedReleased = AtomicInt(0)
 

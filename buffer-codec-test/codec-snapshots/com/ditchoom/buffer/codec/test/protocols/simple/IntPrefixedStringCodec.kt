@@ -2,14 +2,13 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -17,14 +16,13 @@ import kotlin.Int
 
 public object IntPrefixedStringCodec : Codec<IntPrefixedString> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): IntPrefixedString {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val namePrefixRaw = buffer.readInt()
     val namePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefixRaw else swapBytes(namePrefixRaw)).toUInt()
     if (namePrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, __textPolicy)
+    val name = buffer.readText(nameLength, Utf8.Strict)
     return IntPrefixedString(name = name)
   }
 
@@ -33,11 +31,10 @@ public object IntPrefixedStringCodec : Codec<IntPrefixedString> {
     `value`: IntPrefixedString,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val nameSizePosition = buffer.position()
     repeat(4) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, __textPolicy)
+    buffer.writeText(value.name, Utf8.Strict)
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     buffer.position(nameSizePosition)

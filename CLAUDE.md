@@ -268,9 +268,9 @@ val rb = text.toReadBuffer(Utf8.Strict, SizeHint.Exact)
 ```
 
 **In buffer-codec**, `@UseTextPolicy` pins a String field's policy in the schema (one declaration,
-both directions); precedence: field → message → `context[TextPolicyKey]` → `Utf8.Strict` (protocols
-never silently rewrite payloads). `Utf8.Checked` is rejected at compile time and by the context
-key's `FluentTextPolicy` bound — generated bodies have no channel for a checked result.
+both directions); precedence, fixed at compile time: field → message → `Utf8.Strict` (protocols
+never silently rewrite payloads). `Utf8.Checked` is rejected at compile time — generated bodies
+have no channel for a checked result.
 
 ```kotlin
 @ProtocolMessage

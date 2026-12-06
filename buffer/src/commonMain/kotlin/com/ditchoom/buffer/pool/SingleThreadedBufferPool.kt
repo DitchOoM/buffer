@@ -51,7 +51,10 @@ internal class SingleThreadedBufferPool(
         byteOrder: ByteOrder,
     ): PlatformBuffer = factory.wrap(array, byteOrder)
 
-    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(acquireRaw(minSize), this)
+    // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
+    private var generations = 0
+
+    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(acquireRaw(minSize), this, ++generations)
 
     /** A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. */
     internal fun acquireRaw(minSize: Int): PlatformBuffer {

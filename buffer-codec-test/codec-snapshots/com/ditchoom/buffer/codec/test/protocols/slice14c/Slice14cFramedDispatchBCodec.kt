@@ -4,8 +4,8 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -16,7 +16,6 @@ import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.LengthPrefixOverflowException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -26,7 +25,6 @@ import kotlin.Throwable
 
 public object Slice14cFramedDispatchBCodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14cFramedDispatch.B {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val header = Slice14cTinyHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
@@ -40,7 +38,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
       val messagePrefixRaw = buffer.readShort()
       val messagePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefixRaw else swapBytes(messagePrefixRaw)).toUShort().toUInt()
       val messageLength = messagePrefix.toInt()
-      val message = buffer.readText(messageLength, __textPolicy)
+      val message = buffer.readText(messageLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
         throw FramedBodyLengthMismatchException("B.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
@@ -55,7 +53,6 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
     `header`: Slice14cTinyHeader,
     context: DecodeContext,
   ): Slice14cFramedDispatch.B {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
@@ -68,7 +65,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
       val messagePrefixRaw = buffer.readShort()
       val messagePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefixRaw else swapBytes(messagePrefixRaw)).toUShort().toUInt()
       val messageLength = messagePrefix.toInt()
-      val message = buffer.readText(messageLength, __textPolicy)
+      val message = buffer.readText(messageLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
         throw FramedBodyLengthMismatchException("B.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
@@ -82,31 +79,28 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
     `value`: Slice14cFramedDispatch.B,
     context: EncodeContext,
     factory: BufferFactory,
-  ): ReadBuffer {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
-    return FramedEncoder.encode(
-      factory = factory,
-      framingCodec = MqttRemainingLengthCodec,
-      context = context,
-      headerWireWidth = 1,
-      writeHeader = { buffer ->
-        buffer.writeUByte(value.header.raw)
-      },
-    ) { buffer ->
-      val messageSizePosition = buffer.position()
-      repeat(2) { buffer.writeUByte(0u) }
-      val messageBodyStart = buffer.position()
-      buffer.writeText(value.message, __textPolicy)
-      val messageEndPosition = buffer.position()
-      val messageByteCount = messageEndPosition - messageBodyStart
-      if (messageByteCount > 65_535) {
-        throw EncodeException(fieldPath = "B.message", reason = """UTF-8 byte length ${messageByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
-      }
-      buffer.position(messageSizePosition)
-      val messagePrefix = messageByteCount.toUInt()
-      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefix.toShort() else swapBytes(messagePrefix.toShort()))
-      buffer.position(messageEndPosition)
+  ): ReadBuffer = FramedEncoder.encode(
+    factory = factory,
+    framingCodec = MqttRemainingLengthCodec,
+    context = context,
+    headerWireWidth = 1,
+    writeHeader = { buffer ->
+      buffer.writeUByte(value.header.raw)
+    },
+  ) { buffer ->
+    val messageSizePosition = buffer.position()
+    repeat(2) { buffer.writeUByte(0u) }
+    val messageBodyStart = buffer.position()
+    buffer.writeText(value.message, Utf8.Strict)
+    val messageEndPosition = buffer.position()
+    val messageByteCount = messageEndPosition - messageBodyStart
+    if (messageByteCount > 65_535) {
+      throw EncodeException(fieldPath = "B.message", reason = """UTF-8 byte length ${messageByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
     }
+    buffer.position(messageSizePosition)
+    val messagePrefix = messageByteCount.toUInt()
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefix.toShort() else swapBytes(messagePrefix.toShort()))
+    buffer.position(messageEndPosition)
   }
 
   /**
@@ -117,8 +111,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
     `value`: Slice14cFramedDispatch.B,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
-    val __messageContent = __textPolicy.size(value.message)
+    val __messageContent = Utf8.Strict.size(value.message)
     if (__messageContent > 65_535) throw LengthPrefixOverflowException("B.message", __messageContent, 65_535L)
     val __messageBytes = 2 + __messageContent
     val __bodyBytes = 0 + __messageBytes
@@ -127,7 +120,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
     val __bodyStart = buffer.position()
     val __messagePrefix = (__messageBytes - 2).toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __messagePrefix.toShort() else swapBytes(__messagePrefix.toShort()))
-    buffer.writeText(value.message, __textPolicy)
+    buffer.writeText(value.message, Utf8.Strict)
     val __written = buffer.position() - __bodyStart
     if (__written != __bodyBytes) throw EncodedSizeMismatchException("B.@FramedBy", __bodyBytes, __written)
   }

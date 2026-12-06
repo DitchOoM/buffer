@@ -18,7 +18,7 @@ import kotlin.reflect.KClass
  * - A [FlagBits] field that is a [CarriedBy] carrier: `fromWire(bits: Int, carried: Int): T`,
  *   `toWire(value: T): Int`, `carries(bits: Int): Boolean`, `carried(value: T): Int`, optional
  *   `accepts(bits: Int): Boolean`.
- * - [Scalar] field `T`: `fromWire(raw: Int): T`, `toWire(value: T): Int`; a [Tail] field also
+ * - `@WireBytes` scalar field `T`: `fromWire(raw: Int): T`, `toWire(value: T): Int`; a [Tail] field also
  *   `Default: T`.
  * - [Tag] scalar value `T` (U8/U16/Vbi take `Int`, U32 takes `Long`): `Absent: T`,
  *   `fromWire(raw): T`, `fold(value: T, absent: () -> R, present: (raw) -> R): R`, optional
@@ -103,29 +103,12 @@ annotation class Kinds(
     val head: String,
 )
 
-/** A wire width. [Vbi] is the canonical variable byte integer (see [Vbi]). */
-enum class Width { U8, U16, U32, Vbi }
-
 /** Bits of the first byte's low nibble, from bit [from] for [width] bits, passed in place. */
 @Target(AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.SOURCE)
 annotation class FlagBits(
     val from: Int,
     val width: Int,
-)
-
-/** A fixed-width unsigned scalar. */
-@Target(AnnotationTarget.PROPERTY)
-@Retention(AnnotationRetention.SOURCE)
-annotation class Scalar(
-    val width: Width,
-)
-
-/** A field preceded by its byte length in [width]. */
-@Target(AnnotationTarget.PROPERTY)
-@Retention(AnnotationRetention.SOURCE)
-annotation class Prefixed(
-    val width: Width,
 )
 
 /** A region read in place: the head lends it (`withX`) and copies it only on request (`x(input)`). */
@@ -170,11 +153,6 @@ annotation class CarriedBy(
 @Retention(AnnotationRetention.SOURCE)
 annotation class NonZero
 
-/** Runs to the end of the body. Must be last. */
-@Target(AnnotationTarget.PROPERTY)
-@Retention(AnnotationRetention.SOURCE)
-annotation class ToEnd
-
 /**
  * May be missing at the end of the body, meaning its type's `Default`. Encode drops the longest
  * suffix of defaults. Fields sharing a non-zero [group] are present or absent together.
@@ -198,8 +176,8 @@ annotation class Check(
 )
 
 /**
- * A tag-length-value block of the [Frame] root [of]: a [Width.Vbi] byte length, then tags, each a
- * [Width.Vbi] identifier and a value of its [TagKind]. Generates the owned class [name] (empty
+ * A tag-length-value block of the [Frame] root [of]: a [Vbi] byte length, then tags, each a
+ * [Vbi] identifier and a value of its [TagKind]. Generates the owned class [name] (empty
  * instance [empty]). A tag known to another block of the same root is refused as not allowed; one
  * known to none as unknown.
  *

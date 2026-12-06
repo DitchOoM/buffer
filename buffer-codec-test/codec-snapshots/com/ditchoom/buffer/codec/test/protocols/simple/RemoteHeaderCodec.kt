@@ -1,25 +1,23 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object RemoteHeaderCodec : Codec<RemoteHeader> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteHeader {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val payloadLength = buffer.readUShort()
     val flags = buffer.readUByte()
     val correlationId = buffer.readUInt()
-    val payload = buffer.readText(payloadLength.toInt(), __textPolicy)
+    val payload = buffer.readText(payloadLength.toInt(), Utf8.Strict)
     return RemoteHeader(payloadLength = payloadLength, flags = flags, correlationId = correlationId, payload = payload)
   }
 
@@ -28,11 +26,10 @@ public object RemoteHeaderCodec : Codec<RemoteHeader> {
     `value`: RemoteHeader,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUShort(value.payloadLength)
     buffer.writeUByte(value.flags)
     buffer.writeUInt(value.correlationId)
-    buffer.writeText(value.payload, __textPolicy)
+    buffer.writeText(value.payload, Utf8.Strict)
   }
 
   override fun wireSize(`value`: RemoteHeader, context: EncodeContext): WireSize = WireSize.exact(7 + value.payloadLength.toInt())

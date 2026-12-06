@@ -29,6 +29,12 @@ public object LengthPrefixedListEncoder {
         context: EncodeContext,
         initialBodyEstimate: Int = 256,
     ) {
+        // An empty section is its zero prefix alone: no scratch buffer (MQTT 5's empty property
+        // list on almost every packet allocated one per encode).
+        if (elements is Collection<*> && elements.isEmpty()) {
+            lengthPrefixCodec.encode(target, 0u, context)
+            return
+        }
         val growable = GrowableWriteBufferPool.acquire()
         try {
             growable.attach(factory, initialSize = initialBodyEstimate, byteOrder = target.byteOrder)

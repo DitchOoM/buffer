@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.boundary
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,11 +17,10 @@ import kotlin.Int
 
 public object WrappedLabelCodec : Codec<WrappedLabel> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WrappedLabel {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val labelPrefixRaw = buffer.readShort()
     val labelPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) labelPrefixRaw else swapBytes(labelPrefixRaw)).toUShort().toUInt()
     val labelLength = labelPrefix.toInt()
-    val label = buffer.readText(labelLength, __textPolicy)
+    val label = buffer.readText(labelLength, Utf8.Strict)
     return WrappedLabel(label = label)
   }
 
@@ -31,11 +29,10 @@ public object WrappedLabelCodec : Codec<WrappedLabel> {
     `value`: WrappedLabel,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val labelSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val labelBodyStart = buffer.position()
-    buffer.writeText(value.label, __textPolicy)
+    buffer.writeText(value.label, Utf8.Strict)
     val labelEndPosition = buffer.position()
     val labelByteCount = labelEndPosition - labelBodyStart
     if (labelByteCount > 65_535) {

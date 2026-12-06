@@ -18,6 +18,7 @@ import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 import kotlin.Throwable
+import kotlin.collections.List
 
 public object StringTaggedPropertyBagCodec : Codec<StringTaggedPropertyBag> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): StringTaggedPropertyBag {
@@ -37,13 +38,19 @@ public object StringTaggedPropertyBagCodec : Codec<StringTaggedPropertyBag> {
             actual = "limit " + __widenedLimit,
           )
     }
-    val properties = mutableListOf<StringTaggedProperty>()
-    try {
-      while (buffer.position() < buffer.limit()) {
-        properties += StringTaggedPropertyCodec.decode(buffer, context)
-      }
-    } finally {
+    val properties: List<StringTaggedProperty> = if (buffer.position() >= buffer.limit()) {
       buffer.setLimit(__propertiesOuterLimit)
+      emptyList()
+    } else {
+      val __items = ArrayList<StringTaggedProperty>()
+      try {
+        while (buffer.position() < buffer.limit()) {
+          __items += StringTaggedPropertyCodec.decode(buffer, context)
+        }
+      } finally {
+        buffer.setLimit(__propertiesOuterLimit)
+      }
+      __items
     }
     return StringTaggedPropertyBag(properties = properties)
   }

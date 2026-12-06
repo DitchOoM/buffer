@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.boundary
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,18 +17,17 @@ import kotlin.Int
 
 public object BigTailCodec : Codec<BigTail> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigTail {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val aPrefixRaw = buffer.readShort()
     val aPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) aPrefixRaw else swapBytes(aPrefixRaw)).toUShort().toUInt()
     val aLength = aPrefix.toInt()
-    val a = buffer.readText(aLength, __textPolicy)
+    val a = buffer.readText(aLength, Utf8.Strict)
     val bPrefixRaw = buffer.readInt()
     val bPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bPrefixRaw else swapBytes(bPrefixRaw)).toUInt()
     if (bPrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = bPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     val bLength = bPrefix.toInt()
-    val b = buffer.readText(bLength, __textPolicy)
+    val b = buffer.readText(bLength, Utf8.Strict)
     return BigTail(a = a, b = b)
   }
 
@@ -38,11 +36,10 @@ public object BigTailCodec : Codec<BigTail> {
     `value`: BigTail,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val aSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val aBodyStart = buffer.position()
-    buffer.writeText(value.a, __textPolicy)
+    buffer.writeText(value.a, Utf8.Strict)
     val aEndPosition = buffer.position()
     val aByteCount = aEndPosition - aBodyStart
     if (aByteCount > 65_535) {
@@ -55,7 +52,7 @@ public object BigTailCodec : Codec<BigTail> {
     val bSizePosition = buffer.position()
     repeat(4) { buffer.writeUByte(0u) }
     val bBodyStart = buffer.position()
-    buffer.writeText(value.b, __textPolicy)
+    buffer.writeText(value.b, Utf8.Strict)
     val bEndPosition = buffer.position()
     val bByteCount = bEndPosition - bBodyStart
     buffer.position(bSizePosition)

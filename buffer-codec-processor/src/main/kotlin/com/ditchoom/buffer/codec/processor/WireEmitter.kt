@@ -1,4 +1,4 @@
-package com.ditchoom.buffer.codec.processor.wire
+package com.ditchoom.buffer.codec.processor
 
 /** One generated file: its package, the imports its names pulled in, and the body. */
 internal class Src(
@@ -50,6 +50,13 @@ private fun broadcast(c: Int): String =
 
 private fun maskLiteral(m: Long): String = if (m < 0) "${m}L" else "0x${m.toString(16).uppercase()}L"
 
+/** Layout slot names: the header's length less 2, and the generation stamp. */
+private const val HEADER = "headerLength"
+private const val STAMP = "stamp"
+
+/** The fewest stamp bits a head that reads its input may carry: a stale head passes only after 2^24 handouts. */
+private const val MIN_STAMP_BITS = 24
+
 private fun cap(s: String): String = s.replaceFirstChar { it.uppercase() }
 
 private fun bitsOf(m: Long): List<Int> = (0 until 64).filter { (m ushr it) and 1L != 0L }
@@ -57,7 +64,7 @@ private fun bitsOf(m: Long): List<Int> = (0 until 64).filter { (m ushr it) and 1
 /** Shared names of one root, resolved in one file. */
 private class Names(
     val s: Src,
-    val root: RootM,
+    val root: LentRoot,
 ) {
     val rb = s.t(RB)
     val wb = s.t(WB)
@@ -72,7 +79,7 @@ private class Names(
 
     fun field(tag: String) = "$fe.$tag"
 
-    fun msg(e: EntryM) = "$m.${e.message}"
+    fun msg(e: LentEntry) = "$m.${e.message}"
 
     fun u16(at: String) = "(input.getShort($at).toInt() and 0xFFFF)"
 }
@@ -80,7 +87,7 @@ private class Names(
 internal object WireEmitter {
     // ---------------------------------------------------------------- frames
 
-    fun frames(root: RootM): String {
+    fun frames(root: LentRoot): String {
         val s = Src(root.pkg)
         val n = Names(s, root)
         val fp = s.t("$WIRE.FramePeek")
@@ -300,7 +307,7 @@ internal object WireEmitter {
 
     private fun writeTag(id: Int): String = if (id < 128) "out.writeByte(${hex(id)})" else "Vbi.write(out, $id)"
 
-    fun block(b: BlockM): String {
+    fun block(b: TagBlockShape): String {
         val s = Src(b.pkg)
         val n = Names(s, b.root)
         val name = b.name
@@ -318,7 +325,7 @@ internal object WireEmitter {
         s.l()
         // size: tags that cannot be refused (scalars, varints) are counted once at construction; the
         // text and binary tags present get one bit each, so encode sizes only what it must check.
-        val checked = b.tags.filter { it.kind == TagKindM.Text || it.kind == TagKindM.Binary || it.kind == TagKindM.TextPair }
+        val checked = b.tags.filter { it.kind == TagKindSpec.Text || it.kind == TagKindSpec.Binary || it.kind == TagKindSpec.TextPair }
         s.l("    // Bytes of the scalar and varint tags, which nothing can refuse: counted once, here.")
         s.l("    private val fixedBytes: Int =")
         s.l("        run {")
@@ -327,16 +334,16 @@ internal object WireEmitter {
             val ty = types.getValue(t.name)
             val id = tagBytes(t.id)
             when (t.kind) {
-                TagKindM.U8, TagKindM.U16, TagKindM.U32 -> {
+                TagKindSpec.U8, TagKindSpec.U16, TagKindSpec.U32 -> {
                     val w =
                         when (t.kind) {
-                            TagKindM.U8 -> 1
-                            TagKindM.U16 -> 2
+                            TagKindSpec.U8 -> 1
+                            TagKindSpec.U16 -> 2
                             else -> 4
                         }
                     s.l("            n += ${s.t(t.contract)}.fold(${t.name}, { 0 }, { ${id + w} })")
                 }
-                TagKindM.Vbi ->
+                TagKindSpec.Vbi ->
                     if (t.repeated) {
                         s.l("            for (k in 0 until ${t.name}.size) n += $id + ${n.vbi}.size(${t.name}[k])")
                     } else {
@@ -357,7 +364,7 @@ internal object WireEmitter {
                 checked.mapIndexed { k, t ->
                     val ty = types.getValue(t.name)
                     when (t.kind) {
-                        TagKindM.TextPair -> "(if (${t.name}.size > 0) ${1 shl k} else 0)"
+                        TagKindSpec.TextPair -> "(if (${t.name}.size > 0) ${1 shl k} else 0)"
                         else -> "${s.t(t.contract)}.fold(${t.name}, { 0 }, { ${1 shl k} })"
                     }
                 }
@@ -375,19 +382,19 @@ internal object WireEmitter {
             val field = n.field(t.field)
             val present = "checkedTags and ${1 shl k} != 0"
             when (t.kind) {
-                TagKindM.Text ->
+                TagKindSpec.Text ->
                     s.l(
                         "        if ($present) n += ${s.t(
                             t.contract,
                         )}.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.textSize$rule(it, $field) })",
                     )
-                TagKindM.Binary ->
+                TagKindSpec.Binary ->
                     s.l(
                         "        if ($present) n += ${s.t(
                             t.contract,
                         )}.fold(${t.name}, { 0 }, { ${id + 2} + ${n.frames}.bytesSize(it, $field) })",
                     )
-                TagKindM.TextPair -> {
+                TagKindSpec.TextPair -> {
                     s.l("        if (checkedTags and ${1 shl k} != 0) {")
                     s.l("            for (k in 0 until ${t.name}.size) {")
                     s.l("                n += ${id + 4} + ${n.frames}.textSize$rule(${t.name}.name(k), ${n.field(t.field)}) +")
@@ -408,10 +415,13 @@ internal object WireEmitter {
             val ty = types.getValue(t.name)
             val rule = t.rule?.let { b.root.textIndex(it) }
             when (t.kind) {
-                TagKindM.U8 -> s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, { ${writeTag(t.id)}; out.writeByte(it.toByte()) })")
-                TagKindM.U16 -> s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, { ${writeTag(t.id)}; out.writeShort(it.toShort()) })")
-                TagKindM.U32 -> s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, { ${writeTag(t.id)}; out.writeInt(it.toInt()) })")
-                TagKindM.Vbi ->
+                TagKindSpec.U8 -> s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, { ${writeTag(t.id)}; out.writeByte(it.toByte()) })")
+                TagKindSpec.U16 ->
+                    s.l(
+                        "        ${s.t(t.contract)}.fold(${t.name}, {}, { ${writeTag(t.id)}; out.writeShort(it.toShort()) })",
+                    )
+                TagKindSpec.U32 -> s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, { ${writeTag(t.id)}; out.writeInt(it.toInt()) })")
+                TagKindSpec.Vbi ->
                     if (t.repeated) {
                         s.l("        for (k in 0 until ${t.name}.size) {")
                         s.l("            ${writeTag(t.id)}")
@@ -420,7 +430,7 @@ internal object WireEmitter {
                     } else {
                         s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, { ${writeTag(t.id)}; ${n.vbi}.write(out, it) })")
                     }
-                TagKindM.Text -> {
+                TagKindSpec.Text -> {
                     s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, {")
                     s.l("            val size = ${n.frames}.textSize$rule(it, ${n.field(t.field)})")
                     s.l("            ${writeTag(t.id)}")
@@ -428,14 +438,14 @@ internal object WireEmitter {
                     s.l("            ${n.text}.write(out, it, size)")
                     s.l("        })")
                 }
-                TagKindM.Binary -> {
+                TagKindSpec.Binary -> {
                     s.l("        ${s.t(t.contract)}.fold(${t.name}, {}, {")
                     s.l("            ${writeTag(t.id)}")
                     s.l("            out.writeShort(it.remaining().toShort())")
                     s.l("            ${n.text}.writeBytes(out, it)")
                     s.l("        })")
                 }
-                TagKindM.TextPair -> {
+                TagKindSpec.TextPair -> {
                     s.l("        for (k in 0 until ${t.name}.size) {")
                     s.l("            val name = ${t.name}.name(k)")
                     s.l("            val value = ${t.name}.value(k)")
@@ -468,7 +478,7 @@ internal object WireEmitter {
         return s.render()
     }
 
-    private fun space(b: BlockM): Long {
+    private fun space(b: TagBlockShape): Long {
         var m = 0L
         for (id in b.root.spaceTags.keys) if (id < 64) m = m or (1L shl id)
         return m
@@ -477,7 +487,7 @@ internal object WireEmitter {
     private fun validate(
         s: Src,
         n: Names,
-        b: BlockM,
+        b: TagBlockShape,
     ) {
         val lf = n.field(b.lengthField)
         val tf = n.field(b.tagField)
@@ -540,11 +550,11 @@ internal object WireEmitter {
                 s.l("                        seen = seen or ${maskLiteral(1L shl t.id)}")
             }
             when (t.kind) {
-                TagKindM.U8, TagKindM.U16, TagKindM.U32 -> {
+                TagKindSpec.U8, TagKindSpec.U16, TagKindSpec.U32 -> {
                     val (w, read, zero) =
                         when (t.kind) {
-                            TagKindM.U8 -> Triple(1, "input[i].toInt() and 0xFF", "0")
-                            TagKindM.U16 -> Triple(2, n.u16("i"), "0")
+                            TagKindSpec.U8 -> Triple(1, "input[i].toInt() and 0xFF", "0")
+                            TagKindSpec.U16 -> Triple(2, n.u16("i"), "0")
                             else -> Triple(4, "(input.getInt(i).toLong() and 0xFFFF_FFFFL)", "0L")
                         }
                     s.l("                        ${need("$w")}")
@@ -557,7 +567,7 @@ internal object WireEmitter {
                         )
                     }
                 }
-                TagKindM.Vbi -> {
+                TagKindSpec.Vbi -> {
                     s.l("                        val r = ${n.vbi}.read(input, i, blockEnd)")
                     s.l("                        if (!r.complete) {")
                     s.l("                            if (r.malformed) ${n.f}.invalidVarint($fld)")
@@ -573,19 +583,19 @@ internal object WireEmitter {
                         )
                     }
                 }
-                TagKindM.Text, TagKindM.Binary -> {
+                TagKindSpec.Text, TagKindSpec.Binary -> {
                     s.l("                        ${need("2")}")
                     s.l("                        val length = ${n.u16("i")}")
                     s.l("                        i += 2")
                     s.l("                        ${need("length")}")
                     if (t.kind ==
-                        TagKindM.Text
+                        TagKindSpec.Text
                     ) {
                         s.l("                        ${n.frames}.checkText${b.root.textIndex(t.rule!!)}(input, i, length, $fld)")
                     }
                     s.l("                        i += length")
                 }
-                TagKindM.TextPair -> {
+                TagKindSpec.TextPair -> {
                     val rule = b.root.textIndex(t.rule!!)
                     val vf = n.field(t.pairValueField)
                     s.l("                        ${need("2")}")
@@ -619,15 +629,15 @@ internal object WireEmitter {
         s: Src,
         n: Names,
         indent: String,
-        kind: TagKindM,
+        kind: TagKindSpec,
     ) {
         when (kind) {
-            TagKindM.U8 -> s.l("${indent}i += 1")
-            TagKindM.U16 -> s.l("${indent}i += 2")
-            TagKindM.U32 -> s.l("${indent}i += 4")
-            TagKindM.Vbi -> s.l("${indent}i += ${n.vbi}.read(input, i, end).length")
-            TagKindM.Text, TagKindM.Binary -> s.l("${indent}i += 2 + ${n.u16("i")}")
-            TagKindM.TextPair -> {
+            TagKindSpec.U8 -> s.l("${indent}i += 1")
+            TagKindSpec.U16 -> s.l("${indent}i += 2")
+            TagKindSpec.U32 -> s.l("${indent}i += 4")
+            TagKindSpec.Vbi -> s.l("${indent}i += ${n.vbi}.read(input, i, end).length")
+            TagKindSpec.Text, TagKindSpec.Binary -> s.l("${indent}i += 2 + ${n.u16("i")}")
+            TagKindSpec.TextPair -> {
                 s.l("${indent}i += 2 + ${n.u16("i")}")
                 s.l("${indent}i += 2 + ${n.u16("i")}")
             }
@@ -637,7 +647,7 @@ internal object WireEmitter {
     private fun read(
         s: Src,
         n: Names,
-        b: BlockM,
+        b: TagBlockShape,
         types: Map<String, String>,
     ) {
         s.l("        /** The block at absolute [lengthAt], which [validate] accepted: values copied out, [${b.empty}] when empty. */")
@@ -660,7 +670,7 @@ internal object WireEmitter {
         for (t in b.tags) {
             val ty = types.getValue(t.name)
             when {
-                t.repeated && t.kind == TagKindM.TextPair -> {
+                t.repeated && t.kind == TagKindSpec.TextPair -> {
                     s.l("            var ${t.name}Names: ArrayList<String>? = null")
                     s.l("            var ${t.name}Values: ArrayList<String>? = null")
                 }
@@ -685,20 +695,20 @@ internal object WireEmitter {
             val ty = types.getValue(t.name)
             s.l("                    ${hex(t.id)} -> {")
             when (t.kind) {
-                TagKindM.U8 ->
+                TagKindSpec.U8 ->
                     s.l("                        ${t.name} = ${s.t(t.contract)}.fromWire(input[i].toInt() and 0xFF)").also {
                         s.l("                        i += 1")
                     }
-                TagKindM.U16 ->
+                TagKindSpec.U16 ->
                     s
                         .l(
                             "                        ${t.name} = ${s.t(t.contract)}.fromWire(${n.u16("i")})",
                         ).also { s.l("                        i += 2") }
-                TagKindM.U32 ->
+                TagKindSpec.U32 ->
                     s.l("                        ${t.name} = ${s.t(t.contract)}.fromWire(input.getInt(i).toLong() and 0xFFFF_FFFFL)").also {
                         s.l("                        i += 4")
                     }
-                TagKindM.Vbi -> {
+                TagKindSpec.Vbi -> {
                     s.l("                        val r = ${n.vbi}.read(input, i, end)")
                     s.l("                        i += r.length")
                     if (t.repeated) {
@@ -710,17 +720,17 @@ internal object WireEmitter {
                         s.l("                        ${t.name} = ${s.t(t.contract)}.fromWire(r.value)")
                     }
                 }
-                TagKindM.Text -> {
+                TagKindSpec.Text -> {
                     s.l("                        val length = ${n.u16("i")}")
                     s.l("                        ${t.name} = ${s.t(t.contract)}.fromWire(${n.text}.read(input, i + 2, length))")
                     s.l("                        i += 2 + length")
                 }
-                TagKindM.Binary -> {
+                TagKindSpec.Binary -> {
                     s.l("                        val length = ${n.u16("i")}")
                     s.l("                        ${t.name} = ${s.t(t.contract)}.fromWire(${n.text}.copy(input, i + 2, length))")
                     s.l("                        i += 2 + length")
                 }
-                TagKindM.TextPair -> {
+                TagKindSpec.TextPair -> {
                     s.l("                        val names = ${t.name}Names ?: ArrayList<String>().also { ${t.name}Names = it }")
                     s.l("                        val values = ${t.name}Values ?: ArrayList<String>().also { ${t.name}Values = it }")
                     s.l("                        val nameLength = ${n.u16("i")}")
@@ -740,7 +750,7 @@ internal object WireEmitter {
             b.tags.joinToString(",\n                ") { t ->
                 val ty = types.getValue(t.name)
                 when {
-                    t.repeated && t.kind == TagKindM.TextPair ->
+                    t.repeated && t.kind == TagKindSpec.TextPair ->
                         "${t.name}Names.let { names -> ${t.name}Values.let { values -> if (names != null && values != null) ${s.t(
                             t.contract,
                         )}.fromWire(names, values) else ${s.t(t.contract)}.Empty } }"
@@ -760,8 +770,8 @@ internal object WireEmitter {
     private fun find(
         s: Src,
         n: Names,
-        b: BlockM,
-        t: TagM,
+        b: TagBlockShape,
+        t: TagSpec,
         ty: String,
     ) {
         s.l(
@@ -795,10 +805,10 @@ internal object WireEmitter {
         s.l("                when (id) {")
         val read =
             when (t.kind) {
-                TagKindM.U8 -> "input[i].toInt() and 0xFF"
-                TagKindM.U16 -> n.u16("i")
-                TagKindM.U32 -> "(input.getInt(i).toLong() and 0xFFFF_FFFFL)"
-                TagKindM.Vbi -> "${n.vbi}.read(input, i, end).value"
+                TagKindSpec.U8 -> "input[i].toInt() and 0xFF"
+                TagKindSpec.U16 -> n.u16("i")
+                TagKindSpec.U32 -> "(input.getInt(i).toLong() and 0xFFFF_FFFFL)"
+                TagKindSpec.Vbi -> "${n.vbi}.read(input, i, end).value"
                 else -> error("@Find on a ${t.kind} tag is not supported")
             }
         s.l("                    ${hex(t.id)} -> return ${s.t(t.contract)}.fromWire($read)")
@@ -817,11 +827,11 @@ internal object WireEmitter {
 
     // ---------------------------------------------------------------- packets
 
-    fun packet(p: PacketM): String =
+    fun packet(p: LentPacket): String =
         when (p.shape) {
-            ShapeM.Head -> head(p)
-            ShapeM.Kinds -> kinds(p)
-            ShapeM.Owned -> owned(p)
+            LentOutput.Head -> head(p)
+            LentOutput.Kinds -> kinds(p)
+            LentOutput.Owned -> owned(p)
         }
 
     /** Bit layout of a head: (field name, bit offset, bit width). */
@@ -831,10 +841,13 @@ internal object WireEmitter {
     ) {
         val long: Boolean get() = bits > 32
 
+        /** The stamp's width: the bits the fields leave in the `Long`, at most 32. Zero for a head that reads nothing. */
+        val stampBits: Int get() = slots.firstOrNull { it.first == STAMP }?.third ?: 0
+
         fun slot(name: String) = slots.first { it.first == name }
     }
 
-    private fun layout(p: PacketM): Layout {
+    private fun layout(p: LentPacket): Layout {
         val slots = ArrayList<Triple<String, Int, Int>>()
         var at = 0
 
@@ -845,17 +858,25 @@ internal object WireEmitter {
             slots += Triple(name, at, width)
             at += width
         }
-        if (p.hasLent) add("remainingLength", p.root.lengthBits)
+        // A head that reads its input stores the header's length (2-5 bytes, so 2 bits) rather than the
+        // remaining length, which is read back from the header when needed: that leaves room for the stamp.
+        if (p.hasLent) add(HEADER, 2)
         for (f in p.fields) {
             when (f) {
-                is FieldM.LentText -> add(f.name + "Length", 16)
-                is FieldM.Carried -> add(f.name, f.width.bytes * 8)
-                is FieldM.Scalar -> add(f.name, f.width.bytes * 8)
+                is LentField.LentText -> add(f.name + "Length", 16)
+                is LentField.Carried -> add(f.name, f.width.bytes * 8)
+                is LentField.Scalar -> add(f.name, f.width.bytes * 8)
                 else -> Unit
             }
         }
         if (p.flagFields.isNotEmpty()) add("flags", 4)
-        require(at <= 64) { "${p.decl.simpleName.asString()}: the head needs $at bits; at most 64 fit in one Long" }
+        if (p.hasLent) {
+            val left = minOf(32, 64 - at)
+            require(left >= MIN_STAMP_BITS) {
+                "${p.decl.simpleName.asString()}: the head needs $at bits, leaving $left for the generation stamp; it needs $MIN_STAMP_BITS"
+            }
+            add(STAMP, left)
+        }
         return Layout(slots, at)
     }
 
@@ -883,24 +904,14 @@ internal object WireEmitter {
 
     private fun readScalar(
         n: Names,
-        w: WidthM,
+        w: WireWidth.Fixed,
         at: String,
-    ): String =
-        when (w) {
-            WidthM.U8 -> "(input[$at].toInt() and 0xFF)"
-            WidthM.U16 -> n.u16(at)
-            else -> error("scalar width $w is not supported in a head yet")
-        }
+    ): String = if (w.bytes == 1) "(input[$at].toInt() and 0xFF)" else n.u16(at)
 
     private fun writeScalar(
-        w: WidthM,
+        w: WireWidth.Fixed,
         v: String,
-    ): String =
-        when (w) {
-            WidthM.U8 -> "out.writeByte(($v).toByte())"
-            WidthM.U16 -> "out.writeShort(($v).toShort())"
-            else -> error("scalar width $w is not supported yet")
-        }
+    ): String = if (w.bytes == 1) "out.writeByte(($v).toByte())" else "out.writeShort(($v).toShort())"
 
     /** Frame bounds shared by every decode: one check that the whole frame is in [input]. */
     private fun bounds(
@@ -924,29 +935,29 @@ internal object WireEmitter {
     private fun walk(
         s: Src,
         n: Names,
-        p: PacketM,
+        p: LentPacket,
         msg: String,
         ind: String,
     ) {
-        val fixed = p.wireFields.filter { !(it is FieldM.Scalar && it.tail) && !(it is FieldM.Block && it.tail) }
-        val tails = p.wireFields.filter { (it is FieldM.Scalar && it.tail) || (it is FieldM.Block && it.tail) }
+        val fixed = p.wireFields.filter { !(it is LentField.Scalar && it.tail) && !(it is LentField.Block && it.tail) }
+        val tails = p.wireFields.filter { (it is LentField.Scalar && it.tail) || (it is LentField.Block && it.tail) }
         if (p.flagFields.isNotEmpty()) s.l("${ind}val flags = frame.flags")
         s.l("${ind}var p = bodyStart")
         // phase A: bounds and offsets
         for (f in fixed) {
             when (f) {
-                is FieldM.LentText -> {
+                is LentField.LentText -> {
                     s.l("${ind}if (p + 2 > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.tag)}, remaining, p + 2 - bodyStart)")
                     s.l("${ind}val ${f.name}Length = ${n.u16("p")}")
                     s.l("${ind}val ${f.name}At = p + 2")
                     s.l("${ind}p = ${f.name}At + ${f.name}Length")
                 }
-                is FieldM.Carried -> {
+                is LentField.Carried -> {
                     s.l("${ind}val ${f.name}Present = ${s.t(f.carrier.contract)}.carries(flags and ${f.carrier.mask})")
                     s.l("${ind}val ${f.name}At = p")
                     s.l("${ind}if (${f.name}Present) p += ${f.width.bytes}")
                 }
-                is FieldM.Scalar -> {
+                is LentField.Scalar -> {
                     s.l(
                         "${ind}if (p + ${f.width.bytes} > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(
                             f.tag,
@@ -955,40 +966,40 @@ internal object WireEmitter {
                     s.l("${ind}val ${f.name}At = p")
                     s.l("${ind}p += ${f.width.bytes}")
                 }
-                is FieldM.Block -> {
+                is LentField.Block -> {
                     s.l("${ind}if (p > bodyEnd) ${n.f}.lengthMismatch($msg, ${n.field(f.block.lengthField)}, remaining, p + 1 - bodyStart)")
                     s.l("${ind}val ${f.name}At = p")
                 }
-                is FieldM.LentBytes, is FieldM.Flag -> Unit
+                is LentField.LentBytes, is LentField.Flag -> Unit
             }
         }
         // phase B: checks in declaration order
         for (f in fixed) {
             when (f) {
-                is FieldM.LentText ->
+                is LentField.LentText ->
                     s.l("${ind}${n.frames}.checkText${p.root.textIndex(f.rule)}(input, ${f.name}At, ${f.name}Length, ${n.field(f.tag)})")
-                is FieldM.Carried -> {
+                is LentField.Carried -> {
                     s.l("${ind}var ${f.name} = 0")
                     s.l("${ind}if (${f.name}Present) {")
                     s.l("$ind    ${f.name} = ${readScalar(n, f.width, "${f.name}At")}")
                     if (f.nonZero) s.l("$ind    if (${f.name} == 0) ${n.f}.zeroNotAllowed($msg, ${n.field(f.tag)})")
                     s.l("$ind}")
                 }
-                is FieldM.Scalar -> {
+                is LentField.Scalar -> {
                     s.l("${ind}val ${f.name} = ${readScalar(n, f.width, "${f.name}At")}")
                     if (f.nonZero) s.l("${ind}if (${f.name} == 0) ${n.f}.zeroNotAllowed($msg, ${n.field(f.tag)})")
                 }
-                is FieldM.Block ->
+                is LentField.Block ->
                     s.l(
                         "${ind}p = ${s.t(p.pkg + "." + f.block.name)}.validate(input, bodyStart, ${f.name}At, bodyEnd, $msg)",
                     )
-                is FieldM.LentBytes, is FieldM.Flag -> Unit
+                is LentField.LentBytes, is LentField.Flag -> Unit
             }
         }
         // tails
         for (f in tails) {
             when (f) {
-                is FieldM.Scalar -> {
+                is LentField.Scalar -> {
                     val ty = s.t(f.contract)
                     s.l("${ind}val ${f.name}: Int")
                     s.l("${ind}if (p < bodyEnd) {")
@@ -1005,7 +1016,7 @@ internal object WireEmitter {
                     s.l("$ind    ${f.name} = $ty.toWire($ty.Default)")
                     s.l("$ind}")
                 }
-                is FieldM.Block -> {
+                is LentField.Block -> {
                     s.l("${ind}val ${f.name}At = p")
                     s.l("${ind}if (p < bodyEnd) p = ${s.t(p.pkg + "." + f.block.name)}.validate(input, bodyStart, p, bodyEnd, $msg)")
                 }
@@ -1021,31 +1032,31 @@ internal object WireEmitter {
     /** Encode parameters: (name, type) for every field a caller supplies. */
     private fun encodeParams(
         s: Src,
-        p: PacketM,
+        p: LentPacket,
         payloadType: String,
     ): List<Pair<String, String>> =
         p.fields.mapNotNull { f ->
             when (f) {
-                is FieldM.Flag -> f.name to s.t(f.type)
-                is FieldM.LentText -> f.name to "String"
-                is FieldM.Carried -> null
-                is FieldM.Scalar -> f.name to s.t(f.type)
-                is FieldM.Block -> f.name to s.t(p.pkg + "." + f.block.name)
-                is FieldM.LentBytes -> f.name to payloadType
+                is LentField.Flag -> f.name to s.t(f.type)
+                is LentField.LentText -> f.name to "String"
+                is LentField.Carried -> null
+                is LentField.Scalar -> f.name to s.t(f.type)
+                is LentField.Block -> f.name to s.t(p.pkg + "." + f.block.name)
+                is LentField.LentBytes -> f.name to payloadType
             }
         }
 
     /** Fields whose value changes the size: what `wireSize` takes. */
     private fun sizeParams(
         s: Src,
-        p: PacketM,
+        p: LentPacket,
     ): List<Pair<String, String>> =
         encodeParams(s, p, "Int").mapNotNull { (name, type) ->
             val f = p.fields.first { it.name == name }
             when {
-                f is FieldM.Flag && f.carries == null -> null
-                f is FieldM.Scalar && !f.tail -> null
-                f is FieldM.LentBytes -> name + "Bytes" to "Int"
+                f is LentField.Flag && f.carries == null -> null
+                f is LentField.Scalar && !f.tail -> null
+                f is LentField.LentBytes -> name + "Bytes" to "Int"
                 else -> name to type
             }
         }
@@ -1057,7 +1068,7 @@ internal object WireEmitter {
     private fun sizing(
         s: Src,
         n: Names,
-        p: PacketM,
+        p: LentPacket,
         ind: String,
     ) {
         val hook = p.hook
@@ -1078,17 +1089,17 @@ internal object WireEmitter {
         val sizedSoFar = HashSet<String>()
         for (f in p.fields) {
             when (f) {
-                is FieldM.LentText ->
+                is LentField.LentText ->
                     s.l(
                         "${ind}val ${f.name}Bytes = ${n.frames}.textSize${p.root.textIndex(f.rule)}(${f.name}, ${n.field(f.tag)})",
                     )
-                is FieldM.Carried ->
+                is LentField.Carried ->
                     s.l(
                         "${ind}val ${f.name}Present = ${s.t(
                             f.carrier.contract,
                         )}.carries(${s.t(f.carrier.contract)}.toWire(${f.carrier.name}))",
                     )
-                is FieldM.Block -> {
+                is LentField.Block -> {
                     val bt = s.t(p.pkg + "." + f.block.name)
                     s.l("${ind}val ${f.name}Content = if (${f.name} === $bt.${f.block.empty}) 0 else ${f.name}.size()")
                 }
@@ -1101,16 +1112,16 @@ internal object WireEmitter {
         val fixedParts = ArrayList<String>()
         for (f in p.fields) {
             when (f) {
-                is FieldM.LentText -> fixedParts += "2 + ${f.name}Bytes"
-                is FieldM.Carried -> fixedParts += "(if (${f.name}Present) ${f.width.bytes} else 0)"
-                is FieldM.Scalar -> if (!f.tail) fixedParts += "${f.width.bytes}"
-                is FieldM.Block -> if (!f.tail) fixedParts += "${n.vbi}.size(${f.name}Content) + ${f.name}Content"
-                is FieldM.LentBytes -> fixedParts += "${f.name}Bytes"
-                is FieldM.Flag -> Unit
+                is LentField.LentText -> fixedParts += "2 + ${f.name}Bytes"
+                is LentField.Carried -> fixedParts += "(if (${f.name}Present) ${f.width.bytes} else 0)"
+                is LentField.Scalar -> if (!f.tail) fixedParts += "${f.width.bytes}"
+                is LentField.Block -> if (!f.tail) fixedParts += "${n.vbi}.size(${f.name}Content) + ${f.name}Content"
+                is LentField.LentBytes -> fixedParts += "${f.name}Bytes"
+                is LentField.Flag -> Unit
             }
         }
         val fixed = "0L + " + fixedParts.joinToString(" + ").ifEmpty { "0" }
-        val tails = p.wireFields.filter { (it is FieldM.Scalar && it.tail) || (it is FieldM.Block && it.tail) }
+        val tails = p.wireFields.filter { (it is LentField.Scalar && it.tail) || (it is LentField.Block && it.tail) }
         if (tails.isEmpty()) {
             s.l("${ind}val remaining = $fixed")
             return
@@ -1123,15 +1134,15 @@ internal object WireEmitter {
             val size =
                 upTo.joinToString(" + ") { t ->
                     when (t) {
-                        is FieldM.Scalar -> "${t.width.bytes}"
-                        is FieldM.Block -> "${n.vbi}.size(${t.name}Content) + ${t.name}Content"
+                        is LentField.Scalar -> "${t.width.bytes}"
+                        is LentField.Block -> "${n.vbi}.size(${t.name}Content) + ${t.name}Content"
                         else -> "0"
                     }
                 }
             val present =
                 when (val t = tails[k]) {
-                    is FieldM.Scalar -> "${s.t(t.contract)}.toWire(${t.name}) != ${s.t(t.contract)}.toWire(${s.t(t.contract)}.Default)"
-                    is FieldM.Block -> "${t.name}Content > 0"
+                    is LentField.Scalar -> "${s.t(t.contract)}.toWire(${t.name}) != ${s.t(t.contract)}.toWire(${s.t(t.contract)}.Default)"
+                    is LentField.Block -> "${t.name}Content > 0"
                     else -> "false"
                 }
             s.l("$ind        $present -> $fixed + $size")
@@ -1144,7 +1155,7 @@ internal object WireEmitter {
     private fun writing(
         s: Src,
         n: Names,
-        p: PacketM,
+        p: LentPacket,
         firstByte: String,
         ind: String,
     ) {
@@ -1153,8 +1164,8 @@ internal object WireEmitter {
         val lead = p.wireFields.firstOrNull()
         val leadShort: String? =
             when {
-                lead is FieldM.LentText -> "${lead.name}Bytes"
-                lead is FieldM.Scalar && !lead.tail && lead.width == WidthM.U16 -> "${s.t(lead.contract)}.toWire(${lead.name})"
+                lead is LentField.LentText -> "${lead.name}Bytes"
+                lead is LentField.Scalar && !lead.tail && lead.width.bytes == 2 -> "${s.t(lead.contract)}.toWire(${lead.name})"
                 else -> null
             }
         s.l("${ind}val fb = $firstByte")
@@ -1175,25 +1186,25 @@ internal object WireEmitter {
         s.l("$ind    ${n.frames}.writeHeader(out, fb, remaining.toInt())")
         if (leadShort != null) s.l("$ind    out.writeShort(($leadShort).toShort())")
         s.l("$ind}")
-        val tails = p.wireFields.filter { (it is FieldM.Scalar && it.tail) || (it is FieldM.Block && it.tail) }
+        val tails = p.wireFields.filter { (it is LentField.Scalar && it.tail) || (it is LentField.Block && it.tail) }
         val fixedBytes = ArrayList<String>()
         for (f in p.fields) {
             val fused = leadShort != null && f === lead
             when (f) {
-                is FieldM.LentText -> {
+                is LentField.LentText -> {
                     if (!fused) s.l("${ind}out.writeShort(${f.name}Bytes.toShort())")
                     s.l("${ind}${n.text}.write(out, ${f.name}, ${f.name}Bytes)")
                     fixedBytes += "2 + ${f.name}Bytes"
                 }
-                is FieldM.Carried -> {
+                is LentField.Carried -> {
                     s.l("${ind}if (${f.name}Present) ${writeScalar(f.width, "${s.t(f.carrier.contract)}.carried(${f.carrier.name})")}")
                 }
-                is FieldM.Scalar ->
+                is LentField.Scalar ->
                     if (!f.tail) {
                         if (!fused) s.l("$ind${writeScalar(f.width, "${s.t(f.contract)}.toWire(${f.name})")}")
                         fixedBytes += "${f.width.bytes}"
                     }
-                is FieldM.Block ->
+                is LentField.Block ->
                     if (!f.tail) {
                         s.l("${ind}if (${f.name}Content == 0) {")
                         s.l("$ind    out.writeByte(0)")
@@ -1208,11 +1219,11 @@ internal object WireEmitter {
         var before = fixedBytes.sumOf { it.toIntOrNull() ?: 0 }
         for (t in tails) {
             when (t) {
-                is FieldM.Scalar -> {
+                is LentField.Scalar -> {
                     s.l("${ind}if (remaining > $before) ${writeScalar(t.width, "${s.t(t.contract)}.toWire(${t.name})")}")
                     before += t.width.bytes
                 }
-                is FieldM.Block -> {
+                is LentField.Block -> {
                     s.l("${ind}if (remaining > $before) {")
                     s.l("$ind    ${n.vbi}.write(out, ${t.name}Content)")
                     s.l("$ind    ${t.name}.write(out)")
@@ -1225,15 +1236,15 @@ internal object WireEmitter {
 
     private fun firstByte(
         s: Src,
-        p: PacketM,
-        e: EntryM,
+        p: LentPacket,
+        e: LentEntry,
     ): String {
         val base = hex((e.type shl 4) or e.flags)
         val flags = p.flagFields.joinToString("") { " or ${s.t(it.contract)}.toWire(${it.name})" }
         return base + flags
     }
 
-    private fun head(p: PacketM): String {
+    private fun head(p: LentPacket): String {
         val s = Src(p.pkg)
         val n = Names(s, p.root)
         val e = p.entries.single()
@@ -1242,7 +1253,7 @@ internal object WireEmitter {
         val raw = if (l.long) "Long" else "Int"
         val lend = s.t("$WIRE.lend")
         val jvmInline = s.t("kotlin.jvm.JvmInline")
-        val toEnd = p.fields.filterIsInstance<FieldM.LentBytes>().singleOrNull()
+        val toEnd = p.fields.filterIsInstance<LentField.LentBytes>().singleOrNull()
         // ------- head
         s.l("/**")
         s.l(" * The head of a ${e.message} read in place from the lent bytes, checked and copying nothing. One `$raw`:")
@@ -1255,8 +1266,30 @@ internal object WireEmitter {
         s.l(") {")
         if (p.flagFields.isNotEmpty()) s.l("    private val flags: Int get() = ${get(l, "flags")}")
         if (p.hasLent) {
-            s.l("    private val remainingLength: Int get() = ${get(l, "remainingLength")}")
-            s.l("    private val headerBytes: Int get() = 1 + ${n.vbi}.size(remainingLength)")
+            val stampMask = maskLiteral((1L shl l.stampBits) - 1).removeSuffix("L")
+            s.l("    private val headerBytes: Int get() = 2 + ${get(l, HEADER)}")
+            s.l("    private val stamp: Int get() = ${get(l, STAMP)}")
+            s.l()
+            s.l("    /** Fails through `staleHead` unless [input] is the handout this head was read from ([${n.rb}.generation]). */")
+            s.l("    @PublishedApi internal fun fresh(input: ${n.rb}) {")
+            s.l("        val current = input.generation and $stampMask")
+            s.l("        if (current != stamp) ${n.f}.staleHead($msg, stamp, current)")
+            s.l("    }")
+            s.l()
+            // head() checked the header; its length, from the head's bits, picks the read without testing the bytes.
+            s.l("    private fun remainingLength(input: ${n.rb}): Int {")
+            s.l("        val at = input.position() + 1")
+            s.l("        return when (headerBytes) {")
+            s.l("            2 -> input[at].toInt()")
+            s.l("            3 -> (input[at].toInt() and 0x7F) or (input[at + 1].toInt() shl 7)")
+            s.l("            else -> {")
+            s.l("                var value = 0")
+            s.l("                for (i in 0 until headerBytes - 1) value = value or ((input[at + i].toInt() and 0x7F) shl (7 * i))")
+            s.l("                value")
+            s.l("            }")
+            s.l("        }")
+            s.l("    }")
+            s.l()
         }
         for (f in p.flagFields) {
             val c = f.carries
@@ -1270,46 +1303,56 @@ internal object WireEmitter {
         var offset = "headerBytes"
         for (f in p.wireFields) {
             when (f) {
-                is FieldM.LentText -> {
+                is LentField.LentText -> {
                     s.l("    public val ${f.name}Length: Int get() = ${get(l, f.name + "Length")}")
                     s.l()
                     s.l("    @PublishedApi internal val ${f.name}Offset: Int get() = $offset + 2")
                     s.l()
                     s.l("    /** The ${f.name} as a string. Allocates the string. */")
                     s.l(
-                        "    public fun ${f.name}(input: ${n.rb}): String = ${n.text}.read(input, input.position() + ${f.name}Offset, ${f.name}Length)",
+                        "    public fun ${f.name}(input: ${n.rb}): String {",
                     )
+                    s.l("        fresh(input)")
+                    s.l("        return ${n.text}.read(input, input.position() + ${f.name}Offset, ${f.name}Length)")
+                    s.l("    }")
                     s.l()
                     s.l("    /** Runs [block] with [input] narrowed to the ${f.name}'s bytes, then restores it. Allocates nothing. */")
                     s.l("    public inline fun <R> with${cap(f.name)}(")
                     s.l("        input: ${n.rb},")
                     s.l("        block: (${n.rb}) -> R,")
-                    s.l("    ): R = $lend(input, ${f.name}Offset, ${f.name}Length, block)")
+                    s.l("    ): R {")
+                    s.l("        fresh(input)")
+                    s.l("        return $lend(input, ${f.name}Offset, ${f.name}Length, block)")
+                    s.l("    }")
                     s.l()
                     offset = "${f.name}Offset + ${f.name}Length"
                 }
-                is FieldM.Carried ->
+                is LentField.Carried ->
                     offset =
                         "$offset + (if (${s.t(f.carrier.contract)}.carries(flags and ${f.carrier.mask})) ${f.width.bytes} else 0)"
-                is FieldM.Scalar -> {
+                is LentField.Scalar -> {
                     s.l("    public val ${f.name}: ${s.t(f.type)} get() = ${s.t(f.contract)}.fromWire(${get(l, f.name)})")
                     offset = "$offset + ${f.width.bytes}"
                 }
-                is FieldM.Block -> {
+                is LentField.Block -> {
                     val bt = s.t(p.pkg + "." + f.block.name)
                     s.l("    private val ${f.name}Offset: Int get() = $offset")
                     s.l()
                     for (t in f.block.tags.filter { it.find }) {
                         s.l("    /** The ${t.name}, read from the lent block. Allocates nothing. */")
                         s.l(
-                            "    public fun ${t.name}(input: ${n.rb}): ${s.t(
-                                t.type,
-                            )} = $bt.find${cap(t.name)}(input, input.position() + ${f.name}Offset)",
+                            "    public fun ${t.name}(input: ${n.rb}): ${s.t(t.type)} {",
                         )
+                        s.l("        fresh(input)")
+                        s.l("        return $bt.find${cap(t.name)}(input, input.position() + ${f.name}Offset)")
+                        s.l("    }")
                         s.l()
                     }
                     s.l("    /** Every value of the block, copied out. [$bt.${f.block.empty}], shared, when it is empty. */")
-                    s.l("    public fun ${f.name}(input: ${n.rb}): $bt = $bt.read(input, input.position() + ${f.name}Offset)")
+                    s.l("    public fun ${f.name}(input: ${n.rb}): $bt {")
+                    s.l("        fresh(input)")
+                    s.l("        return $bt.read(input, input.position() + ${f.name}Offset)")
+                    s.l("    }")
                     s.l()
                     s.l("    private fun ${f.name}End(input: ${n.rb}): Int {")
                     s.l("        val at = input.position() + ${f.name}Offset")
@@ -1321,28 +1364,37 @@ internal object WireEmitter {
                     s.l()
                     offset = "${f.name}End(input)"
                 }
-                is FieldM.LentBytes -> {
-                    s.l("    /** Where the ${f.name} starts, counted from the frame's first byte. */")
-                    s.l("    public fun ${f.name}Offset(input: ${n.rb}): Int = $offset")
+                is LentField.LentBytes -> {
+                    s.l("    private fun ${f.name}Start(input: ${n.rb}): Int = $offset")
                     s.l()
-                    s.l("    public fun ${f.name}Length(input: ${n.rb}): Int = headerBytes + remainingLength - ${f.name}Offset(input)")
+                    s.l("    private fun ${f.name}End(input: ${n.rb}): Int = headerBytes + remainingLength(input)")
+                    s.l()
+                    s.l("    /** Where the ${f.name} starts, counted from the frame's first byte. */")
+                    s.l("    public fun ${f.name}Offset(input: ${n.rb}): Int {")
+                    s.l("        fresh(input)")
+                    s.l("        return ${f.name}Start(input)")
+                    s.l("    }")
+                    s.l()
+                    s.l("    public fun ${f.name}Length(input: ${n.rb}): Int {")
+                    s.l("        fresh(input)")
+                    s.l("        return ${f.name}End(input) - ${f.name}Start(input)")
+                    s.l("    }")
                     s.l()
                     s.l("    /** Runs [block] with [input] narrowed to the ${f.name}, which must be whole in [input], then restores it. */")
                     s.l("    public inline fun <R> with${cap(f.name)}(")
                     s.l("        input: ${n.rb},")
                     s.l("        block: (${n.rb}) -> R,")
                     s.l("    ): R {")
-                    s.l("        val offset = ${f.name}Offset(input)")
-                    s.l("        return $lend(input, offset, ${f.name}Length(input), block)")
+                    s.l("        return $lend(input, ${f.name}Offset(input), ${f.name}Length(input), block)")
                     s.l("    }")
                     s.l()
                 }
-                is FieldM.Flag -> Unit
+                is LentField.Flag -> Unit
             }
         }
         val shown =
             p.flagFields.map { "${it.name}=\$${it.name}" } +
-                p.wireFields.filterIsInstance<FieldM.LentText>().map { "${it.name}=\$${it.name}Length B" }
+                p.wireFields.filterIsInstance<LentField.LentText>().map { "${it.name}=\$${it.name}Length B" }
         s.l("    override fun toString(): String = \"${p.headName}(${shown.joinToString(", ")})\"")
         s.l("}")
         s.l()
@@ -1367,16 +1419,16 @@ internal object WireEmitter {
         for (f in p.wireFields) {
             if (headDone) break
             when (f) {
-                is FieldM.LentText -> {
+                is LentField.LentText -> {
                     s.l("        if (available < p + 2) return p + 2")
                     s.l("        p += 2 + ${n.u16("start + p")}")
                 }
-                is FieldM.Carried ->
+                is LentField.Carried ->
                     s.l(
                         "        if (${s.t(f.carrier.contract)}.carries(frame.flags and ${f.carrier.mask})) p += ${f.width.bytes}",
                     )
-                is FieldM.Scalar -> s.l("        p += ${f.width.bytes}")
-                is FieldM.Block -> {
+                is LentField.Scalar -> s.l("        p += ${f.width.bytes}")
+                is LentField.Block -> {
                     s.l("        val read = ${n.vbi}.read(input, start + p, start + available)")
                     s.l("        if (!read.complete) {")
                     s.l("            if (read.malformed) ${n.f}.invalidVarint(${n.field(f.block.lengthField)})")
@@ -1384,8 +1436,8 @@ internal object WireEmitter {
                     s.l("        }")
                     s.l("        p += read.length + read.value")
                 }
-                is FieldM.LentBytes -> headDone = true
-                is FieldM.Flag -> Unit
+                is LentField.LentBytes -> headDone = true
+                is LentField.Flag -> Unit
             }
         }
         s.l("        return p")
@@ -1408,7 +1460,8 @@ internal object WireEmitter {
         for ((name, _, _) in l.slots) {
             values[name] =
                 when (name) {
-                    "remainingLength" -> "remaining"
+                    HEADER -> "(frame.headerBytes - 2)"
+                    STAMP -> "(input.generation and ${maskLiteral((1L shl l.stampBits) - 1).removeSuffix("L")})"
                     "flags" -> "flags"
                     else -> name
                 }
@@ -1478,7 +1531,7 @@ internal object WireEmitter {
         return s.render()
     }
 
-    private fun kinds(p: PacketM): String {
+    private fun kinds(p: LentPacket): String {
         val s = Src(p.pkg)
         val n = Names(s, p.root)
         val l = layout(p)
@@ -1487,7 +1540,7 @@ internal object WireEmitter {
         require(
             !p.hasToEnd && p.flagFields.isEmpty(),
         ) { "${p.decl.simpleName.asString()}: kinds take fixed fields and tails only in this cut" }
-        val scalars = p.wireFields.filterIsInstance<FieldM.Scalar>()
+        val scalars = p.wireFields.filterIsInstance<LentField.Scalar>()
         // ------- head
         s.l(
             "/** ${p.entries.joinToString(
@@ -1525,7 +1578,7 @@ internal object WireEmitter {
         s.l("        return ${p.headName}(${pack(l, l.slots.associate { it.first to it.first })})")
         s.l("    }")
         s.l()
-        for (b in p.wireFields.filterIsInstance<FieldM.Block>()) {
+        for (b in p.wireFields.filterIsInstance<LentField.Block>()) {
             val bt = s.t(p.pkg + "." + b.block.name)
             s.l("    /** The ${b.name} of a packet [decode] accepted, copied out; [$bt.${b.block.empty}], shared, when absent or empty. */")
             s.l("    public fun ${b.name}(")
@@ -1537,7 +1590,7 @@ internal object WireEmitter {
             s.l("        var p = start + frame.headerBytes")
             for (f in p.wireFields) {
                 if (f === b) break
-                val w = (f as FieldM.Scalar).width.bytes
+                val w = (f as LentField.Scalar).width.bytes
                 if (f.tail) s.l("        if (p >= bodyEnd) return $bt.${b.block.empty}")
                 s.l("        p += $w")
             }
@@ -1568,7 +1621,7 @@ internal object WireEmitter {
         return s.render()
     }
 
-    private fun owned(p: PacketM): String {
+    private fun owned(p: LentPacket): String {
         val s = Src(p.pkg)
         val n = Names(s, p.root)
         val e = p.entries.single()
@@ -1578,17 +1631,17 @@ internal object WireEmitter {
         }
         val fields = p.wireFields
 
-        fun typeOf(f: FieldM): String =
+        fun typeOf(f: LentField): String =
             when (f) {
-                is FieldM.Scalar -> s.t(f.type)
-                is FieldM.Block -> s.t(p.pkg + "." + f.block.name)
+                is LentField.Scalar -> s.t(f.type)
+                is LentField.Block -> s.t(p.pkg + "." + f.block.name)
                 else -> error("owned field ${f.name}: not supported in this cut")
             }
 
-        fun defaultOf(f: FieldM): String =
+        fun defaultOf(f: LentField): String =
             when (f) {
-                is FieldM.Scalar -> "${s.t(f.contract)}.Default"
-                is FieldM.Block -> "${s.t(p.pkg + "." + f.block.name)}.${f.block.empty}"
+                is LentField.Scalar -> "${s.t(f.contract)}.Default"
+                is LentField.Block -> "${s.t(p.pkg + "." + f.block.name)}.${f.block.empty}"
                 else -> error("no default")
             }
         s.l("/** ${e.message}, decoded into values. [${p.codecName}.${p.defaultName}], shared, is the shortest form. */")
@@ -1596,7 +1649,7 @@ internal object WireEmitter {
         for (f in fields) s.l("    public val ${f.name}: ${typeOf(f)},")
         s.l(") {")
         // constructors leaving out trailing tails
-        val tailStart = fields.indexOfFirst { (it is FieldM.Scalar && it.tail) || (it is FieldM.Block && it.tail) }
+        val tailStart = fields.indexOfFirst { (it is LentField.Scalar && it.tail) || (it is LentField.Block && it.tail) }
         if (tailStart >= 0) {
             for (k in fields.size - 1 downTo tailStart + 1) {
                 val kept = fields.subList(0, k)
@@ -1642,8 +1695,8 @@ internal object WireEmitter {
         val isDefault =
             fields.joinToString(" && ") { f ->
                 when (f) {
-                    is FieldM.Scalar -> "${f.name} == ${s.t(f.contract)}.toWire(${s.t(f.contract)}.Default)"
-                    is FieldM.Block -> "(${f.name}At >= bodyEnd || input[${f.name}At].toInt() == 0)"
+                    is LentField.Scalar -> "${f.name} == ${s.t(f.contract)}.toWire(${s.t(f.contract)}.Default)"
+                    is LentField.Block -> "(${f.name}At >= bodyEnd || input[${f.name}At].toInt() == 0)"
                     else -> "false"
                 }
             }
@@ -1651,8 +1704,8 @@ internal object WireEmitter {
         val args =
             fields.joinToString(", ") { f ->
                 when (f) {
-                    is FieldM.Scalar -> "${s.t(f.contract)}.fromWire(${f.name})"
-                    is FieldM.Block -> {
+                    is LentField.Scalar -> "${s.t(f.contract)}.fromWire(${f.name})"
+                    is LentField.Block -> {
                         val bt = s.t(p.pkg + "." + f.block.name)
                         "if (${f.name}At >= bodyEnd) $bt.${f.block.empty} else $bt.read(input, ${f.name}At)"
                     }

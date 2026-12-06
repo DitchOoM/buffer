@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.count
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,11 +17,10 @@ import kotlin.Int
 
 public object CountTaggedEntryCodec : Codec<CountTaggedEntry> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountTaggedEntry {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val tagPrefixRaw = buffer.readShort()
     val tagPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefixRaw else swapBytes(tagPrefixRaw)).toUShort().toUInt()
     val tagLength = tagPrefix.toInt()
-    val tag = CountTag(buffer.readText(tagLength, __textPolicy))
+    val tag = CountTag(buffer.readText(tagLength, Utf8.Strict))
     return CountTaggedEntry(tag = tag)
   }
 
@@ -31,11 +29,10 @@ public object CountTaggedEntryCodec : Codec<CountTaggedEntry> {
     `value`: CountTaggedEntry,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val tagSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val tagBodyStart = buffer.position()
-    buffer.writeText(value.tag.value, __textPolicy)
+    buffer.writeText(value.tag.value, Utf8.Strict)
     val tagEndPosition = buffer.position()
     val tagByteCount = tagEndPosition - tagBodyStart
     if (tagByteCount > 65_535) {

@@ -2,14 +2,13 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -17,14 +16,13 @@ import kotlin.Int
 
 public object WideLengthFrameCodec : Codec<WideLengthFrame> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WideLengthFrame {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val lengthRaw = buffer.readInt()
     val length = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) lengthRaw else swapBytes(lengthRaw)).toUInt()
     val flags = buffer.readUByte()
     if (length > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = Int.MAX_VALUE)
     }
-    val payload = buffer.readText(length.toInt(), __textPolicy)
+    val payload = buffer.readText(length.toInt(), Utf8.Strict)
     return WideLengthFrame(length = length, flags = flags, payload = payload)
   }
 
@@ -33,11 +31,10 @@ public object WideLengthFrameCodec : Codec<WideLengthFrame> {
     `value`: WideLengthFrame,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val lengthRaw = value.length.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) lengthRaw else swapBytes(lengthRaw))
     buffer.writeUByte(value.flags)
-    buffer.writeText(value.payload, __textPolicy)
+    buffer.writeText(value.payload, Utf8.Strict)
   }
 
   override fun wireSize(`value`: WideLengthFrame, context: EncodeContext): WireSize = WireSize.exact(5 + value.length.toInt())
