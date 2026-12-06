@@ -311,7 +311,7 @@ private class BrowserStreamingCompressor(
             } else {
                 combineJsByteArrays(accumulatedChunks, totalBytes)
             }
-        val compressed = browserCompress(input, algorithm)
+        val compressed = zlibCall { browserCompress(input, algorithm) }
         return listOf(compressed.toPlatformBuffer(bufferFactory))
     }
 
@@ -350,7 +350,7 @@ private class BrowserStreamingDecompressor(
         check(!closed) { "Decompressor is closed" }
         if (totalBytes == 0) return emptyList()
         val combined = combineJsByteArrays(accumulatedChunks, totalBytes)
-        val decompressed = browserDecompress(combined, algorithm)
+        val decompressed = zlibCall { browserDecompress(combined, algorithm) }
         return listOf(decompressed.toPlatformBuffer(bufferFactory))
     }
 

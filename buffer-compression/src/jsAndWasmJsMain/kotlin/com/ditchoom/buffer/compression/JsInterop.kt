@@ -180,9 +180,10 @@ internal expect suspend fun nodeTransformDecompressOneShot(
 ): JsByteArray
 
 /**
- * Runs one zlib call and turns a zlib error into a [CompressionException]. Node reports corrupt
- * input as a JS `Error` (thrown, or a rejected promise), which crosses the interop boundary as a
- * plain [Throwable] (see [decompress]); cancellation passes through.
+ * Runs one zlib call (Node's zlib, or the browser's CompressionStream) and turns its error into a
+ * [CompressionException]. Both report corrupt input as a JS `Error` (thrown, or a rejected promise),
+ * which crosses the interop boundary as a plain [Throwable] (see [decompress]); cancellation passes
+ * through.
  */
 @Suppress("TooGenericExceptionCaught")
 internal inline fun <T> zlibCall(block: () -> T): T =
