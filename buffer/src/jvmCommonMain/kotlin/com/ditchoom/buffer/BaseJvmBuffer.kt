@@ -4,7 +4,6 @@ import java.io.RandomAccessFile
 import java.nio.Buffer
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
-import java.nio.charset.MalformedInputException
 
 // IndexOutOfBoundsException is exactly the type the JDK throws from absolute-index
 // ByteBuffer.get/put(index, ...) and System.arraycopy; it is the most specific catchable
@@ -495,14 +494,10 @@ abstract class BaseJvmBuffer protected constructor(
         text: CharSequence,
         charset: Charset,
     ): WriteBuffer {
-        // UTF-8 never wraps the text in a CharBuffer (56 B a call): native-backed buffers encode straight
-        // to the address; the rest check the text first (rejection writes nothing, as on the native
-        // path) and then take the substituting encoder, whose bytes are the strict ones for valid text.
+        // UTF-8 never wraps the text in a CharBuffer (56 B a call). One pass on every buffer kind: an
+        // unpaired surrogate throws where the encoder meets it, and the position stays where it was.
         if (charset == Charset.UTF8) {
-            if (!tryWriteUtf8ToNative(text)) {
-                if (Utf8TextEncoder.firstMalformedIndex(text) >= 0) throw MalformedInputException(1)
-                writeUtf8Substituting(text)
-            }
+            if (!tryWriteUtf8ToNative(text)) writeUtf8Rejecting(text)
             return this
         }
         val encoder = charset.toEncoder()
@@ -594,13 +589,25 @@ abstract class BaseJvmBuffer protected constructor(
         }
     }
 
+    /** Off the native path: encodes, throwing [java.nio.charset.MalformedInputException] on an unpaired surrogate. */
+    private fun writeUtf8Rejecting(text: CharSequence) {
+        val destination = byteBuffer
+        val start = position()
+        if (destination.hasArray()) {
+            position(encodeUtf8RejectingToArray(text, destination.array(), destination.arrayOffset(), start, limit()))
+        } else {
+            position(encodeUtf8RejectingToByteBuffer(text, destination, start, limit()))
+        }
+    }
+
     /** Encodes with U+FFFD substitution and returns the bytes written. */
     private fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
         val destination = byteBuffer
         if (destination.hasArray()) {
             // Straight into the backing array: no CharBuffer wrapper per write.
-            position(encodeUtf8SubstitutingToArray(text, destination.array(), destination.arrayOffset(), start, limit()))
+            val array = destination.array()
+            position(encodeUtf8SubstitutingToArray(text, array, destination.arrayOffset(), start, limit()))
         } else if (!tryWriteUtf8LenientToNative(text)) {
             // No array and no native address (Android, JDK 8-20 without --add-opens): absolute puts.
             position(encodeUtf8SubstitutingToByteBuffer(text, destination, start, limit()))
