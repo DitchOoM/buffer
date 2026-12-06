@@ -27,6 +27,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 internal class PooledBuffer(
     internal val inner: PlatformBuffer,
     internal val pool: BufferPool,
+    override val generation: Int,
 ) : PlatformBuffer by inner {
     /**
      * Whether this chunk's references may be taken and dropped from more than one thread.

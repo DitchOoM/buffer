@@ -2,9 +2,9 @@ package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,7 +12,6 @@ import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.RegionPastLimitException
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -23,7 +22,6 @@ import kotlin.UShort
 
 public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpFrameWithTrailer {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val payloadLength = buffer.readUShort()
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
@@ -49,7 +47,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
     val notePrefixRaw = buffer.readShort()
     val notePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefixRaw else swapBytes(notePrefixRaw)).toUShort().toUInt()
     val noteLength = notePrefix.toInt()
-    val note = buffer.readText(noteLength, __textPolicy)
+    val note = buffer.readText(noteLength, Utf8.Strict)
     return SmpFrameWithTrailer(payloadLength = payloadLength, payload = payload, checksum = checksum, note = note)
   }
 
@@ -58,14 +56,13 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
     `value`: SmpFrameWithTrailer,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUShort(value.payloadLength)
     TextPayloadCodec.encode(buffer, value.payload, context)
     buffer.writeUShort(value.checksum)
     val noteSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val noteBodyStart = buffer.position()
-    buffer.writeText(value.note, __textPolicy)
+    buffer.writeText(value.note, Utf8.Strict)
     val noteEndPosition = buffer.position()
     val noteByteCount = noteEndPosition - noteBodyStart
     if (noteByteCount > 65_535) {
@@ -108,7 +105,6 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
   }
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val payloadLength = buffer.readUShort()
     val __payloadStart = buffer.position()
     if (payloadLength.toInt() > buffer.remaining()) {
@@ -120,7 +116,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer> {
     val notePrefixRaw = buffer.readShort()
     val notePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefixRaw else swapBytes(notePrefixRaw)).toUShort().toUInt()
     val noteLength = notePrefix.toInt()
-    val note = buffer.readText(noteLength, __textPolicy)
+    val note = buffer.readText(noteLength, Utf8.Strict)
     return Partial(payloadLength = payloadLength, checksum = checksum, note = note, payloadStart = __payloadStart, payloadEnd = __payloadEnd, buffer = buffer, context = context)
   }
 

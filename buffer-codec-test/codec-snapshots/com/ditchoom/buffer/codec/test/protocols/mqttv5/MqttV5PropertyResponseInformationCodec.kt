@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,12 +17,11 @@ import kotlin.Int
 
 public object MqttV5PropertyResponseInformationCodec : Codec<MqttV5Property.ResponseInformation> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.ResponseInformation {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val id = MqttV5PropertyId(buffer.readUByte())
     val valuePrefixRaw = buffer.readShort()
     val valuePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valuePrefixRaw else swapBytes(valuePrefixRaw)).toUShort().toUInt()
     val valueLength = valuePrefix.toInt()
-    val value = buffer.readText(valueLength, __textPolicy)
+    val value = buffer.readText(valueLength, Utf8.Strict)
     return MqttV5Property.ResponseInformation(id = id, value = value)
   }
 
@@ -32,12 +30,11 @@ public object MqttV5PropertyResponseInformationCodec : Codec<MqttV5Property.Resp
     `value`: MqttV5Property.ResponseInformation,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUByte(value.id.raw)
     val valueSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val valueBodyStart = buffer.position()
-    buffer.writeText(value.value, __textPolicy)
+    buffer.writeText(value.value, Utf8.Strict)
     val valueEndPosition = buffer.position()
     val valueByteCount = valueEndPosition - valueBodyStart
     if (valueByteCount > 65_535) {

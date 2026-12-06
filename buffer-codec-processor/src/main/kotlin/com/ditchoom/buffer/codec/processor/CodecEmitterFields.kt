@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.processor
 
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.TypeName
 
 /*
@@ -21,17 +22,11 @@ import com.squareup.kotlinpoet.TypeName
  * verified by the snapshot suite.
  */
 
-/**
- * The policy expression a String field's read/write uses. Pinned singletons and providers are
- * static references (no runtime lookup); unpinned fields resolve `context[TextPolicyKey]` with
- * the strict default.
- */
+/** The policy expression a String field's read/write uses: a static reference, no runtime lookup. */
 internal fun textPolicyExpr(ref: TextPolicyRef): CodeBlock =
     when (ref) {
         is TextPolicyRef.Pinned ->
             if (ref.isProvider) CodeBlock.of("%T.policy", ref.className) else CodeBlock.of("%T", ref.className)
-        // Declared once per function by hoistTextPolicy.
-        TextPolicyRef.FromContext -> CodeBlock.of("%L", TEXT_POLICY_LOCAL)
     }
 
 internal fun CodecShape.scalarHeaderBytes(): Int = fields.sumOfFixedWireBytes().requireFixed("scalarHeaderBytes")
@@ -2143,13 +2138,22 @@ internal fun appendDecodeLengthPrefixedListBody(
     appendFramedBodyTruncationGuard(body, lengthVar, fieldPath)
     body.addStatement("%T.applyBound(buffer, %L)", spec.codecType, lengthVar)
     appendApplyBoundWidenGuard(body, outerLimitVar, fieldPath)
-    body.addStatement("val %L = mutableListOf<%T>()", listLocalName, spec.elementClassName)
+    // An empty block (MQTT 5's common zero-length property list) shares the empty list instead of
+    // allocating one.
+    val listType = ClassName("kotlin.collections", "List").parameterizedBy(spec.elementClassName)
+    body.beginControlFlow("val %L: %T = if (buffer.position() >= buffer.limit())", listLocalName, listType)
+    body.addStatement("buffer.setLimit(%L)", outerLimitVar)
+    body.addStatement("emptyList()")
+    body.nextControlFlow("else")
+    body.addStatement("val __items = ArrayList<%T>()", spec.elementClassName)
     body.beginControlFlow("try")
     body.beginControlFlow("while (buffer.position() < buffer.limit())")
-    body.addStatement("%L += %T.decode(buffer, context)", listLocalName, spec.elementCodecClassName)
+    body.addStatement("__items += %T.decode(buffer, context)", spec.elementCodecClassName)
     body.endControlFlow()
     body.nextControlFlow("finally")
     body.addStatement("buffer.setLimit(%L)", outerLimitVar)
+    body.endControlFlow()
+    body.addStatement("__items")
     body.endControlFlow()
 }
 

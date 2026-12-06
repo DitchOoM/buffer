@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -19,13 +18,12 @@ import kotlin.String
 
 public object WithFlagPayloadCodec : Codec<WithFlagPayload> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithFlagPayload {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val flags = SmallFlags(buffer.readUByte())
     val payload: String? = if (flags.want) {
       val payloadPrefixRaw = buffer.readShort()
       val payloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) payloadPrefixRaw else swapBytes(payloadPrefixRaw)).toUShort().toUInt()
       val payloadLength = payloadPrefix.toInt()
-      buffer.readText(payloadLength, __textPolicy)
+      buffer.readText(payloadLength, Utf8.Strict)
     } else {
       null
     }
@@ -37,14 +35,13 @@ public object WithFlagPayloadCodec : Codec<WithFlagPayload> {
     `value`: WithFlagPayload,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUByte(value.flags.raw)
     if (value.flags.want) {
       val payloadValue = value.payload ?: throw EncodeException(fieldPath = "WithFlagPayload.payload", reason = "@When(\"flags.want\") predicate is true but field is null")
       val payloadSizePosition = buffer.position()
       repeat(2) { buffer.writeUByte(0u) }
       val payloadBodyStart = buffer.position()
-      buffer.writeText(payloadValue, __textPolicy)
+      buffer.writeText(payloadValue, Utf8.Strict)
       val payloadEndPosition = buffer.position()
       val payloadByteCount = payloadEndPosition - payloadBodyStart
       if (payloadByteCount > 65_535) {

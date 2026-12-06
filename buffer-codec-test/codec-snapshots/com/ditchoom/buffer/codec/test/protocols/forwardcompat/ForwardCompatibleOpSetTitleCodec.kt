@@ -4,8 +4,8 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -16,7 +16,6 @@ import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.LengthPrefixOverflowException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -26,7 +25,6 @@ import kotlin.Throwable
 
 public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): ForwardCompatibleOp.SetTitle {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val header = OpCode(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
@@ -40,7 +38,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
       val titlePrefixRaw = buffer.readShort()
       val titlePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) titlePrefixRaw else swapBytes(titlePrefixRaw)).toUShort().toUInt()
       val titleLength = titlePrefix.toInt()
-      val title = buffer.readText(titleLength, __textPolicy)
+      val title = buffer.readText(titleLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
         throw FramedBodyLengthMismatchException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
@@ -55,7 +53,6 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     `header`: OpCode,
     context: DecodeContext,
   ): ForwardCompatibleOp.SetTitle {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
     if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
@@ -68,7 +65,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
       val titlePrefixRaw = buffer.readShort()
       val titlePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) titlePrefixRaw else swapBytes(titlePrefixRaw)).toUShort().toUInt()
       val titleLength = titlePrefix.toInt()
-      val title = buffer.readText(titleLength, __textPolicy)
+      val title = buffer.readText(titleLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
         throw FramedBodyLengthMismatchException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
       }
@@ -82,31 +79,28 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     `value`: ForwardCompatibleOp.SetTitle,
     context: EncodeContext,
     factory: BufferFactory,
-  ): ReadBuffer {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
-    return FramedEncoder.encode(
-      factory = factory,
-      framingCodec = MqttRemainingLengthCodec,
-      context = context,
-      headerWireWidth = 1,
-      writeHeader = { buffer ->
-        buffer.writeUByte(value.header.raw)
-      },
-    ) { buffer ->
-      val titleSizePosition = buffer.position()
-      repeat(2) { buffer.writeUByte(0u) }
-      val titleBodyStart = buffer.position()
-      buffer.writeText(value.title, __textPolicy)
-      val titleEndPosition = buffer.position()
-      val titleByteCount = titleEndPosition - titleBodyStart
-      if (titleByteCount > 65_535) {
-        throw EncodeException(fieldPath = "SetTitle.title", reason = """UTF-8 byte length ${titleByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
-      }
-      buffer.position(titleSizePosition)
-      val titlePrefix = titleByteCount.toUInt()
-      buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) titlePrefix.toShort() else swapBytes(titlePrefix.toShort()))
-      buffer.position(titleEndPosition)
+  ): ReadBuffer = FramedEncoder.encode(
+    factory = factory,
+    framingCodec = MqttRemainingLengthCodec,
+    context = context,
+    headerWireWidth = 1,
+    writeHeader = { buffer ->
+      buffer.writeUByte(value.header.raw)
+    },
+  ) { buffer ->
+    val titleSizePosition = buffer.position()
+    repeat(2) { buffer.writeUByte(0u) }
+    val titleBodyStart = buffer.position()
+    buffer.writeText(value.title, Utf8.Strict)
+    val titleEndPosition = buffer.position()
+    val titleByteCount = titleEndPosition - titleBodyStart
+    if (titleByteCount > 65_535) {
+      throw EncodeException(fieldPath = "SetTitle.title", reason = """UTF-8 byte length ${titleByteCount} exceeds @LengthPrefixed(LengthPrefix.Short) max 65535""")
     }
+    buffer.position(titleSizePosition)
+    val titlePrefix = titleByteCount.toUInt()
+    buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) titlePrefix.toShort() else swapBytes(titlePrefix.toShort()))
+    buffer.position(titleEndPosition)
   }
 
   /**
@@ -117,8 +111,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     `value`: ForwardCompatibleOp.SetTitle,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
-    val __titleContent = __textPolicy.size(value.title)
+    val __titleContent = Utf8.Strict.size(value.title)
     if (__titleContent > 65_535) throw LengthPrefixOverflowException("SetTitle.title", __titleContent, 65_535L)
     val __titleBytes = 2 + __titleContent
     val __bodyBytes = 0 + __titleBytes
@@ -127,7 +120,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     val __bodyStart = buffer.position()
     val __titlePrefix = (__titleBytes - 2).toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __titlePrefix.toShort() else swapBytes(__titlePrefix.toShort()))
-    buffer.writeText(value.title, __textPolicy)
+    buffer.writeText(value.title, Utf8.Strict)
     val __written = buffer.position() - __bodyStart
     if (__written != __bodyBytes) throw EncodedSizeMismatchException("SetTitle.@FramedBy", __bodyBytes, __written)
   }

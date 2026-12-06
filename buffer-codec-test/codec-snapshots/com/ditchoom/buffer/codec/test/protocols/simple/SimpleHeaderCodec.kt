@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,12 +17,11 @@ import kotlin.Int
 
 public object SimpleHeaderCodec : Codec<SimpleHeader> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SimpleHeader {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val id = buffer.readInt()
     val namePrefixRaw = buffer.readShort()
     val namePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefixRaw else swapBytes(namePrefixRaw)).toUShort().toUInt()
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, __textPolicy)
+    val name = buffer.readText(nameLength, Utf8.Strict)
     return SimpleHeader(id = id, name = name)
   }
 
@@ -32,12 +30,11 @@ public object SimpleHeaderCodec : Codec<SimpleHeader> {
     `value`: SimpleHeader,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeInt(value.id)
     val nameSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, __textPolicy)
+    buffer.writeText(value.name, Utf8.Strict)
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     if (nameByteCount > 65_535) {

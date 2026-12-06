@@ -2,14 +2,13 @@ package com.ditchoom.buffer.codec.test.protocols.payload
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -19,12 +18,11 @@ import kotlin.String
 
 public object MqttPublishV3ConcreteCodec : Codec<MqttPublishV3Concrete> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttPublishV3Concrete {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val header = MqttFixedHeader(buffer.readUByte())
     val topicPrefixRaw = buffer.readShort()
     val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
     val topicLength = topicPrefix.toInt()
-    val topic = buffer.readText(topicLength, __textPolicy)
+    val topic = buffer.readText(topicLength, Utf8.Strict)
     val packetId = PacketId(buffer.readUShort())
     val payload = JpegImageCodec.decode(buffer, context)
     return MqttPublishV3Concrete(header = header, topic = topic, packetId = packetId, payload = payload)
@@ -35,12 +33,11 @@ public object MqttPublishV3ConcreteCodec : Codec<MqttPublishV3Concrete> {
     `value`: MqttPublishV3Concrete,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUByte(value.header.raw)
     val topicSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicBodyStart = buffer.position()
-    buffer.writeText(value.topic, __textPolicy)
+    buffer.writeText(value.topic, Utf8.Strict)
     val topicEndPosition = buffer.position()
     val topicByteCount = topicEndPosition - topicBodyStart
     if (topicByteCount > 65_535) {
@@ -61,12 +58,11 @@ public object MqttPublishV3ConcreteCodec : Codec<MqttPublishV3Concrete> {
   override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val header = MqttFixedHeader(buffer.readUByte())
     val topicPrefixRaw = buffer.readShort()
     val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
     val topicLength = topicPrefix.toInt()
-    val topic = buffer.readText(topicLength, __textPolicy)
+    val topic = buffer.readText(topicLength, Utf8.Strict)
     val packetId = PacketId(buffer.readUShort())
     return Partial(header = header, topic = topic, packetId = packetId, buffer = buffer, context = context)
   }

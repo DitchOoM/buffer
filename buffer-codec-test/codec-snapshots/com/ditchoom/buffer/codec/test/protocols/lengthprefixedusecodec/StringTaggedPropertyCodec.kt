@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,11 +17,10 @@ import kotlin.Int
 
 public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): StringTaggedProperty {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val tagPrefixRaw = buffer.readShort()
     val tagPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefixRaw else swapBytes(tagPrefixRaw)).toUShort().toUInt()
     val tagLength = tagPrefix.toInt()
-    val tag = buffer.readText(tagLength, __textPolicy)
+    val tag = buffer.readText(tagLength, Utf8.Strict)
     val value = buffer.readUByte()
     return StringTaggedProperty(tag = tag, value = value)
   }
@@ -32,11 +30,10 @@ public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
     `value`: StringTaggedProperty,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val tagSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val tagBodyStart = buffer.position()
-    buffer.writeText(value.tag, __textPolicy)
+    buffer.writeText(value.tag, Utf8.Strict)
     val tagEndPosition = buffer.position()
     val tagByteCount = tagEndPosition - tagBodyStart
     if (tagByteCount > 65_535) {

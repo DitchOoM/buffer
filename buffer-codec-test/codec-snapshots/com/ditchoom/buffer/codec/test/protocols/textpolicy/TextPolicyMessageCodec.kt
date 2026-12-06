@@ -5,13 +5,11 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -19,7 +17,6 @@ import kotlin.Int
 
 public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TextPolicyMessage {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val topicPrefixRaw = buffer.readShort()
     val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
     val topicLength = topicPrefix.toInt()
@@ -31,7 +28,7 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
     val payloadPrefixRaw = buffer.readShort()
     val payloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) payloadPrefixRaw else swapBytes(payloadPrefixRaw)).toUShort().toUInt()
     val payloadLength = payloadPrefix.toInt()
-    val payload = buffer.readText(payloadLength, __textPolicy)
+    val payload = buffer.readText(payloadLength, Utf8.Strict)
     return TextPolicyMessage(topic = topic, note = note, payload = payload)
   }
 
@@ -40,7 +37,6 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
     `value`: TextPolicyMessage,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val topicSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicBodyStart = buffer.position()
@@ -70,7 +66,7 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
     val payloadSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val payloadBodyStart = buffer.position()
-    buffer.writeText(value.payload, __textPolicy)
+    buffer.writeText(value.payload, Utf8.Strict)
     val payloadEndPosition = buffer.position()
     val payloadByteCount = payloadEndPosition - payloadBodyStart
     if (payloadByteCount > 65_535) {

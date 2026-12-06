@@ -3,10 +3,8 @@ package com.ditchoom.buffer.codec.test.protocols.textpolicy
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.MalformedTextException
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.TextPolicyKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -44,20 +42,11 @@ class TextPolicyRoundTripTest {
     }
 
     @Test
-    fun unpinnedFieldDefaultsToStrictAndContextOverrides() {
+    fun unpinnedFieldIsStrict() {
         val bad = TextPolicyMessage(topic = "t", note = "n", payload = "p$loneHigh")
-        val buffer = BufferFactory.Default.allocate(128)
-        // Default tier: Utf8.Strict — ill-formed payload fails the encode.
+        // Utf8.Strict, fixed at compile time: ill-formed payload fails the encode.
         assertFailsWith<MalformedTextException.UnpairedSurrogate> {
-            TextPolicyMessageCodec.encode(buffer, bad, EncodeContext.Empty)
+            TextPolicyMessageCodec.encode(BufferFactory.Default.allocate(128), bad, EncodeContext.Empty)
         }
-        // Context tier: inject Lenient — the same message now encodes, substituting.
-        // (Fresh buffer: the strict encode above wrote topic/note before rejecting payload.)
-        val lenientCtx = EncodeContext.Empty.with(TextPolicyKey, Utf8.Lenient)
-        val retryBuffer = BufferFactory.Default.allocate(128)
-        TextPolicyMessageCodec.encode(retryBuffer, bad, lenientCtx)
-        retryBuffer.resetForRead()
-        val decoded = TextPolicyMessageCodec.decode(retryBuffer, DecodeContext.Empty)
-        assertEquals("p�", decoded.payload)
     }
 }

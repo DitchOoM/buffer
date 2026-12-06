@@ -18,6 +18,7 @@ import com.ditchoom.buffer.codec.test.protocols.usecodecscalar.Le32LengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 import kotlin.Throwable
+import kotlin.collections.List
 
 public object Le32PropertyBagCodec : Codec<Le32PropertyBag> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Le32PropertyBag {
@@ -37,13 +38,19 @@ public object Le32PropertyBagCodec : Codec<Le32PropertyBag> {
             actual = "limit " + __widenedLimit,
           )
     }
-    val properties = mutableListOf<PropertyEntry>()
-    try {
-      while (buffer.position() < buffer.limit()) {
-        properties += PropertyEntryCodec.decode(buffer, context)
-      }
-    } finally {
+    val properties: List<PropertyEntry> = if (buffer.position() >= buffer.limit()) {
       buffer.setLimit(__propertiesOuterLimit)
+      emptyList()
+    } else {
+      val __items = ArrayList<PropertyEntry>()
+      try {
+        while (buffer.position() < buffer.limit()) {
+          __items += PropertyEntryCodec.decode(buffer, context)
+        }
+      } finally {
+        buffer.setLimit(__propertiesOuterLimit)
+      }
+      __items
     }
     return Le32PropertyBag(properties = properties)
   }

@@ -87,6 +87,17 @@ interface DecodeFailures<M : Any, F : Any> {
     /** A tag without [Repeated] appears again. */
     fun duplicateTag(tag: Int): Nothing = throw WireDecodeException(WireFailure.DuplicateTag(tag))
 
+    /**
+     * A lent head of [message] was read against bytes it was not read from: the head stamped the
+     * input's [stamped] generation (its low bits), the input now has [current]. Its chunk went back to
+     * the pool, or the input is another buffer.
+     */
+    fun staleHead(
+        message: M,
+        stamped: Int,
+        current: Int,
+    ): Nothing = throw WireDecodeException(WireFailure.StaleHead(message, stamped, current))
+
     /** A tag value its type does not accept, or a zero for a [NonZero] tag. */
     fun invalidTagValue(
         tag: Int,
@@ -210,6 +221,14 @@ sealed interface WireFailure {
         val value: Long,
     ) : WireFailure {
         override fun toString(): String = "InvalidTagValue($tag, $value)"
+    }
+
+    class StaleHead(
+        val message: Any,
+        val stamped: Int,
+        val current: Int,
+    ) : WireFailure {
+        override fun toString(): String = "StaleHead($message, stamped=$stamped, current=$current)"
     }
 }
 

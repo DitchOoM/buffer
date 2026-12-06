@@ -2,15 +2,14 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
-import com.ditchoom.buffer.codec.DEFAULT_TEXT_POLICY
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.PeekResult
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -18,16 +17,15 @@ import kotlin.Int
 
 public object MqttV5PropertyUserPropertyCodec : Codec<MqttV5Property.UserProperty> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.UserProperty {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     val id = MqttV5PropertyId(buffer.readUByte())
     val keyPrefixRaw = buffer.readShort()
     val keyPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) keyPrefixRaw else swapBytes(keyPrefixRaw)).toUShort().toUInt()
     val keyLength = keyPrefix.toInt()
-    val key = buffer.readText(keyLength, __textPolicy)
+    val key = buffer.readText(keyLength, Utf8.Strict)
     val valuePrefixRaw = buffer.readShort()
     val valuePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valuePrefixRaw else swapBytes(valuePrefixRaw)).toUShort().toUInt()
     val valueLength = valuePrefix.toInt()
-    val value = buffer.readText(valueLength, __textPolicy)
+    val value = buffer.readText(valueLength, Utf8.Strict)
     return MqttV5Property.UserProperty(id = id, key = key, value = value)
   }
 
@@ -36,12 +34,11 @@ public object MqttV5PropertyUserPropertyCodec : Codec<MqttV5Property.UserPropert
     `value`: MqttV5Property.UserProperty,
     context: EncodeContext,
   ) {
-    val __textPolicy = context[TextPolicyKey] ?: DEFAULT_TEXT_POLICY
     buffer.writeUByte(value.id.raw)
     val keySizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val keyBodyStart = buffer.position()
-    buffer.writeText(value.key, __textPolicy)
+    buffer.writeText(value.key, Utf8.Strict)
     val keyEndPosition = buffer.position()
     val keyByteCount = keyEndPosition - keyBodyStart
     if (keyByteCount > 65_535) {
@@ -54,7 +51,7 @@ public object MqttV5PropertyUserPropertyCodec : Codec<MqttV5Property.UserPropert
     val valueSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val valueBodyStart = buffer.position()
-    buffer.writeText(value.value, __textPolicy)
+    buffer.writeText(value.value, Utf8.Strict)
     val valueEndPosition = buffer.position()
     val valueByteCount = valueEndPosition - valueBodyStart
     if (valueByteCount > 65_535) {

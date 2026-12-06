@@ -84,10 +84,9 @@ internal object IdWire {
             """
             package test
 
+            import com.ditchoom.buffer.codec.annotations.WireBytes
             import com.ditchoom.buffer.codec.wire.Frame
             import com.ditchoom.buffer.codec.wire.Packet
-            import com.ditchoom.buffer.codec.wire.Scalar
-            import com.ditchoom.buffer.codec.wire.Width
             import com.ditchoom.buffer.codec.wire.WireContract
 
             enum class Message { Ack }
@@ -110,7 +109,7 @@ internal object IdWire {
 
             @Packet(of = Root::class, type = 4, name = "Ack", message = "Ack")
             internal interface AckWire {
-                @Scalar(Width.U16)
+                @WireBytes(2)
                 val id: Id
             }
             """.trimIndent()

@@ -13,7 +13,6 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.LengthPrefixOverflowException
 import com.ditchoom.buffer.codec.Payload
-import com.ditchoom.buffer.codec.TextPolicyKey
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.asReadBuffer
 import com.ditchoom.buffer.codec.test.protocols.forwardcompat.ForwardCompatibleOp
@@ -290,13 +289,11 @@ class EncodeIntoAgreementTest {
     }
 
     @Test
-    fun loneSurrogateFollowsTheTextPolicy() {
-        val packet = MqttPacket.Publish(topic = "a\uD800b", payload = blob(2))
-        // Strict (the default) rejects it on both paths.
+    fun loneSurrogateIsRefusedOnBothPaths() {
+        val packet = MqttPacket.Publish(topic = "a" + Char(0xD800) + "b", payload = blob(2))
+        // Strict, fixed at compile time, rejects it on both paths.
         assertFailsWith<MalformedTextException> { exactMqtt.encode(packet, EncodeContext.Empty, heap) }
         assertFailsWith<MalformedTextException> { exactMqtt.encodeInto(heap.allocate(64), packet, EncodeContext.Empty) }
-        // Lenient substitutes U+FFFD on both paths, sized and written alike.
-        mqttAgrees(packet, EncodeContext.Empty.with(TextPolicyKey, Utf8.Lenient), "lone surrogate, Lenient")
     }
 
     @Test
@@ -490,7 +487,7 @@ private object HandMqtt {
         p: MqttPacket<Blob>,
         context: EncodeContext,
     ): ByteArray? {
-        val policy = context[TextPolicyKey] ?: Utf8.Strict
+        val policy = Utf8.Strict
         val body = mutableListOf<Byte>()
 
         fun short(v: Int) {
