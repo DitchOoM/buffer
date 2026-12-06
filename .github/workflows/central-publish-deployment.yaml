@@ -1,0 +1,57 @@
+# Publishes a deployment that alpha.yaml left VALIDATED (USER_MANAGED) in the Central Portal, without the
+# Portal's web page. Prereleases only: the deployment's name must be buffer-X.Y.Z-(alpha|beta|rc)NN and its
+# state VALIDATED, or the run fails before publishing. A stable release still goes through merged.yaml.
+name: Publish a validated prerelease deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment-id:
+        description: "Central deployment id (alpha.yaml prints it in its Upload step)"
+        required: true
+        type: string
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Check, publish and wait
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          DEPLOYMENT_ID: ${{ inputs.deployment-id }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOYMENT_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::not a deployment id: $DEPLOYMENT_ID"; exit 1; }
+          TOKEN=$(echo -n "${MAVEN_CENTRAL_USERNAME}:${MAVEN_CENTRAL_PASSWORD}" | base64 -w0)
+          status() {
+            curl -sS --fail-with-body -X POST "https://central.sonatype.com/api/v1/publisher/status?id=${DEPLOYMENT_ID}" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"
+          }
+          S=$(status)
+          NAME=$(echo "$S" | jq -r '.deploymentName // empty')
+          STATE=$(echo "$S" | jq -r '.deploymentState // empty')
+          echo "deployment ${DEPLOYMENT_ID}: name=${NAME} state=${STATE}"
+          [[ "$NAME" =~ ^buffer-[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)[0-9]+$ ]] || { echo "::error::not a prerelease deployment: '${NAME}'"; exit 1; }
+          [ "$STATE" = "VALIDATED" ] || { echo "::error::state is ${STATE}, not VALIDATED"; exit 1; }
+          curl -sS --fail-with-body -X POST "https://central.sonatype.com/api/v1/publisher/deployment/${DEPLOYMENT_ID}" \
+            -H "Authorization: Bearer $TOKEN"
+          echo "publish requested for ${NAME}"
+          for i in $(seq 1 120); do
+            sleep 30
+            STATE=$(status | jq -r '.deploymentState // empty')
+            echo "attempt ${i}: ${STATE}"
+            case "$STATE" in
+              PUBLISHED) echo "### \`${NAME}\` is PUBLISHED" >> "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+              FAILED) echo "::error::Central reports FAILED"; status; exit 1 ;;
+            esac
+          done
+          echo "::error::not PUBLISHED after 60 min (last state ${STATE})"; exit 1
