@@ -70,7 +70,7 @@ class WireRuntimeTest {
         val wild = (1L shl '+'.code) or (1L shl '#'.code)
         assertEquals(9, WireText.size("a/ü/😀", nul, wild).bytes)
         assertEquals('+', WireText.size("+\u0000", nul, wild).fault.fold({ ' ' }, { it }))
-        assertEquals(TextFault.IllFormed, WireText.size("\uD800", nul, wild).fault)
+        assertEquals(TextFault.IllFormed, WireText.size(Char(0xD800).toString(), nul, wild).fault)
     }
 
     @Test

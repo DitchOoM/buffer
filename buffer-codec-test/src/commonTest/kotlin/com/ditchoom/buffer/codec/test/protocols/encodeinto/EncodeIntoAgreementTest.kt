@@ -290,7 +290,7 @@ class EncodeIntoAgreementTest {
 
     @Test
     fun loneSurrogateIsRefusedOnBothPaths() {
-        val packet = MqttPacket.Publish(topic = "a\uD800b", payload = blob(2))
+        val packet = MqttPacket.Publish(topic = "a" + Char(0xD800) + "b", payload = blob(2))
         // Strict, fixed at compile time, rejects it on both paths.
         assertFailsWith<MalformedTextException> { exactMqtt.encode(packet, EncodeContext.Empty, heap) }
         assertFailsWith<MalformedTextException> { exactMqtt.encodeInto(heap.allocate(64), packet, EncodeContext.Empty) }
