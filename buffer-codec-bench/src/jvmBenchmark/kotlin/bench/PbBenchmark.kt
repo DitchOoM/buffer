@@ -1,5 +1,6 @@
 package bench
 
+import com.ditchoom.buffer.writeBytes
 import bench.mqtt.Text
 import bench.pb.BcOrder
 import bench.pb.BcOrderCodec
