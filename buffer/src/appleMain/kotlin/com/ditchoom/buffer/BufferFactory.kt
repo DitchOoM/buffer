@@ -32,7 +32,7 @@ internal actual val defaultBufferFactory: BufferFactory =
         override fun wrap(
             array: ByteArray,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = ByteArrayBuffer(array, byteOrder = byteOrder)
+        ): PlatformBuffer = throw UnsupportedOperationException("experiment: wrap off Default")
     }
 
 // An object, not a file-level val: K/N initializes a file's globals together, so a val here would
