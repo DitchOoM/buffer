@@ -9,6 +9,7 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
 import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cTinyHeader
+import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

@@ -8,6 +8,7 @@ import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUnsignedByte
 import com.ditchoom.buffer.stream.StreamProcessor
 
 /**

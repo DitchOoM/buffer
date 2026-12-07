@@ -9,6 +9,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.annotations.LengthPrefixed
 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 import com.ditchoom.buffer.codec.annotations.UseCodec
+import com.ditchoom.buffer.readUInt
+import com.ditchoom.buffer.writeUInt
 
 /*
  * Adversarial fixtures for the declared-size verification guard: a user

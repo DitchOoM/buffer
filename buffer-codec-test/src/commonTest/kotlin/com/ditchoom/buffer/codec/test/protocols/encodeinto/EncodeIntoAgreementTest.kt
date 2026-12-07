@@ -39,9 +39,11 @@ import com.ditchoom.buffer.codec.test.protocols.slice14b.Slice14bFramedFrameVari
 import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cFramedDispatch
 import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cFramedDispatchCodec
 import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cTinyHeader
+import com.ditchoom.buffer.copyToByteArray
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.readBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

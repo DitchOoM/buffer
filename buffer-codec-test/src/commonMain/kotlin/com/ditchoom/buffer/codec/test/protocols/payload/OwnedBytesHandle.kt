@@ -3,6 +3,8 @@ package com.ditchoom.buffer.codec.test.protocols.payload
 import com.ditchoom.buffer.codec.OwnedBytesHandle
 import com.ditchoom.buffer.codec.asReadBuffer
 import com.ditchoom.buffer.codec.ownedBytesFrom
+import com.ditchoom.buffer.copyToByteArray
+import com.ditchoom.buffer.writeBytes
 
 /**
  * Test convenience: wraps [bytes] into a fresh buffer via

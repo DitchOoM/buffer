@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

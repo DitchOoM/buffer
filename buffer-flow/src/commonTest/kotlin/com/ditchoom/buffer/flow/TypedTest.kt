@@ -6,6 +6,7 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.test.protocols.simple.Command
 import com.ditchoom.buffer.codec.test.protocols.simple.CommandCodec
+import com.ditchoom.buffer.copyToByteArray
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.toList

@@ -4,6 +4,8 @@ package com.ditchoom.buffer.codec.test.lent.mqtt
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.getUnsignedShort
+import com.ditchoom.buffer.writeBytes
 import kotlin.jvm.JvmInline
 
 /**

@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.PeekedInteger
 import com.ditchoom.buffer.codec.VariableLengthCodec
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 
 /**

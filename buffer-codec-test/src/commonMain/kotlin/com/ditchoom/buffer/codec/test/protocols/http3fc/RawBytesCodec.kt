@@ -6,6 +6,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ViewCodec
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readBytes
 
 /**
  * Opaque-payload codec for `@RemainingBytes @UseCodec(...) val: ReadBuffer`

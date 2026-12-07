@@ -9,6 +9,7 @@ import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.stream.builder
 import com.ditchoom.buffer.toReadBuffer
+import com.ditchoom.buffer.writeBytes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

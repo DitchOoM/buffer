@@ -3,6 +3,7 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.writeBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

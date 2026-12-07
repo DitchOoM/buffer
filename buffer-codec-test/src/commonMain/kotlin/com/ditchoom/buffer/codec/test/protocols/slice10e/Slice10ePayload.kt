@@ -20,6 +20,8 @@ import com.ditchoom.buffer.codec.handleHashCode
 import com.ditchoom.buffer.codec.ownedBytesFrom
 import com.ditchoom.buffer.codec.test.protocols.payload.bufferFactoryOrDefault
 import com.ditchoom.buffer.codec.test.protocols.payload.ownedBytesOf
+import com.ditchoom.buffer.readUInt
+import com.ditchoom.buffer.writeUInt
 
 /**
  * Doctrine vector — `@UseCodec` against an

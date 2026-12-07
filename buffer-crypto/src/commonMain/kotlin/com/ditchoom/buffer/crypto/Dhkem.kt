@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.writeBytes
 
 /*
  * DHKEM (RFC 9180 §4.1) — the Diffie–Hellman-based KEM that HPKE uses. Built entirely over the

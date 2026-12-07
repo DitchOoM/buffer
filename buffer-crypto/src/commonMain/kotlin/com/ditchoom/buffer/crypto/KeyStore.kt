@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.readBytes
 
 /**
  * A persistent, alias-addressable key store. Where [KeyProvider.generateSigning] et al. mint
