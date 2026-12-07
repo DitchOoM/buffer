@@ -361,6 +361,7 @@ abstract interface <#A: kotlin/Any> com.ditchoom.buffer.codec/BoundingLengthCode
         abstract fun <get-maxWireSize>(): kotlin/Int // com.ditchoom.buffer.codec/BoundingLengthCodec.maxWireSize.<get-maxWireSize>|<get-maxWireSize>(){}[0]
 
     abstract fun applyBound(com.ditchoom.buffer/ReadBuffer, #A) // com.ditchoom.buffer.codec/BoundingLengthCodec.applyBound|applyBound(com.ditchoom.buffer.ReadBuffer;1:0){}[0]
+    open fun peekLength(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int): com.ditchoom.buffer.codec/FrameSize // com.ditchoom.buffer.codec/BoundingLengthCodec.peekLength|peekLength(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
 }
 
 abstract interface <#A: kotlin/Any> com.ditchoom.buffer.codec/CodecKey : com.ditchoom.buffer.codec/DecodeKey<#A>, com.ditchoom.buffer.codec/EncodeKey<#A> // com.ditchoom.buffer.codec/CodecKey|null[0]
@@ -369,12 +370,11 @@ abstract interface <#A: kotlin/Any> com.ditchoom.buffer.codec/DecodeKey // com.d
 
 abstract interface <#A: kotlin/Any> com.ditchoom.buffer.codec/EncodeKey // com.ditchoom.buffer.codec/EncodeKey|null[0]
 
-abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/Codec : com.ditchoom.buffer.codec/Decoder<#A>, com.ditchoom.buffer.codec/Encoder<#A>, com.ditchoom.buffer.codec/FrameDetector // com.ditchoom.buffer.codec/Codec|null[0]
+abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/Codec : com.ditchoom.buffer.codec/Decoder<#A>, com.ditchoom.buffer.codec/Encoder<#A> // com.ditchoom.buffer.codec/Codec|null[0]
 
-abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/VariableLengthCodec : com.ditchoom.buffer.codec/Codec<#A> { // com.ditchoom.buffer.codec/VariableLengthCodec|null[0]
+abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/VariableLengthCodec : com.ditchoom.buffer.codec/Codec<#A>, com.ditchoom.buffer.codec/FrameDetector { // com.ditchoom.buffer.codec/VariableLengthCodec|null[0]
     abstract fun encodedLength(#A): kotlin/Int // com.ditchoom.buffer.codec/VariableLengthCodec.encodedLength|encodedLength(1:0){}[0]
-    abstract fun peekValue(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int = ...): com.ditchoom.buffer.codec/VarLenPeek<#A> // com.ditchoom.buffer.codec/VariableLengthCodec.peekValue|peekValue(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
-    open fun peekFrameSize(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int): com.ditchoom.buffer.codec/PeekResult // com.ditchoom.buffer.codec/VariableLengthCodec.peekFrameSize|peekFrameSize(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
+    abstract fun peekInteger(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int = ...): com.ditchoom.buffer.codec/PeekedInteger // com.ditchoom.buffer.codec/VariableLengthCodec.peekInteger|peekInteger(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
     open fun wireSize(#A, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/VariableLengthCodec.wireSize|wireSize(1:0;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
@@ -415,7 +415,7 @@ abstract interface com.ditchoom.buffer.codec/EncodeContext : com.ditchoom.buffer
 }
 
 abstract interface com.ditchoom.buffer.codec/FrameDetector { // com.ditchoom.buffer.codec/FrameDetector|null[0]
-    open fun peekFrameSize(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int = ...): com.ditchoom.buffer.codec/PeekResult // com.ditchoom.buffer.codec/FrameDetector.peekFrameSize|peekFrameSize(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
+    abstract fun frameSize(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int = ...): com.ditchoom.buffer.codec/FrameSize // com.ditchoom.buffer.codec/FrameDetector.frameSize|frameSize(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
 }
 
 abstract interface com.ditchoom.buffer.codec/Payload // com.ditchoom.buffer.codec/Payload|null[0]
@@ -423,30 +423,6 @@ abstract interface com.ditchoom.buffer.codec/Payload // com.ditchoom.buffer.code
 abstract interface com.ditchoom.buffer.codec/TextPolicyProvider { // com.ditchoom.buffer.codec/TextPolicyProvider|null[0]
     abstract val policy // com.ditchoom.buffer.codec/TextPolicyProvider.policy|{}policy[0]
         abstract fun <get-policy>(): com.ditchoom.buffer/FluentTextPolicy // com.ditchoom.buffer.codec/TextPolicyProvider.policy.<get-policy>|<get-policy>(){}[0]
-}
-
-sealed interface <#A: out kotlin/Any?> com.ditchoom.buffer.codec/VarLenPeek { // com.ditchoom.buffer.codec/VarLenPeek|null[0]
-    final class <#A1: out kotlin/Any?> Decoded : com.ditchoom.buffer.codec/VarLenPeek<#A1> { // com.ditchoom.buffer.codec/VarLenPeek.Decoded|null[0]
-        constructor <init>(#A1, kotlin/Int) // com.ditchoom.buffer.codec/VarLenPeek.Decoded.<init>|<init>(1:0;kotlin.Int){}[0]
-
-        final val byteCount // com.ditchoom.buffer.codec/VarLenPeek.Decoded.byteCount|{}byteCount[0]
-            final fun <get-byteCount>(): kotlin/Int // com.ditchoom.buffer.codec/VarLenPeek.Decoded.byteCount.<get-byteCount>|<get-byteCount>(){}[0]
-        final val value // com.ditchoom.buffer.codec/VarLenPeek.Decoded.value|{}value[0]
-            final fun <get-value>(): #A1 // com.ditchoom.buffer.codec/VarLenPeek.Decoded.value.<get-value>|<get-value>(){}[0]
-
-        final fun component1(): #A1 // com.ditchoom.buffer.codec/VarLenPeek.Decoded.component1|component1(){}[0]
-        final fun component2(): kotlin/Int // com.ditchoom.buffer.codec/VarLenPeek.Decoded.component2|component2(){}[0]
-        final fun copy(#A1 = ..., kotlin/Int = ...): com.ditchoom.buffer.codec/VarLenPeek.Decoded<#A1> // com.ditchoom.buffer.codec/VarLenPeek.Decoded.copy|copy(1:0;kotlin.Int){}[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/VarLenPeek.Decoded.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/VarLenPeek.Decoded.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // com.ditchoom.buffer.codec/VarLenPeek.Decoded.toString|toString(){}[0]
-    }
-
-    final object NeedsMoreData : com.ditchoom.buffer.codec/VarLenPeek<kotlin/Nothing> { // com.ditchoom.buffer.codec/VarLenPeek.NeedsMoreData|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/VarLenPeek.NeedsMoreData.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/VarLenPeek.NeedsMoreData.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // com.ditchoom.buffer.codec/VarLenPeek.NeedsMoreData.toString|toString(){}[0]
-    }
 }
 
 sealed interface com.ditchoom.buffer.codec.wire/WireFailure { // com.ditchoom.buffer.codec.wire/WireFailure|null[0]
@@ -686,31 +662,6 @@ sealed interface com.ditchoom.buffer.codec.wire/WireRefusal { // com.ditchoom.bu
     }
 }
 
-sealed interface com.ditchoom.buffer.codec/PeekResult { // com.ditchoom.buffer.codec/PeekResult|null[0]
-    final value class Complete : com.ditchoom.buffer.codec/PeekResult { // com.ditchoom.buffer.codec/PeekResult.Complete|null[0]
-        constructor <init>(kotlin/Int) // com.ditchoom.buffer.codec/PeekResult.Complete.<init>|<init>(kotlin.Int){}[0]
-
-        final val bytes // com.ditchoom.buffer.codec/PeekResult.Complete.bytes|{}bytes[0]
-            final fun <get-bytes>(): kotlin/Int // com.ditchoom.buffer.codec/PeekResult.Complete.bytes.<get-bytes>|<get-bytes>(){}[0]
-
-        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/PeekResult.Complete.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/PeekResult.Complete.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // com.ditchoom.buffer.codec/PeekResult.Complete.toString|toString(){}[0]
-    }
-
-    final object NeedsMoreData : com.ditchoom.buffer.codec/PeekResult { // com.ditchoom.buffer.codec/PeekResult.NeedsMoreData|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/PeekResult.NeedsMoreData.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/PeekResult.NeedsMoreData.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // com.ditchoom.buffer.codec/PeekResult.NeedsMoreData.toString|toString(){}[0]
-    }
-
-    final object NoFraming : com.ditchoom.buffer.codec/PeekResult { // com.ditchoom.buffer.codec/PeekResult.NoFraming|null[0]
-        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/PeekResult.NoFraming.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/PeekResult.NoFraming.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // com.ditchoom.buffer.codec/PeekResult.NoFraming.toString|toString(){}[0]
-    }
-}
-
 final class com.ditchoom.buffer.codec.wire/WireDecodeException : kotlin/RuntimeException { // com.ditchoom.buffer.codec.wire/WireDecodeException|null[0]
     constructor <init>(com.ditchoom.buffer.codec.wire/WireFailure) // com.ditchoom.buffer.codec.wire/WireDecodeException.<init>|<init>(com.ditchoom.buffer.codec.wire.WireFailure){}[0]
 
@@ -799,6 +750,13 @@ final class com.ditchoom.buffer.codec/StagedParts { // com.ditchoom.buffer.codec
     final object Companion { // com.ditchoom.buffer.codec/StagedParts.Companion|null[0]
         final fun acquire(): com.ditchoom.buffer.codec/StagedParts // com.ditchoom.buffer.codec/StagedParts.Companion.acquire|acquire(){}[0]
     }
+}
+
+final class com.ditchoom.buffer.codec/UnframedCodecException : kotlin/IllegalStateException { // com.ditchoom.buffer.codec/UnframedCodecException|null[0]
+    constructor <init>(com.ditchoom.buffer.codec/FrameDetector) // com.ditchoom.buffer.codec/UnframedCodecException.<init>|<init>(com.ditchoom.buffer.codec.FrameDetector){}[0]
+
+    final val detector // com.ditchoom.buffer.codec/UnframedCodecException.detector|{}detector[0]
+        final fun <get-detector>(): com.ditchoom.buffer.codec/FrameDetector // com.ditchoom.buffer.codec/UnframedCodecException.detector.<get-detector>|<get-detector>(){}[0]
 }
 
 final class com.ditchoom.buffer.codec/WhenFieldMissingException : com.ditchoom.buffer.codec/EncodeException { // com.ditchoom.buffer.codec/WhenFieldMissingException|null[0]
@@ -926,6 +884,69 @@ final value class com.ditchoom.buffer.codec.wire/VbiRead { // com.ditchoom.buffe
     }
 }
 
+final value class com.ditchoom.buffer.codec/FrameSize { // com.ditchoom.buffer.codec/FrameSize|null[0]
+    constructor <init>(kotlin/Long) // com.ditchoom.buffer.codec/FrameSize.<init>|<init>(kotlin.Long){}[0]
+
+    final val bits // com.ditchoom.buffer.codec/FrameSize.bits|{}bits[0]
+        final fun <get-bits>(): kotlin/Long // com.ditchoom.buffer.codec/FrameSize.bits.<get-bits>|<get-bits>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/FrameSize.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/FrameSize.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.codec/FrameSize.toString|toString(){}[0]
+    final inline fun <#A1: kotlin/Any?> fold(kotlin/Function2<kotlin/Int, kotlin/Long, #A1>, kotlin/Function0<#A1>, kotlin/Function0<#A1>): #A1 // com.ditchoom.buffer.codec/FrameSize.fold|fold(kotlin.Function2<kotlin.Int,kotlin.Long,0:0>;kotlin.Function0<0:0>;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: kotlin/Any?> foldTotal(kotlin/Function1<kotlin/Long, #A1>, kotlin/Function0<#A1>, kotlin/Function0<#A1>): #A1 // com.ditchoom.buffer.codec/FrameSize.foldTotal|foldTotal(kotlin.Function1<kotlin.Long,0:0>;kotlin.Function0<0:0>;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+
+    final object Companion { // com.ditchoom.buffer.codec/FrameSize.Companion|null[0]
+        final const val BODY_MASK // com.ditchoom.buffer.codec/FrameSize.Companion.BODY_MASK|{}BODY_MASK[0]
+            final fun <get-BODY_MASK>(): kotlin/Long // com.ditchoom.buffer.codec/FrameSize.Companion.BODY_MASK.<get-BODY_MASK>|<get-BODY_MASK>(){}[0]
+        final const val HEADER_SHIFT // com.ditchoom.buffer.codec/FrameSize.Companion.HEADER_SHIFT|{}HEADER_SHIFT[0]
+            final fun <get-HEADER_SHIFT>(): kotlin/Int // com.ditchoom.buffer.codec/FrameSize.Companion.HEADER_SHIFT.<get-HEADER_SHIFT>|<get-HEADER_SHIFT>(){}[0]
+        final const val MAX_BODY_BYTES // com.ditchoom.buffer.codec/FrameSize.Companion.MAX_BODY_BYTES|{}MAX_BODY_BYTES[0]
+            final fun <get-MAX_BODY_BYTES>(): kotlin/Long // com.ditchoom.buffer.codec/FrameSize.Companion.MAX_BODY_BYTES.<get-MAX_BODY_BYTES>|<get-MAX_BODY_BYTES>(){}[0]
+        final const val MAX_HEADER_BYTES // com.ditchoom.buffer.codec/FrameSize.Companion.MAX_HEADER_BYTES|{}MAX_HEADER_BYTES[0]
+            final fun <get-MAX_HEADER_BYTES>(): kotlin/Int // com.ditchoom.buffer.codec/FrameSize.Companion.MAX_HEADER_BYTES.<get-MAX_HEADER_BYTES>|<get-MAX_HEADER_BYTES>(){}[0]
+        final const val NEEDS_MORE_DATA_BITS // com.ditchoom.buffer.codec/FrameSize.Companion.NEEDS_MORE_DATA_BITS|{}NEEDS_MORE_DATA_BITS[0]
+            final fun <get-NEEDS_MORE_DATA_BITS>(): kotlin/Long // com.ditchoom.buffer.codec/FrameSize.Companion.NEEDS_MORE_DATA_BITS.<get-NEEDS_MORE_DATA_BITS>|<get-NEEDS_MORE_DATA_BITS>(){}[0]
+        final const val UNFRAMED_BITS // com.ditchoom.buffer.codec/FrameSize.Companion.UNFRAMED_BITS|{}UNFRAMED_BITS[0]
+            final fun <get-UNFRAMED_BITS>(): kotlin/Long // com.ditchoom.buffer.codec/FrameSize.Companion.UNFRAMED_BITS.<get-UNFRAMED_BITS>|<get-UNFRAMED_BITS>(){}[0]
+
+        final val NeedsMoreData // com.ditchoom.buffer.codec/FrameSize.Companion.NeedsMoreData|{}NeedsMoreData[0]
+            final fun <get-NeedsMoreData>(): com.ditchoom.buffer.codec/FrameSize // com.ditchoom.buffer.codec/FrameSize.Companion.NeedsMoreData.<get-NeedsMoreData>|<get-NeedsMoreData>(){}[0]
+        final val Unframed // com.ditchoom.buffer.codec/FrameSize.Companion.Unframed|{}Unframed[0]
+            final fun <get-Unframed>(): com.ditchoom.buffer.codec/FrameSize // com.ditchoom.buffer.codec/FrameSize.Companion.Unframed.<get-Unframed>|<get-Unframed>(){}[0]
+
+        final fun declared(kotlin/Int, kotlin/Long): com.ditchoom.buffer.codec/FrameSize // com.ditchoom.buffer.codec/FrameSize.Companion.declared|declared(kotlin.Int;kotlin.Long){}[0]
+        final fun declared(kotlin/Int, kotlin/ULong): com.ditchoom.buffer.codec/FrameSize // com.ditchoom.buffer.codec/FrameSize.Companion.declared|declared(kotlin.Int;kotlin.ULong){}[0]
+    }
+}
+
+final value class com.ditchoom.buffer.codec/PeekedInteger { // com.ditchoom.buffer.codec/PeekedInteger|null[0]
+    constructor <init>(kotlin/Long) // com.ditchoom.buffer.codec/PeekedInteger.<init>|<init>(kotlin.Long){}[0]
+
+    final val bits // com.ditchoom.buffer.codec/PeekedInteger.bits|{}bits[0]
+        final fun <get-bits>(): kotlin/Long // com.ditchoom.buffer.codec/PeekedInteger.bits.<get-bits>|<get-bits>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/PeekedInteger.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/PeekedInteger.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.codec/PeekedInteger.toString|toString(){}[0]
+    final inline fun <#A1: kotlin/Any?> fold(kotlin/Function1<kotlin/Long, #A1>, kotlin/Function0<#A1>, kotlin/Function0<#A1>): #A1 // com.ditchoom.buffer.codec/PeekedInteger.fold|fold(kotlin.Function1<kotlin.Long,0:0>;kotlin.Function0<0:0>;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+
+    final object Companion { // com.ditchoom.buffer.codec/PeekedInteger.Companion|null[0]
+        final const val NEEDS_MORE_DATA_BITS // com.ditchoom.buffer.codec/PeekedInteger.Companion.NEEDS_MORE_DATA_BITS|{}NEEDS_MORE_DATA_BITS[0]
+            final fun <get-NEEDS_MORE_DATA_BITS>(): kotlin/Long // com.ditchoom.buffer.codec/PeekedInteger.Companion.NEEDS_MORE_DATA_BITS.<get-NEEDS_MORE_DATA_BITS>|<get-NEEDS_MORE_DATA_BITS>(){}[0]
+        final const val NOT_REPRESENTABLE_BITS // com.ditchoom.buffer.codec/PeekedInteger.Companion.NOT_REPRESENTABLE_BITS|{}NOT_REPRESENTABLE_BITS[0]
+            final fun <get-NOT_REPRESENTABLE_BITS>(): kotlin/Long // com.ditchoom.buffer.codec/PeekedInteger.Companion.NOT_REPRESENTABLE_BITS.<get-NOT_REPRESENTABLE_BITS>|<get-NOT_REPRESENTABLE_BITS>(){}[0]
+
+        final val NeedsMoreData // com.ditchoom.buffer.codec/PeekedInteger.Companion.NeedsMoreData|{}NeedsMoreData[0]
+            final fun <get-NeedsMoreData>(): com.ditchoom.buffer.codec/PeekedInteger // com.ditchoom.buffer.codec/PeekedInteger.Companion.NeedsMoreData.<get-NeedsMoreData>|<get-NeedsMoreData>(){}[0]
+        final val NotRepresentable // com.ditchoom.buffer.codec/PeekedInteger.Companion.NotRepresentable|{}NotRepresentable[0]
+            final fun <get-NotRepresentable>(): com.ditchoom.buffer.codec/PeekedInteger // com.ditchoom.buffer.codec/PeekedInteger.Companion.NotRepresentable.<get-NotRepresentable>|<get-NotRepresentable>(){}[0]
+
+        final fun of(kotlin/Long): com.ditchoom.buffer.codec/PeekedInteger // com.ditchoom.buffer.codec/PeekedInteger.Companion.of|of(kotlin.Long){}[0]
+        final fun of(kotlin/ULong): com.ditchoom.buffer.codec/PeekedInteger // com.ditchoom.buffer.codec/PeekedInteger.Companion.of|of(kotlin.ULong){}[0]
+    }
+}
+
 final value class com.ditchoom.buffer.codec/WireSize { // com.ditchoom.buffer.codec/WireSize|null[0]
     final val bits // com.ditchoom.buffer.codec/WireSize.bits|{}bits[0]
         final fun <get-bits>(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.bits.<get-bits>|<get-bits>(){}[0]
@@ -987,7 +1008,6 @@ final object com.ditchoom.buffer.codec.wire/WireText { // com.ditchoom.buffer.co
 final object com.ditchoom.buffer.codec/AsciiStringCodec : com.ditchoom.buffer.codec/Codec<kotlin/String> { // com.ditchoom.buffer.codec/AsciiStringCodec|null[0]
     final fun decode(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.codec/DecodeContext): kotlin/String // com.ditchoom.buffer.codec/AsciiStringCodec.decode|decode(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.codec.DecodeContext){}[0]
     final fun encode(com.ditchoom.buffer/WriteBuffer, kotlin/String, com.ditchoom.buffer.codec/EncodeContext) // com.ditchoom.buffer.codec/AsciiStringCodec.encode|encode(com.ditchoom.buffer.WriteBuffer;kotlin.String;com.ditchoom.buffer.codec.EncodeContext){}[0]
-    final fun peekFrameSize(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int): com.ditchoom.buffer.codec/PeekResult // com.ditchoom.buffer.codec/AsciiStringCodec.peekFrameSize|peekFrameSize(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
     final fun wireSize(kotlin/String, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/AsciiStringCodec.wireSize|wireSize(kotlin.String;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
@@ -1018,7 +1038,8 @@ final object com.ditchoom.buffer.codec/UnsignedVarIntCodec : com.ditchoom.buffer
     final fun decode(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.codec/DecodeContext): kotlin/UInt // com.ditchoom.buffer.codec/UnsignedVarIntCodec.decode|decode(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.codec.DecodeContext){}[0]
     final fun encode(com.ditchoom.buffer/WriteBuffer, kotlin/UInt, com.ditchoom.buffer.codec/EncodeContext) // com.ditchoom.buffer.codec/UnsignedVarIntCodec.encode|encode(com.ditchoom.buffer.WriteBuffer;kotlin.UInt;com.ditchoom.buffer.codec.EncodeContext){}[0]
     final fun encodedLength(kotlin/UInt): kotlin/Int // com.ditchoom.buffer.codec/UnsignedVarIntCodec.encodedLength|encodedLength(kotlin.UInt){}[0]
-    final fun peekValue(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int): com.ditchoom.buffer.codec/VarLenPeek<kotlin/UInt> // com.ditchoom.buffer.codec/UnsignedVarIntCodec.peekValue|peekValue(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
+    final fun frameSize(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int): com.ditchoom.buffer.codec/FrameSize // com.ditchoom.buffer.codec/UnsignedVarIntCodec.frameSize|frameSize(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
+    final fun peekInteger(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int): com.ditchoom.buffer.codec/PeekedInteger // com.ditchoom.buffer.codec/UnsignedVarIntCodec.peekInteger|peekInteger(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
 }
 
 final const val com.ditchoom.buffer.codec/DEFAULT_MAX_FRAME_BYTES // com.ditchoom.buffer.codec/DEFAULT_MAX_FRAME_BYTES|{}DEFAULT_MAX_FRAME_BYTES[0]
@@ -1028,7 +1049,7 @@ final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec
 final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec/byteSize(): kotlin/Int // com.ditchoom.buffer.codec/byteSize|byteSize@com.ditchoom.buffer.codec.OwnedBytesHandle(){}[0]
 final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec/handleEquals(com.ditchoom.buffer.codec/OwnedBytesHandle): kotlin/Boolean // com.ditchoom.buffer.codec/handleEquals|handleEquals@com.ditchoom.buffer.codec.OwnedBytesHandle(com.ditchoom.buffer.codec.OwnedBytesHandle){}[0]
 final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec/handleHashCode(): kotlin/Int // com.ditchoom.buffer.codec/handleHashCode|handleHashCode@com.ditchoom.buffer.codec.OwnedBytesHandle(){}[0]
-final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Codec<#A>).com.ditchoom.buffer.codec/readFrame(com.ditchoom.buffer.stream/StreamProcessor, com.ditchoom.buffer.codec/DecodeContext = ...): #A? // com.ditchoom.buffer.codec/readFrame|readFrame@com.ditchoom.buffer.codec.Codec<0:0>(com.ditchoom.buffer.stream.StreamProcessor;com.ditchoom.buffer.codec.DecodeContext){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?, #B: com.ditchoom.buffer.codec/Decoder<#A> & com.ditchoom.buffer.codec/FrameDetector> (#B).com.ditchoom.buffer.codec/readFrame(com.ditchoom.buffer.stream/StreamProcessor, com.ditchoom.buffer.codec/DecodeContext = ...): #A? // com.ditchoom.buffer.codec/readFrame|readFrame@0:1(com.ditchoom.buffer.stream.StreamProcessor;com.ditchoom.buffer.codec.DecodeContext){0§<kotlin.Any?>;1§<com.ditchoom.buffer.codec.Decoder<0:0>&com.ditchoom.buffer.codec.FrameDetector>}[0]
 final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Encoder<#A>).com.ditchoom.buffer.codec/encodeToPlatformBuffer(#A, com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer.codec/EncodeContext = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.codec/encodeToPlatformBuffer|encodeToPlatformBuffer@com.ditchoom.buffer.codec.Encoder<0:0>(0:0;com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.codec.EncodeContext){0§<kotlin.Any?>}[0]
 final fun com.ditchoom.buffer.codec/declaredFrameBytes(kotlin/Int, kotlin/Long): kotlin/Int // com.ditchoom.buffer.codec/declaredFrameBytes|declaredFrameBytes(kotlin.Int;kotlin.Long){}[0]
 final fun com.ditchoom.buffer.codec/declaredFrameBytes(kotlin/Int, kotlin/ULong): kotlin/Int // com.ditchoom.buffer.codec/declaredFrameBytes|declaredFrameBytes(kotlin.Int;kotlin.ULong){}[0]
