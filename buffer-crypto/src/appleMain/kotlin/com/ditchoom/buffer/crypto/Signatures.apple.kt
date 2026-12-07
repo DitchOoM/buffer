@@ -13,6 +13,7 @@ import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_public_key
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_sign
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_verify
 import com.ditchoom.buffer.toNSData
+import com.ditchoom.buffer.writeBytes
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc

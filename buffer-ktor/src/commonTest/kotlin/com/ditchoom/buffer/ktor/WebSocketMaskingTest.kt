@@ -3,6 +3,7 @@ package com.ditchoom.buffer.ktor
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.writeBytes
 import io.ktor.utils.io.ByteChannel
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

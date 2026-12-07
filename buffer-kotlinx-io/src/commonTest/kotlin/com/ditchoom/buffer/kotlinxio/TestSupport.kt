@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.writeBytes
 
 /** Sizes covering empty, sub-word, word-boundary, page-boundary, and multi-page cases. */
 internal val ROUND_TRIP_SIZES = intArrayOf(0, 1, 7, 8, 9, 4095, 4096, 65536, 70001)

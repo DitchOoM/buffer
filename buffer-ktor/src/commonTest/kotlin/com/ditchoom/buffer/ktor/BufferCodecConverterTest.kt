@@ -10,6 +10,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.test.protocols.simple.Command
 import com.ditchoom.buffer.codec.test.protocols.simple.CommandCodec
 import com.ditchoom.buffer.codec.test.protocols.simple.TwoStrings
+import com.ditchoom.buffer.copyToByteArray
 import com.ditchoom.buffer.managed
 import io.ktor.http.ContentType
 import io.ktor.http.content.OutgoingContent
