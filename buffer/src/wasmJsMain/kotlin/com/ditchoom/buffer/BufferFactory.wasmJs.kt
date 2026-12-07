@@ -101,3 +101,5 @@ actual fun PlatformBuffer.Companion.wrapNativeAddress(
     // allocator's free list.
     return LinearBuffer(address.toInt(), size, byteOrder, owned = false)
 }
+
+internal actual val emptyBufferFactory: BufferFactory get() = managedBufferFactory

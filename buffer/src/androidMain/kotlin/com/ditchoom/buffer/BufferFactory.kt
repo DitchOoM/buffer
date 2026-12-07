@@ -141,3 +141,5 @@ actual fun PlatformBuffer.Companion.wrapNativeAddress(
     byteBuffer.order(byteOrder.toJava())
     return DirectJvmBuffer(byteBuffer)
 }
+
+internal actual val emptyBufferFactory: BufferFactory get() = managedBufferFactory

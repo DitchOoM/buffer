@@ -139,29 +139,9 @@ internal class TrackedSlice(
         return inner.readByte()
     }
 
-    override fun readUnsignedByte(): UByte {
-        checkNotReleased()
-        return inner.readUnsignedByte()
-    }
-
-    override fun readUByte(): UByte {
-        checkNotReleased()
-        return inner.readUByte()
-    }
-
     override fun readShort(): Short {
         checkNotReleased()
         return inner.readShort()
-    }
-
-    override fun readUnsignedShort(): UShort {
-        checkNotReleased()
-        return inner.readUnsignedShort()
-    }
-
-    override fun readUShort(): UShort {
-        checkNotReleased()
-        return inner.readUShort()
     }
 
     override fun readInt(): Int {
@@ -169,29 +149,9 @@ internal class TrackedSlice(
         return inner.readInt()
     }
 
-    override fun readUnsignedInt(): UInt {
-        checkNotReleased()
-        return inner.readUnsignedInt()
-    }
-
-    override fun readUInt(): UInt {
-        checkNotReleased()
-        return inner.readUInt()
-    }
-
     override fun readLong(): Long {
         checkNotReleased()
         return inner.readLong()
-    }
-
-    override fun readUnsignedLong(): ULong {
-        checkNotReleased()
-        return inner.readUnsignedLong()
-    }
-
-    override fun readULong(): ULong {
-        checkNotReleased()
-        return inner.readULong()
     }
 
     override fun readFloat(): Float {
@@ -212,41 +172,13 @@ internal class TrackedSlice(
         return inner.readString(length, charset)
     }
 
-    override fun readLine(): CharSequence {
-        checkNotReleased()
-        return inner.readLine()
-    }
-
-    override fun readNumberWithByteSize(numberOfBytes: Int): Long {
-        checkNotReleased()
-        return inner.readNumberWithByteSize(numberOfBytes)
-    }
-
-    override fun getNumberWithStartIndexAndByteSize(
-        startIndex: Int,
-        numberOfBytes: Int,
-    ): Long {
-        checkNotReleased()
-        return inner.getNumberWithStartIndexAndByteSize(startIndex, numberOfBytes)
-    }
-
     // ========================================================================
     // ReadBuffer — zero-copy views and byte-array reads
     // ========================================================================
 
-    override fun readBytes(size: Int): ReadBuffer {
-        checkNotReleased()
-        return inner.readBytes(size)
-    }
-
     override fun readByteArray(size: Int): ByteArray {
         checkNotReleased()
         return inner.readByteArray(size)
-    }
-
-    override fun copyToByteArray(size: Int): ByteArray {
-        checkNotReleased()
-        return inner.copyToByteArray(size)
     }
 
     override fun readInto(
@@ -272,29 +204,14 @@ internal class TrackedSlice(
         return inner.getUnchecked(index)
     }
 
-    override fun getUnsignedByte(index: Int): UByte {
-        checkNotReleased()
-        return inner.getUnsignedByte(index)
-    }
-
     override fun getShort(index: Int): Short {
         checkNotReleased()
         return inner.getShort(index)
     }
 
-    override fun getUnsignedShort(index: Int): UShort {
-        checkNotReleased()
-        return inner.getUnsignedShort(index)
-    }
-
     override fun getInt(index: Int): Int {
         checkNotReleased()
         return inner.getInt(index)
-    }
-
-    override fun getUnsignedInt(index: Int): UInt {
-        checkNotReleased()
-        return inner.getUnsignedInt(index)
     }
 
     override fun getLong(index: Int): Long {
@@ -305,11 +222,6 @@ internal class TrackedSlice(
     override fun getLongUnchecked(index: Int): Long {
         checkNotReleased()
         return inner.getLongUnchecked(index)
-    }
-
-    override fun getUnsignedLong(index: Int): ULong {
-        checkNotReleased()
-        return inner.getUnsignedLong(index)
     }
 
     override fun getFloat(index: Int): Float {
@@ -325,76 +237,6 @@ internal class TrackedSlice(
     // ========================================================================
     // ReadBuffer — bulk primitive reads
     // ========================================================================
-
-    override fun readShorts(count: Int): ShortArray {
-        checkNotReleased()
-        return inner.readShorts(count)
-    }
-
-    override fun readInts(count: Int): IntArray {
-        checkNotReleased()
-        return inner.readInts(count)
-    }
-
-    override fun readLongs(count: Int): LongArray {
-        checkNotReleased()
-        return inner.readLongs(count)
-    }
-
-    override fun readFloats(count: Int): FloatArray {
-        checkNotReleased()
-        return inner.readFloats(count)
-    }
-
-    override fun readDoubles(count: Int): DoubleArray {
-        checkNotReleased()
-        return inner.readDoubles(count)
-    }
-
-    override fun readShorts(
-        dest: ShortArray,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotReleased()
-        inner.readShorts(dest, offset, length)
-    }
-
-    override fun readInts(
-        dest: IntArray,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotReleased()
-        inner.readInts(dest, offset, length)
-    }
-
-    override fun readLongs(
-        dest: LongArray,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotReleased()
-        inner.readLongs(dest, offset, length)
-    }
-
-    override fun readFloats(
-        dest: FloatArray,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotReleased()
-        inner.readFloats(dest, offset, length)
-    }
-
-    override fun readDoubles(
-        dest: DoubleArray,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotReleased()
-        inner.readDoubles(dest, offset, length)
-    }
 
     // ========================================================================
     // ReadBuffer — search & comparison
@@ -416,11 +258,6 @@ internal class TrackedSlice(
     ): Long {
         checkNotReleased()
         return inner.hashRange(offset, length)
-    }
-
-    override fun indexOf(needle: ReadBuffer): Int {
-        checkNotReleased()
-        return inner.indexOf(needle)
     }
 
     override fun indexOf(byte: Byte): Int {
@@ -450,14 +287,6 @@ internal class TrackedSlice(
     ): Int {
         checkNotReleased()
         return inner.indexOf(value, aligned)
-    }
-
-    override fun indexOf(
-        text: CharSequence,
-        charset: Charset,
-    ): Int {
-        checkNotReleased()
-        return inner.indexOf(text, charset)
     }
 
     // ========================================================================
@@ -518,18 +347,6 @@ internal class TrackedSlice(
         return this
     }
 
-    override fun writeUByte(uByte: UByte): WriteBuffer {
-        checkNotReleased()
-        inner.writeUByte(uByte)
-        return this
-    }
-
-    override fun writeBytes(bytes: ByteArray): WriteBuffer {
-        checkNotReleased()
-        inner.writeBytes(bytes)
-        return this
-    }
-
     override fun writeBytes(
         bytes: ByteArray,
         offset: Int,
@@ -546,33 +363,15 @@ internal class TrackedSlice(
         return this
     }
 
-    override fun writeUShort(uShort: UShort): WriteBuffer {
-        checkNotReleased()
-        inner.writeUShort(uShort)
-        return this
-    }
-
     override fun writeInt(int: Int): WriteBuffer {
         checkNotReleased()
         inner.writeInt(int)
         return this
     }
 
-    override fun writeUInt(uInt: UInt): WriteBuffer {
-        checkNotReleased()
-        inner.writeUInt(uInt)
-        return this
-    }
-
     override fun writeLong(long: Long): WriteBuffer {
         checkNotReleased()
         inner.writeLong(long)
-        return this
-    }
-
-    override fun writeULong(uLong: ULong): WriteBuffer {
-        checkNotReleased()
-        inner.writeULong(uLong)
         return this
     }
 
@@ -613,25 +412,6 @@ internal class TrackedSlice(
         checkNotReleased()
         // rewrap re-binds fluent results to this wrapper instead of leaking the inner buffer.
         return policy.rewrap(inner.writeText(text, policy), this)
-    }
-
-    override fun writeNumberOfByteSize(
-        number: Long,
-        byteSize: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.writeNumberOfByteSize(number, byteSize)
-        return this
-    }
-
-    override fun setIndexNumberAndByteSize(
-        index: Int,
-        number: Long,
-        byteSize: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.setIndexNumberAndByteSize(index, number, byteSize)
-        return this
     }
 
     override fun write(buffer: ReadBuffer) {
@@ -706,125 +486,9 @@ internal class TrackedSlice(
         return this
     }
 
-    override fun set(
-        index: Int,
-        uByte: UByte,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.set(index, uByte)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        uShort: UShort,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.set(index, uShort)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        uInt: UInt,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.set(index, uInt)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        uLong: ULong,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.set(index, uLong)
-        return this
-    }
-
     // ========================================================================
     // WriteBuffer — bulk primitive writes
     // ========================================================================
-
-    override fun writeShorts(shorts: ShortArray): WriteBuffer {
-        checkNotReleased()
-        inner.writeShorts(shorts)
-        return this
-    }
-
-    override fun writeInts(ints: IntArray): WriteBuffer {
-        checkNotReleased()
-        inner.writeInts(ints)
-        return this
-    }
-
-    override fun writeLongs(longs: LongArray): WriteBuffer {
-        checkNotReleased()
-        inner.writeLongs(longs)
-        return this
-    }
-
-    override fun writeFloats(floats: FloatArray): WriteBuffer {
-        checkNotReleased()
-        inner.writeFloats(floats)
-        return this
-    }
-
-    override fun writeDoubles(doubles: DoubleArray): WriteBuffer {
-        checkNotReleased()
-        inner.writeDoubles(doubles)
-        return this
-    }
-
-    override fun writeShorts(
-        shorts: ShortArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.writeShorts(shorts, offset, length)
-        return this
-    }
-
-    override fun writeInts(
-        ints: IntArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.writeInts(ints, offset, length)
-        return this
-    }
-
-    override fun writeLongs(
-        longs: LongArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.writeLongs(longs, offset, length)
-        return this
-    }
-
-    override fun writeFloats(
-        floats: FloatArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.writeFloats(floats, offset, length)
-        return this
-    }
-
-    override fun writeDoubles(
-        doubles: DoubleArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.writeDoubles(doubles, offset, length)
-        return this
-    }
 
     // ========================================================================
     // ReadWriteBuffer — fill & masking
