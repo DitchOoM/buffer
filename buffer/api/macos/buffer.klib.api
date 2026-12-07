@@ -169,6 +169,7 @@ abstract interface com.ditchoom.buffer/Parcelable // com.ditchoom.buffer/Parcela
 abstract interface com.ditchoom.buffer/PlatformBuffer : com.ditchoom.buffer/Parcelable, com.ditchoom.buffer/ReadWriteBuffer { // com.ditchoom.buffer/PlatformBuffer|null[0]
     abstract fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
     open fun freeNativeMemory() // com.ditchoom.buffer/PlatformBuffer.freeNativeMemory|freeNativeMemory(){}[0]
+    open fun unwrap(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.unwrap|unwrap(){}[0]
 
     final object Companion // com.ditchoom.buffer/PlatformBuffer.Companion|null[0]
 }

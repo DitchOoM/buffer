@@ -58,7 +58,7 @@ internal class PooledBuffer(
     private var plainFreed = false
     private val sharedFreed = AtomicInt(0)
 
-    internal fun checkNotFreed() {
+    private fun checkNotFreed() {
         val isFreed = if (shared) sharedFreed.load() != 0 else plainFreed
         if (isFreed) throw IllegalStateException("Buffer has been freed and returned to pool")
     }
@@ -118,6 +118,12 @@ internal class PooledBuffer(
 
     fun close() {
         freeNativeMemory()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun unwrap(): PlatformBuffer {
+        checkNotFreed()
+        return inner.unwrap()
     }
 
     // ========================================================================

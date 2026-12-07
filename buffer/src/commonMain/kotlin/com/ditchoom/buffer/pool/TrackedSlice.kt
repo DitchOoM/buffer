@@ -105,6 +105,12 @@ internal class TrackedSlice(
         return TrackedSlice(inner.slice(byteOrder), parent)
     }
 
+    @Suppress("DEPRECATION")
+    override fun unwrap(): PlatformBuffer {
+        checkNotReleased()
+        return inner.unwrap()
+    }
+
     // ========================================================================
     // PositionBuffer — cursor mutation
     // ========================================================================
