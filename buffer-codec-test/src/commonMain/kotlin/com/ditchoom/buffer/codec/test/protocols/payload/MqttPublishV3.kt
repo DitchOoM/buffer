@@ -14,6 +14,9 @@ import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 import com.ditchoom.buffer.codec.annotations.RemainingBytes
 import com.ditchoom.buffer.codec.annotations.UseCodec
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
+import com.ditchoom.buffer.copyToByteArray
+import com.ditchoom.buffer.readUnsignedShort
+import com.ditchoom.buffer.writeUShort
 import kotlin.jvm.JvmInline
 
 /**

@@ -6,6 +6,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.copyToByteArray
 import com.ditchoom.buffer.managedMemoryAccess
 import okio.Buffer
 import okio.ByteString

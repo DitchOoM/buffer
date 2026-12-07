@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.writeBytes
 import java.math.BigInteger
 import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException

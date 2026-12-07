@@ -6,6 +6,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.toReadBuffer
+import com.ditchoom.buffer.writeBytes
 
 /*
  * Hybrid Public Key Encryption — HPKE (RFC 9180) — and its key-encapsulation layer DHKEM.

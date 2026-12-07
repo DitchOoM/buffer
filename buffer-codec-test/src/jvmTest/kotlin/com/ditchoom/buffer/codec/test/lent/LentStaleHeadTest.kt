@@ -15,6 +15,7 @@ import com.ditchoom.buffer.codec.test.lent.mqtt.publishBytes
 import com.ditchoom.buffer.codec.wire.WireDecodeException
 import com.ditchoom.buffer.codec.wire.WireFailure
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

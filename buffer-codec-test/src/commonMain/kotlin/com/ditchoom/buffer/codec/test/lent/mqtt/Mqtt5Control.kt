@@ -4,6 +4,7 @@ package com.ditchoom.buffer.codec.test.lent.mqtt
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.getUnsignedShort
 import kotlin.jvm.JvmInline
 
 /** A PUBACK or PUBREC read in place: identifier and reason. One `Int`. Properties via [Mqtt5PubAckKind.properties]. */

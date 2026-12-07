@@ -4,6 +4,7 @@ package com.ditchoom.buffer.codec.test.lent.mqtt
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.getUnsignedShort
 import kotlin.jvm.JvmInline
 
 /** Where a property block sits; decides which identifiers may appear (§2.2.2.2). */

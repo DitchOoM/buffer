@@ -9,6 +9,9 @@ import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.test.protocols.http2.Http2SettingsFrameCodec
 import com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec.PropertyBagFrameCodec
 import com.ditchoom.buffer.codec.test.protocols.usecodecscalar.BoundedFrameCodec
+import com.ditchoom.buffer.writeUByte
+import com.ditchoom.buffer.writeUInt
+import com.ditchoom.buffer.writeUShort
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

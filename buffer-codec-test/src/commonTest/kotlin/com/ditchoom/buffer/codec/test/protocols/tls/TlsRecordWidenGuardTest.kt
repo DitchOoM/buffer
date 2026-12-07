@@ -8,6 +8,8 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
+import com.ditchoom.buffer.writeUByte
+import com.ditchoom.buffer.writeUShort
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals

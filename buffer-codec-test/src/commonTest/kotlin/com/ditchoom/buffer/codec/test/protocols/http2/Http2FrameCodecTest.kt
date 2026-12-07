@@ -14,7 +14,10 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.PeekOutcome
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.readULong
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeBytes
+import com.ditchoom.buffer.writeULong
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals

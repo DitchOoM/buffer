@@ -151,7 +151,7 @@ internal class CodecEmitter(
                     parity?.unsupported(symbol.qualifiedName!!.asString(), "a sealed dispatcher")
                     collectedDispatchShapes += shape
                     schemaSourceFiles += sourceFile
-                    val file = buildDispatchFileSpec(shape)
+                    val file = withBufferExtensionImports(buildDispatchFileSpec(shape))
                     codeGenerator
                         .createNewFile(
                             Dependencies(aggregating = false, sourceFile),
@@ -177,7 +177,7 @@ internal class CodecEmitter(
                 parity?.offer(symbol, shape)
                 collectedCodecShapes += shape
                 schemaSourceFiles += sourceFile
-                val file = buildFileSpec(shape)
+                val file = withBufferExtensionImports(buildFileSpec(shape))
                 codeGenerator
                     .createNewFile(
                         Dependencies(aggregating = false, sourceFile),
@@ -2121,4 +2121,57 @@ internal fun appendApplyBoundWidenGuard(
         outerLimitLocal,
     )
     body.endControlFlow()
+}
+
+// Buffer 7 moves derived reads/writes off ReadBuffer/WriteBuffer into top-level extensions in
+// com.ditchoom.buffer; a generated file imports the ones its text calls.
+private val bufferExtensionNames =
+    listOf(
+        "readBytes",
+        "copyToByteArray",
+        "readUnsignedByte",
+        "readUByte",
+        "getUnsignedByte",
+        "readUnsignedShort",
+        "readUShort",
+        "getUnsignedShort",
+        "readUnsignedInt",
+        "readUInt",
+        "getUnsignedInt",
+        "readUnsignedLong",
+        "readULong",
+        "getUnsignedLong",
+        "readLine",
+        "readNumberWithByteSize",
+        "getNumberWithStartIndexAndByteSize",
+        "indexOf",
+        "readShorts",
+        "readInts",
+        "readLongs",
+        "readFloats",
+        "readDoubles",
+        "writeBytes",
+        "writeUByte",
+        "writeUShort",
+        "writeUInt",
+        "writeULong",
+        "writeNumberOfByteSize",
+        "setIndexNumberAndByteSize",
+        "writeShorts",
+        "writeInts",
+        "writeLongs",
+        "writeFloats",
+        "writeDoubles",
+        "hashRange",
+        "encodeHexInto",
+        "decodeHexInto",
+        "encodeBase64Into",
+        "decodeBase64Into",
+    )
+
+internal fun withBufferExtensionImports(file: FileSpec): FileSpec {
+    val text = file.toString()
+    val used = bufferExtensionNames.filter { ".$it(" in text }
+    if (used.isEmpty()) return file
+    return file.toBuilder().addImport("com.ditchoom.buffer", used).build()
 }
