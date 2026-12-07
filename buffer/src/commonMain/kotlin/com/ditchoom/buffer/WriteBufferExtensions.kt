@@ -52,14 +52,12 @@ fun WriteBuffer.writeNumberOfByteSize(
     byteSize: Int,
 ): WriteBuffer {
     check(byteSize in 1..Long.SIZE_BYTES) { "byte size out of range" }
-    val byteSizeRange =
-        when (byteOrder) {
-            ByteOrder.LITTLE_ENDIAN -> 0 until byteSize
-            ByteOrder.BIG_ENDIAN -> byteSize - 1 downTo 0
-        }
-    for (i in byteSizeRange) {
-        val bitIndex = i * Byte.SIZE_BITS
-        writeByte((number shr bitIndex and BufferConstants.BYTE_MASK.toLong()).toByte())
+    // Loops over literal ranges, not a progression held in a val: C1 and the interpreter allocate a
+    // held IntProgression (24 B a call) that only C2's escape analysis removes.
+    if (byteOrder == ByteOrder.BIG_ENDIAN) {
+        for (i in byteSize - 1 downTo 0) writeByte((number shr (i * Byte.SIZE_BITS)).toByte())
+    } else {
+        for (i in 0 until byteSize) writeByte((number shr (i * Byte.SIZE_BITS)).toByte())
     }
     return this
 }
