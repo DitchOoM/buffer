@@ -95,6 +95,28 @@ sealed interface BufferPool : BufferFactory {
     fun release(buffer: ReadWriteBuffer)
 
     /**
+     * Acquires a write-ready buffer of at least [minSize] bytes with no [PooledBuffer] handle, so the
+     * acquire and its [releaseRaw] allocate nothing once the pool is warm.
+     *
+     * Only for code that owns the buffer's whole lifecycle; see [RawPoolApi] for the contract.
+     * ```kotlin
+     * val chunk = pool.acquireRaw(16 * 1024)
+     * try { channel.read(chunk) } finally { pool.releaseRaw(chunk) }
+     * ```
+     */
+    @RawPoolApi
+    fun acquireRaw(minSize: Int = 0): PlatformBuffer
+
+    /**
+     * Returns a buffer from [acquireRaw] to this pool, exactly once; the caller must not touch it after.
+     *
+     * @throws RawReleaseException.PooledHandle if [buffer] came from [acquire]
+     * @throws RawReleaseException in debug builds and tests, on a detected double or foreign release
+     */
+    @RawPoolApi
+    fun releaseRaw(buffer: PlatformBuffer)
+
+    /**
      * Returns statistics about pool usage.
      */
     fun stats(): PoolStats
@@ -277,6 +299,6 @@ inline fun <T> withPool(
  */
 internal fun BufferPool.acquireLink(minSize: Int): PlatformBuffer =
     when (this) {
-        is SingleThreadedBufferPool -> acquireRaw(minSize)
-        is LockFreeBufferPool -> acquireRaw(minSize)
+        is SingleThreadedBufferPool -> takeUnwrapped(minSize)
+        is LockFreeBufferPool -> takeUnwrapped(minSize)
     }

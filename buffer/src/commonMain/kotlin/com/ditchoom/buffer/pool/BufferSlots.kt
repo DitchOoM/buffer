@@ -75,9 +75,34 @@ internal class BufferSlots(
     fun take(bucket: Int): PlatformBuffer? {
         val slot = pop(buckets[bucket])
         if (slot == NO_SLOT) return null
-        val item = slots[slot].item
+        val held = slots[slot]
+        val item = held.item!!
+        // With the raw-release checks on, a taken slot forgets its buffer so [holds] cannot find a
+        // buffer that is out with a holder; off, the clear is skipped (~3% single-threaded).
+        if (rawPoolChecks) held.item = null
         push(spares[bucket], slot)
         return item
+    }
+
+    /**
+     * Whether [item] is cached on [bucket]'s stack, by identity: the raw-release double-release check.
+     *
+     * Never a false positive for a buffer its caller holds: [take] clears the slot before the buffer
+     * leaves, and the holder's take (or the hand-off from it) happens before this walk. A walk racing
+     * pops and pushes may miss a cached buffer; it is bounded by the slot count.
+     */
+    fun holds(
+        bucket: Int,
+        item: PlatformBuffer,
+    ): Boolean {
+        var slot = topOf(buckets[bucket].load())
+        var steps = 0
+        while (slot != NO_SLOT && steps < slots.size) {
+            if (slots[slot].item === item) return true
+            steps++
+            slot = slots[slot].next
+        }
+        return false
     }
 
     /** An empty slot: this bucket's spare, else another bucket's, else one never used before. */
@@ -144,14 +169,15 @@ internal class BufferSlots(
      * follows a load of that head, so the stamped heads order them. A link read racing a reuse feeds
      * only a CAS that then fails; [item] is read only by the thread whose pop won the slot.
      *
-     * [item] is not cleared when the buffer is taken: [offer] overwrites it before the slot is
-     * published again, and clearing measured ~3% of single-threaded throughput. A spare slot thus
-     * still references the last buffer it held — at most the cap's worth of references.
+     * [item] is null before first use. It is cleared when the buffer is taken only while the
+     * raw-release checks are on: [offer] overwrites it before the slot is published again, and
+     * clearing measured ~3% of single-threaded throughput. A spare slot thus still references the
+     * last buffer it held — at most the cap's worth of references.
      */
     private class Slot(
         var next: Int,
     ) {
-        lateinit var item: PlatformBuffer
+        var item: PlatformBuffer? = null
     }
 }
 

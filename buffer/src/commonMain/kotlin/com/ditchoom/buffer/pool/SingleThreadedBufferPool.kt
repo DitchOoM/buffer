@@ -54,10 +54,33 @@ internal class SingleThreadedBufferPool(
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private var generations = 0
 
-    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(acquireRaw(minSize), this, ++generations)
+    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(takeUnwrapped(minSize), this, ++generations)
+
+    // Raw buffers out of this pool, counted only while the raw-release checks are on.
+    private var rawOut = 0
+
+    @RawPoolApi
+    override fun acquireRaw(minSize: Int): PlatformBuffer {
+        val buffer = takeUnwrapped(minSize)
+        if (rawPoolChecks) rawOut++
+        return buffer
+    }
+
+    @RawPoolApi
+    override fun releaseRaw(buffer: PlatformBuffer) {
+        if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
+        if (rawPoolChecks) {
+            // Indexed, not any {}: an iterator would allocate on the path the checks must keep at 0 B.
+            val cached = buckets[BufferSizeClass.bucketForCapacity(buffer.capacity)]
+            for (i in cached.indices) if (cached[i] === buffer) throw RawReleaseException.AlreadyCached()
+            if (rawOut <= 0) throw RawReleaseException.MoreReleasesThanAcquires()
+            rawOut--
+        }
+        release(buffer)
+    }
 
     /** A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. */
-    internal fun acquireRaw(minSize: Int): PlatformBuffer {
+    internal fun takeUnwrapped(minSize: Int): PlatformBuffer {
         totalAllocations++
         val size = maxOf(minSize, defaultBufferSize)
 

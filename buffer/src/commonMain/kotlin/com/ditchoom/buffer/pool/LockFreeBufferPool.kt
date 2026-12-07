@@ -66,10 +66,34 @@ internal class LockFreeBufferPool(
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private val generations = AtomicInt(0)
 
-    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(acquireRaw(minSize), this, generations.fetchAndAdd(1) + 1)
+    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(takeUnwrapped(minSize), this, generations.fetchAndAdd(1) + 1)
+
+    // Raw buffers out of this pool, counted only while the raw-release checks are on.
+    private val rawOut = AtomicInt(0)
+
+    @RawPoolApi
+    override fun acquireRaw(minSize: Int): PlatformBuffer {
+        val buffer = takeUnwrapped(minSize)
+        if (rawPoolChecks) rawOut.fetchAndAdd(1)
+        return buffer
+    }
+
+    @RawPoolApi
+    override fun releaseRaw(buffer: PlatformBuffer) {
+        if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
+        val bucket = BufferSizeClass.bucketForCapacity(buffer.capacity)
+        if (rawPoolChecks) {
+            if (slots.holds(bucket, buffer)) throw RawReleaseException.AlreadyCached()
+            if (rawOut.fetchAndAdd(-1) <= 0) {
+                rawOut.fetchAndAdd(1)
+                throw RawReleaseException.MoreReleasesThanAcquires()
+            }
+        }
+        if (!slots.offer(bucket, buffer)) buffer.freeNativeMemory()
+    }
 
     /** A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. */
-    internal fun acquireRaw(minSize: Int): PlatformBuffer {
+    internal fun takeUnwrapped(minSize: Int): PlatformBuffer {
         val size = maxOf(minSize, defaultBufferSize)
 
         // Try to pop a fitting buffer from the size-class stacks (lock-free)

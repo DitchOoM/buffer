@@ -1,7 +1,11 @@
 package com.ditchoom.buffer
 
+import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.LockFreeBufferPool
 import com.ditchoom.buffer.pool.PooledBuffer
+import com.ditchoom.buffer.pool.RawPoolApi
+import com.ditchoom.buffer.pool.ThreadingMode
+import com.ditchoom.buffer.pool.rawPoolChecks
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +22,7 @@ import kotlin.test.assertTrue
  * allocation. `-XX:TieredStopAtLevel=1` runs must hold too, so nothing here relies on C2 escape
  * analysis removing an allocation.
  */
+@OptIn(RawPoolApi::class)
 class LockFreeBufferPoolAllocationTest {
     private val threadBean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
@@ -85,5 +90,34 @@ class LockFreeBufferPoolAllocationTest {
             actual <= yardstick,
             "an acquire/release cycle allocated $actual B vs $yardstick B for the PooledBuffer handle alone",
         )
+    }
+
+    @Test
+    fun aRawAcquireReleaseCycleAllocatesNothingMultiThreaded() = rawCycleAllocatesNothing(ThreadingMode.MultiThreaded)
+
+    @Test
+    fun aRawAcquireReleaseCycleAllocatesNothingSingleThreaded() = rawCycleAllocatesNothing(ThreadingMode.SingleThreaded)
+
+    /**
+     * The raw path with its misuse checks on (`-ea`), with several buffers cached in the size class
+     * so the double-release walk has slots to visit: 0 B per cycle, no handle.
+     */
+    private fun rawCycleAllocatesNothing(mode: ThreadingMode) {
+        check(rawPoolChecks) { "run with -ea: the gate must cover the checked raw path" }
+        val pool = BufferPool(threadingMode = mode, maxPoolSize = 64, defaultBufferSize = 64, factory = BufferFactory.managed())
+        val warm = Array(8) { pool.acquireRaw(64) }
+        warm.forEach { pool.releaseRaw(it) }
+        val calls = 2_000
+        val cycle = {
+            for (i in 0 until calls) {
+                val buffer = pool.acquireRaw(64)
+                sink[i and 15] = buffer
+                pool.releaseRaw(buffer)
+            }
+        }
+        repeat(20) { cycle() }
+        val bytes = fewestBytesOver8Rounds(cycle)
+        assertEquals(0L, bytes, "$calls raw $mode acquire/release cycles allocated $bytes B")
+        assertEquals(8, pool.stats().currentPoolSize, "every raw release is cached")
     }
 }
