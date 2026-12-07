@@ -24,8 +24,8 @@ class ExtensionAndRangeAllocationTest {
         return best
     }
 
-    private val direct = BufferFactory.Default.allocate(1024)
-    private val heap = BufferFactory.managed().allocate(1024)
+    private val direct = BufferFactory.Default.allocate(2048)
+    private val heap = BufferFactory.managed().allocate(2048)
     private val out = BufferFactory.Default.allocate(4096)
     private var sink = 0L
 
