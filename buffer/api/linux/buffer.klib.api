@@ -1168,7 +1168,7 @@ final class com.ditchoom.buffer/NativeBuffer : com.ditchoom.buffer/CloseableBuff
 
 // Targets: [js]
 final class com.ditchoom.buffer/JsBuffer : com.ditchoom.buffer/BaseWebBuffer, com.ditchoom.buffer/ManagedMemoryAccess, com.ditchoom.buffer/NativeMemoryAccess, com.ditchoom.buffer/SharedMemoryAccess { // com.ditchoom.buffer/JsBuffer|null[0]
-    constructor <init>(org.khronos.webgl/Int8Array, com.ditchoom.buffer/ByteOrder = ..., js.buffer/SharedArrayBuffer? = ...) // com.ditchoom.buffer/JsBuffer.<init>|<init>(org.khronos.webgl.Int8Array;com.ditchoom.buffer.ByteOrder;js.buffer.SharedArrayBuffer?){}[0]
+    constructor <init>(org.khronos.webgl/Int8Array, com.ditchoom.buffer/ByteOrder = ..., com.ditchoom.buffer/SharedArrayBuffer? = ...) // com.ditchoom.buffer/JsBuffer.<init>|<init>(org.khronos.webgl.Int8Array;com.ditchoom.buffer.ByteOrder;com.ditchoom.buffer.SharedArrayBuffer?){}[0]
 
     final val arrayOffset // com.ditchoom.buffer/JsBuffer.arrayOffset|{}arrayOffset[0]
         final fun <get-arrayOffset>(): kotlin/Int // com.ditchoom.buffer/JsBuffer.arrayOffset.<get-arrayOffset>|<get-arrayOffset>(){}[0]
@@ -1183,7 +1183,7 @@ final class com.ditchoom.buffer/JsBuffer : com.ditchoom.buffer/BaseWebBuffer, co
     final val nativeSize // com.ditchoom.buffer/JsBuffer.nativeSize|{}nativeSize[0]
         final fun <get-nativeSize>(): kotlin/Long // com.ditchoom.buffer/JsBuffer.nativeSize.<get-nativeSize>|<get-nativeSize>(){}[0]
     final val sharedArrayBuffer // com.ditchoom.buffer/JsBuffer.sharedArrayBuffer|{}sharedArrayBuffer[0]
-        final fun <get-sharedArrayBuffer>(): js.buffer/SharedArrayBuffer? // com.ditchoom.buffer/JsBuffer.sharedArrayBuffer.<get-sharedArrayBuffer>|<get-sharedArrayBuffer>(){}[0]
+        final fun <get-sharedArrayBuffer>(): com.ditchoom.buffer/SharedArrayBuffer? // com.ditchoom.buffer/JsBuffer.sharedArrayBuffer.<get-sharedArrayBuffer>|<get-sharedArrayBuffer>(){}[0]
 
     final fun <#A1: kotlin/Any?> writeText(kotlin/CharSequence, com.ditchoom.buffer/TextPolicy<#A1, *>): #A1 // com.ditchoom.buffer/JsBuffer.writeText|writeText(kotlin.CharSequence;com.ditchoom.buffer.TextPolicy<0:0,*>){0§<kotlin.Any?>}[0]
     final fun contentEquals(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer/JsBuffer.contentEquals|contentEquals(com.ditchoom.buffer.ReadBuffer){}[0]
@@ -1202,6 +1202,11 @@ final class com.ditchoom.buffer/JsBuffer : com.ditchoom.buffer/BaseWebBuffer, co
     final fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/JsBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
 
     final object Companion // com.ditchoom.buffer/JsBuffer.Companion|null[0]
+}
+
+// Targets: [js]
+final class com.ditchoom.buffer/SharedArrayBuffer { // com.ditchoom.buffer/SharedArrayBuffer|null[0]
+    constructor <init>(kotlin/Int) // com.ditchoom.buffer/SharedArrayBuffer.<init>|<init>(kotlin.Int){}[0]
 }
 
 // Targets: [js]

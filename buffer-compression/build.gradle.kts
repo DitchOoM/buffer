@@ -230,15 +230,6 @@ kotlin {
             dependsOn(jsAndWasmJsTest)
         }
 
-        jsMain.dependencies {
-            implementation(libs.kotlin.web)
-            implementation(libs.kotlin.js)
-        }
-        wasmJsMain.dependencies {
-            implementation(libs.kotlin.web)
-            implementation(libs.kotlin.js)
-        }
-
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")

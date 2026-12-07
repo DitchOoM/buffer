@@ -1,6 +1,5 @@
 package com.ditchoom.buffer
 
-import js.buffer.SharedArrayBuffer
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 

@@ -81,7 +81,7 @@ jobs:
           # the full suite on a real emulator (ART, API 35) and is the source of
           # truth for Android behavior.
           - name: android-ktlint
-            tasks: "ktlintCheck checkKotlinAbi testDebugUnitTest testBenchmarkUnitTest"
+            tasks: "ktlintCheck checkKotlinAbi :buffer:verifyRuntimeGraph testDebugUnitTest testBenchmarkUnitTest"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

@@ -339,9 +339,6 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
-        androidMain.dependencies {
-            implementation(libs.kotlinx.coroutines.core)
-        }
 
         val androidInstrumentedTest by getting {
             dependencies {
@@ -357,16 +354,6 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.lincheck)
         }
-        jsMain.dependencies {
-            implementation(libs.kotlin.web)
-            implementation(libs.kotlin.js)
-        }
-
-        wasmJsMain.dependencies {
-            implementation(libs.kotlin.web)
-            implementation(libs.kotlin.js)
-        }
-
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
@@ -908,3 +895,49 @@ tasks.register<JavaExec>("jmh") {
     // JMH takes a machine-wide lock; -PjmhIgnoreLock runs beside another agent's JMH (report the spread).
     if (project.hasProperty("jmhIgnoreLock")) systemProperty("jmh.ignoreLock", "true")
 }
+
+// The runtime graph of the published library is the Kotlin standard library and nothing else; atomicfu
+// is allowed on JS, Wasm and Native only (its plugin rewrites it away on the JVM and Android). Fails on
+// any other component in any main-source-set runtime graph, so a new dependency cannot arrive unnoticed.
+tasks.register("verifyRuntimeGraph") {
+    group = "verification"
+    description = "Fails if any main runtime graph of :buffer has a dependency beyond kotlin-stdlib (+ atomicfu on JS/Wasm/Native)."
+    val mainGraphs = Regex("^(jvm|release|js|wasmJs|ios|macos|tvos|watchos|linux)\\w*(RuntimeClasspath|CompileKlibraries)$")
+    val skipped = Regex("Test|Benchmark|Android")
+    val webOrNative = Regex("^(js|wasmJs|ios|macos|tvos|watchos|linux)")
+    val graphs =
+        configurations
+            .filter { it.isCanBeResolved && mainGraphs.matches(it.name) && !skipped.containsMatchIn(it.name) }
+            .map { config ->
+                config.name to
+                    provider {
+                        config.incoming.resolutionResult.allComponents
+                            .filter { it.id !is org.gradle.api.artifacts.component.ProjectComponentIdentifier }
+                            .mapNotNull { it.moduleVersion }
+                            .map { "${it.group}:${it.name}" }
+                            .sorted()
+                    }
+            }
+    doLast {
+        val violations = mutableListOf<String>()
+        graphs.forEach { (name, components) ->
+            val atomicfuAllowed = webOrNative.containsMatchIn(name)
+            components.get().forEach { module ->
+                val allowed =
+                    module.startsWith("org.jetbrains.kotlin:kotlin-stdlib") ||
+                        module == "org.jetbrains.kotlin:kotlin-dom-api-compat" || // added by the Kotlin/JS plugin itself
+                        module == "org.jetbrains:annotations" ||
+                        (atomicfuAllowed && module.startsWith("org.jetbrains.kotlinx:atomicfu"))
+                if (!allowed) violations += "$name: $module"
+            }
+        }
+        check(graphs.isNotEmpty()) { "verifyRuntimeGraph found no runtime graph to check; its configuration filter is stale." }
+        check(violations.isEmpty()) {
+            "A runtime dependency beyond kotlin-stdlib (+ atomicfu on JS/Wasm/Native) reached :buffer:\n" +
+                violations.joinToString("\n") { "  $it" }
+        }
+        println("verifyRuntimeGraph: ${graphs.size} graphs checked (${graphs.joinToString { it.first }})")
+    }
+}
+
+tasks.named("check") { dependsOn("verifyRuntimeGraph") }
