@@ -116,3 +116,6 @@ actual fun PlatformBuffer.Companion.wrapNativeAddress(
     // The buffer does NOT own this memory.
     return MutableDataBuffer(ptr, size, byteOrder)
 }
+
+// Default buffers here own no native memory, so a shared empty one is safe; same class the caller links.
+internal actual val emptyBufferFactory: BufferFactory get() = defaultBufferFactory

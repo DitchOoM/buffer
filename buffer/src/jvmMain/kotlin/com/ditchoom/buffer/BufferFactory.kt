@@ -107,3 +107,5 @@ private fun tryWrapViaFfm(
     } catch (_: Exception) {
         null
     }
+
+internal actual val emptyBufferFactory: BufferFactory get() = managedBufferFactory
