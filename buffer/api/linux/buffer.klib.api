@@ -1,0 +1,1351 @@
+// Klib ABI Dump
+// Targets: [js, linuxArm64, linuxX64, wasmJs]
+// Alias: linux => [linuxArm64, linuxX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.ditchoom:buffer>
+open annotation class com.ditchoom.buffer.pool/RawPoolApi : kotlin/Annotation { // com.ditchoom.buffer.pool/RawPoolApi|null[0]
+    constructor <init>() // com.ditchoom.buffer.pool/RawPoolApi.<init>|<init>(){}[0]
+}
+
+final enum class com.ditchoom.buffer.pool/ThreadingMode : kotlin/Enum<com.ditchoom.buffer.pool/ThreadingMode> { // com.ditchoom.buffer.pool/ThreadingMode|null[0]
+    enum entry MultiThreaded // com.ditchoom.buffer.pool/ThreadingMode.MultiThreaded|null[0]
+    enum entry SingleThreaded // com.ditchoom.buffer.pool/ThreadingMode.SingleThreaded|null[0]
+
+    final val entries // com.ditchoom.buffer.pool/ThreadingMode.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer.pool/ThreadingMode> // com.ditchoom.buffer.pool/ThreadingMode.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.ditchoom.buffer.pool/ThreadingMode // com.ditchoom.buffer.pool/ThreadingMode.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.ditchoom.buffer.pool/ThreadingMode> // com.ditchoom.buffer.pool/ThreadingMode.values|values#static(){}[0]
+}
+
+final enum class com.ditchoom.buffer/ByteOrder : kotlin/Enum<com.ditchoom.buffer/ByteOrder> { // com.ditchoom.buffer/ByteOrder|null[0]
+    enum entry BIG_ENDIAN // com.ditchoom.buffer/ByteOrder.BIG_ENDIAN|null[0]
+    enum entry LITTLE_ENDIAN // com.ditchoom.buffer/ByteOrder.LITTLE_ENDIAN|null[0]
+
+    final val entries // com.ditchoom.buffer/ByteOrder.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer/ByteOrder> // com.ditchoom.buffer/ByteOrder.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer/ByteOrder.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.ditchoom.buffer/ByteOrder> // com.ditchoom.buffer/ByteOrder.values|values#static(){}[0]
+
+    final object Companion { // com.ditchoom.buffer/ByteOrder.Companion|null[0]
+        final val NATIVE // com.ditchoom.buffer/ByteOrder.Companion.NATIVE|{}NATIVE[0]
+            final fun <get-NATIVE>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer/ByteOrder.Companion.NATIVE.<get-NATIVE>|<get-NATIVE>(){}[0]
+    }
+}
+
+final enum class com.ditchoom.buffer/Charset : kotlin/Enum<com.ditchoom.buffer/Charset> { // com.ditchoom.buffer/Charset|null[0]
+    enum entry ASCII // com.ditchoom.buffer/Charset.ASCII|null[0]
+    enum entry ISOLatin1 // com.ditchoom.buffer/Charset.ISOLatin1|null[0]
+    enum entry UTF16 // com.ditchoom.buffer/Charset.UTF16|null[0]
+    enum entry UTF16BigEndian // com.ditchoom.buffer/Charset.UTF16BigEndian|null[0]
+    enum entry UTF16LittleEndian // com.ditchoom.buffer/Charset.UTF16LittleEndian|null[0]
+    enum entry UTF32 // com.ditchoom.buffer/Charset.UTF32|null[0]
+    enum entry UTF32BigEndian // com.ditchoom.buffer/Charset.UTF32BigEndian|null[0]
+    enum entry UTF32LittleEndian // com.ditchoom.buffer/Charset.UTF32LittleEndian|null[0]
+    enum entry UTF8 // com.ditchoom.buffer/Charset.UTF8|null[0]
+
+    final val averageBytesPerChar // com.ditchoom.buffer/Charset.averageBytesPerChar|{}averageBytesPerChar[0]
+        final fun <get-averageBytesPerChar>(): kotlin/Float // com.ditchoom.buffer/Charset.averageBytesPerChar.<get-averageBytesPerChar>|<get-averageBytesPerChar>(){}[0]
+    final val entries // com.ditchoom.buffer/Charset.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer/Charset> // com.ditchoom.buffer/Charset.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val maxBytesPerChar // com.ditchoom.buffer/Charset.maxBytesPerChar|{}maxBytesPerChar[0]
+        final fun <get-maxBytesPerChar>(): kotlin/Float // com.ditchoom.buffer/Charset.maxBytesPerChar.<get-maxBytesPerChar>|<get-maxBytesPerChar>(){}[0]
+
+    final fun valueOf(kotlin/String): com.ditchoom.buffer/Charset // com.ditchoom.buffer/Charset.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.ditchoom.buffer/Charset> // com.ditchoom.buffer/Charset.values|values#static(){}[0]
+}
+
+final enum class com.ditchoom.buffer/DecoderErrorAction : kotlin/Enum<com.ditchoom.buffer/DecoderErrorAction> { // com.ditchoom.buffer/DecoderErrorAction|null[0]
+    enum entry REPLACE // com.ditchoom.buffer/DecoderErrorAction.REPLACE|null[0]
+    enum entry REPORT // com.ditchoom.buffer/DecoderErrorAction.REPORT|null[0]
+
+    final val entries // com.ditchoom.buffer/DecoderErrorAction.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer/DecoderErrorAction> // com.ditchoom.buffer/DecoderErrorAction.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.ditchoom.buffer/DecoderErrorAction // com.ditchoom.buffer/DecoderErrorAction.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.ditchoom.buffer/DecoderErrorAction> // com.ditchoom.buffer/DecoderErrorAction.values|values#static(){}[0]
+}
+
+abstract interface com.ditchoom.buffer.pool/PoolReleasable { // com.ditchoom.buffer.pool/PoolReleasable|null[0]
+    abstract fun releaseToPool() // com.ditchoom.buffer.pool/PoolReleasable.releaseToPool|releaseToPool(){}[0]
+}
+
+abstract interface com.ditchoom.buffer.stream/BufferStream { // com.ditchoom.buffer.stream/BufferStream|null[0]
+    abstract val contentLength // com.ditchoom.buffer.stream/BufferStream.contentLength|{}contentLength[0]
+        abstract fun <get-contentLength>(): kotlin/Long // com.ditchoom.buffer.stream/BufferStream.contentLength.<get-contentLength>|<get-contentLength>(){}[0]
+
+    abstract fun forEachChunk(kotlin/Function1<com.ditchoom.buffer.stream/BufferChunk, kotlin/Unit>) // com.ditchoom.buffer.stream/BufferStream.forEachChunk|forEachChunk(kotlin.Function1<com.ditchoom.buffer.stream.BufferChunk,kotlin.Unit>){}[0]
+}
+
+abstract interface com.ditchoom.buffer.stream/StreamProcessor { // com.ditchoom.buffer.stream/StreamProcessor|null[0]
+    abstract fun <#A1: kotlin/Any?> readBufferScoped(kotlin/Int, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, #A1>): #A1 // com.ditchoom.buffer.stream/StreamProcessor.readBufferScoped|readBufferScoped(kotlin.Int;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,0:0>){0§<kotlin.Any?>}[0]
+    abstract fun append(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer.stream/StreamProcessor.append|append(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract fun available(): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.available|available(){}[0]
+    abstract fun peekBuffer(kotlin/Int, kotlin/Int): com.ditchoom.buffer/ReadBuffer? // com.ditchoom.buffer.stream/StreamProcessor.peekBuffer|peekBuffer(kotlin.Int;kotlin.Int){}[0]
+    abstract fun peekByte(kotlin/Int = ...): kotlin/Byte // com.ditchoom.buffer.stream/StreamProcessor.peekByte|peekByte(kotlin.Int){}[0]
+    abstract fun peekInt(kotlin/Int = ...): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.peekInt|peekInt(kotlin.Int){}[0]
+    abstract fun peekLong(kotlin/Int = ...): kotlin/Long // com.ditchoom.buffer.stream/StreamProcessor.peekLong|peekLong(kotlin.Int){}[0]
+    abstract fun peekMatches(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer.stream/StreamProcessor.peekMatches|peekMatches(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract fun peekMismatch(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.peekMismatch|peekMismatch(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract fun peekShort(kotlin/Int = ...): kotlin/Short // com.ditchoom.buffer.stream/StreamProcessor.peekShort|peekShort(kotlin.Int){}[0]
+    abstract fun readBuffer(kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/StreamProcessor.readBuffer|readBuffer(kotlin.Int){}[0]
+    abstract fun readByte(): kotlin/Byte // com.ditchoom.buffer.stream/StreamProcessor.readByte|readByte(){}[0]
+    abstract fun readInt(): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.readInt|readInt(){}[0]
+    abstract fun readLong(): kotlin/Long // com.ditchoom.buffer.stream/StreamProcessor.readLong|readLong(){}[0]
+    abstract fun readShort(): kotlin/Short // com.ditchoom.buffer.stream/StreamProcessor.readShort|readShort(){}[0]
+    abstract fun readUnsignedByte(): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.readUnsignedByte|readUnsignedByte(){}[0]
+    abstract fun release() // com.ditchoom.buffer.stream/StreamProcessor.release|release(){}[0]
+    abstract fun skip(kotlin/Int) // com.ditchoom.buffer.stream/StreamProcessor.skip|skip(kotlin.Int){}[0]
+    open fun finish() // com.ditchoom.buffer.stream/StreamProcessor.finish|finish(){}[0]
+
+    final object Companion { // com.ditchoom.buffer.stream/StreamProcessor.Companion|null[0]
+        final fun create(com.ditchoom.buffer.pool/BufferPool, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer.stream/StreamProcessor // com.ditchoom.buffer.stream/StreamProcessor.Companion.create|create(com.ditchoom.buffer.pool.BufferPool;com.ditchoom.buffer.ByteOrder){}[0]
+    }
+}
+
+abstract interface com.ditchoom.buffer.stream/SuspendingStreamProcessor { // com.ditchoom.buffer.stream/SuspendingStreamProcessor|null[0]
+    abstract fun available(): kotlin/Int // com.ditchoom.buffer.stream/SuspendingStreamProcessor.available|available(){}[0]
+    abstract fun release() // com.ditchoom.buffer.stream/SuspendingStreamProcessor.release|release(){}[0]
+    abstract suspend fun <#A1: kotlin/Any?> readBufferScoped(kotlin/Int, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, #A1>): #A1 // com.ditchoom.buffer.stream/SuspendingStreamProcessor.readBufferScoped|readBufferScoped(kotlin.Int;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,0:0>){0§<kotlin.Any?>}[0]
+    abstract suspend fun append(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer.stream/SuspendingStreamProcessor.append|append(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract suspend fun peekByte(kotlin/Int = ...): kotlin/Byte // com.ditchoom.buffer.stream/SuspendingStreamProcessor.peekByte|peekByte(kotlin.Int){}[0]
+    abstract suspend fun peekInt(kotlin/Int = ...): kotlin/Int // com.ditchoom.buffer.stream/SuspendingStreamProcessor.peekInt|peekInt(kotlin.Int){}[0]
+    abstract suspend fun peekLong(kotlin/Int = ...): kotlin/Long // com.ditchoom.buffer.stream/SuspendingStreamProcessor.peekLong|peekLong(kotlin.Int){}[0]
+    abstract suspend fun peekMatches(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer.stream/SuspendingStreamProcessor.peekMatches|peekMatches(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract suspend fun peekMismatch(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer.stream/SuspendingStreamProcessor.peekMismatch|peekMismatch(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract suspend fun peekShort(kotlin/Int = ...): kotlin/Short // com.ditchoom.buffer.stream/SuspendingStreamProcessor.peekShort|peekShort(kotlin.Int){}[0]
+    abstract suspend fun readBuffer(kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/SuspendingStreamProcessor.readBuffer|readBuffer(kotlin.Int){}[0]
+    abstract suspend fun readByte(): kotlin/Byte // com.ditchoom.buffer.stream/SuspendingStreamProcessor.readByte|readByte(){}[0]
+    abstract suspend fun readInt(): kotlin/Int // com.ditchoom.buffer.stream/SuspendingStreamProcessor.readInt|readInt(){}[0]
+    abstract suspend fun readLong(): kotlin/Long // com.ditchoom.buffer.stream/SuspendingStreamProcessor.readLong|readLong(){}[0]
+    abstract suspend fun readShort(): kotlin/Short // com.ditchoom.buffer.stream/SuspendingStreamProcessor.readShort|readShort(){}[0]
+    abstract suspend fun readUnsignedByte(): kotlin/Int // com.ditchoom.buffer.stream/SuspendingStreamProcessor.readUnsignedByte|readUnsignedByte(){}[0]
+    abstract suspend fun skip(kotlin/Int) // com.ditchoom.buffer.stream/SuspendingStreamProcessor.skip|skip(kotlin.Int){}[0]
+    open suspend fun finish() // com.ditchoom.buffer.stream/SuspendingStreamProcessor.finish|finish(){}[0]
+}
+
+abstract interface com.ditchoom.buffer.stream/TransformSpec { // com.ditchoom.buffer.stream/TransformSpec|null[0]
+    abstract fun wrapSuspending(com.ditchoom.buffer.stream/SuspendingStreamProcessor): com.ditchoom.buffer.stream/SuspendingStreamProcessor // com.ditchoom.buffer.stream/TransformSpec.wrapSuspending|wrapSuspending(com.ditchoom.buffer.stream.SuspendingStreamProcessor){}[0]
+    abstract fun wrapSync(com.ditchoom.buffer.stream/StreamProcessor): com.ditchoom.buffer.stream/StreamProcessor // com.ditchoom.buffer.stream/TransformSpec.wrapSync|wrapSync(com.ditchoom.buffer.stream.StreamProcessor){}[0]
+}
+
+abstract interface com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/BufferFactory|null[0]
+    abstract fun allocate(kotlin/Int, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.allocate|allocate(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+    abstract fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
+    open fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
+
+    final object Companion // com.ditchoom.buffer/BufferFactory.Companion|null[0]
+}
+
+abstract interface com.ditchoom.buffer/CloseableBuffer { // com.ditchoom.buffer/CloseableBuffer|null[0]
+    abstract val isFreed // com.ditchoom.buffer/CloseableBuffer.isFreed|{}isFreed[0]
+        abstract fun <get-isFreed>(): kotlin/Boolean // com.ditchoom.buffer/CloseableBuffer.isFreed.<get-isFreed>|<get-isFreed>(){}[0]
+}
+
+abstract interface com.ditchoom.buffer/ManagedMemoryAccess { // com.ditchoom.buffer/ManagedMemoryAccess|null[0]
+    abstract val arrayOffset // com.ditchoom.buffer/ManagedMemoryAccess.arrayOffset|{}arrayOffset[0]
+        abstract fun <get-arrayOffset>(): kotlin/Int // com.ditchoom.buffer/ManagedMemoryAccess.arrayOffset.<get-arrayOffset>|<get-arrayOffset>(){}[0]
+    abstract val backingArray // com.ditchoom.buffer/ManagedMemoryAccess.backingArray|{}backingArray[0]
+        abstract fun <get-backingArray>(): kotlin/ByteArray // com.ditchoom.buffer/ManagedMemoryAccess.backingArray.<get-backingArray>|<get-backingArray>(){}[0]
+}
+
+abstract interface com.ditchoom.buffer/NativeMemoryAccess { // com.ditchoom.buffer/NativeMemoryAccess|null[0]
+    abstract val nativeAddress // com.ditchoom.buffer/NativeMemoryAccess.nativeAddress|{}nativeAddress[0]
+        abstract fun <get-nativeAddress>(): kotlin/Long // com.ditchoom.buffer/NativeMemoryAccess.nativeAddress.<get-nativeAddress>|<get-nativeAddress>(){}[0]
+    abstract val nativeSize // com.ditchoom.buffer/NativeMemoryAccess.nativeSize|{}nativeSize[0]
+        abstract fun <get-nativeSize>(): kotlin/Long // com.ditchoom.buffer/NativeMemoryAccess.nativeSize.<get-nativeSize>|<get-nativeSize>(){}[0]
+}
+
+abstract interface com.ditchoom.buffer/Parcelable // com.ditchoom.buffer/Parcelable|null[0]
+
+abstract interface com.ditchoom.buffer/PlatformBuffer : com.ditchoom.buffer/Parcelable, com.ditchoom.buffer/ReadWriteBuffer { // com.ditchoom.buffer/PlatformBuffer|null[0]
+    abstract fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    open fun freeNativeMemory() // com.ditchoom.buffer/PlatformBuffer.freeNativeMemory|freeNativeMemory(){}[0]
+    open fun unwrap(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.unwrap|unwrap(){}[0]
+
+    final object Companion // com.ditchoom.buffer/PlatformBuffer.Companion|null[0]
+}
+
+abstract interface com.ditchoom.buffer/PositionBuffer { // com.ditchoom.buffer/PositionBuffer|null[0]
+    abstract val byteOrder // com.ditchoom.buffer/PositionBuffer.byteOrder|{}byteOrder[0]
+        abstract fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer/PositionBuffer.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
+
+    abstract fun limit(): kotlin/Int // com.ditchoom.buffer/PositionBuffer.limit|limit(){}[0]
+    abstract fun position(): kotlin/Int // com.ditchoom.buffer/PositionBuffer.position|position(){}[0]
+    abstract fun position(kotlin/Int) // com.ditchoom.buffer/PositionBuffer.position|position(kotlin.Int){}[0]
+    abstract fun setLimit(kotlin/Int) // com.ditchoom.buffer/PositionBuffer.setLimit|setLimit(kotlin.Int){}[0]
+    open fun hasRemaining(): kotlin/Boolean // com.ditchoom.buffer/PositionBuffer.hasRemaining|hasRemaining(){}[0]
+    open fun remaining(): kotlin/Int // com.ditchoom.buffer/PositionBuffer.remaining|remaining(){}[0]
+}
+
+abstract interface com.ditchoom.buffer/ReadBuffer : com.ditchoom.buffer/PositionBuffer { // com.ditchoom.buffer/ReadBuffer|null[0]
+    open val generation // com.ditchoom.buffer/ReadBuffer.generation|{}generation[0]
+        open fun <get-generation>(): kotlin/Int // com.ditchoom.buffer/ReadBuffer.generation.<get-generation>|<get-generation>(){}[0]
+
+    abstract fun get(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/ReadBuffer.get|get(kotlin.Int){}[0]
+    abstract fun readByte(): kotlin/Byte // com.ditchoom.buffer/ReadBuffer.readByte|readByte(){}[0]
+    abstract fun readByteArray(kotlin/Int): kotlin/ByteArray // com.ditchoom.buffer/ReadBuffer.readByteArray|readByteArray(kotlin.Int){}[0]
+    abstract fun readString(kotlin/Int, com.ditchoom.buffer/Charset = ...): kotlin/String // com.ditchoom.buffer/ReadBuffer.readString|readString(kotlin.Int;com.ditchoom.buffer.Charset){}[0]
+    abstract fun resetForRead() // com.ditchoom.buffer/ReadBuffer.resetForRead|resetForRead(){}[0]
+    abstract fun slice(com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/ReadBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    open fun <#A1: kotlin/Any?> readText(kotlin/Int, com.ditchoom.buffer/TextPolicy<*, #A1>): #A1 // com.ditchoom.buffer/ReadBuffer.readText|readText(kotlin.Int;com.ditchoom.buffer.TextPolicy<*,0:0>){0§<kotlin.Any?>}[0]
+    open fun contentEquals(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer/ReadBuffer.contentEquals|contentEquals(com.ditchoom.buffer.ReadBuffer){}[0]
+    open fun copyToByteArray(kotlin/Int): kotlin/ByteArray // com.ditchoom.buffer/ReadBuffer.copyToByteArray|copyToByteArray(kotlin.Int){}[0]
+    open fun decodeBase64Into(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ReadBuffer.decodeBase64Into|decodeBase64Into(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int){}[0]
+    open fun decodeHexInto(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ReadBuffer.decodeHexInto|decodeHexInto(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int){}[0]
+    open fun encodeBase64Into(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int, kotlin/Boolean = ..., kotlin/Boolean = ...) // com.ditchoom.buffer/ReadBuffer.encodeBase64Into|encodeBase64Into(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
+    open fun encodeHexInto(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int, kotlin/Boolean = ...) // com.ditchoom.buffer/ReadBuffer.encodeHexInto|encodeHexInto(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    open fun getDouble(kotlin/Int): kotlin/Double // com.ditchoom.buffer/ReadBuffer.getDouble|getDouble(kotlin.Int){}[0]
+    open fun getFloat(kotlin/Int): kotlin/Float // com.ditchoom.buffer/ReadBuffer.getFloat|getFloat(kotlin.Int){}[0]
+    open fun getInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/ReadBuffer.getInt|getInt(kotlin.Int){}[0]
+    open fun getLong(kotlin/Int): kotlin/Long // com.ditchoom.buffer/ReadBuffer.getLong|getLong(kotlin.Int){}[0]
+    open fun getLongUnchecked(kotlin/Int): kotlin/Long // com.ditchoom.buffer/ReadBuffer.getLongUnchecked|getLongUnchecked(kotlin.Int){}[0]
+    open fun getNumberWithStartIndexAndByteSize(kotlin/Int, kotlin/Int): kotlin/Long // com.ditchoom.buffer/ReadBuffer.getNumberWithStartIndexAndByteSize|getNumberWithStartIndexAndByteSize(kotlin.Int;kotlin.Int){}[0]
+    open fun getShort(kotlin/Int): kotlin/Short // com.ditchoom.buffer/ReadBuffer.getShort|getShort(kotlin.Int){}[0]
+    open fun getUnchecked(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/ReadBuffer.getUnchecked|getUnchecked(kotlin.Int){}[0]
+    open fun getUnsignedByte(kotlin/Int): kotlin/UByte // com.ditchoom.buffer/ReadBuffer.getUnsignedByte|getUnsignedByte(kotlin.Int){}[0]
+    open fun getUnsignedInt(kotlin/Int): kotlin/UInt // com.ditchoom.buffer/ReadBuffer.getUnsignedInt|getUnsignedInt(kotlin.Int){}[0]
+    open fun getUnsignedLong(kotlin/Int): kotlin/ULong // com.ditchoom.buffer/ReadBuffer.getUnsignedLong|getUnsignedLong(kotlin.Int){}[0]
+    open fun getUnsignedShort(kotlin/Int): kotlin/UShort // com.ditchoom.buffer/ReadBuffer.getUnsignedShort|getUnsignedShort(kotlin.Int){}[0]
+    open fun hashRange(kotlin/Int, kotlin/Int): kotlin/Long // com.ditchoom.buffer/ReadBuffer.hashRange|hashRange(kotlin.Int;kotlin.Int){}[0]
+    open fun indexOf(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer/ReadBuffer.indexOf|indexOf(com.ditchoom.buffer.ReadBuffer){}[0]
+    open fun indexOf(kotlin/Byte): kotlin/Int // com.ditchoom.buffer/ReadBuffer.indexOf|indexOf(kotlin.Byte){}[0]
+    open fun indexOf(kotlin/CharSequence, com.ditchoom.buffer/Charset = ...): kotlin/Int // com.ditchoom.buffer/ReadBuffer.indexOf|indexOf(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+    open fun indexOf(kotlin/Int, kotlin/Boolean = ...): kotlin/Int // com.ditchoom.buffer/ReadBuffer.indexOf|indexOf(kotlin.Int;kotlin.Boolean){}[0]
+    open fun indexOf(kotlin/Long, kotlin/Boolean = ...): kotlin/Int // com.ditchoom.buffer/ReadBuffer.indexOf|indexOf(kotlin.Long;kotlin.Boolean){}[0]
+    open fun indexOf(kotlin/Short, kotlin/Boolean = ...): kotlin/Int // com.ditchoom.buffer/ReadBuffer.indexOf|indexOf(kotlin.Short;kotlin.Boolean){}[0]
+    open fun mismatch(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer/ReadBuffer.mismatch|mismatch(com.ditchoom.buffer.ReadBuffer){}[0]
+    open fun readBytes(kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/ReadBuffer.readBytes|readBytes(kotlin.Int){}[0]
+    open fun readDouble(): kotlin/Double // com.ditchoom.buffer/ReadBuffer.readDouble|readDouble(){}[0]
+    open fun readDoubles(kotlin/DoubleArray, kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/ReadBuffer.readDoubles|readDoubles(kotlin.DoubleArray;kotlin.Int;kotlin.Int){}[0]
+    open fun readDoubles(kotlin/Int): kotlin/DoubleArray // com.ditchoom.buffer/ReadBuffer.readDoubles|readDoubles(kotlin.Int){}[0]
+    open fun readFloat(): kotlin/Float // com.ditchoom.buffer/ReadBuffer.readFloat|readFloat(){}[0]
+    open fun readFloats(kotlin/FloatArray, kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/ReadBuffer.readFloats|readFloats(kotlin.FloatArray;kotlin.Int;kotlin.Int){}[0]
+    open fun readFloats(kotlin/Int): kotlin/FloatArray // com.ditchoom.buffer/ReadBuffer.readFloats|readFloats(kotlin.Int){}[0]
+    open fun readInt(): kotlin/Int // com.ditchoom.buffer/ReadBuffer.readInt|readInt(){}[0]
+    open fun readInto(kotlin/ByteArray, kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/ReadBuffer.readInto|readInto(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    open fun readInts(kotlin/Int): kotlin/IntArray // com.ditchoom.buffer/ReadBuffer.readInts|readInts(kotlin.Int){}[0]
+    open fun readInts(kotlin/IntArray, kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/ReadBuffer.readInts|readInts(kotlin.IntArray;kotlin.Int;kotlin.Int){}[0]
+    open fun readLine(): kotlin/CharSequence // com.ditchoom.buffer/ReadBuffer.readLine|readLine(){}[0]
+    open fun readLong(): kotlin/Long // com.ditchoom.buffer/ReadBuffer.readLong|readLong(){}[0]
+    open fun readLongs(kotlin/Int): kotlin/LongArray // com.ditchoom.buffer/ReadBuffer.readLongs|readLongs(kotlin.Int){}[0]
+    open fun readLongs(kotlin/LongArray, kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/ReadBuffer.readLongs|readLongs(kotlin.LongArray;kotlin.Int;kotlin.Int){}[0]
+    open fun readNumberWithByteSize(kotlin/Int): kotlin/Long // com.ditchoom.buffer/ReadBuffer.readNumberWithByteSize|readNumberWithByteSize(kotlin.Int){}[0]
+    open fun readShort(): kotlin/Short // com.ditchoom.buffer/ReadBuffer.readShort|readShort(){}[0]
+    open fun readShorts(kotlin/Int): kotlin/ShortArray // com.ditchoom.buffer/ReadBuffer.readShorts|readShorts(kotlin.Int){}[0]
+    open fun readShorts(kotlin/ShortArray, kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/ReadBuffer.readShorts|readShorts(kotlin.ShortArray;kotlin.Int;kotlin.Int){}[0]
+    open fun readUByte(): kotlin/UByte // com.ditchoom.buffer/ReadBuffer.readUByte|readUByte(){}[0]
+    open fun readUInt(): kotlin/UInt // com.ditchoom.buffer/ReadBuffer.readUInt|readUInt(){}[0]
+    open fun readULong(): kotlin/ULong // com.ditchoom.buffer/ReadBuffer.readULong|readULong(){}[0]
+    open fun readUShort(): kotlin/UShort // com.ditchoom.buffer/ReadBuffer.readUShort|readUShort(){}[0]
+    open fun readUnsignedByte(): kotlin/UByte // com.ditchoom.buffer/ReadBuffer.readUnsignedByte|readUnsignedByte(){}[0]
+    open fun readUnsignedInt(): kotlin/UInt // com.ditchoom.buffer/ReadBuffer.readUnsignedInt|readUnsignedInt(){}[0]
+    open fun readUnsignedLong(): kotlin/ULong // com.ditchoom.buffer/ReadBuffer.readUnsignedLong|readUnsignedLong(){}[0]
+    open fun readUnsignedShort(): kotlin/UShort // com.ditchoom.buffer/ReadBuffer.readUnsignedShort|readUnsignedShort(){}[0]
+    open fun readUtf8(kotlin/Int): kotlin/CharSequence // com.ditchoom.buffer/ReadBuffer.readUtf8|readUtf8(kotlin.Int){}[0]
+    open fun readUtf8(kotlin/UInt): kotlin/CharSequence // com.ditchoom.buffer/ReadBuffer.readUtf8|readUtf8(kotlin.UInt){}[0]
+    open fun readUtf8Line(): kotlin/CharSequence // com.ditchoom.buffer/ReadBuffer.readUtf8Line|readUtf8Line(){}[0]
+
+    final object Companion { // com.ditchoom.buffer/ReadBuffer.Companion|null[0]
+        final val EMPTY_BUFFER // com.ditchoom.buffer/ReadBuffer.Companion.EMPTY_BUFFER|{}EMPTY_BUFFER[0]
+            final fun <get-EMPTY_BUFFER>(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/ReadBuffer.Companion.EMPTY_BUFFER.<get-EMPTY_BUFFER>|<get-EMPTY_BUFFER>(){}[0]
+        final val newLine // com.ditchoom.buffer/ReadBuffer.Companion.newLine|{}newLine[0]
+            final fun <get-newLine>(): kotlin/ByteArray // com.ditchoom.buffer/ReadBuffer.Companion.newLine.<get-newLine>|<get-newLine>(){}[0]
+    }
+}
+
+abstract interface com.ditchoom.buffer/ReadWriteBuffer : com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer/WriteBuffer { // com.ditchoom.buffer/ReadWriteBuffer|null[0]
+    abstract val capacity // com.ditchoom.buffer/ReadWriteBuffer.capacity|{}capacity[0]
+        abstract fun <get-capacity>(): kotlin/Int // com.ditchoom.buffer/ReadWriteBuffer.capacity.<get-capacity>|<get-capacity>(){}[0]
+
+    abstract fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/ReadWriteBuffer // com.ditchoom.buffer/ReadWriteBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    open fun xorMask(kotlin/Int, kotlin/Int = ...) // com.ditchoom.buffer/ReadWriteBuffer.xorMask|xorMask(kotlin.Int;kotlin.Int){}[0]
+    open fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int = ...) // com.ditchoom.buffer/ReadWriteBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+}
+
+abstract interface com.ditchoom.buffer/SharedMemoryAccess { // com.ditchoom.buffer/SharedMemoryAccess|null[0]
+    abstract val isShared // com.ditchoom.buffer/SharedMemoryAccess.isShared|{}isShared[0]
+        abstract fun <get-isShared>(): kotlin/Boolean // com.ditchoom.buffer/SharedMemoryAccess.isShared.<get-isShared>|<get-isShared>(){}[0]
+}
+
+abstract interface com.ditchoom.buffer/StreamingStringDecoder { // com.ditchoom.buffer/StreamingStringDecoder|null[0]
+    abstract fun close() // com.ditchoom.buffer/StreamingStringDecoder.close|close(){}[0]
+    abstract fun decode(com.ditchoom.buffer/ReadBuffer, kotlin.text/Appendable): kotlin/Int // com.ditchoom.buffer/StreamingStringDecoder.decode|decode(com.ditchoom.buffer.ReadBuffer;kotlin.text.Appendable){}[0]
+    abstract fun finish(kotlin.text/Appendable): kotlin/Int // com.ditchoom.buffer/StreamingStringDecoder.finish|finish(kotlin.text.Appendable){}[0]
+    abstract fun reset() // com.ditchoom.buffer/StreamingStringDecoder.reset|reset(){}[0]
+}
+
+abstract interface com.ditchoom.buffer/TextDecoder { // com.ditchoom.buffer/TextDecoder|null[0]
+    abstract fun decodeFrom(com.ditchoom.buffer/ReadBuffer, kotlin/Int): kotlin/String // com.ditchoom.buffer/TextDecoder.decodeFrom|decodeFrom(com.ditchoom.buffer.ReadBuffer;kotlin.Int){}[0]
+}
+
+abstract interface com.ditchoom.buffer/TextEncoder { // com.ditchoom.buffer/TextEncoder|null[0]
+    abstract fun encodeInto(com.ditchoom.buffer/WriteBuffer, kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/TextEncoder.encodeInto|encodeInto(com.ditchoom.buffer.WriteBuffer;kotlin.CharSequence){}[0]
+    open fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/TextEncoder.size|size(kotlin.CharSequence){}[0]
+}
+
+abstract interface com.ditchoom.buffer/WriteBuffer : com.ditchoom.buffer/PositionBuffer { // com.ditchoom.buffer/WriteBuffer|null[0]
+    abstract fun resetForWrite() // com.ditchoom.buffer/WriteBuffer.resetForWrite|resetForWrite(){}[0]
+    abstract fun set(kotlin/Int, kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Byte){}[0]
+    abstract fun write(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer/WriteBuffer.write|write(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract fun writeByte(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeByte|writeByte(kotlin.Byte){}[0]
+    abstract fun writeBytes(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeBytes|writeBytes(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    abstract fun writeString(kotlin/CharSequence, com.ditchoom.buffer/Charset = ...): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeString|writeString(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+    open fun <#A1: kotlin/Any?> writeText(kotlin/CharSequence, com.ditchoom.buffer/TextPolicy<#A1, *>): #A1 // com.ditchoom.buffer/WriteBuffer.writeText|writeText(kotlin.CharSequence;com.ditchoom.buffer.TextPolicy<0:0,*>){0§<kotlin.Any?>}[0]
+    open fun fill(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.fill|fill(kotlin.Byte){}[0]
+    open fun fill(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.fill|fill(kotlin.Int){}[0]
+    open fun fill(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.fill|fill(kotlin.Long){}[0]
+    open fun fill(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.fill|fill(kotlin.Short){}[0]
+    open fun set(kotlin/Int, kotlin/Double): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Double){}[0]
+    open fun set(kotlin/Int, kotlin/Float): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Float){}[0]
+    open fun set(kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Int){}[0]
+    open fun set(kotlin/Int, kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Long){}[0]
+    open fun set(kotlin/Int, kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Short){}[0]
+    open fun set(kotlin/Int, kotlin/UByte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.UByte){}[0]
+    open fun set(kotlin/Int, kotlin/UInt): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.UInt){}[0]
+    open fun set(kotlin/Int, kotlin/ULong): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.ULong){}[0]
+    open fun set(kotlin/Int, kotlin/UShort): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.UShort){}[0]
+    open fun setIndexNumberAndByteSize(kotlin/Int, kotlin/Long, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.setIndexNumberAndByteSize|setIndexNumberAndByteSize(kotlin.Int;kotlin.Long;kotlin.Int){}[0]
+    open fun write(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/WriteBuffer.write|write(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+    open fun write(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.Byte){}[0]
+    open fun write(kotlin/ByteArray): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.ByteArray){}[0]
+    open fun write(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    open fun write(kotlin/Double): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.Double){}[0]
+    open fun write(kotlin/Float): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.Float){}[0]
+    open fun write(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.Int){}[0]
+    open fun write(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.Long){}[0]
+    open fun write(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.Short){}[0]
+    open fun write(kotlin/UByte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.UByte){}[0]
+    open fun write(kotlin/UInt): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.UInt){}[0]
+    open fun write(kotlin/ULong): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.ULong){}[0]
+    open fun write(kotlin/UShort): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.write|write(kotlin.UShort){}[0]
+    open fun writeBytes(kotlin/ByteArray): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeBytes|writeBytes(kotlin.ByteArray){}[0]
+    open fun writeDouble(kotlin/Double): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeDouble|writeDouble(kotlin.Double){}[0]
+    open fun writeDoubles(kotlin/DoubleArray): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeDoubles|writeDoubles(kotlin.DoubleArray){}[0]
+    open fun writeDoubles(kotlin/DoubleArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeDoubles|writeDoubles(kotlin.DoubleArray;kotlin.Int;kotlin.Int){}[0]
+    open fun writeFloat(kotlin/Float): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeFloat|writeFloat(kotlin.Float){}[0]
+    open fun writeFloats(kotlin/FloatArray): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeFloats|writeFloats(kotlin.FloatArray){}[0]
+    open fun writeFloats(kotlin/FloatArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeFloats|writeFloats(kotlin.FloatArray;kotlin.Int;kotlin.Int){}[0]
+    open fun writeInt(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeInt|writeInt(kotlin.Int){}[0]
+    open fun writeInts(kotlin/IntArray): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeInts|writeInts(kotlin.IntArray){}[0]
+    open fun writeInts(kotlin/IntArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeInts|writeInts(kotlin.IntArray;kotlin.Int;kotlin.Int){}[0]
+    open fun writeLong(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeLong|writeLong(kotlin.Long){}[0]
+    open fun writeLongs(kotlin/LongArray): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeLongs|writeLongs(kotlin.LongArray){}[0]
+    open fun writeLongs(kotlin/LongArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeLongs|writeLongs(kotlin.LongArray;kotlin.Int;kotlin.Int){}[0]
+    open fun writeNumberOfByteSize(kotlin/Long, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeNumberOfByteSize|writeNumberOfByteSize(kotlin.Long;kotlin.Int){}[0]
+    open fun writeShort(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeShort|writeShort(kotlin.Short){}[0]
+    open fun writeShorts(kotlin/ShortArray): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeShorts|writeShorts(kotlin.ShortArray){}[0]
+    open fun writeShorts(kotlin/ShortArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeShorts|writeShorts(kotlin.ShortArray;kotlin.Int;kotlin.Int){}[0]
+    open fun writeUByte(kotlin/UByte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeUByte|writeUByte(kotlin.UByte){}[0]
+    open fun writeUInt(kotlin/UInt): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeUInt|writeUInt(kotlin.UInt){}[0]
+    open fun writeULong(kotlin/ULong): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeULong|writeULong(kotlin.ULong){}[0]
+    open fun writeUShort(kotlin/UShort): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeUShort|writeUShort(kotlin.UShort){}[0]
+    open fun writeUtf8(kotlin/CharSequence): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeUtf8|writeUtf8(kotlin.CharSequence){}[0]
+}
+
+sealed interface com.ditchoom.buffer.pool/BufferPool : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer.pool/BufferPool|null[0]
+    abstract val threadingMode // com.ditchoom.buffer.pool/BufferPool.threadingMode|{}threadingMode[0]
+        abstract fun <get-threadingMode>(): com.ditchoom.buffer.pool/ThreadingMode // com.ditchoom.buffer.pool/BufferPool.threadingMode.<get-threadingMode>|<get-threadingMode>(){}[0]
+
+    abstract fun acquire(kotlin/Int = ...): com.ditchoom.buffer/ReadWriteBuffer // com.ditchoom.buffer.pool/BufferPool.acquire|acquire(kotlin.Int){}[0]
+    abstract fun acquireRaw(kotlin/Int = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/BufferPool.acquireRaw|acquireRaw(kotlin.Int){}[0]
+    abstract fun allocate(kotlin/Int, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/BufferPool.allocate|allocate(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+    abstract fun clear() // com.ditchoom.buffer.pool/BufferPool.clear|clear(){}[0]
+    abstract fun release(com.ditchoom.buffer/ReadWriteBuffer) // com.ditchoom.buffer.pool/BufferPool.release|release(com.ditchoom.buffer.ReadWriteBuffer){}[0]
+    abstract fun releaseRaw(com.ditchoom.buffer/PlatformBuffer) // com.ditchoom.buffer.pool/BufferPool.releaseRaw|releaseRaw(com.ditchoom.buffer.PlatformBuffer){}[0]
+    abstract fun stats(): com.ditchoom.buffer.pool/PoolStats // com.ditchoom.buffer.pool/BufferPool.stats|stats(){}[0]
+    abstract fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/BufferPool.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
+
+    final object Companion { // com.ditchoom.buffer.pool/BufferPool.Companion|null[0]
+        final fun invoke(com.ditchoom.buffer.pool/ThreadingMode = ..., kotlin/Int = ..., kotlin/Int = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.pool/BufferPool.Companion.invoke|invoke(com.ditchoom.buffer.pool.ThreadingMode;kotlin.Int;kotlin.Int;com.ditchoom.buffer.BufferFactory){}[0]
+        final fun invoke(kotlin/Int = ..., kotlin/Int = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.pool/BufferPool.Companion.invoke|invoke(kotlin.Int;kotlin.Int;com.ditchoom.buffer.BufferFactory){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer.pool/ChainSeal { // com.ditchoom.buffer.pool/ChainSeal|null[0]
+    final class Fits : com.ditchoom.buffer.pool/ChainSeal { // com.ditchoom.buffer.pool/ChainSeal.Fits|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/ChainSeal.Fits.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val byteCount // com.ditchoom.buffer.pool/ChainSeal.Fits.byteCount|{}byteCount[0]
+            final fun <get-byteCount>(): kotlin/Int // com.ditchoom.buffer.pool/ChainSeal.Fits.byteCount.<get-byteCount>|<get-byteCount>(){}[0]
+        final val linkCount // com.ditchoom.buffer.pool/ChainSeal.Fits.linkCount|{}linkCount[0]
+            final fun <get-linkCount>(): kotlin/Int // com.ditchoom.buffer.pool/ChainSeal.Fits.linkCount.<get-linkCount>|<get-linkCount>(){}[0]
+    }
+
+    final class TooLarge : com.ditchoom.buffer.pool/ChainSeal { // com.ditchoom.buffer.pool/ChainSeal.TooLarge|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/ChainSeal.TooLarge.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val max // com.ditchoom.buffer.pool/ChainSeal.TooLarge.max|{}max[0]
+            final fun <get-max>(): kotlin/Int // com.ditchoom.buffer.pool/ChainSeal.TooLarge.max.<get-max>|<get-max>(){}[0]
+        final val needed // com.ditchoom.buffer.pool/ChainSeal.TooLarge.needed|{}needed[0]
+            final fun <get-needed>(): kotlin/Int // com.ditchoom.buffer.pool/ChainSeal.TooLarge.needed.<get-needed>|<get-needed>(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer/DecodedText { // com.ditchoom.buffer/DecodedText|null[0]
+    final class Malformed : com.ditchoom.buffer/DecodedText { // com.ditchoom.buffer/DecodedText.Malformed|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/DecodedText.Malformed.<init>|<init>(kotlin.Int){}[0]
+
+        final val byteOffset // com.ditchoom.buffer/DecodedText.Malformed.byteOffset|{}byteOffset[0]
+            final fun <get-byteOffset>(): kotlin/Int // com.ditchoom.buffer/DecodedText.Malformed.byteOffset.<get-byteOffset>|<get-byteOffset>(){}[0]
+
+        final fun component1(): kotlin/Int // com.ditchoom.buffer/DecodedText.Malformed.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.ditchoom.buffer/DecodedText.Malformed // com.ditchoom.buffer/DecodedText.Malformed.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/DecodedText.Malformed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer/DecodedText.Malformed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer/DecodedText.Malformed.toString|toString(){}[0]
+    }
+
+    final class Text : com.ditchoom.buffer/DecodedText { // com.ditchoom.buffer/DecodedText.Text|null[0]
+        constructor <init>(kotlin/String) // com.ditchoom.buffer/DecodedText.Text.<init>|<init>(kotlin.String){}[0]
+
+        final val value // com.ditchoom.buffer/DecodedText.Text.value|{}value[0]
+            final fun <get-value>(): kotlin/String // com.ditchoom.buffer/DecodedText.Text.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/String // com.ditchoom.buffer/DecodedText.Text.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.ditchoom.buffer/DecodedText.Text // com.ditchoom.buffer/DecodedText.Text.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/DecodedText.Text.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer/DecodedText.Text.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer/DecodedText.Text.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer/SizeHint { // com.ditchoom.buffer/SizeHint|null[0]
+    final class BytesPerChar : com.ditchoom.buffer/SizeHint { // com.ditchoom.buffer/SizeHint.BytesPerChar|null[0]
+        constructor <init>(kotlin/Float) // com.ditchoom.buffer/SizeHint.BytesPerChar.<init>|<init>(kotlin.Float){}[0]
+
+        final val ratio // com.ditchoom.buffer/SizeHint.BytesPerChar.ratio|{}ratio[0]
+            final fun <get-ratio>(): kotlin/Float // com.ditchoom.buffer/SizeHint.BytesPerChar.ratio.<get-ratio>|<get-ratio>(){}[0]
+
+        final fun component1(): kotlin/Float // com.ditchoom.buffer/SizeHint.BytesPerChar.component1|component1(){}[0]
+        final fun copy(kotlin/Float = ...): com.ditchoom.buffer/SizeHint.BytesPerChar // com.ditchoom.buffer/SizeHint.BytesPerChar.copy|copy(kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/SizeHint.BytesPerChar.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer/SizeHint.BytesPerChar.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer/SizeHint.BytesPerChar.toString|toString(){}[0]
+    }
+
+    final object Exact : com.ditchoom.buffer/SizeHint { // com.ditchoom.buffer/SizeHint.Exact|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/SizeHint.Exact.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer/SizeHint.Exact.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer/SizeHint.Exact.toString|toString(){}[0]
+    }
+
+    final object UpperBound : com.ditchoom.buffer/SizeHint { // com.ditchoom.buffer/SizeHint.UpperBound|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/SizeHint.UpperBound.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer/SizeHint.UpperBound.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer/SizeHint.UpperBound.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer/TextOutcome { // com.ditchoom.buffer/TextOutcome|null[0]
+    final class Bytes : com.ditchoom.buffer/TextOutcome { // com.ditchoom.buffer/TextOutcome.Bytes|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/TextOutcome.Bytes.<init>|<init>(kotlin.Int){}[0]
+
+        final val count // com.ditchoom.buffer/TextOutcome.Bytes.count|{}count[0]
+            final fun <get-count>(): kotlin/Int // com.ditchoom.buffer/TextOutcome.Bytes.count.<get-count>|<get-count>(){}[0]
+
+        final fun component1(): kotlin/Int // com.ditchoom.buffer/TextOutcome.Bytes.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.ditchoom.buffer/TextOutcome.Bytes // com.ditchoom.buffer/TextOutcome.Bytes.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/TextOutcome.Bytes.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer/TextOutcome.Bytes.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer/TextOutcome.Bytes.toString|toString(){}[0]
+    }
+
+    final class Malformed : com.ditchoom.buffer/TextOutcome { // com.ditchoom.buffer/TextOutcome.Malformed|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/TextOutcome.Malformed.<init>|<init>(kotlin.Int){}[0]
+
+        final val index // com.ditchoom.buffer/TextOutcome.Malformed.index|{}index[0]
+            final fun <get-index>(): kotlin/Int // com.ditchoom.buffer/TextOutcome.Malformed.index.<get-index>|<get-index>(){}[0]
+
+        final fun component1(): kotlin/Int // com.ditchoom.buffer/TextOutcome.Malformed.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.ditchoom.buffer/TextOutcome.Malformed // com.ditchoom.buffer/TextOutcome.Malformed.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/TextOutcome.Malformed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer/TextOutcome.Malformed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer/TextOutcome.Malformed.toString|toString(){}[0]
+    }
+}
+
+final class com.ditchoom.buffer.pool/ChainedWriteBuffer : com.ditchoom.buffer/WriteBuffer { // com.ditchoom.buffer.pool/ChainedWriteBuffer|null[0]
+    constructor <init>(com.ditchoom.buffer.pool/BufferPool, com.ditchoom.buffer/ByteOrder = ..., kotlin/Int = ...) // com.ditchoom.buffer.pool/ChainedWriteBuffer.<init>|<init>(com.ditchoom.buffer.pool.BufferPool;com.ditchoom.buffer.ByteOrder;kotlin.Int){}[0]
+
+    final val byteOrder // com.ditchoom.buffer.pool/ChainedWriteBuffer.byteOrder|{}byteOrder[0]
+        final fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer.pool/ChainedWriteBuffer.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
+    final val maxBytes // com.ditchoom.buffer.pool/ChainedWriteBuffer.maxBytes|{}maxBytes[0]
+        final fun <get-maxBytes>(): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.maxBytes.<get-maxBytes>|<get-maxBytes>(){}[0]
+
+    final var segments // com.ditchoom.buffer.pool/ChainedWriteBuffer.segments|{}segments[0]
+        final fun <get-segments>(): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.segments.<get-segments>|<get-segments>(){}[0]
+
+    final fun <#A1: kotlin/Any?> writeText(kotlin/CharSequence, com.ditchoom.buffer/TextPolicy<#A1, *>): #A1 // com.ditchoom.buffer.pool/ChainedWriteBuffer.writeText|writeText(kotlin.CharSequence;com.ditchoom.buffer.TextPolicy<0:0,*>){0§<kotlin.Any?>}[0]
+    final fun beginHandOut(): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.beginHandOut|beginHandOut(){}[0]
+    final fun bytesAfter(com.ditchoom.buffer.pool/PrefixSlot): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.bytesAfter|bytesAfter(com.ditchoom.buffer.pool.PrefixSlot){}[0]
+    final fun closePrefix() // com.ditchoom.buffer.pool/ChainedWriteBuffer.closePrefix|closePrefix(){}[0]
+    final fun commitPrefix(com.ditchoom.buffer.pool/PrefixSlot, kotlin/Int) // com.ditchoom.buffer.pool/ChainedWriteBuffer.commitPrefix|commitPrefix(com.ditchoom.buffer.pool.PrefixSlot;kotlin.Int){}[0]
+    final fun copyTo(com.ditchoom.buffer/WriteBuffer) // com.ditchoom.buffer.pool/ChainedWriteBuffer.copyTo|copyTo(com.ditchoom.buffer.WriteBuffer){}[0]
+    final fun fill(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.fill|fill(kotlin.Byte){}[0]
+    final fun fill(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.fill|fill(kotlin.Int){}[0]
+    final fun fill(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.fill|fill(kotlin.Long){}[0]
+    final fun fill(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.fill|fill(kotlin.Short){}[0]
+    final fun limit(): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.limit|limit(){}[0]
+    final fun nextRun(): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.nextRun|nextRun(){}[0]
+    final fun openPrefix(com.ditchoom.buffer.pool/PrefixSlot, kotlin/Int) // com.ditchoom.buffer.pool/ChainedWriteBuffer.openPrefix|openPrefix(com.ditchoom.buffer.pool.PrefixSlot;kotlin.Int){}[0]
+    final fun position(): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.position|position(){}[0]
+    final fun position(kotlin/Int) // com.ditchoom.buffer.pool/ChainedWriteBuffer.position|position(kotlin.Int){}[0]
+    final fun release() // com.ditchoom.buffer.pool/ChainedWriteBuffer.release|release(){}[0]
+    final fun reserve(kotlin/Int): com.ditchoom.buffer.pool/PrefixSlot // com.ditchoom.buffer.pool/ChainedWriteBuffer.reserve|reserve(kotlin.Int){}[0]
+    final fun resetForWrite() // com.ditchoom.buffer.pool/ChainedWriteBuffer.resetForWrite|resetForWrite(){}[0]
+    final fun runView(kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.runView|runView(kotlin.Int){}[0]
+    final fun seal(): com.ditchoom.buffer.pool/ChainSeal // com.ditchoom.buffer.pool/ChainedWriteBuffer.seal|seal(){}[0]
+    final fun set(kotlin/Int, kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.set|set(kotlin.Int;kotlin.Byte){}[0]
+    final fun setIndexNumberAndByteSize(kotlin/Int, kotlin/Long, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.setIndexNumberAndByteSize|setIndexNumberAndByteSize(kotlin.Int;kotlin.Long;kotlin.Int){}[0]
+    final fun setLimit(kotlin/Int) // com.ditchoom.buffer.pool/ChainedWriteBuffer.setLimit|setLimit(kotlin.Int){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer.pool/ChainedWriteBuffer.write|write(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun writeByte(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.writeByte|writeByte(kotlin.Byte){}[0]
+    final fun writeBytes(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.writeBytes|writeBytes(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun writeInt(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.writeInt|writeInt(kotlin.Int){}[0]
+    final fun writeLong(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.writeLong|writeLong(kotlin.Long){}[0]
+    final fun writeShort(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.writeShort|writeShort(kotlin.Short){}[0]
+    final fun writeString(kotlin/CharSequence, com.ditchoom.buffer/Charset): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.writeString|writeString(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+    final inline fun forEachLink(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.pool/ChainedWriteBuffer.forEachLink|forEachLink(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+    final inline fun settle(com.ditchoom.buffer.pool/PrefixSlot, kotlin/Int, kotlin/Function1<com.ditchoom.buffer/WriteBuffer, kotlin/Unit>) // com.ditchoom.buffer.pool/ChainedWriteBuffer.settle|settle(com.ditchoom.buffer.pool.PrefixSlot;kotlin.Int;kotlin.Function1<com.ditchoom.buffer.WriteBuffer,kotlin.Unit>){}[0]
+}
+
+final class com.ditchoom.buffer.pool/PoolStats { // com.ditchoom.buffer.pool/PoolStats|null[0]
+    constructor <init>(kotlin/Long, kotlin/Long, kotlin/Long, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/PoolStats.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Int;kotlin.Int){}[0]
+
+    final val currentPoolSize // com.ditchoom.buffer.pool/PoolStats.currentPoolSize|{}currentPoolSize[0]
+        final fun <get-currentPoolSize>(): kotlin/Int // com.ditchoom.buffer.pool/PoolStats.currentPoolSize.<get-currentPoolSize>|<get-currentPoolSize>(){}[0]
+    final val hitRate // com.ditchoom.buffer.pool/PoolStats.hitRate|{}hitRate[0]
+        final fun <get-hitRate>(): kotlin/Double // com.ditchoom.buffer.pool/PoolStats.hitRate.<get-hitRate>|<get-hitRate>(){}[0]
+    final val peakPoolSize // com.ditchoom.buffer.pool/PoolStats.peakPoolSize|{}peakPoolSize[0]
+        final fun <get-peakPoolSize>(): kotlin/Int // com.ditchoom.buffer.pool/PoolStats.peakPoolSize.<get-peakPoolSize>|<get-peakPoolSize>(){}[0]
+    final val poolHits // com.ditchoom.buffer.pool/PoolStats.poolHits|{}poolHits[0]
+        final fun <get-poolHits>(): kotlin/Long // com.ditchoom.buffer.pool/PoolStats.poolHits.<get-poolHits>|<get-poolHits>(){}[0]
+    final val poolMisses // com.ditchoom.buffer.pool/PoolStats.poolMisses|{}poolMisses[0]
+        final fun <get-poolMisses>(): kotlin/Long // com.ditchoom.buffer.pool/PoolStats.poolMisses.<get-poolMisses>|<get-poolMisses>(){}[0]
+    final val totalAllocations // com.ditchoom.buffer.pool/PoolStats.totalAllocations|{}totalAllocations[0]
+        final fun <get-totalAllocations>(): kotlin/Long // com.ditchoom.buffer.pool/PoolStats.totalAllocations.<get-totalAllocations>|<get-totalAllocations>(){}[0]
+
+    final fun component1(): kotlin/Long // com.ditchoom.buffer.pool/PoolStats.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // com.ditchoom.buffer.pool/PoolStats.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // com.ditchoom.buffer.pool/PoolStats.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // com.ditchoom.buffer.pool/PoolStats.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // com.ditchoom.buffer.pool/PoolStats.component5|component5(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Int = ..., kotlin/Int = ...): com.ditchoom.buffer.pool/PoolStats // com.ditchoom.buffer.pool/PoolStats.copy|copy(kotlin.Long;kotlin.Long;kotlin.Long;kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.pool/PoolStats.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.pool/PoolStats.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.pool/PoolStats.toString|toString(){}[0]
+}
+
+final class com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor : com.ditchoom.buffer.stream/SuspendingStreamProcessor { // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor|null[0]
+    constructor <init>(com.ditchoom.buffer.stream/SuspendingStreamProcessor, kotlin.coroutines/SuspendFunction1<com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor, kotlin/Unit>) // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.<init>|<init>(com.ditchoom.buffer.stream.SuspendingStreamProcessor;kotlin.coroutines.SuspendFunction1<com.ditchoom.buffer.stream.AutoFillingSuspendingStreamProcessor,kotlin.Unit>){}[0]
+
+    final fun available(): kotlin/Int // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.available|available(){}[0]
+    final fun release() // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.release|release(){}[0]
+    final suspend fun <#A1: kotlin/Any?> readBufferScoped(kotlin/Int, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, #A1>): #A1 // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.readBufferScoped|readBufferScoped(kotlin.Int;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,0:0>){0§<kotlin.Any?>}[0]
+    final suspend fun append(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.append|append(com.ditchoom.buffer.ReadBuffer){}[0]
+    final suspend fun finish() // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.finish|finish(){}[0]
+    final suspend fun peekByte(kotlin/Int): kotlin/Byte // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.peekByte|peekByte(kotlin.Int){}[0]
+    final suspend fun peekInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.peekInt|peekInt(kotlin.Int){}[0]
+    final suspend fun peekLong(kotlin/Int): kotlin/Long // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.peekLong|peekLong(kotlin.Int){}[0]
+    final suspend fun peekMatches(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.peekMatches|peekMatches(com.ditchoom.buffer.ReadBuffer){}[0]
+    final suspend fun peekMismatch(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.peekMismatch|peekMismatch(com.ditchoom.buffer.ReadBuffer){}[0]
+    final suspend fun peekShort(kotlin/Int): kotlin/Short // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.peekShort|peekShort(kotlin.Int){}[0]
+    final suspend fun readBuffer(kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.readBuffer|readBuffer(kotlin.Int){}[0]
+    final suspend fun readByte(): kotlin/Byte // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.readByte|readByte(){}[0]
+    final suspend fun readInt(): kotlin/Int // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.readInt|readInt(){}[0]
+    final suspend fun readLong(): kotlin/Long // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.readLong|readLong(){}[0]
+    final suspend fun readShort(): kotlin/Short // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.readShort|readShort(){}[0]
+    final suspend fun readUnsignedByte(): kotlin/Int // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.readUnsignedByte|readUnsignedByte(){}[0]
+    final suspend fun skip(kotlin/Int) // com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor.skip|skip(kotlin.Int){}[0]
+}
+
+final class com.ditchoom.buffer.stream/BufferChunk { // com.ditchoom.buffer.stream/BufferChunk|null[0]
+    constructor <init>(com.ditchoom.buffer/ReadBuffer, kotlin/Boolean, kotlin/Long) // com.ditchoom.buffer.stream/BufferChunk.<init>|<init>(com.ditchoom.buffer.ReadBuffer;kotlin.Boolean;kotlin.Long){}[0]
+
+    final val buffer // com.ditchoom.buffer.stream/BufferChunk.buffer|{}buffer[0]
+        final fun <get-buffer>(): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/BufferChunk.buffer.<get-buffer>|<get-buffer>(){}[0]
+    final val isLast // com.ditchoom.buffer.stream/BufferChunk.isLast|{}isLast[0]
+        final fun <get-isLast>(): kotlin/Boolean // com.ditchoom.buffer.stream/BufferChunk.isLast.<get-isLast>|<get-isLast>(){}[0]
+    final val offset // com.ditchoom.buffer.stream/BufferChunk.offset|{}offset[0]
+        final fun <get-offset>(): kotlin/Long // com.ditchoom.buffer.stream/BufferChunk.offset.<get-offset>|<get-offset>(){}[0]
+
+    final fun component1(): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/BufferChunk.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // com.ditchoom.buffer.stream/BufferChunk.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // com.ditchoom.buffer.stream/BufferChunk.component3|component3(){}[0]
+    final fun copy(com.ditchoom.buffer/ReadBuffer = ..., kotlin/Boolean = ..., kotlin/Long = ...): com.ditchoom.buffer.stream/BufferChunk // com.ditchoom.buffer.stream/BufferChunk.copy|copy(com.ditchoom.buffer.ReadBuffer;kotlin.Boolean;kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.stream/BufferChunk.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.stream/BufferChunk.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.stream/BufferChunk.toString|toString(){}[0]
+}
+
+final class com.ditchoom.buffer.stream/EndOfStreamException : kotlin/Exception { // com.ditchoom.buffer.stream/EndOfStreamException|null[0]
+    constructor <init>(kotlin/String = ..., kotlin/Throwable? = ...) // com.ditchoom.buffer.stream/EndOfStreamException.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
+}
+
+final class com.ditchoom.buffer.stream/StreamProcessorBuilder { // com.ditchoom.buffer.stream/StreamProcessorBuilder|null[0]
+    constructor <init>(com.ditchoom.buffer.pool/BufferPool, com.ditchoom.buffer/ByteOrder = ...) // com.ditchoom.buffer.stream/StreamProcessorBuilder.<init>|<init>(com.ditchoom.buffer.pool.BufferPool;com.ditchoom.buffer.ByteOrder){}[0]
+
+    final val byteOrder // com.ditchoom.buffer.stream/StreamProcessorBuilder.byteOrder|{}byteOrder[0]
+        final fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer.stream/StreamProcessorBuilder.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
+    final val pool // com.ditchoom.buffer.stream/StreamProcessorBuilder.pool|{}pool[0]
+        final fun <get-pool>(): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.stream/StreamProcessorBuilder.pool.<get-pool>|<get-pool>(){}[0]
+
+    final fun addTransform(com.ditchoom.buffer.stream/TransformSpec): com.ditchoom.buffer.stream/StreamProcessorBuilder // com.ditchoom.buffer.stream/StreamProcessorBuilder.addTransform|addTransform(com.ditchoom.buffer.stream.TransformSpec){}[0]
+    final fun build(): com.ditchoom.buffer.stream/StreamProcessor // com.ditchoom.buffer.stream/StreamProcessorBuilder.build|build(){}[0]
+    final fun buildSuspending(): com.ditchoom.buffer.stream/SuspendingStreamProcessor // com.ditchoom.buffer.stream/StreamProcessorBuilder.buildSuspending|buildSuspending(){}[0]
+    final fun buildSuspendingWithAutoFill(kotlin.coroutines/SuspendFunction1<com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor, kotlin/Unit>): com.ditchoom.buffer.stream/AutoFillingSuspendingStreamProcessor // com.ditchoom.buffer.stream/StreamProcessorBuilder.buildSuspendingWithAutoFill|buildSuspendingWithAutoFill(kotlin.coroutines.SuspendFunction1<com.ditchoom.buffer.stream.AutoFillingSuspendingStreamProcessor,kotlin.Unit>){}[0]
+}
+
+final class com.ditchoom.buffer/BufferOverflowException : kotlin/RuntimeException { // com.ditchoom.buffer/BufferOverflowException|null[0]
+    constructor <init>(kotlin/String) // com.ditchoom.buffer/BufferOverflowException.<init>|<init>(kotlin.String){}[0]
+}
+
+final class com.ditchoom.buffer/BufferUnderflowException : kotlin/RuntimeException { // com.ditchoom.buffer/BufferUnderflowException|null[0]
+    constructor <init>(kotlin/String) // com.ditchoom.buffer/BufferUnderflowException.<init>|<init>(kotlin.String){}[0]
+}
+
+final class com.ditchoom.buffer/CharacterDecodingException : kotlin/Exception { // com.ditchoom.buffer/CharacterDecodingException|null[0]
+    constructor <init>(kotlin/String, kotlin/Int = ...) // com.ditchoom.buffer/CharacterDecodingException.<init>|<init>(kotlin.String;kotlin.Int){}[0]
+
+    final val inputPosition // com.ditchoom.buffer/CharacterDecodingException.inputPosition|{}inputPosition[0]
+        final fun <get-inputPosition>(): kotlin/Int // com.ditchoom.buffer/CharacterDecodingException.inputPosition.<get-inputPosition>|<get-inputPosition>(){}[0]
+}
+
+final class com.ditchoom.buffer/CountingBufferFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/CountingBufferFactory|null[0]
+    final val allocatedBytes // com.ditchoom.buffer/CountingBufferFactory.allocatedBytes|{}allocatedBytes[0]
+        final fun <get-allocatedBytes>(): kotlin/Long // com.ditchoom.buffer/CountingBufferFactory.allocatedBytes.<get-allocatedBytes>|<get-allocatedBytes>(){}[0]
+    final val allocationCount // com.ditchoom.buffer/CountingBufferFactory.allocationCount|{}allocationCount[0]
+        final fun <get-allocationCount>(): kotlin/Long // com.ditchoom.buffer/CountingBufferFactory.allocationCount.<get-allocationCount>|<get-allocationCount>(){}[0]
+    final val largestAllocationSize // com.ditchoom.buffer/CountingBufferFactory.largestAllocationSize|{}largestAllocationSize[0]
+        final fun <get-largestAllocationSize>(): kotlin/Int // com.ditchoom.buffer/CountingBufferFactory.largestAllocationSize.<get-largestAllocationSize>|<get-largestAllocationSize>(){}[0]
+    final val wrapCount // com.ditchoom.buffer/CountingBufferFactory.wrapCount|{}wrapCount[0]
+        final fun <get-wrapCount>(): kotlin/Long // com.ditchoom.buffer/CountingBufferFactory.wrapCount.<get-wrapCount>|<get-wrapCount>(){}[0]
+
+    final fun allocate(kotlin/Int, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/CountingBufferFactory.allocate|allocate(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+    final fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/CountingBufferFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
+    final fun reset() // com.ditchoom.buffer/CountingBufferFactory.reset|reset(){}[0]
+    final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/CountingBufferFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
+}
+
+final class com.ditchoom.buffer/MutableNativeData { // com.ditchoom.buffer/MutableNativeData|null[0]
+    // Targets: [linux]
+    constructor <init>(com.ditchoom.buffer/NativeBuffer) // com.ditchoom.buffer/MutableNativeData.<init>|<init>(com.ditchoom.buffer.NativeBuffer){}[0]
+
+    // Targets: [linux]
+    final val nativeBuffer // com.ditchoom.buffer/MutableNativeData.nativeBuffer|{}nativeBuffer[0]
+        final fun <get-nativeBuffer>(): com.ditchoom.buffer/NativeBuffer // com.ditchoom.buffer/MutableNativeData.nativeBuffer.<get-nativeBuffer>|<get-nativeBuffer>(){}[0]
+
+    // Targets: [js]
+    constructor <init>(org.khronos.webgl/Int8Array) // com.ditchoom.buffer/MutableNativeData.<init>|<init>(org.khronos.webgl.Int8Array){}[0]
+
+    // Targets: [js]
+    final val int8Array // com.ditchoom.buffer/MutableNativeData.int8Array|{}int8Array[0]
+        final fun <get-int8Array>(): org.khronos.webgl/Int8Array // com.ditchoom.buffer/MutableNativeData.int8Array.<get-int8Array>|<get-int8Array>(){}[0]
+
+    // Targets: [wasmJs]
+    constructor <init>(com.ditchoom.buffer/LinearBuffer) // com.ditchoom.buffer/MutableNativeData.<init>|<init>(com.ditchoom.buffer.LinearBuffer){}[0]
+
+    // Targets: [wasmJs]
+    final val linearBuffer // com.ditchoom.buffer/MutableNativeData.linearBuffer|{}linearBuffer[0]
+        final fun <get-linearBuffer>(): com.ditchoom.buffer/LinearBuffer // com.ditchoom.buffer/MutableNativeData.linearBuffer.<get-linearBuffer>|<get-linearBuffer>(){}[0]
+}
+
+final class com.ditchoom.buffer/NativeData { // com.ditchoom.buffer/NativeData|null[0]
+    // Targets: [linux]
+    constructor <init>(com.ditchoom.buffer/NativeBuffer) // com.ditchoom.buffer/NativeData.<init>|<init>(com.ditchoom.buffer.NativeBuffer){}[0]
+
+    // Targets: [linux]
+    final val nativeBuffer // com.ditchoom.buffer/NativeData.nativeBuffer|{}nativeBuffer[0]
+        final fun <get-nativeBuffer>(): com.ditchoom.buffer/NativeBuffer // com.ditchoom.buffer/NativeData.nativeBuffer.<get-nativeBuffer>|<get-nativeBuffer>(){}[0]
+
+    // Targets: [js]
+    constructor <init>(org.khronos.webgl/ArrayBuffer) // com.ditchoom.buffer/NativeData.<init>|<init>(org.khronos.webgl.ArrayBuffer){}[0]
+
+    // Targets: [js]
+    final val arrayBuffer // com.ditchoom.buffer/NativeData.arrayBuffer|{}arrayBuffer[0]
+        final fun <get-arrayBuffer>(): org.khronos.webgl/ArrayBuffer // com.ditchoom.buffer/NativeData.arrayBuffer.<get-arrayBuffer>|<get-arrayBuffer>(){}[0]
+
+    // Targets: [wasmJs]
+    constructor <init>(com.ditchoom.buffer/LinearBuffer) // com.ditchoom.buffer/NativeData.<init>|<init>(com.ditchoom.buffer.LinearBuffer){}[0]
+
+    // Targets: [wasmJs]
+    final val linearBuffer // com.ditchoom.buffer/NativeData.linearBuffer|{}linearBuffer[0]
+        final fun <get-linearBuffer>(): com.ditchoom.buffer/LinearBuffer // com.ditchoom.buffer/NativeData.linearBuffer.<get-linearBuffer>|<get-linearBuffer>(){}[0]
+}
+
+final class com.ditchoom.buffer/PreferringFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/PreferringFactory|null[0]
+    constructor <init>(com.ditchoom.buffer/BufferFactory, kotlin.reflect/KClass<*>) // com.ditchoom.buffer/PreferringFactory.<init>|<init>(com.ditchoom.buffer.BufferFactory;kotlin.reflect.KClass<*>){}[0]
+
+    final fun allocate(kotlin/Int, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PreferringFactory.allocate|allocate(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+    final fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PreferringFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
+    final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PreferringFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
+}
+
+final class com.ditchoom.buffer/RequiringFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/RequiringFactory|null[0]
+    constructor <init>(com.ditchoom.buffer/BufferFactory, kotlin.reflect/KClass<*>) // com.ditchoom.buffer/RequiringFactory.<init>|<init>(com.ditchoom.buffer.BufferFactory;kotlin.reflect.KClass<*>){}[0]
+
+    final fun allocate(kotlin/Int, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/RequiringFactory.allocate|allocate(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+    final fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/RequiringFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
+    final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/RequiringFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
+}
+
+final class com.ditchoom.buffer/StreamingStringDecoderConfig { // com.ditchoom.buffer/StreamingStringDecoderConfig|null[0]
+    constructor <init>(com.ditchoom.buffer/Charset = ..., kotlin/Int = ..., com.ditchoom.buffer/DecoderErrorAction = ..., com.ditchoom.buffer/DecoderErrorAction = ...) // com.ditchoom.buffer/StreamingStringDecoderConfig.<init>|<init>(com.ditchoom.buffer.Charset;kotlin.Int;com.ditchoom.buffer.DecoderErrorAction;com.ditchoom.buffer.DecoderErrorAction){}[0]
+
+    final val charBufferSize // com.ditchoom.buffer/StreamingStringDecoderConfig.charBufferSize|{}charBufferSize[0]
+        final fun <get-charBufferSize>(): kotlin/Int // com.ditchoom.buffer/StreamingStringDecoderConfig.charBufferSize.<get-charBufferSize>|<get-charBufferSize>(){}[0]
+    final val charset // com.ditchoom.buffer/StreamingStringDecoderConfig.charset|{}charset[0]
+        final fun <get-charset>(): com.ditchoom.buffer/Charset // com.ditchoom.buffer/StreamingStringDecoderConfig.charset.<get-charset>|<get-charset>(){}[0]
+    final val onMalformedInput // com.ditchoom.buffer/StreamingStringDecoderConfig.onMalformedInput|{}onMalformedInput[0]
+        final fun <get-onMalformedInput>(): com.ditchoom.buffer/DecoderErrorAction // com.ditchoom.buffer/StreamingStringDecoderConfig.onMalformedInput.<get-onMalformedInput>|<get-onMalformedInput>(){}[0]
+    final val onUnmappableCharacter // com.ditchoom.buffer/StreamingStringDecoderConfig.onUnmappableCharacter|{}onUnmappableCharacter[0]
+        final fun <get-onUnmappableCharacter>(): com.ditchoom.buffer/DecoderErrorAction // com.ditchoom.buffer/StreamingStringDecoderConfig.onUnmappableCharacter.<get-onUnmappableCharacter>|<get-onUnmappableCharacter>(){}[0]
+
+    final fun component1(): com.ditchoom.buffer/Charset // com.ditchoom.buffer/StreamingStringDecoderConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.ditchoom.buffer/StreamingStringDecoderConfig.component2|component2(){}[0]
+    final fun component3(): com.ditchoom.buffer/DecoderErrorAction // com.ditchoom.buffer/StreamingStringDecoderConfig.component3|component3(){}[0]
+    final fun component4(): com.ditchoom.buffer/DecoderErrorAction // com.ditchoom.buffer/StreamingStringDecoderConfig.component4|component4(){}[0]
+    final fun copy(com.ditchoom.buffer/Charset = ..., kotlin/Int = ..., com.ditchoom.buffer/DecoderErrorAction = ..., com.ditchoom.buffer/DecoderErrorAction = ...): com.ditchoom.buffer/StreamingStringDecoderConfig // com.ditchoom.buffer/StreamingStringDecoderConfig.copy|copy(com.ditchoom.buffer.Charset;kotlin.Int;com.ditchoom.buffer.DecoderErrorAction;com.ditchoom.buffer.DecoderErrorAction){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/StreamingStringDecoderConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/StreamingStringDecoderConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer/StreamingStringDecoderConfig.toString|toString(){}[0]
+
+    final object Companion { // com.ditchoom.buffer/StreamingStringDecoderConfig.Companion|null[0]
+        final val DEFAULT // com.ditchoom.buffer/StreamingStringDecoderConfig.Companion.DEFAULT|{}DEFAULT[0]
+            final fun <get-DEFAULT>(): com.ditchoom.buffer/StreamingStringDecoderConfig // com.ditchoom.buffer/StreamingStringDecoderConfig.Companion.DEFAULT.<get-DEFAULT>|<get-DEFAULT>(){}[0]
+        final val LENIENT // com.ditchoom.buffer/StreamingStringDecoderConfig.Companion.LENIENT|{}LENIENT[0]
+            final fun <get-LENIENT>(): com.ditchoom.buffer/StreamingStringDecoderConfig // com.ditchoom.buffer/StreamingStringDecoderConfig.Companion.LENIENT.<get-LENIENT>|<get-LENIENT>(){}[0]
+    }
+}
+
+final value class com.ditchoom.buffer.pool/PrefixSlot { // com.ditchoom.buffer.pool/PrefixSlot|null[0]
+    final val depth // com.ditchoom.buffer.pool/PrefixSlot.depth|{}depth[0]
+        final fun <get-depth>(): kotlin/Int // com.ditchoom.buffer.pool/PrefixSlot.depth.<get-depth>|<get-depth>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.pool/PrefixSlot.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.pool/PrefixSlot.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.pool/PrefixSlot.toString|toString(){}[0]
+}
+
+sealed class <#A: out kotlin/Any?, #B: out kotlin/Any?> com.ditchoom.buffer/TextPolicy { // com.ditchoom.buffer/TextPolicy|null[0]
+    final object Companion { // com.ditchoom.buffer/TextPolicy.Companion|null[0]
+        final fun custom(com.ditchoom.buffer/TextEncoder, com.ditchoom.buffer/TextDecoder): com.ditchoom.buffer/FluentTextPolicy // com.ditchoom.buffer/TextPolicy.Companion.custom|custom(com.ditchoom.buffer.TextEncoder;com.ditchoom.buffer.TextDecoder){}[0]
+    }
+}
+
+sealed class com.ditchoom.buffer.pool/ChainStateException : kotlin/IllegalStateException { // com.ditchoom.buffer.pool/ChainStateException|null[0]
+    final class NotAtEnd : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.NotAtEnd|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/ChainStateException.NotAtEnd.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val end // com.ditchoom.buffer.pool/ChainStateException.NotAtEnd.end|{}end[0]
+            final fun <get-end>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.NotAtEnd.end.<get-end>|<get-end>(){}[0]
+        final val position // com.ditchoom.buffer.pool/ChainStateException.NotAtEnd.position|{}position[0]
+            final fun <get-position>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.NotAtEnd.position.<get-position>|<get-position>(){}[0]
+    }
+
+    final class NotSealed : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.NotSealed|null[0]
+        constructor <init>() // com.ditchoom.buffer.pool/ChainStateException.NotSealed.<init>|<init>(){}[0]
+    }
+
+    final class PrefixLengthMismatch : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.PrefixLengthMismatch|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/ChainStateException.PrefixLengthMismatch.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val declared // com.ditchoom.buffer.pool/ChainStateException.PrefixLengthMismatch.declared|{}declared[0]
+            final fun <get-declared>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixLengthMismatch.declared.<get-declared>|<get-declared>(){}[0]
+        final val written // com.ditchoom.buffer.pool/ChainStateException.PrefixLengthMismatch.written|{}written[0]
+            final fun <get-written>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixLengthMismatch.written.<get-written>|<get-written>(){}[0]
+    }
+
+    final class PrefixOpen : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.PrefixOpen|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer.pool/ChainStateException.PrefixOpen.<init>|<init>(kotlin.Int){}[0]
+
+        final val open // com.ditchoom.buffer.pool/ChainStateException.PrefixOpen.open|{}open[0]
+            final fun <get-open>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixOpen.open.<get-open>|<get-open>(){}[0]
+    }
+
+    final class PrefixOutOfOrder : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.PrefixOutOfOrder|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/ChainStateException.PrefixOutOfOrder.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val innermost // com.ditchoom.buffer.pool/ChainStateException.PrefixOutOfOrder.innermost|{}innermost[0]
+            final fun <get-innermost>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixOutOfOrder.innermost.<get-innermost>|<get-innermost>(){}[0]
+        final val slot // com.ditchoom.buffer.pool/ChainStateException.PrefixOutOfOrder.slot|{}slot[0]
+            final fun <get-slot>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixOutOfOrder.slot.<get-slot>|<get-slot>(){}[0]
+    }
+
+    final class PrefixOverrun : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.PrefixOverrun|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer.pool/ChainStateException.PrefixOverrun.<init>|<init>(kotlin.Int){}[0]
+
+        final val declared // com.ditchoom.buffer.pool/ChainStateException.PrefixOverrun.declared|{}declared[0]
+            final fun <get-declared>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixOverrun.declared.<get-declared>|<get-declared>(){}[0]
+    }
+
+    final class PrefixTooLarge : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.PrefixTooLarge|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/ChainStateException.PrefixTooLarge.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val available // com.ditchoom.buffer.pool/ChainStateException.PrefixTooLarge.available|{}available[0]
+            final fun <get-available>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixTooLarge.available.<get-available>|<get-available>(){}[0]
+        final val requested // com.ditchoom.buffer.pool/ChainStateException.PrefixTooLarge.requested|{}requested[0]
+            final fun <get-requested>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.PrefixTooLarge.requested.<get-requested>|<get-requested>(){}[0]
+    }
+
+    final class SealedChain : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.SealedChain|null[0]
+        constructor <init>() // com.ditchoom.buffer.pool/ChainStateException.SealedChain.<init>|<init>(){}[0]
+    }
+
+    final class SealedTooLarge : com.ditchoom.buffer.pool/ChainStateException { // com.ditchoom.buffer.pool/ChainStateException.SealedTooLarge|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/ChainStateException.SealedTooLarge.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val max // com.ditchoom.buffer.pool/ChainStateException.SealedTooLarge.max|{}max[0]
+            final fun <get-max>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.SealedTooLarge.max.<get-max>|<get-max>(){}[0]
+        final val needed // com.ditchoom.buffer.pool/ChainStateException.SealedTooLarge.needed|{}needed[0]
+            final fun <get-needed>(): kotlin/Int // com.ditchoom.buffer.pool/ChainStateException.SealedTooLarge.needed.<get-needed>|<get-needed>(){}[0]
+    }
+}
+
+sealed class com.ditchoom.buffer.pool/RawReleaseException : kotlin/IllegalStateException { // com.ditchoom.buffer.pool/RawReleaseException|null[0]
+    final class AlreadyCached : com.ditchoom.buffer.pool/RawReleaseException { // com.ditchoom.buffer.pool/RawReleaseException.AlreadyCached|null[0]
+        constructor <init>() // com.ditchoom.buffer.pool/RawReleaseException.AlreadyCached.<init>|<init>(){}[0]
+    }
+
+    final class MoreReleasesThanAcquires : com.ditchoom.buffer.pool/RawReleaseException { // com.ditchoom.buffer.pool/RawReleaseException.MoreReleasesThanAcquires|null[0]
+        constructor <init>() // com.ditchoom.buffer.pool/RawReleaseException.MoreReleasesThanAcquires.<init>|<init>(){}[0]
+    }
+
+    final class PooledHandle : com.ditchoom.buffer.pool/RawReleaseException { // com.ditchoom.buffer.pool/RawReleaseException.PooledHandle|null[0]
+        constructor <init>() // com.ditchoom.buffer.pool/RawReleaseException.PooledHandle.<init>|<init>(){}[0]
+    }
+}
+
+sealed class com.ditchoom.buffer/FluentTextPolicy : com.ditchoom.buffer/TextPolicy<com.ditchoom.buffer/WriteBuffer, kotlin/String> { // com.ditchoom.buffer/FluentTextPolicy|null[0]
+    final val decoder // com.ditchoom.buffer/FluentTextPolicy.decoder|{}decoder[0]
+        final fun <get-decoder>(): com.ditchoom.buffer/TextDecoder // com.ditchoom.buffer/FluentTextPolicy.decoder.<get-decoder>|<get-decoder>(){}[0]
+    final val encoder // com.ditchoom.buffer/FluentTextPolicy.encoder|{}encoder[0]
+        final fun <get-encoder>(): com.ditchoom.buffer/TextEncoder // com.ditchoom.buffer/FluentTextPolicy.encoder.<get-encoder>|<get-encoder>(){}[0]
+
+    abstract fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/FluentTextPolicy.size|size(kotlin.CharSequence){}[0]
+}
+
+sealed class com.ditchoom.buffer/MalformedTextException : kotlin/Exception { // com.ditchoom.buffer/MalformedTextException|null[0]
+    final class IllFormedBytes : com.ditchoom.buffer/MalformedTextException { // com.ditchoom.buffer/MalformedTextException.IllFormedBytes|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/MalformedTextException.IllFormedBytes.<init>|<init>(kotlin.Int){}[0]
+
+        final val byteOffset // com.ditchoom.buffer/MalformedTextException.IllFormedBytes.byteOffset|{}byteOffset[0]
+            final fun <get-byteOffset>(): kotlin/Int // com.ditchoom.buffer/MalformedTextException.IllFormedBytes.byteOffset.<get-byteOffset>|<get-byteOffset>(){}[0]
+        final val message // com.ditchoom.buffer/MalformedTextException.IllFormedBytes.message|{}message[0]
+            final fun <get-message>(): kotlin/String // com.ditchoom.buffer/MalformedTextException.IllFormedBytes.message.<get-message>|<get-message>(){}[0]
+    }
+
+    final class UnpairedSurrogate : com.ditchoom.buffer/MalformedTextException { // com.ditchoom.buffer/MalformedTextException.UnpairedSurrogate|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/MalformedTextException.UnpairedSurrogate.<init>|<init>(kotlin.Int){}[0]
+
+        final val charIndex // com.ditchoom.buffer/MalformedTextException.UnpairedSurrogate.charIndex|{}charIndex[0]
+            final fun <get-charIndex>(): kotlin/Int // com.ditchoom.buffer/MalformedTextException.UnpairedSurrogate.charIndex.<get-charIndex>|<get-charIndex>(){}[0]
+        final val message // com.ditchoom.buffer/MalformedTextException.UnpairedSurrogate.message|{}message[0]
+            final fun <get-message>(): kotlin/String // com.ditchoom.buffer/MalformedTextException.UnpairedSurrogate.message.<get-message>|<get-message>(){}[0]
+    }
+}
+
+final object com.ditchoom.buffer/TextTranscoderContractKit { // com.ditchoom.buffer/TextTranscoderContractKit|null[0]
+    final fun verify(com.ditchoom.buffer/FluentTextPolicy, kotlin.collections/List<kotlin/CharSequence>, com.ditchoom.buffer/BufferFactory = ...) // com.ditchoom.buffer/TextTranscoderContractKit.verify|verify(com.ditchoom.buffer.FluentTextPolicy;kotlin.collections.List<kotlin.CharSequence>;com.ditchoom.buffer.BufferFactory){}[0]
+}
+
+final object com.ditchoom.buffer/UnsafeMemory { // com.ditchoom.buffer/UnsafeMemory|null[0]
+    final val isSupported // com.ditchoom.buffer/UnsafeMemory.isSupported|{}isSupported[0]
+        final fun <get-isSupported>(): kotlin/Boolean // com.ditchoom.buffer/UnsafeMemory.isSupported.<get-isSupported>|<get-isSupported>(){}[0]
+
+    final fun copyMemory(kotlin/Long, kotlin/Long, kotlin/Long) // com.ditchoom.buffer/UnsafeMemory.copyMemory|copyMemory(kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+    final fun copyMemoryFromArray(kotlin/ByteArray, kotlin/Int, kotlin/Long, kotlin/Int) // com.ditchoom.buffer/UnsafeMemory.copyMemoryFromArray|copyMemoryFromArray(kotlin.ByteArray;kotlin.Int;kotlin.Long;kotlin.Int){}[0]
+    final fun copyMemoryToArray(kotlin/Long, kotlin/ByteArray, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/UnsafeMemory.copyMemoryToArray|copyMemoryToArray(kotlin.Long;kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun getByte(kotlin/Long): kotlin/Byte // com.ditchoom.buffer/UnsafeMemory.getByte|getByte(kotlin.Long){}[0]
+    final fun getInt(kotlin/Long): kotlin/Int // com.ditchoom.buffer/UnsafeMemory.getInt|getInt(kotlin.Long){}[0]
+    final fun getLong(kotlin/Long): kotlin/Long // com.ditchoom.buffer/UnsafeMemory.getLong|getLong(kotlin.Long){}[0]
+    final fun getShort(kotlin/Long): kotlin/Short // com.ditchoom.buffer/UnsafeMemory.getShort|getShort(kotlin.Long){}[0]
+    final fun putByte(kotlin/Long, kotlin/Byte) // com.ditchoom.buffer/UnsafeMemory.putByte|putByte(kotlin.Long;kotlin.Byte){}[0]
+    final fun putInt(kotlin/Long, kotlin/Int) // com.ditchoom.buffer/UnsafeMemory.putInt|putInt(kotlin.Long;kotlin.Int){}[0]
+    final fun putLong(kotlin/Long, kotlin/Long) // com.ditchoom.buffer/UnsafeMemory.putLong|putLong(kotlin.Long;kotlin.Long){}[0]
+    final fun putShort(kotlin/Long, kotlin/Short) // com.ditchoom.buffer/UnsafeMemory.putShort|putShort(kotlin.Long;kotlin.Short){}[0]
+    final fun setMemory(kotlin/Long, kotlin/Long, kotlin/Byte) // com.ditchoom.buffer/UnsafeMemory.setMemory|setMemory(kotlin.Long;kotlin.Long;kotlin.Byte){}[0]
+}
+
+final object com.ditchoom.buffer/Utf8 { // com.ditchoom.buffer/Utf8|null[0]
+    final object Checked : com.ditchoom.buffer/TextPolicy<com.ditchoom.buffer/TextOutcome, com.ditchoom.buffer/DecodedText> { // com.ditchoom.buffer/Utf8.Checked|null[0]
+        final fun size(kotlin/CharSequence): com.ditchoom.buffer/TextOutcome // com.ditchoom.buffer/Utf8.Checked.size|size(kotlin.CharSequence){}[0]
+    }
+
+    final object Lenient : com.ditchoom.buffer/FluentTextPolicy { // com.ditchoom.buffer/Utf8.Lenient|null[0]
+        final fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/Utf8.Lenient.size|size(kotlin.CharSequence){}[0]
+    }
+
+    final object Strict : com.ditchoom.buffer/FluentTextPolicy { // com.ditchoom.buffer/Utf8.Strict|null[0]
+        final fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/Utf8.Strict.size|size(kotlin.CharSequence){}[0]
+    }
+}
+
+final const val com.ditchoom.buffer.pool/DEFAULT_FILE_BUFFER_SIZE // com.ditchoom.buffer.pool/DEFAULT_FILE_BUFFER_SIZE|{}DEFAULT_FILE_BUFFER_SIZE[0]
+    final fun <get-DEFAULT_FILE_BUFFER_SIZE>(): kotlin/Int // com.ditchoom.buffer.pool/DEFAULT_FILE_BUFFER_SIZE.<get-DEFAULT_FILE_BUFFER_SIZE>|<get-DEFAULT_FILE_BUFFER_SIZE>(){}[0]
+final const val com.ditchoom.buffer.pool/DEFAULT_NETWORK_BUFFER_SIZE // com.ditchoom.buffer.pool/DEFAULT_NETWORK_BUFFER_SIZE|{}DEFAULT_NETWORK_BUFFER_SIZE[0]
+    final fun <get-DEFAULT_NETWORK_BUFFER_SIZE>(): kotlin/Int // com.ditchoom.buffer.pool/DEFAULT_NETWORK_BUFFER_SIZE.<get-DEFAULT_NETWORK_BUFFER_SIZE>|<get-DEFAULT_NETWORK_BUFFER_SIZE>(){}[0]
+final const val com.ditchoom.buffer/VARIABLE_BYTE_INT_MAX // com.ditchoom.buffer/VARIABLE_BYTE_INT_MAX|{}VARIABLE_BYTE_INT_MAX[0]
+    final fun <get-VARIABLE_BYTE_INT_MAX>(): kotlin/Int // com.ditchoom.buffer/VARIABLE_BYTE_INT_MAX.<get-VARIABLE_BYTE_INT_MAX>|<get-VARIABLE_BYTE_INT_MAX>(){}[0]
+
+final val com.ditchoom.buffer/Default // com.ditchoom.buffer/Default|@com.ditchoom.buffer.BufferFactory.Companion{}Default[0]
+    final fun (com.ditchoom.buffer/BufferFactory.Companion).<get-Default>(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/Default.<get-Default>|<get-Default>@com.ditchoom.buffer.BufferFactory.Companion(){}[0]
+final val com.ditchoom.buffer/managedMemoryAccess // com.ditchoom.buffer/managedMemoryAccess|@com.ditchoom.buffer.PlatformBuffer{}managedMemoryAccess[0]
+    final fun (com.ditchoom.buffer/PlatformBuffer).<get-managedMemoryAccess>(): com.ditchoom.buffer/ManagedMemoryAccess? // com.ditchoom.buffer/managedMemoryAccess.<get-managedMemoryAccess>|<get-managedMemoryAccess>@com.ditchoom.buffer.PlatformBuffer(){}[0]
+final val com.ditchoom.buffer/managedMemoryAccess // com.ditchoom.buffer/managedMemoryAccess|@com.ditchoom.buffer.ReadBuffer{}managedMemoryAccess[0]
+    final fun (com.ditchoom.buffer/ReadBuffer).<get-managedMemoryAccess>(): com.ditchoom.buffer/ManagedMemoryAccess? // com.ditchoom.buffer/managedMemoryAccess.<get-managedMemoryAccess>|<get-managedMemoryAccess>@com.ditchoom.buffer.ReadBuffer(){}[0]
+final val com.ditchoom.buffer/managedMemoryAccess // com.ditchoom.buffer/managedMemoryAccess|@com.ditchoom.buffer.ReadWriteBuffer{}managedMemoryAccess[0]
+    final fun (com.ditchoom.buffer/ReadWriteBuffer).<get-managedMemoryAccess>(): com.ditchoom.buffer/ManagedMemoryAccess? // com.ditchoom.buffer/managedMemoryAccess.<get-managedMemoryAccess>|<get-managedMemoryAccess>@com.ditchoom.buffer.ReadWriteBuffer(){}[0]
+final val com.ditchoom.buffer/managedMemoryAccess // com.ditchoom.buffer/managedMemoryAccess|@com.ditchoom.buffer.WriteBuffer{}managedMemoryAccess[0]
+    final fun (com.ditchoom.buffer/WriteBuffer).<get-managedMemoryAccess>(): com.ditchoom.buffer/ManagedMemoryAccess? // com.ditchoom.buffer/managedMemoryAccess.<get-managedMemoryAccess>|<get-managedMemoryAccess>@com.ditchoom.buffer.WriteBuffer(){}[0]
+final val com.ditchoom.buffer/nativeMemoryAccess // com.ditchoom.buffer/nativeMemoryAccess|@com.ditchoom.buffer.PlatformBuffer{}nativeMemoryAccess[0]
+    final fun (com.ditchoom.buffer/PlatformBuffer).<get-nativeMemoryAccess>(): com.ditchoom.buffer/NativeMemoryAccess? // com.ditchoom.buffer/nativeMemoryAccess.<get-nativeMemoryAccess>|<get-nativeMemoryAccess>@com.ditchoom.buffer.PlatformBuffer(){}[0]
+final val com.ditchoom.buffer/nativeMemoryAccess // com.ditchoom.buffer/nativeMemoryAccess|@com.ditchoom.buffer.ReadBuffer{}nativeMemoryAccess[0]
+    final fun (com.ditchoom.buffer/ReadBuffer).<get-nativeMemoryAccess>(): com.ditchoom.buffer/NativeMemoryAccess? // com.ditchoom.buffer/nativeMemoryAccess.<get-nativeMemoryAccess>|<get-nativeMemoryAccess>@com.ditchoom.buffer.ReadBuffer(){}[0]
+final val com.ditchoom.buffer/nativeMemoryAccess // com.ditchoom.buffer/nativeMemoryAccess|@com.ditchoom.buffer.ReadWriteBuffer{}nativeMemoryAccess[0]
+    final fun (com.ditchoom.buffer/ReadWriteBuffer).<get-nativeMemoryAccess>(): com.ditchoom.buffer/NativeMemoryAccess? // com.ditchoom.buffer/nativeMemoryAccess.<get-nativeMemoryAccess>|<get-nativeMemoryAccess>@com.ditchoom.buffer.ReadWriteBuffer(){}[0]
+final val com.ditchoom.buffer/nativeMemoryAccess // com.ditchoom.buffer/nativeMemoryAccess|@com.ditchoom.buffer.WriteBuffer{}nativeMemoryAccess[0]
+    final fun (com.ditchoom.buffer/WriteBuffer).<get-nativeMemoryAccess>(): com.ditchoom.buffer/NativeMemoryAccess? // com.ditchoom.buffer/nativeMemoryAccess.<get-nativeMemoryAccess>|<get-nativeMemoryAccess>@com.ditchoom.buffer.WriteBuffer(){}[0]
+final val com.ditchoom.buffer/sharedMemoryAccess // com.ditchoom.buffer/sharedMemoryAccess|@com.ditchoom.buffer.ReadBuffer{}sharedMemoryAccess[0]
+    final fun (com.ditchoom.buffer/ReadBuffer).<get-sharedMemoryAccess>(): com.ditchoom.buffer/SharedMemoryAccess? // com.ditchoom.buffer/sharedMemoryAccess.<get-sharedMemoryAccess>|<get-sharedMemoryAccess>@com.ditchoom.buffer.ReadBuffer(){}[0]
+
+final fun (com.ditchoom.buffer.stream/BufferStream).com.ditchoom.buffer.stream/collectToBuffer(com.ditchoom.buffer.pool/BufferPool): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/collectToBuffer|collectToBuffer@com.ditchoom.buffer.stream.BufferStream(com.ditchoom.buffer.pool.BufferPool){}[0]
+final fun (com.ditchoom.buffer.stream/StreamProcessor.Companion).com.ditchoom.buffer.stream/builder(com.ditchoom.buffer.pool/BufferPool, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer.stream/StreamProcessorBuilder // com.ditchoom.buffer.stream/builder|builder@com.ditchoom.buffer.stream.StreamProcessor.Companion(com.ditchoom.buffer.pool.BufferPool;com.ditchoom.buffer.ByteOrder){}[0]
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/counting(): com.ditchoom.buffer/CountingBufferFactory // com.ditchoom.buffer/counting|counting@com.ditchoom.buffer.BufferFactory(){}[0]
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/fromHexString(kotlin/CharSequence, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/fromHexString|fromHexString@com.ditchoom.buffer.BufferFactory(kotlin.CharSequence;com.ditchoom.buffer.ByteOrder){}[0]
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/withPooling(com.ditchoom.buffer.pool/BufferPool): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/withPooling|withPooling@com.ditchoom.buffer.BufferFactory(com.ditchoom.buffer.pool.BufferPool){}[0]
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/withSizeLimit(kotlin/Int): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/withSizeLimit|withSizeLimit@com.ditchoom.buffer.BufferFactory(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/BufferFactory.Companion).com.ditchoom.buffer/deterministic(kotlin/Boolean = ...): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/deterministic|deterministic@com.ditchoom.buffer.BufferFactory.Companion(kotlin.Boolean){}[0]
+final fun (com.ditchoom.buffer/BufferFactory.Companion).com.ditchoom.buffer/managed(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/managed|managed@com.ditchoom.buffer.BufferFactory.Companion(){}[0]
+final fun (com.ditchoom.buffer/BufferFactory.Companion).com.ditchoom.buffer/shared(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/shared|shared@com.ditchoom.buffer.BufferFactory.Companion(){}[0]
+final fun (com.ditchoom.buffer/BufferFactory.Companion).com.ditchoom.buffer/wrapNativeAddress(kotlin/Long, kotlin/Int, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/wrapNativeAddress|wrapNativeAddress@com.ditchoom.buffer.BufferFactory.Companion(kotlin.Long;kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+final fun (com.ditchoom.buffer/PlatformBuffer).com.ditchoom.buffer/toMutableNativeData(): com.ditchoom.buffer/MutableNativeData // com.ditchoom.buffer/toMutableNativeData|toMutableNativeData@com.ditchoom.buffer.PlatformBuffer(){}[0]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/allocateNative(kotlin/Int, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/allocateNative|allocateNative@com.ditchoom.buffer.PlatformBuffer.Companion(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/allocateShared(kotlin/Int, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/allocateShared|allocateShared@com.ditchoom.buffer.PlatformBuffer.Companion(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/configureWasmMemory(kotlin/Int = ...) // com.ditchoom.buffer/configureWasmMemory|configureWasmMemory@com.ditchoom.buffer.PlatformBuffer.Companion(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/configureWasmMemory(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/configureWasmMemory|configureWasmMemory@com.ditchoom.buffer.PlatformBuffer.Companion(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/wrapNativeAddress(kotlin/Long, kotlin/Int, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/wrapNativeAddress|wrapNativeAddress@com.ditchoom.buffer.PlatformBuffer.Companion(kotlin.Long;kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/crc32(): kotlin/UInt // com.ditchoom.buffer/crc32|crc32@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/crc32(kotlin/Int, kotlin/Int): kotlin/UInt // com.ditchoom.buffer/crc32|crc32@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/decodeBase64Into(com.ditchoom.buffer/WriteBuffer): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/decodeBase64Into|decodeBase64Into@com.ditchoom.buffer.ReadBuffer(com.ditchoom.buffer.WriteBuffer){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/decodeHexInto(com.ditchoom.buffer/WriteBuffer): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/decodeHexInto|decodeHexInto@com.ditchoom.buffer.ReadBuffer(com.ditchoom.buffer.WriteBuffer){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/encodeBase64Into(com.ditchoom.buffer/WriteBuffer, kotlin/Boolean = ..., kotlin/Boolean = ...): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/encodeBase64Into|encodeBase64Into@com.ditchoom.buffer.ReadBuffer(com.ditchoom.buffer.WriteBuffer;kotlin.Boolean;kotlin.Boolean){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/encodeHexInto(com.ditchoom.buffer/WriteBuffer, kotlin/Boolean = ...): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/encodeHexInto|encodeHexInto@com.ditchoom.buffer.ReadBuffer(com.ditchoom.buffer.WriteBuffer;kotlin.Boolean){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/freeIfNeeded() // com.ditchoom.buffer/freeIfNeeded|freeIfNeeded@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/hash64(): kotlin/Long // com.ditchoom.buffer/hash64|hash64@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readDecimalAsLong(kotlin/Int, kotlin/Int): kotlin/Long // com.ditchoom.buffer/readDecimalAsLong|readDecimalAsLong@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readFixedDecimalTenths(kotlin/Int): kotlin/Int // com.ditchoom.buffer/readFixedDecimalTenths|readFixedDecimalTenths@com.ditchoom.buffer.ReadBuffer(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readFixedDecimalTenths(kotlin/Int, kotlin/Int): kotlin/Int // com.ditchoom.buffer/readFixedDecimalTenths|readFixedDecimalTenths@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readLengthPrefixedUtf8String(): kotlin/Pair<kotlin/Int, kotlin/String> // com.ditchoom.buffer/readLengthPrefixedUtf8String|readLengthPrefixedUtf8String@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readSignedInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/readSignedInt|readSignedInt@com.ditchoom.buffer.ReadBuffer(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readSignedInt(kotlin/Int, kotlin/Int): kotlin/Int // com.ditchoom.buffer/readSignedInt|readSignedInt@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readText(kotlin/Int): kotlin/String // com.ditchoom.buffer/readText|readText@com.ditchoom.buffer.ReadBuffer(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/readVariableByteInteger(): kotlin/Int // com.ditchoom.buffer/readVariableByteInteger|readVariableByteInteger@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/regionEquals(kotlin/Int, com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int): kotlin/Boolean // com.ditchoom.buffer/regionEquals|regionEquals@com.ditchoom.buffer.ReadBuffer(kotlin.Int;com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/toByteArray(): kotlin/ByteArray // com.ditchoom.buffer/toByteArray|toByteArray@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/toHexString(kotlin/Boolean = ...): kotlin/String // com.ditchoom.buffer/toHexString|toHexString@com.ditchoom.buffer.ReadBuffer(kotlin.Boolean){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/toHexString(kotlin/Int, kotlin/Int, kotlin/Boolean = ...): kotlin/String // com.ditchoom.buffer/toHexString|toHexString@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/toNativeData(): com.ditchoom.buffer/NativeData // com.ditchoom.buffer/toNativeData|toNativeData@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/unwrapFully(): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/unwrapFully|unwrapFully@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/writeLengthPrefixedUtf8String(kotlin/String): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/writeLengthPrefixedUtf8String|writeLengthPrefixedUtf8String@com.ditchoom.buffer.WriteBuffer(kotlin.String){}[0]
+final fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/writeText(kotlin/CharSequence): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/writeText|writeText@com.ditchoom.buffer.WriteBuffer(kotlin.CharSequence){}[0]
+final fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/writeVariableByteInteger(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/writeVariableByteInteger|writeVariableByteInteger@com.ditchoom.buffer.WriteBuffer(kotlin.Int){}[0]
+final fun (kotlin.collections/List<com.ditchoom.buffer/ReadBuffer>).com.ditchoom.buffer/freeAll() // com.ditchoom.buffer/freeAll|freeAll@kotlin.collections.List<com.ditchoom.buffer.ReadBuffer>(){}[0]
+final fun (kotlin/CharSequence).com.ditchoom.buffer/maxBufferSize(com.ditchoom.buffer/Charset): kotlin/Int // com.ditchoom.buffer/maxBufferSize|maxBufferSize@kotlin.CharSequence(com.ditchoom.buffer.Charset){}[0]
+final fun (kotlin/CharSequence).com.ditchoom.buffer/toReadBuffer(com.ditchoom.buffer/FluentTextPolicy, com.ditchoom.buffer/SizeHint = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/toReadBuffer|toReadBuffer@kotlin.CharSequence(com.ditchoom.buffer.FluentTextPolicy;com.ditchoom.buffer.SizeHint;com.ditchoom.buffer.BufferFactory){}[0]
+final fun (kotlin/CharSequence).com.ditchoom.buffer/utf8Length(): kotlin/Int // com.ditchoom.buffer/utf8Length|utf8Length@kotlin.CharSequence(){}[0]
+final fun (kotlin/CharSequence).com.ditchoom.buffer/utf8Size(): kotlin/Int // com.ditchoom.buffer/utf8Size|utf8Size@kotlin.CharSequence(){}[0]
+final fun (kotlin/Int).com.ditchoom.buffer/reverseBytes(): kotlin/Int // com.ditchoom.buffer/reverseBytes|reverseBytes@kotlin.Int(){}[0]
+final fun (kotlin/Long).com.ditchoom.buffer/reverseBytes(): kotlin/Long // com.ditchoom.buffer/reverseBytes|reverseBytes@kotlin.Long(){}[0]
+final fun (kotlin/Short).com.ditchoom.buffer/reverseBytes(): kotlin/Short // com.ditchoom.buffer/reverseBytes|reverseBytes@kotlin.Short(){}[0]
+final fun (kotlin/String).com.ditchoom.buffer/toReadBuffer(com.ditchoom.buffer/Charset = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/toReadBuffer|toReadBuffer@kotlin.String(com.ditchoom.buffer.Charset;com.ditchoom.buffer.BufferFactory){}[0]
+final fun com.ditchoom.buffer.pool/createBufferPool(com.ditchoom.buffer.pool/ThreadingMode = ..., kotlin/Int = ..., kotlin/Int = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.pool/createBufferPool|createBufferPool(com.ditchoom.buffer.pool.ThreadingMode;kotlin.Int;kotlin.Int;com.ditchoom.buffer.BufferFactory){}[0]
+final fun com.ditchoom.buffer.stream/BufferStream(com.ditchoom.buffer/ReadBuffer, kotlin/Int = ...): com.ditchoom.buffer.stream/BufferStream // com.ditchoom.buffer.stream/BufferStream|BufferStream(com.ditchoom.buffer.ReadBuffer;kotlin.Int){}[0]
+final fun com.ditchoom.buffer/StreamingStringDecoder(com.ditchoom.buffer/StreamingStringDecoderConfig = ...): com.ditchoom.buffer/StreamingStringDecoder // com.ditchoom.buffer/StreamingStringDecoder|StreamingStringDecoder(com.ditchoom.buffer.StreamingStringDecoderConfig){}[0]
+final fun com.ditchoom.buffer/base64DecodedMaxLength(kotlin/Int): kotlin/Int // com.ditchoom.buffer/base64DecodedMaxLength|base64DecodedMaxLength(kotlin.Int){}[0]
+final fun com.ditchoom.buffer/base64EncodedLength(kotlin/Int, kotlin/Boolean = ...): kotlin/Int // com.ditchoom.buffer/base64EncodedLength|base64EncodedLength(kotlin.Int;kotlin.Boolean){}[0]
+final fun com.ditchoom.buffer/bufferEquals(com.ditchoom.buffer/ReadBuffer, kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/bufferEquals|bufferEquals(com.ditchoom.buffer.ReadBuffer;kotlin.Any?){}[0]
+final fun com.ditchoom.buffer/bufferHashCode(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer/bufferHashCode|bufferHashCode(com.ditchoom.buffer.ReadBuffer){}[0]
+final fun com.ditchoom.buffer/swapBytes(kotlin/Int): kotlin/Int // com.ditchoom.buffer/swapBytes|swapBytes(kotlin.Int){}[0]
+final fun com.ditchoom.buffer/swapBytes(kotlin/Long): kotlin/Long // com.ditchoom.buffer/swapBytes|swapBytes(kotlin.Long){}[0]
+final fun com.ditchoom.buffer/swapBytes(kotlin/Short): kotlin/Short // com.ditchoom.buffer/swapBytes|swapBytes(kotlin.Short){}[0]
+final fun com.ditchoom.buffer/variableByteSize(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/variableByteSize|variableByteSize(kotlin.Int){}[0]
+final fun com.ditchoom.buffer/variableByteSizeInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/variableByteSizeInt|variableByteSizeInt(kotlin.Int){}[0]
+final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.pool/BufferPool).com.ditchoom.buffer.pool/withBuffer(kotlin/Int = ..., kotlin/Function1<com.ditchoom.buffer/ReadWriteBuffer, #A>): #A // com.ditchoom.buffer.pool/withBuffer|withBuffer@com.ditchoom.buffer.pool.BufferPool(kotlin.Int;kotlin.Function1<com.ditchoom.buffer.ReadWriteBuffer,0:0>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer/PlatformBuffer).com.ditchoom.buffer/use(kotlin/Function1<com.ditchoom.buffer/PlatformBuffer, #A>): #A // com.ditchoom.buffer/use|use@com.ditchoom.buffer.PlatformBuffer(kotlin.Function1<com.ditchoom.buffer.PlatformBuffer,0:0>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> com.ditchoom.buffer.pool/withPool(com.ditchoom.buffer.pool/ThreadingMode = ..., kotlin/Int = ..., kotlin/Int = ..., com.ditchoom.buffer/BufferFactory = ..., kotlin/Function1<com.ditchoom.buffer.pool/BufferPool, #A>): #A // com.ditchoom.buffer.pool/withPool|withPool(com.ditchoom.buffer.pool.ThreadingMode;kotlin.Int;kotlin.Int;com.ditchoom.buffer.BufferFactory;kotlin.Function1<com.ditchoom.buffer.pool.BufferPool,0:0>){0§<kotlin.Any?>}[0]
+final inline fun <#A: reified kotlin/Any?> (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/preferring(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/preferring|preferring@com.ditchoom.buffer.BufferFactory(){0§<kotlin.Any?>}[0]
+final inline fun <#A: reified kotlin/Any?> (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/requiring(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/requiring|requiring@com.ditchoom.buffer.BufferFactory(){0§<kotlin.Any?>}[0]
+
+// Targets: [linux, wasmJs]
+final class com.ditchoom.buffer/ByteArrayBuffer : com.ditchoom.buffer/ManagedMemoryAccess, com.ditchoom.buffer/PlatformBuffer { // com.ditchoom.buffer/ByteArrayBuffer|null[0]
+    constructor <init>(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder, kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/ByteArrayBuffer.<init>|<init>(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder;kotlin.Int;kotlin.Int){}[0]
+
+    final val arrayOffset // com.ditchoom.buffer/ByteArrayBuffer.arrayOffset|{}arrayOffset[0]
+        final fun <get-arrayOffset>(): kotlin/Int // com.ditchoom.buffer/ByteArrayBuffer.arrayOffset.<get-arrayOffset>|<get-arrayOffset>(){}[0]
+    final val backingArray // com.ditchoom.buffer/ByteArrayBuffer.backingArray|{}backingArray[0]
+        final fun <get-backingArray>(): kotlin/ByteArray // com.ditchoom.buffer/ByteArrayBuffer.backingArray.<get-backingArray>|<get-backingArray>(){}[0]
+    final val byteOrder // com.ditchoom.buffer/ByteArrayBuffer.byteOrder|{}byteOrder[0]
+        final fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer/ByteArrayBuffer.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
+    final val capacity // com.ditchoom.buffer/ByteArrayBuffer.capacity|{}capacity[0]
+        final fun <get-capacity>(): kotlin/Int // com.ditchoom.buffer/ByteArrayBuffer.capacity.<get-capacity>|<get-capacity>(){}[0]
+
+    final fun <#A1: kotlin/Any?> writeText(kotlin/CharSequence, com.ditchoom.buffer/TextPolicy<#A1, *>): #A1 // com.ditchoom.buffer/ByteArrayBuffer.writeText|writeText(kotlin.CharSequence;com.ditchoom.buffer.TextPolicy<0:0,*>){0§<kotlin.Any?>}[0]
+    final fun close() // com.ditchoom.buffer/ByteArrayBuffer.close|close(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/ByteArrayBuffer.equals|equals(kotlin.Any?){}[0]
+    final fun fill(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.fill|fill(kotlin.Byte){}[0]
+    final fun get(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/ByteArrayBuffer.get|get(kotlin.Int){}[0]
+    final fun getInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/ByteArrayBuffer.getInt|getInt(kotlin.Int){}[0]
+    final fun getLong(kotlin/Int): kotlin/Long // com.ditchoom.buffer/ByteArrayBuffer.getLong|getLong(kotlin.Int){}[0]
+    final fun getLongUnchecked(kotlin/Int): kotlin/Long // com.ditchoom.buffer/ByteArrayBuffer.getLongUnchecked|getLongUnchecked(kotlin.Int){}[0]
+    final fun getShort(kotlin/Int): kotlin/Short // com.ditchoom.buffer/ByteArrayBuffer.getShort|getShort(kotlin.Int){}[0]
+    final fun getUnchecked(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/ByteArrayBuffer.getUnchecked|getUnchecked(kotlin.Int){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/ByteArrayBuffer.hashCode|hashCode(){}[0]
+    final fun limit(): kotlin/Int // com.ditchoom.buffer/ByteArrayBuffer.limit|limit(){}[0]
+    final fun position(): kotlin/Int // com.ditchoom.buffer/ByteArrayBuffer.position|position(){}[0]
+    final fun position(kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.position|position(kotlin.Int){}[0]
+    final fun readByte(): kotlin/Byte // com.ditchoom.buffer/ByteArrayBuffer.readByte|readByte(){}[0]
+    final fun readByteArray(kotlin/Int): kotlin/ByteArray // com.ditchoom.buffer/ByteArrayBuffer.readByteArray|readByteArray(kotlin.Int){}[0]
+    final fun readInt(): kotlin/Int // com.ditchoom.buffer/ByteArrayBuffer.readInt|readInt(){}[0]
+    final fun readInto(kotlin/ByteArray, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.readInto|readInto(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun readLong(): kotlin/Long // com.ditchoom.buffer/ByteArrayBuffer.readLong|readLong(){}[0]
+    final fun readShort(): kotlin/Short // com.ditchoom.buffer/ByteArrayBuffer.readShort|readShort(){}[0]
+    final fun readString(kotlin/Int, com.ditchoom.buffer/Charset): kotlin/String // com.ditchoom.buffer/ByteArrayBuffer.readString|readString(kotlin.Int;com.ditchoom.buffer.Charset){}[0]
+    final fun resetForRead() // com.ditchoom.buffer/ByteArrayBuffer.resetForRead|resetForRead(){}[0]
+    final fun resetForWrite() // com.ditchoom.buffer/ByteArrayBuffer.resetForWrite|resetForWrite(){}[0]
+    final fun set(kotlin/Int, kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.set|set(kotlin.Int;kotlin.Byte){}[0]
+    final fun set(kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.set|set(kotlin.Int;kotlin.Int){}[0]
+    final fun set(kotlin/Int, kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.set|set(kotlin.Int;kotlin.Long){}[0]
+    final fun set(kotlin/Int, kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.set|set(kotlin.Int;kotlin.Short){}[0]
+    final fun setLimit(kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.setLimit|setLimit(kotlin.Int){}[0]
+    final fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/ByteArrayBuffer // com.ditchoom.buffer/ByteArrayBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer/ByteArrayBuffer.write|write(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.write|write(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+    final fun writeByte(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeByte|writeByte(kotlin.Byte){}[0]
+    final fun writeBytes(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeBytes|writeBytes(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun writeInt(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeInt|writeInt(kotlin.Int){}[0]
+    final fun writeLong(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeLong|writeLong(kotlin.Long){}[0]
+    final fun writeShort(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeShort|writeShort(kotlin.Short){}[0]
+    final fun writeString(kotlin/CharSequence, com.ditchoom.buffer/Charset): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeString|writeString(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+    final fun xorMask(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.xorMask|xorMask(kotlin.Int;kotlin.Int){}[0]
+    final fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+}
+
+// Targets: [js, wasmJs]
+abstract class com.ditchoom.buffer/BaseWebBuffer : com.ditchoom.buffer/PlatformBuffer { // com.ditchoom.buffer/BaseWebBuffer|null[0]
+    constructor <init>(kotlin/Int, com.ditchoom.buffer/ByteOrder) // com.ditchoom.buffer/BaseWebBuffer.<init>|<init>(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+
+    final val byteOrder // com.ditchoom.buffer/BaseWebBuffer.byteOrder|{}byteOrder[0]
+        final fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer/BaseWebBuffer.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
+    final val capacity // com.ditchoom.buffer/BaseWebBuffer.capacity|{}capacity[0]
+        final fun <get-capacity>(): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.capacity.<get-capacity>|<get-capacity>(){}[0]
+    final val littleEndian // com.ditchoom.buffer/BaseWebBuffer.littleEndian|{}littleEndian[0]
+        final fun <get-littleEndian>(): kotlin/Boolean // com.ditchoom.buffer/BaseWebBuffer.littleEndian.<get-littleEndian>|<get-littleEndian>(){}[0]
+
+    final var limitValue // com.ditchoom.buffer/BaseWebBuffer.limitValue|{}limitValue[0]
+        final fun <get-limitValue>(): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.limitValue.<get-limitValue>|<get-limitValue>(){}[0]
+        final fun <set-limitValue>(kotlin/Int) // com.ditchoom.buffer/BaseWebBuffer.limitValue.<set-limitValue>|<set-limitValue>(kotlin.Int){}[0]
+    final var positionValue // com.ditchoom.buffer/BaseWebBuffer.positionValue|{}positionValue[0]
+        final fun <get-positionValue>(): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.positionValue.<get-positionValue>|<get-positionValue>(){}[0]
+        final fun <set-positionValue>(kotlin/Int) // com.ditchoom.buffer/BaseWebBuffer.positionValue.<set-positionValue>|<set-positionValue>(kotlin.Int){}[0]
+
+    abstract fun loadByte(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/BaseWebBuffer.loadByte|loadByte(kotlin.Int){}[0]
+    abstract fun loadInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.loadInt|loadInt(kotlin.Int){}[0]
+    abstract fun loadLong(kotlin/Int): kotlin/Long // com.ditchoom.buffer/BaseWebBuffer.loadLong|loadLong(kotlin.Int){}[0]
+    abstract fun loadShort(kotlin/Int): kotlin/Short // com.ditchoom.buffer/BaseWebBuffer.loadShort|loadShort(kotlin.Int){}[0]
+    abstract fun storeByte(kotlin/Int, kotlin/Byte) // com.ditchoom.buffer/BaseWebBuffer.storeByte|storeByte(kotlin.Int;kotlin.Byte){}[0]
+    abstract fun storeInt(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/BaseWebBuffer.storeInt|storeInt(kotlin.Int;kotlin.Int){}[0]
+    abstract fun storeLong(kotlin/Int, kotlin/Long) // com.ditchoom.buffer/BaseWebBuffer.storeLong|storeLong(kotlin.Int;kotlin.Long){}[0]
+    abstract fun storeShort(kotlin/Int, kotlin/Short) // com.ditchoom.buffer/BaseWebBuffer.storeShort|storeShort(kotlin.Int;kotlin.Short){}[0]
+    final fun close() // com.ditchoom.buffer/BaseWebBuffer.close|close(){}[0]
+    final fun requireIndex(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/BaseWebBuffer.requireIndex|requireIndex(kotlin.Int;kotlin.Int){}[0]
+    final fun requireReadable(kotlin/Int) // com.ditchoom.buffer/BaseWebBuffer.requireReadable|requireReadable(kotlin.Int){}[0]
+    open fun get(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/BaseWebBuffer.get|get(kotlin.Int){}[0]
+    open fun getInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.getInt|getInt(kotlin.Int){}[0]
+    open fun getLong(kotlin/Int): kotlin/Long // com.ditchoom.buffer/BaseWebBuffer.getLong|getLong(kotlin.Int){}[0]
+    open fun getLongUnchecked(kotlin/Int): kotlin/Long // com.ditchoom.buffer/BaseWebBuffer.getLongUnchecked|getLongUnchecked(kotlin.Int){}[0]
+    open fun getShort(kotlin/Int): kotlin/Short // com.ditchoom.buffer/BaseWebBuffer.getShort|getShort(kotlin.Int){}[0]
+    open fun getUnchecked(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/BaseWebBuffer.getUnchecked|getUnchecked(kotlin.Int){}[0]
+    open fun limit(): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.limit|limit(){}[0]
+    open fun position(): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.position|position(){}[0]
+    open fun position(kotlin/Int) // com.ditchoom.buffer/BaseWebBuffer.position|position(kotlin.Int){}[0]
+    open fun readByte(): kotlin/Byte // com.ditchoom.buffer/BaseWebBuffer.readByte|readByte(){}[0]
+    open fun readInt(): kotlin/Int // com.ditchoom.buffer/BaseWebBuffer.readInt|readInt(){}[0]
+    open fun readLong(): kotlin/Long // com.ditchoom.buffer/BaseWebBuffer.readLong|readLong(){}[0]
+    open fun readShort(): kotlin/Short // com.ditchoom.buffer/BaseWebBuffer.readShort|readShort(){}[0]
+    open fun resetForRead() // com.ditchoom.buffer/BaseWebBuffer.resetForRead|resetForRead(){}[0]
+    open fun resetForWrite() // com.ditchoom.buffer/BaseWebBuffer.resetForWrite|resetForWrite(){}[0]
+    open fun set(kotlin/Int, kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.set|set(kotlin.Int;kotlin.Byte){}[0]
+    open fun set(kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.set|set(kotlin.Int;kotlin.Int){}[0]
+    open fun set(kotlin/Int, kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.set|set(kotlin.Int;kotlin.Long){}[0]
+    open fun set(kotlin/Int, kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.set|set(kotlin.Int;kotlin.Short){}[0]
+    open fun setLimit(kotlin/Int) // com.ditchoom.buffer/BaseWebBuffer.setLimit|setLimit(kotlin.Int){}[0]
+    open fun writeByte(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.writeByte|writeByte(kotlin.Byte){}[0]
+    open fun writeInt(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.writeInt|writeInt(kotlin.Int){}[0]
+    open fun writeLong(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.writeLong|writeLong(kotlin.Long){}[0]
+    open fun writeShort(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/BaseWebBuffer.writeShort|writeShort(kotlin.Short){}[0]
+}
+
+// Targets: [linux]
+final class com.ditchoom.buffer/NativeBuffer : com.ditchoom.buffer/CloseableBuffer, com.ditchoom.buffer/NativeMemoryAccess, com.ditchoom.buffer/PlatformBuffer { // com.ditchoom.buffer/NativeBuffer|null[0]
+    final val byteOrder // com.ditchoom.buffer/NativeBuffer.byteOrder|{}byteOrder[0]
+        final fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer/NativeBuffer.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
+    final val capacity // com.ditchoom.buffer/NativeBuffer.capacity|{}capacity[0]
+        final fun <get-capacity>(): kotlin/Int // com.ditchoom.buffer/NativeBuffer.capacity.<get-capacity>|<get-capacity>(){}[0]
+    final val isFreed // com.ditchoom.buffer/NativeBuffer.isFreed|{}isFreed[0]
+        final fun <get-isFreed>(): kotlin/Boolean // com.ditchoom.buffer/NativeBuffer.isFreed.<get-isFreed>|<get-isFreed>(){}[0]
+    final val nativeAddress // com.ditchoom.buffer/NativeBuffer.nativeAddress|{}nativeAddress[0]
+        final fun <get-nativeAddress>(): kotlin/Long // com.ditchoom.buffer/NativeBuffer.nativeAddress.<get-nativeAddress>|<get-nativeAddress>(){}[0]
+    final val nativeSize // com.ditchoom.buffer/NativeBuffer.nativeSize|{}nativeSize[0]
+        final fun <get-nativeSize>(): kotlin/Long // com.ditchoom.buffer/NativeBuffer.nativeSize.<get-nativeSize>|<get-nativeSize>(){}[0]
+
+    final fun <#A1: kotlin/Any?> readText(kotlin/Int, com.ditchoom.buffer/TextPolicy<*, #A1>): #A1 // com.ditchoom.buffer/NativeBuffer.readText|readText(kotlin.Int;com.ditchoom.buffer.TextPolicy<*,0:0>){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> writeText(kotlin/CharSequence, com.ditchoom.buffer/TextPolicy<#A1, *>): #A1 // com.ditchoom.buffer/NativeBuffer.writeText|writeText(kotlin.CharSequence;com.ditchoom.buffer.TextPolicy<0:0,*>){0§<kotlin.Any?>}[0]
+    final fun close() // com.ditchoom.buffer/NativeBuffer.close|close(){}[0]
+    final fun contentEquals(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer/NativeBuffer.contentEquals|contentEquals(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun decodeBase64Into(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/NativeBuffer.decodeBase64Into|decodeBase64Into(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int){}[0]
+    final fun decodeHexInto(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/NativeBuffer.decodeHexInto|decodeHexInto(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int){}[0]
+    final fun encodeBase64Into(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int, kotlin/Boolean, kotlin/Boolean) // com.ditchoom.buffer/NativeBuffer.encodeBase64Into|encodeBase64Into(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun encodeHexInto(com.ditchoom.buffer/WriteBuffer, kotlin/Int, kotlin/Int, kotlin/Boolean) // com.ditchoom.buffer/NativeBuffer.encodeHexInto|encodeHexInto(com.ditchoom.buffer.WriteBuffer;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/NativeBuffer.equals|equals(kotlin.Any?){}[0]
+    final fun fill(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.fill|fill(kotlin.Byte){}[0]
+    final fun freeNativeMemory() // com.ditchoom.buffer/NativeBuffer.freeNativeMemory|freeNativeMemory(){}[0]
+    final fun get(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/NativeBuffer.get|get(kotlin.Int){}[0]
+    final fun getInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/NativeBuffer.getInt|getInt(kotlin.Int){}[0]
+    final fun getLong(kotlin/Int): kotlin/Long // com.ditchoom.buffer/NativeBuffer.getLong|getLong(kotlin.Int){}[0]
+    final fun getLongUnchecked(kotlin/Int): kotlin/Long // com.ditchoom.buffer/NativeBuffer.getLongUnchecked|getLongUnchecked(kotlin.Int){}[0]
+    final fun getShort(kotlin/Int): kotlin/Short // com.ditchoom.buffer/NativeBuffer.getShort|getShort(kotlin.Int){}[0]
+    final fun getUnchecked(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/NativeBuffer.getUnchecked|getUnchecked(kotlin.Int){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/NativeBuffer.hashCode|hashCode(){}[0]
+    final fun hashRange(kotlin/Int, kotlin/Int): kotlin/Long // com.ditchoom.buffer/NativeBuffer.hashRange|hashRange(kotlin.Int;kotlin.Int){}[0]
+    final fun indexOf(kotlin/Byte): kotlin/Int // com.ditchoom.buffer/NativeBuffer.indexOf|indexOf(kotlin.Byte){}[0]
+    final fun indexOf(kotlin/Int, kotlin/Boolean): kotlin/Int // com.ditchoom.buffer/NativeBuffer.indexOf|indexOf(kotlin.Int;kotlin.Boolean){}[0]
+    final fun indexOf(kotlin/Long, kotlin/Boolean): kotlin/Int // com.ditchoom.buffer/NativeBuffer.indexOf|indexOf(kotlin.Long;kotlin.Boolean){}[0]
+    final fun indexOf(kotlin/Short, kotlin/Boolean): kotlin/Int // com.ditchoom.buffer/NativeBuffer.indexOf|indexOf(kotlin.Short;kotlin.Boolean){}[0]
+    final fun isClosed(): kotlin/Boolean // com.ditchoom.buffer/NativeBuffer.isClosed|isClosed(){}[0]
+    final fun limit(): kotlin/Int // com.ditchoom.buffer/NativeBuffer.limit|limit(){}[0]
+    final fun mismatch(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer/NativeBuffer.mismatch|mismatch(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun position(): kotlin/Int // com.ditchoom.buffer/NativeBuffer.position|position(){}[0]
+    final fun position(kotlin/Int) // com.ditchoom.buffer/NativeBuffer.position|position(kotlin.Int){}[0]
+    final fun readByte(): kotlin/Byte // com.ditchoom.buffer/NativeBuffer.readByte|readByte(){}[0]
+    final fun readByteArray(kotlin/Int): kotlin/ByteArray // com.ditchoom.buffer/NativeBuffer.readByteArray|readByteArray(kotlin.Int){}[0]
+    final fun readInt(): kotlin/Int // com.ditchoom.buffer/NativeBuffer.readInt|readInt(){}[0]
+    final fun readInto(kotlin/ByteArray, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/NativeBuffer.readInto|readInto(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun readLong(): kotlin/Long // com.ditchoom.buffer/NativeBuffer.readLong|readLong(){}[0]
+    final fun readShort(): kotlin/Short // com.ditchoom.buffer/NativeBuffer.readShort|readShort(){}[0]
+    final fun readString(kotlin/Int, com.ditchoom.buffer/Charset): kotlin/String // com.ditchoom.buffer/NativeBuffer.readString|readString(kotlin.Int;com.ditchoom.buffer.Charset){}[0]
+    final fun resetForRead() // com.ditchoom.buffer/NativeBuffer.resetForRead|resetForRead(){}[0]
+    final fun resetForWrite() // com.ditchoom.buffer/NativeBuffer.resetForWrite|resetForWrite(){}[0]
+    final fun set(kotlin/Int, kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.set|set(kotlin.Int;kotlin.Byte){}[0]
+    final fun set(kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.set|set(kotlin.Int;kotlin.Int){}[0]
+    final fun set(kotlin/Int, kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.set|set(kotlin.Int;kotlin.Long){}[0]
+    final fun set(kotlin/Int, kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.set|set(kotlin.Int;kotlin.Short){}[0]
+    final fun setLimit(kotlin/Int) // com.ditchoom.buffer/NativeBuffer.setLimit|setLimit(kotlin.Int){}[0]
+    final fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/NativeBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer/NativeBuffer.toString|toString(){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer/NativeBuffer.write|write(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/NativeBuffer.write|write(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+    final fun writeByte(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.writeByte|writeByte(kotlin.Byte){}[0]
+    final fun writeBytes(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.writeBytes|writeBytes(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun writeInt(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.writeInt|writeInt(kotlin.Int){}[0]
+    final fun writeLong(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.writeLong|writeLong(kotlin.Long){}[0]
+    final fun writeShort(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.writeShort|writeShort(kotlin.Short){}[0]
+    final fun writeString(kotlin/CharSequence, com.ditchoom.buffer/Charset): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/NativeBuffer.writeString|writeString(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+    final fun xorMask(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/NativeBuffer.xorMask|xorMask(kotlin.Int;kotlin.Int){}[0]
+    final fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/NativeBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+
+    final object Companion { // com.ditchoom.buffer/NativeBuffer.Companion|null[0]
+        final fun allocate(kotlin/Int, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/NativeBuffer // com.ditchoom.buffer/NativeBuffer.Companion.allocate|allocate(kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+        final fun wrapExternal(kotlin/Long, kotlin/Int, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/NativeBuffer // com.ditchoom.buffer/NativeBuffer.Companion.wrapExternal|wrapExternal(kotlin.Long;kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+    }
+}
+
+// Targets: [js]
+final class com.ditchoom.buffer/JsBuffer : com.ditchoom.buffer/BaseWebBuffer, com.ditchoom.buffer/ManagedMemoryAccess, com.ditchoom.buffer/NativeMemoryAccess, com.ditchoom.buffer/SharedMemoryAccess { // com.ditchoom.buffer/JsBuffer|null[0]
+    constructor <init>(org.khronos.webgl/Int8Array, com.ditchoom.buffer/ByteOrder = ..., js.buffer/SharedArrayBuffer? = ...) // com.ditchoom.buffer/JsBuffer.<init>|<init>(org.khronos.webgl.Int8Array;com.ditchoom.buffer.ByteOrder;js.buffer.SharedArrayBuffer?){}[0]
+
+    final val arrayOffset // com.ditchoom.buffer/JsBuffer.arrayOffset|{}arrayOffset[0]
+        final fun <get-arrayOffset>(): kotlin/Int // com.ditchoom.buffer/JsBuffer.arrayOffset.<get-arrayOffset>|<get-arrayOffset>(){}[0]
+    final val backingArray // com.ditchoom.buffer/JsBuffer.backingArray|{}backingArray[0]
+        final fun <get-backingArray>(): kotlin/ByteArray // com.ditchoom.buffer/JsBuffer.backingArray.<get-backingArray>|<get-backingArray>(){}[0]
+    final val buffer // com.ditchoom.buffer/JsBuffer.buffer|{}buffer[0]
+        final fun <get-buffer>(): org.khronos.webgl/Int8Array // com.ditchoom.buffer/JsBuffer.buffer.<get-buffer>|<get-buffer>(){}[0]
+    final val isShared // com.ditchoom.buffer/JsBuffer.isShared|{}isShared[0]
+        final fun <get-isShared>(): kotlin/Boolean // com.ditchoom.buffer/JsBuffer.isShared.<get-isShared>|<get-isShared>(){}[0]
+    final val nativeAddress // com.ditchoom.buffer/JsBuffer.nativeAddress|{}nativeAddress[0]
+        final fun <get-nativeAddress>(): kotlin/Long // com.ditchoom.buffer/JsBuffer.nativeAddress.<get-nativeAddress>|<get-nativeAddress>(){}[0]
+    final val nativeSize // com.ditchoom.buffer/JsBuffer.nativeSize|{}nativeSize[0]
+        final fun <get-nativeSize>(): kotlin/Long // com.ditchoom.buffer/JsBuffer.nativeSize.<get-nativeSize>|<get-nativeSize>(){}[0]
+    final val sharedArrayBuffer // com.ditchoom.buffer/JsBuffer.sharedArrayBuffer|{}sharedArrayBuffer[0]
+        final fun <get-sharedArrayBuffer>(): js.buffer/SharedArrayBuffer? // com.ditchoom.buffer/JsBuffer.sharedArrayBuffer.<get-sharedArrayBuffer>|<get-sharedArrayBuffer>(){}[0]
+
+    final fun <#A1: kotlin/Any?> writeText(kotlin/CharSequence, com.ditchoom.buffer/TextPolicy<#A1, *>): #A1 // com.ditchoom.buffer/JsBuffer.writeText|writeText(kotlin.CharSequence;com.ditchoom.buffer.TextPolicy<0:0,*>){0§<kotlin.Any?>}[0]
+    final fun contentEquals(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer/JsBuffer.contentEquals|contentEquals(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/JsBuffer.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/JsBuffer.hashCode|hashCode(){}[0]
+    final fun indexOf(kotlin/Byte): kotlin/Int // com.ditchoom.buffer/JsBuffer.indexOf|indexOf(kotlin.Byte){}[0]
+    final fun mismatch(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer/JsBuffer.mismatch|mismatch(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun readByteArray(kotlin/Int): kotlin/ByteArray // com.ditchoom.buffer/JsBuffer.readByteArray|readByteArray(kotlin.Int){}[0]
+    final fun readInto(kotlin/ByteArray, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/JsBuffer.readInto|readInto(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun readString(kotlin/Int, com.ditchoom.buffer/Charset): kotlin/String // com.ditchoom.buffer/JsBuffer.readString|readString(kotlin.Int;com.ditchoom.buffer.Charset){}[0]
+    final fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/JsBuffer // com.ditchoom.buffer/JsBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer/JsBuffer.write|write(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun writeBytes(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/JsBuffer.writeBytes|writeBytes(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun writeString(kotlin/CharSequence, com.ditchoom.buffer/Charset): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/JsBuffer.writeString|writeString(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+    final fun xorMask(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/JsBuffer.xorMask|xorMask(kotlin.Int;kotlin.Int){}[0]
+    final fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/JsBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+
+    final object Companion // com.ditchoom.buffer/JsBuffer.Companion|null[0]
+}
+
+// Targets: [js]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/wrap(org.khronos.webgl/ArrayBuffer, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/wrap|wrap@com.ditchoom.buffer.PlatformBuffer.Companion(org.khronos.webgl.ArrayBuffer;com.ditchoom.buffer.ByteOrder){}[0]
+
+// Targets: [js]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/wrap(org.khronos.webgl/Int8Array, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/wrap|wrap@com.ditchoom.buffer.PlatformBuffer.Companion(org.khronos.webgl.Int8Array;com.ditchoom.buffer.ByteOrder){}[0]
+
+// Targets: [wasmJs]
+final class com.ditchoom.buffer/AllocationStats { // com.ditchoom.buffer/AllocationStats|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/AllocationStats.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val freeListBytes // com.ditchoom.buffer/AllocationStats.freeListBytes|{}freeListBytes[0]
+        final fun <get-freeListBytes>(): kotlin/Int // com.ditchoom.buffer/AllocationStats.freeListBytes.<get-freeListBytes>|<get-freeListBytes>(){}[0]
+    final val heapBase // com.ditchoom.buffer/AllocationStats.heapBase|{}heapBase[0]
+        final fun <get-heapBase>(): kotlin/Int // com.ditchoom.buffer/AllocationStats.heapBase.<get-heapBase>|<get-heapBase>(){}[0]
+    final val nextOffset // com.ditchoom.buffer/AllocationStats.nextOffset|{}nextOffset[0]
+        final fun <get-nextOffset>(): kotlin/Int // com.ditchoom.buffer/AllocationStats.nextOffset.<get-nextOffset>|<get-nextOffset>(){}[0]
+    final val poolBytes // com.ditchoom.buffer/AllocationStats.poolBytes|{}poolBytes[0]
+        final fun <get-poolBytes>(): kotlin/Int // com.ditchoom.buffer/AllocationStats.poolBytes.<get-poolBytes>|<get-poolBytes>(){}[0]
+    final val reusedBlocks // com.ditchoom.buffer/AllocationStats.reusedBlocks|{}reusedBlocks[0]
+        final fun <get-reusedBlocks>(): kotlin/Int // com.ditchoom.buffer/AllocationStats.reusedBlocks.<get-reusedBlocks>|<get-reusedBlocks>(){}[0]
+    final val totalAllocated // com.ditchoom.buffer/AllocationStats.totalAllocated|{}totalAllocated[0]
+        final fun <get-totalAllocated>(): kotlin/Int // com.ditchoom.buffer/AllocationStats.totalAllocated.<get-totalAllocated>|<get-totalAllocated>(){}[0]
+
+    final fun component1(): kotlin/Int // com.ditchoom.buffer/AllocationStats.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.ditchoom.buffer/AllocationStats.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // com.ditchoom.buffer/AllocationStats.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // com.ditchoom.buffer/AllocationStats.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // com.ditchoom.buffer/AllocationStats.component5|component5(){}[0]
+    final fun component6(): kotlin/Int // com.ditchoom.buffer/AllocationStats.component6|component6(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): com.ditchoom.buffer/AllocationStats // com.ditchoom.buffer/AllocationStats.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/AllocationStats.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/AllocationStats.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer/AllocationStats.toString|toString(){}[0]
+}
+
+// Targets: [wasmJs]
+final class com.ditchoom.buffer/LinearBuffer : com.ditchoom.buffer/BaseWebBuffer, com.ditchoom.buffer/CloseableBuffer, com.ditchoom.buffer/NativeMemoryAccess { // com.ditchoom.buffer/LinearBuffer|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, com.ditchoom.buffer/ByteOrder, kotlin/Boolean = ..., com.ditchoom.buffer/LinearBuffer? = ...) // com.ditchoom.buffer/LinearBuffer.<init>|<init>(kotlin.Int;kotlin.Int;com.ditchoom.buffer.ByteOrder;kotlin.Boolean;com.ditchoom.buffer.LinearBuffer?){}[0]
+
+    final val isFreed // com.ditchoom.buffer/LinearBuffer.isFreed|{}isFreed[0]
+        final fun <get-isFreed>(): kotlin/Boolean // com.ditchoom.buffer/LinearBuffer.isFreed.<get-isFreed>|<get-isFreed>(){}[0]
+    final val linearMemoryOffset // com.ditchoom.buffer/LinearBuffer.linearMemoryOffset|{}linearMemoryOffset[0]
+        final fun <get-linearMemoryOffset>(): kotlin/Int // com.ditchoom.buffer/LinearBuffer.linearMemoryOffset.<get-linearMemoryOffset>|<get-linearMemoryOffset>(){}[0]
+    final val nativeAddress // com.ditchoom.buffer/LinearBuffer.nativeAddress|{}nativeAddress[0]
+        final fun <get-nativeAddress>(): kotlin/Long // com.ditchoom.buffer/LinearBuffer.nativeAddress.<get-nativeAddress>|<get-nativeAddress>(){}[0]
+    final val nativeSize // com.ditchoom.buffer/LinearBuffer.nativeSize|{}nativeSize[0]
+        final fun <get-nativeSize>(): kotlin/Long // com.ditchoom.buffer/LinearBuffer.nativeSize.<get-nativeSize>|<get-nativeSize>(){}[0]
+
+    final fun <#A1: kotlin/Any?> writeText(kotlin/CharSequence, com.ditchoom.buffer/TextPolicy<#A1, *>): #A1 // com.ditchoom.buffer/LinearBuffer.writeText|writeText(kotlin.CharSequence;com.ditchoom.buffer.TextPolicy<0:0,*>){0§<kotlin.Any?>}[0]
+    final fun contentEquals(com.ditchoom.buffer/ReadBuffer): kotlin/Boolean // com.ditchoom.buffer/LinearBuffer.contentEquals|contentEquals(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/LinearBuffer.equals|equals(kotlin.Any?){}[0]
+    final fun freeNativeMemory() // com.ditchoom.buffer/LinearBuffer.freeNativeMemory|freeNativeMemory(){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/LinearBuffer.hashCode|hashCode(){}[0]
+    final fun indexOf(kotlin/Byte): kotlin/Int // com.ditchoom.buffer/LinearBuffer.indexOf|indexOf(kotlin.Byte){}[0]
+    final fun mismatch(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer/LinearBuffer.mismatch|mismatch(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun readByteArray(kotlin/Int): kotlin/ByteArray // com.ditchoom.buffer/LinearBuffer.readByteArray|readByteArray(kotlin.Int){}[0]
+    final fun readInto(kotlin/ByteArray, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/LinearBuffer.readInto|readInto(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun readString(kotlin/Int, com.ditchoom.buffer/Charset): kotlin/String // com.ditchoom.buffer/LinearBuffer.readString|readString(kotlin.Int;com.ditchoom.buffer.Charset){}[0]
+    final fun readToJsArray(kotlin.js/JsAny, kotlin/Int = ..., kotlin/Int) // com.ditchoom.buffer/LinearBuffer.readToJsArray|readToJsArray(kotlin.js.JsAny;kotlin.Int;kotlin.Int){}[0]
+    final fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/LinearBuffer // com.ditchoom.buffer/LinearBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer/LinearBuffer.write|write(com.ditchoom.buffer.ReadBuffer){}[0]
+    final fun write(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/LinearBuffer.write|write(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+    final fun writeBytes(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/LinearBuffer.writeBytes|writeBytes(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun writeFromJsArray(kotlin.js/JsAny, kotlin/Int = ..., kotlin/Int): com.ditchoom.buffer/LinearBuffer // com.ditchoom.buffer/LinearBuffer.writeFromJsArray|writeFromJsArray(kotlin.js.JsAny;kotlin.Int;kotlin.Int){}[0]
+    final fun writeString(kotlin/CharSequence, com.ditchoom.buffer/Charset): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/LinearBuffer.writeString|writeString(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+    final fun xorMask(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/LinearBuffer.xorMask|xorMask(kotlin.Int;kotlin.Int){}[0]
+    final fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/LinearBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+}
+
+// Targets: [wasmJs]
+sealed class com.ditchoom.buffer/LinearMemoryFault : kotlin/IllegalStateException { // com.ditchoom.buffer/LinearMemoryFault|null[0]
+    final val heapBase // com.ditchoom.buffer/LinearMemoryFault.heapBase|{}heapBase[0]
+        final fun <get-heapBase>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.heapBase.<get-heapBase>|<get-heapBase>(){}[0]
+    final val heapEnd // com.ditchoom.buffer/LinearMemoryFault.heapEnd|{}heapEnd[0]
+        final fun <get-heapEnd>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.heapEnd.<get-heapEnd>|<get-heapEnd>(){}[0]
+    final val nextOffset // com.ditchoom.buffer/LinearMemoryFault.nextOffset|{}nextOffset[0]
+        final fun <get-nextOffset>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.nextOffset.<get-nextOffset>|<get-nextOffset>(){}[0]
+    final val poolBytes // com.ditchoom.buffer/LinearMemoryFault.poolBytes|{}poolBytes[0]
+        final fun <get-poolBytes>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.poolBytes.<get-poolBytes>|<get-poolBytes>(){}[0]
+    open val message // com.ditchoom.buffer/LinearMemoryFault.message|{}message[0]
+        open fun <get-message>(): kotlin/String // com.ditchoom.buffer/LinearMemoryFault.message.<get-message>|<get-message>(){}[0]
+
+    final class FreeListCorruption : com.ditchoom.buffer/LinearMemoryFault { // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption|null[0]
+        final val inBlock // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.inBlock|{}inBlock[0]
+            final fun <get-inBlock>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.inBlock.<get-inBlock>|<get-inBlock>(){}[0]
+        final val offset // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.offset|{}offset[0]
+            final fun <get-offset>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.offset.<get-offset>|<get-offset>(){}[0]
+        final val site // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.site|{}site[0]
+            final fun <get-site>(): com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.site.<get-site>|<get-site>(){}[0]
+        final val sizeClassBytes // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.sizeClassBytes|{}sizeClassBytes[0]
+            final fun <get-sizeClassBytes>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.sizeClassBytes.<get-sizeClassBytes>|<get-sizeClassBytes>(){}[0]
+
+        final enum class Site : kotlin/Enum<com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site> { // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site|null[0]
+            enum entry Head // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site.Head|null[0]
+            enum entry Link // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site.Link|null[0]
+
+            final val entries // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site.entries|#static{}entries[0]
+                final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site> // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site.entries.<get-entries>|<get-entries>#static(){}[0]
+
+            final fun valueOf(kotlin/String): com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site.valueOf|valueOf#static(kotlin.String){}[0]
+            final fun values(): kotlin/Array<com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site> // com.ditchoom.buffer/LinearMemoryFault.FreeListCorruption.Site.values|values#static(){}[0]
+        }
+    }
+
+    final class RuntimeScratchBreach : com.ditchoom.buffer/LinearMemoryFault { // com.ditchoom.buffer/LinearMemoryFault.RuntimeScratchBreach|null[0]
+        final val overwrittenWords // com.ditchoom.buffer/LinearMemoryFault.RuntimeScratchBreach.overwrittenWords|{}overwrittenWords[0]
+            final fun <get-overwrittenWords>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.RuntimeScratchBreach.overwrittenWords.<get-overwrittenWords>|<get-overwrittenWords>(){}[0]
+        final val reserveBytes // com.ditchoom.buffer/LinearMemoryFault.RuntimeScratchBreach.reserveBytes|{}reserveBytes[0]
+            final fun <get-reserveBytes>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.RuntimeScratchBreach.reserveBytes.<get-reserveBytes>|<get-reserveBytes>(){}[0]
+        final val totalWords // com.ditchoom.buffer/LinearMemoryFault.RuntimeScratchBreach.totalWords|{}totalWords[0]
+            final fun <get-totalWords>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryFault.RuntimeScratchBreach.totalWords.<get-totalWords>|<get-totalWords>(){}[0]
+    }
+}
+
+// Targets: [wasmJs]
+final object com.ditchoom.buffer/LinearMemoryAllocator { // com.ditchoom.buffer/LinearMemoryAllocator|null[0]
+    final val runtimeScratchReserveBytes // com.ditchoom.buffer/LinearMemoryAllocator.runtimeScratchReserveBytes|{}runtimeScratchReserveBytes[0]
+        final fun <get-runtimeScratchReserveBytes>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.runtimeScratchReserveBytes.<get-runtimeScratchReserveBytes>|<get-runtimeScratchReserveBytes>(){}[0]
+
+    final var lastAlignedSize // com.ditchoom.buffer/LinearMemoryAllocator.lastAlignedSize|{}lastAlignedSize[0]
+        final fun <get-lastAlignedSize>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.lastAlignedSize.<get-lastAlignedSize>|<get-lastAlignedSize>(){}[0]
+
+    final fun allocate(kotlin/Int): kotlin/Pair<kotlin/Int, kotlin/Int> // com.ditchoom.buffer/LinearMemoryAllocator.allocate|allocate(kotlin.Int){}[0]
+    final fun allocateMinimal(kotlin/Int): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.allocateMinimal|allocateMinimal(kotlin.Int){}[0]
+    final fun allocateOffset(kotlin/Int): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.allocateOffset|allocateOffset(kotlin.Int){}[0]
+    final fun allocateWithAlignment(kotlin/Int): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.allocateWithAlignment|allocateWithAlignment(kotlin.Int){}[0]
+    final fun allocateWithBoundsCheck(kotlin/Int): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.allocateWithBoundsCheck|allocateWithBoundsCheck(kotlin.Int){}[0]
+    final fun checkRuntimeScratchCanary(): kotlin/Boolean // com.ditchoom.buffer/LinearMemoryAllocator.checkRuntimeScratchCanary|checkRuntimeScratchCanary(){}[0]
+    final fun configure(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/LinearMemoryAllocator.configure|configure(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun free(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/LinearMemoryAllocator.free|free(kotlin.Int;kotlin.Int){}[0]
+    final fun getAllocationStats(): com.ditchoom.buffer/AllocationStats // com.ditchoom.buffer/LinearMemoryAllocator.getAllocationStats|getAllocationStats(){}[0]
+    final fun reset() // com.ditchoom.buffer/LinearMemoryAllocator.reset|reset(){}[0]
+    final fun testAlignmentOnly(kotlin/Int): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.testAlignmentOnly|testAlignmentOnly(kotlin.Int){}[0]
+    final fun testAlignmentWithAssignment(kotlin/Int): kotlin/Int // com.ditchoom.buffer/LinearMemoryAllocator.testAlignmentWithAssignment|testAlignmentWithAssignment(kotlin.Int){}[0]
+}
+
+// Targets: [wasmJs]
+final object com.ditchoom.buffer/LinearMemoryConfig { // com.ditchoom.buffer/LinearMemoryConfig|null[0]
+    final var initialSizeMB // com.ditchoom.buffer/LinearMemoryConfig.initialSizeMB|{}initialSizeMB[0]
+        final fun <get-initialSizeMB>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryConfig.initialSizeMB.<get-initialSizeMB>|<get-initialSizeMB>(){}[0]
+    final var maxSizeMB // com.ditchoom.buffer/LinearMemoryConfig.maxSizeMB|{}maxSizeMB[0]
+        final fun <get-maxSizeMB>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryConfig.maxSizeMB.<get-maxSizeMB>|<get-maxSizeMB>(){}[0]
+    final var runtimeScratchReserveMB // com.ditchoom.buffer/LinearMemoryConfig.runtimeScratchReserveMB|{}runtimeScratchReserveMB[0]
+        final fun <get-runtimeScratchReserveMB>(): kotlin/Int // com.ditchoom.buffer/LinearMemoryConfig.runtimeScratchReserveMB.<get-runtimeScratchReserveMB>|<get-runtimeScratchReserveMB>(){}[0]
+}
