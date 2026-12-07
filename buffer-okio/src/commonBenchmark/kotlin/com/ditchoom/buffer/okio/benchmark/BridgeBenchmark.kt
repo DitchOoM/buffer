@@ -9,6 +9,7 @@ import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.okio.asOkioSink
 import com.ditchoom.buffer.okio.asOkioSource
+import com.ditchoom.buffer.writeBytes
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
