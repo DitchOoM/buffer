@@ -925,7 +925,8 @@ tasks.register("verifyRuntimeGraph") {
             components.get().forEach { module ->
                 val allowed =
                     module.startsWith("org.jetbrains.kotlin:kotlin-stdlib") ||
-                        module == "org.jetbrains.kotlin:kotlin-dom-api-compat" || // added by the Kotlin/JS plugin itself
+                        // kotlin-dom-api-compat is added by the Kotlin/JS plugin itself
+                        module == "org.jetbrains.kotlin:kotlin-dom-api-compat" ||
                         module == "org.jetbrains:annotations" ||
                         (atomicfuAllowed && module.startsWith("org.jetbrains.kotlinx:atomicfu"))
                 if (!allowed) violations += "$name: $module"
