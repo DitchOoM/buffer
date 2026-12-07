@@ -942,3 +942,15 @@ tasks.register("verifyRuntimeGraph") {
 }
 
 tasks.named("check") { dependsOn("verifyRuntimeGraph") }
+
+tasks.register("printBenchClasspath") {
+    dependsOn("jvmBenchmarkBenchmarkJar", "compileJava21KotlinJvm")
+    val benchmark = kotlin.jvm().compilations.getByName("benchmark")
+    val cp =
+        kotlin
+            .jvm()
+            .compilations["java21"]
+            .output.classesDirs +
+            files(tasks.named("jvmBenchmarkBenchmarkJar").map { it.outputs.files }) + benchmark.runtimeDependencyFiles!!
+    doLast { println("CP=" + cp.files.joinToString(File.pathSeparator)) }
+}
