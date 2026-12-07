@@ -470,15 +470,14 @@ Key rules: `@DispatchValue` must return `Int`. `wire` values are validated at co
 
 For protocols that mix byte orders within a single message, use `@WireOrder(Endianness.Big)` or `@WireOrder(Endianness.Little)` on individual fields. This overrides the message-level `@ProtocolMessage(wireOrder = ...)`. It composes with `@WireBytes` when a custom-width field's byte order also differs from the message default.
 
-### `peekFrameSize` — Generated Stream Framing
+### `frameSize` — Generated Stream Framing
 
-Every codec automatically generates `peekFrameSize(stream: StreamProcessor, baseOffset: Int = 0): Int?` when the frame size is determinable from the wire format. This peeks at a stream to determine the total bytes needed for decode, without consuming data. Eliminates manual peek offset math in streaming loops:
+A generated codec whose shape frames a stream implements `FrameDetector` and emits `frameSize(stream: StreamProcessor, baseOffset: Int = 0): FrameSize`. It peeks at a stream, without consuming data or allocating, to determine the size of the next frame: `FrameSize` is a value class over one `Long`, read with `fold { declared(headerBytes, bodyBytes) / needsMoreData / unframed }` or `foldTotal`. A shape that cannot frame has no `frameSize` and is not a `FrameDetector` (`Codec` is not one), so `FooCodec.frameSize(...)` compiles iff the shape frames. Eliminates manual peek offset math in streaming loops:
 
 ```kotlin
-while (stream.available() >= PacketCodec.MIN_HEADER_BYTES) {
-    val frameSize = PacketCodec.peekFrameSize(stream) ?: break
-    if (stream.available() < frameSize) break
-    val msg = stream.readBufferScoped(frameSize) { PacketCodec.decode(this) }
+while (true) {
+    val msg = PacketCodec.readFrame(stream) ?: break  // null: wait for more bytes
+    handle(msg)
 }
 ```
 
