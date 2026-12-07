@@ -252,85 +252,14 @@ internal class TrackedSlice(
         return inner.mismatch(other)
     }
 
-    override fun hashRange(
-        offset: Int,
-        length: Int,
-    ): Long {
-        checkNotReleased()
-        return inner.hashRange(offset, length)
-    }
-
     override fun indexOf(byte: Byte): Int {
         checkNotReleased()
         return inner.indexOf(byte)
     }
 
-    override fun indexOf(
-        value: Short,
-        aligned: Boolean,
-    ): Int {
-        checkNotReleased()
-        return inner.indexOf(value, aligned)
-    }
-
-    override fun indexOf(
-        value: Int,
-        aligned: Boolean,
-    ): Int {
-        checkNotReleased()
-        return inner.indexOf(value, aligned)
-    }
-
-    override fun indexOf(
-        value: Long,
-        aligned: Boolean,
-    ): Int {
-        checkNotReleased()
-        return inner.indexOf(value, aligned)
-    }
-
     // ========================================================================
     // ReadBuffer — hex / base64 transforms
     // ========================================================================
-
-    override fun encodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        upperCase: Boolean,
-    ) {
-        checkNotReleased()
-        inner.encodeHexInto(dest, offset, length, upperCase)
-    }
-
-    override fun decodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotReleased()
-        inner.decodeHexInto(dest, offset, length)
-    }
-
-    override fun encodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        urlSafe: Boolean,
-        padded: Boolean,
-    ) {
-        checkNotReleased()
-        inner.encodeBase64Into(dest, offset, length, urlSafe, padded)
-    }
-
-    override fun decodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotReleased()
-        inner.decodeBase64Into(dest, offset, length)
-    }
 
     // ========================================================================
     // WriteBuffer — relative writes

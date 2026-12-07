@@ -441,30 +441,6 @@ internal class PooledBuffer(
         return inner.indexOf(byte)
     }
 
-    override fun indexOf(
-        value: Short,
-        aligned: Boolean,
-    ): Int {
-        checkNotFreed()
-        return inner.indexOf(value, aligned)
-    }
-
-    override fun indexOf(
-        value: Int,
-        aligned: Boolean,
-    ): Int {
-        checkNotFreed()
-        return inner.indexOf(value, aligned)
-    }
-
-    override fun indexOf(
-        value: Long,
-        aligned: Boolean,
-    ): Int {
-        checkNotFreed()
-        return inner.indexOf(value, aligned)
-    }
-
     // ========================================================================
     // WriteBuffer — fill (delegate to inner for optimized impls)
     // ========================================================================

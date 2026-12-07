@@ -175,7 +175,6 @@ interface ReadBuffer : PositionBuffer {
         for (i in 0 until length) dst[offset + i] = readByte()
     }
 
-    /** Short-form alias for [readUnsignedByte]. Symmetric with [WriteBuffer.writeUByte]. */
     /**
      * Reads a 16-bit signed integer at the current position and advances position by 2.
      *
@@ -208,9 +207,6 @@ interface ReadBuffer : PositionBuffer {
         }
     }
 
-    /** Reads a 16-bit unsigned integer and advances position by 2. */
-    /** Short-form alias for [readUnsignedShort]. Symmetric with [WriteBuffer.writeUShort]. */
-    /** Gets a 16-bit unsigned integer at the specified index without changing position. */
     /**
      * Reads a 32-bit signed integer at the current position and advances position by 4.
      *
@@ -237,9 +233,6 @@ interface ReadBuffer : PositionBuffer {
         }
     }
 
-    /** Reads a 32-bit unsigned integer and advances position by 4. */
-    /** Short-form alias for [readUnsignedInt]. Symmetric with [WriteBuffer.writeUInt]. */
-    /** Gets a 32-bit unsigned integer at the specified index without changing position. */
     /** Reads a 32-bit IEEE 754 floating point and advances position by 4. */
     fun readFloat(): Float = Float.fromBits(readInt())
 
@@ -272,9 +265,6 @@ interface ReadBuffer : PositionBuffer {
         }
     }
 
-    /** Reads a 64-bit unsigned integer and advances position by 8. */
-    /** Short-form alias for [readUnsignedLong]. Symmetric with [WriteBuffer.writeULong]. */
-    /** Gets a 64-bit unsigned integer at the specified index without changing position. */
     /** Reads a 64-bit IEEE 754 double precision floating point and advances position by 8. */
     fun readDouble(): Double = Double.fromBits(readLong())
 
@@ -411,115 +401,6 @@ interface ReadBuffer : PositionBuffer {
     }
 
     /**
-     * Fast 64-bit content digest over the absolute byte range `[offset, offset + length)`.
-     *
-     * FNV-1a-64, mixing whole 8-byte words then the byte tail. Intended for hash-table bucketing where
-     * collisions are resolved by an explicit [regionEquals]. The value is consistent across buffers
-     * sharing the same [byteOrder]; it does not change [position]. Native backends override this to run
-     * the whole digest in C with raw pointer arithmetic (no per-element pointer materialization).
-     */
-    fun hashRange(
-        offset: Int,
-        length: Int,
-    ): Long {
-        requireRange(offset, length)
-        return fnv1aHashRange(FNV64_OFFSET_BASIS, offset, length, { getLongUnchecked(it) }, { getUnchecked(it) })
-    }
-
-    /**
-     * Hex-encodes the absolute source range `[offset, offset + length)` into [dest], writing
-     * `2 * length` ASCII hex bytes (high nibble first) at [dest]'s current position and advancing it.
-     * Does not change this buffer's [position].
-     *
-     * "Zero-copy": the bytes flow straight from this buffer into [dest] with no intermediate
-     * `String`/`ByteArray`. Native backends override this to run the whole transform in C over raw
-     * pointers when [dest] is also native memory (see `buf_hex_encode`).
-     *
-     * @param dest destination buffer that receives the ASCII hex bytes
-     * @param offset absolute index of the first source byte
-     * @param length number of source bytes to encode
-     * @param upperCase emit 'A'-'F' instead of 'a'-'f'
-     */
-    fun encodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        upperCase: Boolean = false,
-    ) {
-        requireRange(offset, length)
-        encodeHexCommon(offset, length, upperCase, dest)
-    }
-
-    /**
-     * Hex-decodes the absolute source range `[offset, offset + length)` (an even count of ASCII hex
-     * bytes) into [dest], writing `length / 2` decoded bytes at [dest]'s current position and advancing
-     * it. Does not change this buffer's [position].
-     *
-     * Native backends override this to run the whole transform in C over raw pointers when [dest] is
-     * also native memory (see `buf_hex_decode`).
-     *
-     * @param dest destination buffer that receives the decoded bytes
-     * @param offset absolute index of the first source hex byte
-     * @param length number of source hex bytes (must be even)
-     * @throws IllegalArgumentException if [length] is odd or a source byte is not a hex digit.
-     */
-    fun decodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        requireRange(offset, length)
-        decodeHexFallback(offset, length, { getUnchecked(it) }, { dest.writeByte(it) })
-    }
-
-    /**
-     * Base64-encodes the absolute source range `[offset, offset + length)` (RFC 4648) into [dest] at
-     * [dest]'s current position, advancing it by the encoded length. Does not change this buffer's
-     * [position].
-     *
-     * Native backends override this to run the whole transform in C over raw pointers when [dest] is
-     * also native memory (see `buf_base64_encode`).
-     *
-     * @param dest destination buffer that receives the ASCII Base64 bytes
-     * @param offset absolute index of the first source byte
-     * @param length number of source bytes to encode
-     * @param urlSafe use the URL-safe alphabet ('-' '_') instead of the standard one ('+' '/')
-     * @param padded append '=' padding so the output length is a multiple of 4
-     */
-    fun encodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        urlSafe: Boolean = false,
-        padded: Boolean = true,
-    ) {
-        requireRange(offset, length)
-        encodeBase64Common(offset, length, urlSafe, padded, dest)
-    }
-
-    /**
-     * Base64-decodes the absolute source range `[offset, offset + length)` into [dest] at [dest]'s
-     * current position, advancing it by the decoded length. Accepts both the standard and URL-safe
-     * alphabets and tolerates missing padding. Does not change this buffer's [position].
-     *
-     * Native backends override this to run the whole transform in C over raw pointers when [dest] is
-     * also native memory (see `buf_base64_decode`).
-     *
-     * @param dest destination buffer that receives the decoded bytes
-     * @param offset absolute index of the first source Base64 byte
-     * @param length number of source Base64 bytes
-     * @throws IllegalArgumentException if a source byte (before padding) is not a Base64 digit.
-     */
-    fun decodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        requireRange(offset, length)
-        decodeBase64Fallback(offset, length, { getUnchecked(it) }, { dest.writeByte(it) })
-    }
-
-    /**
      * Finds the first occurrence of a single byte within this buffer.
      *
      * Uses optimized bulk search (8 bytes at a time with SIMD-like tricks) when possible.
@@ -537,104 +418,10 @@ interface ReadBuffer : PositionBuffer {
             getByte = { get(it) },
         )
 
-    /**
-     * Finds the first occurrence of a Short value within this buffer.
-     *
-     * Searches for the 2-byte representation of [value] using the buffer's byte order.
-     *
-     * @param value The Short value to search for
-     * @param aligned If true, only searches at 2-byte aligned positions from current position.
-     *        This enables SIMD auto-vectorization on native platforms. Use when values were
-     *        written with writeShort() or when data is known to be 2-byte aligned.
-     * @return The relative index where the value starts (relative to current position),
-     *         or -1 if not found
-     */
-    fun indexOf(
-        value: Short,
-        aligned: Boolean = false,
-    ): Int {
-        val size = remaining()
-        if (size < 2) return -1
-
-        val pos = position()
-        val step = if (aligned) 2 else 1
-        val searchLimit = size - 1
-
-        for (i in 0 until searchLimit step step) {
-            if (getShort(pos + i) == value) {
-                return i
-            }
-        }
-        return -1
-    }
-
-    /**
-     * Finds the first occurrence of an Int value within this buffer.
-     *
-     * Searches for the 4-byte representation of [value] using the buffer's byte order.
-     *
-     * @param value The Int value to search for
-     * @param aligned If true, only searches at 4-byte aligned positions from current position.
-     *        This enables SIMD auto-vectorization on native platforms. Use when values were
-     *        written with writeInt() or when data is known to be 4-byte aligned.
-     * @return The relative index where the value starts (relative to current position),
-     *         or -1 if not found
-     */
-    fun indexOf(
-        value: Int,
-        aligned: Boolean = false,
-    ): Int {
-        val size = remaining()
-        if (size < Int.SIZE_BYTES) return -1
-
-        val pos = position()
-        val step = if (aligned) Int.SIZE_BYTES else 1
-        val searchLimit = size - (Int.SIZE_BYTES - 1)
-
-        for (i in 0 until searchLimit step step) {
-            if (getInt(pos + i) == value) {
-                return i
-            }
-        }
-        return -1
-    }
-
-    /**
-     * Finds the first occurrence of a Long value within this buffer.
-     *
-     * Searches for the 8-byte representation of [value] using the buffer's byte order.
-     *
-     * @param value The Long value to search for
-     * @param aligned If true, only searches at 8-byte aligned positions from current position.
-     *        This enables SIMD auto-vectorization on native platforms. Use when values were
-     *        written with writeLong() or when data is known to be 8-byte aligned.
-     * @return The relative index where the value starts (relative to current position),
-     *         or -1 if not found
-     */
-    fun indexOf(
-        value: Long,
-        aligned: Boolean = false,
-    ): Int {
-        val size = remaining()
-        if (size < Long.SIZE_BYTES) return -1
-
-        val pos = position()
-        val step = if (aligned) Long.SIZE_BYTES else 1
-        val searchLimit = size - (Long.SIZE_BYTES - 1)
-
-        for (i in 0 until searchLimit step step) {
-            if (getLong(pos + i) == value) {
-                return i
-            }
-        }
-        return -1
-    }
-
     // ===== Bulk Primitive Read Operations =====
     // These methods read arrays of primitives efficiently.
     // Optimized implementations may use SIMD-like patterns (long-pairs)
     // for ~3x performance improvement on byte-swapping operations.
-
 }
 
 /**

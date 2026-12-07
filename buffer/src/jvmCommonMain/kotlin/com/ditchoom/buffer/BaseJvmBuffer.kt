@@ -869,7 +869,7 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Optimized Short indexOf using ByteBuffer operations.
      */
-    override fun indexOf(
+    internal fun indexOfShortJvm(
         value: Short,
         aligned: Boolean,
     ): Int {
@@ -890,7 +890,7 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Optimized Int indexOf using ByteBuffer operations.
      */
-    override fun indexOf(
+    internal fun indexOfIntJvm(
         value: Int,
         aligned: Boolean,
     ): Int {
@@ -911,7 +911,7 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Optimized Long indexOf using ByteBuffer operations.
      */
-    override fun indexOf(
+    internal fun indexOfLongJvm(
         value: Long,
         aligned: Boolean,
     ): Int {

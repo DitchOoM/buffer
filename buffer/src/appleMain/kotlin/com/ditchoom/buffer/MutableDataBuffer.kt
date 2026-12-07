@@ -1,11 +1,5 @@
 package com.ditchoom.buffer
 
-import com.ditchoom.buffer.cinterop.buf_indexof_int
-import com.ditchoom.buffer.cinterop.buf_indexof_int_aligned
-import com.ditchoom.buffer.cinterop.buf_indexof_long
-import com.ditchoom.buffer.cinterop.buf_indexof_long_aligned
-import com.ditchoom.buffer.cinterop.buf_indexof_short
-import com.ditchoom.buffer.cinterop.buf_indexof_short_aligned
 import com.ditchoom.buffer.cinterop.buf_mismatch
 import com.ditchoom.buffer.cinterop.buf_xor_mask
 import com.ditchoom.buffer.cinterop.buf_xor_mask_copy
@@ -171,62 +165,11 @@ class MutableDataBuffer private constructor(
     // Whole FNV digest in C (raw pointer arithmetic, no per-element CPointer materialization) — via the
     // shared nativeFnv1aHashRange (buf_fnv1a_64). Mirrors the linux NativeBuffer override so both native
     // backends get the same fast path from one place (see ReadBuffer.hashRange default).
-    override fun hashRange(
-        offset: Int,
-        length: Int,
-    ): Long {
-        requireIndex(offset, length)
-        return nativeFnv1aHashRange(
-            (bytePointer + offset)!!,
-            length,
-            bigEndian = byteOrder == ByteOrder.BIG_ENDIAN,
-        )
-    }
-
     // Hex transform in C (raw pointer-to-pointer, shuffle-vectorized) when dest is also native — see
     // nativeEncodeHexInto / buf_hex_encode; falls back to the portable common path otherwise. Mirrors
     // the linux NativeBuffer override so both native backends share one fast path.
-    override fun encodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        upperCase: Boolean,
-    ) {
-        requireIndex(offset, length)
-        nativeEncodeHexInto(nativeAddress, dest, offset, length, upperCase)
-    }
-
-    override fun decodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        requireIndex(offset, length)
-        nativeDecodeHexInto(nativeAddress, dest, offset, length)
-    }
-
     // Base64 transform in C when dest is also native — see nativeEncodeBase64Into / buf_base64_encode;
     // falls back to the portable common path otherwise. Mirrors the linux NativeBuffer override.
-    override fun encodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        urlSafe: Boolean,
-        padded: Boolean,
-    ) {
-        requireIndex(offset, length)
-        nativeEncodeBase64Into(nativeAddress, dest, offset, length, urlSafe, padded)
-    }
-
-    override fun decodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        requireIndex(offset, length)
-        nativeDecodeBase64Into(nativeAddress, dest, offset, length)
-    }
-
     override fun readShort(): Short {
         requireReadable(2)
         val ptr = (bytePointer + position)!!.reinterpret<ShortVar>()
@@ -696,63 +639,6 @@ class MutableDataBuffer private constructor(
         }
     }
 
-    /**
-     * Optimized indexOf(Short) using native C implementation.
-     * When [aligned] is true, uses SIMD auto-vectorized aligned scanning.
-     */
-    override fun indexOf(
-        value: Short,
-        aligned: Boolean,
-    ): Int {
-        val size = remaining()
-        if (size < 2) return -1
-        val nativeValue = if (byteOrder == ByteOrder.BIG_ENDIAN) value.reverseBytes() else value
-        val fn = if (aligned) ::buf_indexof_short_aligned else ::buf_indexof_short
-        return fn(
-            (bytePointer + position)!!.reinterpret(),
-            size.convert(),
-            nativeValue.toUShort(),
-        ).toInt()
-    }
-
-    /**
-     * Optimized indexOf(Int) using native C implementation.
-     * When [aligned] is true, uses SIMD auto-vectorized aligned scanning.
-     */
-    override fun indexOf(
-        value: Int,
-        aligned: Boolean,
-    ): Int {
-        val size = remaining()
-        if (size < Int.SIZE_BYTES) return -1
-        val nativeValue = if (byteOrder == ByteOrder.BIG_ENDIAN) value.reverseBytes() else value
-        val fn = if (aligned) ::buf_indexof_int_aligned else ::buf_indexof_int
-        return fn(
-            (bytePointer + position)!!.reinterpret(),
-            size.convert(),
-            nativeValue.toUInt(),
-        ).toInt()
-    }
-
-    /**
-     * Optimized indexOf(Long) using native C implementation.
-     * When [aligned] is true, uses SIMD auto-vectorized aligned scanning.
-     */
-    override fun indexOf(
-        value: Long,
-        aligned: Boolean,
-    ): Int {
-        val size = remaining()
-        if (size < Long.SIZE_BYTES) return -1
-        val nativeValue = if (byteOrder == ByteOrder.BIG_ENDIAN) value.reverseBytes() else value
-        val fn = if (aligned) ::buf_indexof_long_aligned else ::buf_indexof_long
-        return fn(
-            (bytePointer + position)!!.reinterpret(),
-            size.convert(),
-            nativeValue.toULong(),
-        ).toInt()
-    }
-
     // endregion
 
     override fun equals(other: Any?): Boolean = bufferEquals(this, other)
@@ -857,62 +743,11 @@ class MutableDataBufferSlice(
     // Whole FNV digest in C (raw pointer arithmetic, no per-element CPointer materialization) — via the
     // shared nativeFnv1aHashRange (buf_fnv1a_64). Mirrors the linux NativeBuffer override so both native
     // backends get the same fast path from one place (see ReadBuffer.hashRange default).
-    override fun hashRange(
-        offset: Int,
-        length: Int,
-    ): Long {
-        requireIndex(offset, length)
-        return nativeFnv1aHashRange(
-            (bytePointer + offset)!!,
-            length,
-            bigEndian = byteOrder == ByteOrder.BIG_ENDIAN,
-        )
-    }
-
     // Hex transform in C (raw pointer-to-pointer, shuffle-vectorized) when dest is also native — see
     // nativeEncodeHexInto / buf_hex_encode; falls back to the portable common path otherwise. Mirrors
     // the linux NativeBuffer override so both native backends share one fast path.
-    override fun encodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        upperCase: Boolean,
-    ) {
-        requireIndex(offset, length)
-        nativeEncodeHexInto(nativeAddress, dest, offset, length, upperCase)
-    }
-
-    override fun decodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        requireIndex(offset, length)
-        nativeDecodeHexInto(nativeAddress, dest, offset, length)
-    }
-
     // Base64 transform in C when dest is also native — see nativeEncodeBase64Into / buf_base64_encode;
     // falls back to the portable common path otherwise. Mirrors the linux NativeBuffer override.
-    override fun encodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        urlSafe: Boolean,
-        padded: Boolean,
-    ) {
-        requireIndex(offset, length)
-        nativeEncodeBase64Into(nativeAddress, dest, offset, length, urlSafe, padded)
-    }
-
-    override fun decodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        requireIndex(offset, length)
-        nativeDecodeBase64Into(nativeAddress, dest, offset, length)
-    }
-
     override fun readShort(): Short {
         requireReadable(2)
         val ptr = (bytePointer + position)!!.reinterpret<ShortVar>()
