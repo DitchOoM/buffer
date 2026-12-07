@@ -105,12 +105,6 @@ internal class TrackedSlice(
         return TrackedSlice(inner.slice(byteOrder), parent)
     }
 
-    @Suppress("DEPRECATION")
-    override fun unwrap(): PlatformBuffer {
-        checkNotReleased()
-        return inner.unwrap()
-    }
-
     // ========================================================================
     // PositionBuffer — cursor mutation
     // ========================================================================
@@ -875,119 +869,6 @@ internal class TrackedSlice(
     // Deprecated data-path overloads — still callable, still alias storage, so
     // they must fail fast too. Routed to the non-deprecated inner primitives.
     // ========================================================================
-
-    @Deprecated("Use readString instead", ReplaceWith("readString(bytes.toInt(), Charset.UTF8)"))
-    override fun readUtf8(bytes: UInt): CharSequence {
-        checkNotReleased()
-        return inner.readString(bytes.toInt(), Charset.UTF8)
-    }
-
-    @Deprecated("Use readString instead", ReplaceWith("readString(bytes, Charset.UTF8)"))
-    override fun readUtf8(bytes: Int): CharSequence {
-        checkNotReleased()
-        return inner.readString(bytes, Charset.UTF8)
-    }
-
-    @Deprecated("Use readLine instead", ReplaceWith("readLine()"))
-    override fun readUtf8Line(): CharSequence {
-        checkNotReleased()
-        return inner.readLine()
-    }
-
-    @Deprecated("Use writeString instead", ReplaceWith("writeString(text, Charset.UTF8)"))
-    override fun writeUtf8(text: CharSequence): WriteBuffer {
-        checkNotReleased()
-        inner.writeString(text, Charset.UTF8)
-        return this
-    }
-
-    @Deprecated("Use writeByte for explicitness.", ReplaceWith("writeByte(byte)"))
-    override fun write(byte: Byte): WriteBuffer {
-        checkNotReleased()
-        inner.writeByte(byte)
-        return this
-    }
-
-    @Deprecated("Use writeBytes for explicitness.", ReplaceWith("writeBytes(bytes)"))
-    override fun write(bytes: ByteArray): WriteBuffer {
-        checkNotReleased()
-        inner.writeBytes(bytes)
-        return this
-    }
-
-    @Deprecated("Use writeBytes for explicitness.", ReplaceWith("writeBytes(bytes, offset, length)"))
-    override fun write(
-        bytes: ByteArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer {
-        checkNotReleased()
-        inner.writeBytes(bytes, offset, length)
-        return this
-    }
-
-    @Deprecated("Use writeUByte for explicitness.", ReplaceWith("writeUByte(uByte)"))
-    override fun write(uByte: UByte): WriteBuffer {
-        checkNotReleased()
-        inner.writeUByte(uByte)
-        return this
-    }
-
-    @Deprecated("Use writeShort for explicitness.", ReplaceWith("writeShort(short)"))
-    override fun write(short: Short): WriteBuffer {
-        checkNotReleased()
-        inner.writeShort(short)
-        return this
-    }
-
-    @Deprecated("Use writeUShort for explicitness.", ReplaceWith("writeUShort(uShort)"))
-    override fun write(uShort: UShort): WriteBuffer {
-        checkNotReleased()
-        inner.writeUShort(uShort)
-        return this
-    }
-
-    @Deprecated("Use writeInt for explicitness.", ReplaceWith("writeInt(int)"))
-    override fun write(int: Int): WriteBuffer {
-        checkNotReleased()
-        inner.writeInt(int)
-        return this
-    }
-
-    @Deprecated("Use writeUInt for explicitness.", ReplaceWith("writeUInt(uInt)"))
-    override fun write(uInt: UInt): WriteBuffer {
-        checkNotReleased()
-        inner.writeUInt(uInt)
-        return this
-    }
-
-    @Deprecated("Use writeLong for explicitness.", ReplaceWith("writeLong(long)"))
-    override fun write(long: Long): WriteBuffer {
-        checkNotReleased()
-        inner.writeLong(long)
-        return this
-    }
-
-    @Deprecated("Use writeULong for explicitness.", ReplaceWith("writeULong(uLong)"))
-    override fun write(uLong: ULong): WriteBuffer {
-        checkNotReleased()
-        inner.writeULong(uLong)
-        return this
-    }
-
-    @Deprecated("Use writeFloat for explicitness.", ReplaceWith("writeFloat(float)"))
-    override fun write(float: Float): WriteBuffer {
-        checkNotReleased()
-        inner.writeFloat(float)
-        return this
-    }
-
-    @Deprecated("Use writeDouble for explicitness.", ReplaceWith("writeDouble(double)"))
-    override fun write(double: Double): WriteBuffer {
-        checkNotReleased()
-        inner.writeDouble(double)
-        return this
-    }
 
     override fun equals(other: Any?): Boolean = bufferEquals(this, other)
 

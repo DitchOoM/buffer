@@ -2,12 +2,6 @@ package com.ditchoom.buffer
 
 import kotlin.math.roundToInt
 
-@Deprecated(
-    "Use utf8Size() for exact UTF-8 sizing, or toReadBuffer(Utf8.Lenient, SizeHint.UpperBound) " +
-        "for allocation. Removed in v7.",
-)
-fun CharSequence.maxBufferSize(charset: Charset): Int = (charset.maxBytesPerChar * this.length).roundToInt()
-
 /**
  * Encodes this string into a fresh [ReadBuffer].
  *
@@ -26,17 +20,9 @@ fun String.toReadBuffer(
         return ReadBuffer.EMPTY_BUFFER
     }
 
-    @Suppress("DEPRECATION")
-    val maxBytes = maxBufferSize(charset)
+    val maxBytes = (charset.maxBytesPerChar * length).roundToInt()
     val buffer = factory.allocate(maxBytes)
     buffer.writeString(this, charset)
     buffer.resetForRead()
     return buffer.slice()
 }
-
-@Deprecated(
-    "Use utf8Size(), whose count is guaranteed to match writeText(text, Utf8.Lenient) " +
-        "byte-for-byte on every platform. Removed in v7.",
-    ReplaceWith("this.utf8Size()", "com.ditchoom.buffer.utf8Size"),
-)
-fun CharSequence.utf8Length(): Int = Utf8TextEncoder.sizeSubstituting(this)

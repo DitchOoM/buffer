@@ -79,12 +79,6 @@ interface WriteBuffer : PositionBuffer {
         byte: Byte,
     ): WriteBuffer
 
-    @Deprecated(
-        "Use writeByte for explicitness. This will be removed in the next release",
-        ReplaceWith("writeByte(byte)"),
-    )
-    fun write(byte: Byte): WriteBuffer = writeByte(byte)
-
     /**
      * Writes all bytes from the array and advances position by `bytes.size`.
      *
@@ -92,12 +86,6 @@ interface WriteBuffer : PositionBuffer {
      * @return This buffer for chaining
      */
     fun writeBytes(bytes: ByteArray): WriteBuffer = writeBytes(bytes, 0, bytes.size)
-
-    @Deprecated(
-        "Use writeBytes for explicitness. This will be removed in the next release",
-        ReplaceWith("writeBytes(bytes)"),
-    )
-    fun write(bytes: ByteArray): WriteBuffer = writeBytes(bytes)
 
     /**
      * Writes bytes from the array starting at [offset] for [length] bytes.
@@ -113,16 +101,6 @@ interface WriteBuffer : PositionBuffer {
         length: Int,
     ): WriteBuffer
 
-    @Deprecated(
-        "Use writeBytes for explicitness. This will be removed in the next release",
-        ReplaceWith("writeBytes(bytes, offset, length)"),
-    )
-    fun write(
-        bytes: ByteArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer = writeBytes(bytes, offset, length)
-
     /** Writes an unsigned byte and advances position by 1. */
     fun writeUByte(uByte: UByte): WriteBuffer = writeByte(uByte.toByte())
 
@@ -131,12 +109,6 @@ interface WriteBuffer : PositionBuffer {
         index: Int,
         uByte: UByte,
     ) = set(index, uByte.toByte())
-
-    @Deprecated(
-        "Use writeUByte for explicitness. This will be removed in the next release",
-        ReplaceWith("writeUByte(uByte)"),
-    )
-    fun write(uByte: UByte): WriteBuffer = writeUByte(uByte)
 
     /**
      * Writes a 16-bit signed integer at the current position and advances position by 2.
@@ -173,12 +145,6 @@ interface WriteBuffer : PositionBuffer {
         return this
     }
 
-    @Deprecated(
-        "Use writeShort for explicitness. This will be removed in the next release",
-        ReplaceWith("writeShort(short)"),
-    )
-    fun write(short: Short): WriteBuffer = writeUShort(short.toUShort())
-
     /** Writes a 16-bit unsigned integer and advances position by 2. */
     fun writeUShort(uShort: UShort): WriteBuffer = writeShort(uShort.toShort())
 
@@ -187,12 +153,6 @@ interface WriteBuffer : PositionBuffer {
         index: Int,
         uShort: UShort,
     ) = set(index, uShort.toShort())
-
-    @Deprecated(
-        "Use writeUShort for explicitness. This will be removed in the next release",
-        ReplaceWith("writeUShort(uShort)"),
-    )
-    fun write(uShort: UShort): WriteBuffer = writeUShort(uShort)
 
     /**
      * Writes a 32-bit signed integer at the current position and advances position by 4.
@@ -225,12 +185,6 @@ interface WriteBuffer : PositionBuffer {
         return this
     }
 
-    @Deprecated(
-        "Use writeInt for explicitness. This will be removed in the next release",
-        ReplaceWith("writeInt(int)"),
-    )
-    fun write(int: Int): WriteBuffer = writeInt(int)
-
     /** Writes a 32-bit unsigned integer and advances position by 4. */
     fun writeUInt(uInt: UInt): WriteBuffer = writeInt(uInt.toInt())
 
@@ -239,12 +193,6 @@ interface WriteBuffer : PositionBuffer {
         index: Int,
         uInt: UInt,
     ) = set(index, uInt.toInt())
-
-    @Deprecated(
-        "Use writeUInt for explicitness. This will be removed in the next release",
-        ReplaceWith("writeUInt(uInt)"),
-    )
-    fun write(uInt: UInt): WriteBuffer = writeUInt(uInt)
 
     /**
      * Writes a 64-bit signed integer at the current position and advances position by 8.
@@ -326,12 +274,6 @@ interface WriteBuffer : PositionBuffer {
         return this
     }
 
-    @Deprecated(
-        "Use writeLong for explicitness. This will be removed in the next release",
-        ReplaceWith("writeLong(long)"),
-    )
-    fun write(long: Long): WriteBuffer = writeLong(long)
-
     /** Writes a 64-bit unsigned integer and advances position by 8. */
     fun writeULong(uLong: ULong): WriteBuffer = writeLong(uLong.toLong())
 
@@ -340,12 +282,6 @@ interface WriteBuffer : PositionBuffer {
         index: Int,
         uLong: ULong,
     ) = set(index, uLong.toLong())
-
-    @Deprecated(
-        "Use writeULong for explicitness. This will be removed in the next release",
-        ReplaceWith("writeULong(uLong)"),
-    )
-    fun write(uLong: ULong): WriteBuffer = writeULong(uLong)
 
     /** Writes a 32-bit IEEE 754 floating point and advances position by 4. */
     fun writeFloat(float: Float): WriteBuffer = writeInt(float.toRawBits())
@@ -356,12 +292,6 @@ interface WriteBuffer : PositionBuffer {
         float: Float,
     ) = set(index, float.toRawBits())
 
-    @Deprecated(
-        "Use writeFloat for explicitness. This will be removed in the next release",
-        ReplaceWith("writeFloat(float)"),
-    )
-    fun write(float: Float): WriteBuffer = writeFloat(float)
-
     /** Writes a 64-bit IEEE 754 double precision floating point and advances position by 8. */
     fun writeDouble(double: Double): WriteBuffer = writeLong(double.toRawBits())
 
@@ -370,18 +300,6 @@ interface WriteBuffer : PositionBuffer {
         index: Int,
         double: Double,
     ) = set(index, double.toRawBits())
-
-    @Deprecated(
-        "Use writeDouble for explicitness. This will be removed in the next release",
-        ReplaceWith("writeDouble(double)"),
-    )
-    fun write(double: Double): WriteBuffer = writeDouble(double)
-
-    @Deprecated(
-        "Use writeString(txt, Charset.UTF8) instead",
-        ReplaceWith("writeString(text, Charset.UTF8)", "com.ditchoom.buffer.Charset"),
-    )
-    fun writeUtf8(text: CharSequence): WriteBuffer = writeString(text, Charset.UTF8)
 
     /**
      * Writes a string and advances position by the encoded byte length.

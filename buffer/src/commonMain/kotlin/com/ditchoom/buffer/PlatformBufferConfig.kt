@@ -23,22 +23,3 @@ expect fun PlatformBuffer.Companion.configureWasmMemory(
     initialSizeMB: Int,
     maxSizeMB: Int,
 )
-
-/**
- * Sizes WASM linear memory without setting a growth ceiling, leaving it at the 256MB default.
- *
- * Kept for source and binary compatibility with callers written when the pool could not grow and
- * [initialSizeMB] was therefore also the hard limit. It still does the right thing — the ceiling it
- * leaves in place is exactly the one the fixed pool used to impose — but it cannot express the
- * ceiling, which is the half worth tuning now that the pool grows on demand.
- *
- * Deliberately a separate overload rather than a defaulted parameter on the two-argument form: a
- * Kotlin default argument is not an overload, so widening the original declaration in place would
- * have removed `configureWasmMemory(int)` from the ABI and broken already-compiled callers.
- */
-@Deprecated(
-    "The pool now grows on demand, so a ceiling matters more than the initial size. " +
-        "Use configureWasmMemory(initialSizeMB, maxSizeMB).",
-    ReplaceWith("PlatformBuffer.configureWasmMemory(initialSizeMB, 256)"),
-)
-expect fun PlatformBuffer.Companion.configureWasmMemory(initialSizeMB: Int = 16)

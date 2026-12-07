@@ -21,7 +21,7 @@ import kotlinx.benchmark.Warmup
  * This is the baseline for optimizations #1 (kill the native `utf8Length` double-walk by
  * binding simdutf `utf8_length_from_utf16le`) and #3 (drop the redundant `toCharArray()` copy)
  * from the effort-vs-win plan. On Kotlin/Native the pre-optimization path walks the chars twice:
- * once in the `str.utf8Length()` Kotlin loop (CharSequence#get virtual dispatch) for the bounds
+ * once in the Kotlin `utf8Size` loop (CharSequence#get virtual dispatch) for the bounds
  * check, then again inside simdutf for the transcode. These benchmarks isolate that cost.
  *
  * Scenarios (each at 64B / 1KB / 64KB):

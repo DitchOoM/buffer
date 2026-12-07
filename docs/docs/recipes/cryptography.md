@@ -538,7 +538,7 @@ sealed interface UserAuthenticationPolicy {
 
 Because the prompt host is captured when the provider is constructed, "a bound key without a
 prompt" is a compile error, not a runtime exception — the base `HardwareKeyProvider` keeps only
-the advisory `HardwareKeySpec.authorization` gate and mints unbound keys, exactly as before.
+the advisory `ProtectedKeySpec.authorization` gate and mints unbound keys, exactly as before.
 
 - **`Session(validity)`** — one successful authentication unlocks the key for the window; ops
   inside it never re-prompt (the provider prompts *lazily*, only when the OS reports the window

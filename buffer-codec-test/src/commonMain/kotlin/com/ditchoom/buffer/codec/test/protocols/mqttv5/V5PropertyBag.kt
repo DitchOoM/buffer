@@ -10,7 +10,7 @@ import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
-import com.ditchoom.buffer.utf8Length
+import com.ditchoom.buffer.utf8Size
 
 /**
  * Typed v5 property bag.
@@ -627,27 +627,27 @@ object V5PropertyBagCodec : Codec<V5PropertyBag> {
         var n = 0
         if (bag.payloadFormatIndicator != null) n += 2
         if (bag.messageExpiryInterval != null) n += 5
-        bag.contentType?.let { n += 3 + it.value.utf8Length() }
-        bag.responseTopic?.let { n += 3 + it.value.utf8Length() }
+        bag.contentType?.let { n += 3 + it.value.utf8Size() }
+        bag.responseTopic?.let { n += 3 + it.value.utf8Size() }
         bag.correlationData?.let { n += 3 + it.data.bytes.size }
         for (si in bag.subscriptionIdentifiers) n += 1 + vbiWidth(si.value)
         if (bag.sessionExpiryInterval != null) n += 5
-        bag.assignedClientIdentifier?.let { n += 3 + it.value.utf8Length() }
+        bag.assignedClientIdentifier?.let { n += 3 + it.value.utf8Size() }
         if (bag.serverKeepAlive != null) n += 3
-        bag.authenticationMethod?.let { n += 3 + it.value.utf8Length() }
+        bag.authenticationMethod?.let { n += 3 + it.value.utf8Size() }
         bag.authenticationData?.let { n += 3 + it.data.bytes.size }
         if (bag.requestProblemInformation != null) n += 2
         if (bag.willDelayInterval != null) n += 5
         if (bag.requestResponseInformation != null) n += 2
-        bag.responseInformation?.let { n += 3 + it.value.utf8Length() }
-        bag.serverReference?.let { n += 3 + it.value.utf8Length() }
-        bag.reasonString?.let { n += 3 + it.value.utf8Length() }
+        bag.responseInformation?.let { n += 3 + it.value.utf8Size() }
+        bag.serverReference?.let { n += 3 + it.value.utf8Size() }
+        bag.reasonString?.let { n += 3 + it.value.utf8Size() }
         if (bag.receiveMaximum != null) n += 3
         if (bag.topicAliasMaximum != null) n += 3
         if (bag.topicAlias != null) n += 3
         if (bag.maximumQoS != null) n += 2
         if (bag.retainAvailable != null) n += 2
-        for (up in bag.userProperties) n += 1 + 2 + up.key.utf8Length() + 2 + up.value.utf8Length()
+        for (up in bag.userProperties) n += 1 + 2 + up.key.utf8Size() + 2 + up.value.utf8Size()
         if (bag.maximumPacketSize != null) n += 5
         if (bag.wildcardSubscriptionAvailable != null) n += 2
         if (bag.subscriptionIdentifiersAvailable != null) n += 2

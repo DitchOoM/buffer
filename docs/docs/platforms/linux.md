@@ -17,7 +17,7 @@ Buffer on Kotlin/Native Linux is GC-managed by default (`ByteArrayBuffer`), with
 | `deterministic()` | `NativeBuffer` | Zero-copy I/O, io_uring, FFI — explicit cleanup via `.use {}` |
 
 :::tip Need native memory?
-For io_uring, epoll, or other FFI use cases that require a raw pointer, use `BufferFactory.deterministic().allocate(n)` (or `PlatformBuffer.allocateNative(n)`) rather than `Default` — `Default` is GC-managed and has no `nativeAddress`.
+For io_uring, epoll, or other FFI use cases that require a raw pointer, use `BufferFactory.deterministic().allocate(n)` rather than `Default` — `Default` is GC-managed and has no `nativeAddress`.
 :::
 
 ## NativeBuffer: Native Memory

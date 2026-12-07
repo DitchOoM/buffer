@@ -95,7 +95,7 @@ sustained load.
 | JVM 9–20 | `DirectByteBuffer` (native malloc, outside the Java heap) | The JDK's own internal Cleaner (a `PhantomReference` callback) frees the native memory once the buffer object is unreachable and a GC runs | No — the backing store is native malloc, not a heap-resident array |
 | JVM 21+ | `FfmAutoBuffer` (`Arena.ofAuto()` FFM memory segment) | GC-managed — the arena is closed once the segment becomes unreachable | No |
 | Android | `DirectByteBuffer` (`ByteBuffer.allocateDirect`) | GC-managed, but the backing store is a **pinned, non-movable `byte[]`** in ART's non-moving space or LOS | **Yes** — this is the fragmentation-prone path described above |
-| Linux/Native | `ByteArrayBuffer` (plain Kotlin `ByteArray`) | Kotlin/Native's own tracing GC | No — `Default` is GC-managed heap memory here, **not** malloc; use `deterministic()`/`allocateNative()` for malloc-backed buffers |
+| Linux/Native | `ByteArrayBuffer` (plain Kotlin `ByteArray`) | Kotlin/Native's own tracing GC | No — `Default` is GC-managed heap memory here, **not** malloc; use `BufferFactory.deterministic()` for malloc-backed buffers |
 | Apple/Native | `MutableDataBuffer` (`NSMutableData`) | ARC — freed deterministically once the reference count hits zero | No |
 | JavaScript | `JsBuffer` (`Int8Array`) | Engine (V8, etc.) garbage collection | No |
 | Wasm | `LinearBuffer` (WASM linear memory) | Bump-allocated; there is no per-buffer free — `freeNativeMemory()` is a no-op and the region is only reclaimed as a whole | No — no ART, no managed-heap compaction to fragment |

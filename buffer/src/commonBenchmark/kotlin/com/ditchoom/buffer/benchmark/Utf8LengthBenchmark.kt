@@ -1,6 +1,6 @@
 package com.ditchoom.buffer.benchmark
 
-import com.ditchoom.buffer.utf8Length
+import com.ditchoom.buffer.utf8Size
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -13,7 +13,7 @@ import kotlinx.benchmark.State
 import kotlinx.benchmark.Warmup
 
 /**
- * Isolates the [CharSequence.utf8Length] char-by-char loop (`BufferFactory.kt`).
+ * Isolates the [CharSequence.utf8Size] char-by-char loop.
  *
  * On Kotlin/Native this loop is ~30% self-CPU of the WebSocket cat-13 workload: `CharSequence#get`
  * virtual dispatch, `Kotlin_Any_getTypeInfo`, and `Int` boxing per char. It is the exact walk that
@@ -50,15 +50,15 @@ open class Utf8LengthBenchmark {
         emojiLarge = repeatSurrogatePairsTo(large)
     }
 
-    @Benchmark fun asciiSmall(): Int = asciiSmall.utf8Length()
+    @Benchmark fun asciiSmall(): Int = asciiSmall.utf8Size()
 
-    @Benchmark fun asciiMedium(): Int = asciiMedium.utf8Length()
+    @Benchmark fun asciiMedium(): Int = asciiMedium.utf8Size()
 
-    @Benchmark fun asciiLarge(): Int = asciiLarge.utf8Length()
+    @Benchmark fun asciiLarge(): Int = asciiLarge.utf8Size()
 
-    @Benchmark fun cjkLarge(): Int = cjkLarge.utf8Length()
+    @Benchmark fun cjkLarge(): Int = cjkLarge.utf8Size()
 
-    @Benchmark fun emojiLarge(): Int = emojiLarge.utf8Length()
+    @Benchmark fun emojiLarge(): Int = emojiLarge.utf8Size()
 
     companion object {
         private const val PRINTABLE_ASCII_START = 32

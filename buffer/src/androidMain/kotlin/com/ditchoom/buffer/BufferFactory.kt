@@ -105,27 +105,6 @@ internal actual val sharedBufferFactory: BufferFactory =
         ): PlatformBuffer = HeapJvmBuffer(ByteBuffer.wrap(array).order(byteOrder.toJava()))
     }
 
-/**
- * Allocates a buffer with guaranteed native memory access (DirectJvmBuffer).
- * Uses a direct ByteBuffer with accessible native memory address.
- */
-actual fun PlatformBuffer.Companion.allocateNative(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size).order(byteOrder.toJava()))
-
-/**
- * Allocates a buffer with shared memory (SharedMemory) if available.
- * Falls back to DirectJvmBuffer if SharedMemory is not supported (API < 27) or size is 0.
- *
- * SharedMemory enables zero-copy IPC via Parcelable on Android.
- */
-@SuppressLint("NewApi")
-actual fun PlatformBuffer.Companion.allocateShared(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer = BufferFactory.shared().allocate(size, byteOrder)
-
 actual fun PlatformBuffer.Companion.wrapNativeAddress(
     address: Long,
     size: Int,

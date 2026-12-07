@@ -71,24 +71,6 @@ private val deterministicFactoryInstance: BufferFactory =
 
 internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferFactory = deterministicFactoryInstance
 
-/**
- * Allocates a buffer with guaranteed native memory access (DirectJvmBuffer).
- * Uses a direct ByteBuffer with accessible native memory address.
- */
-actual fun PlatformBuffer.Companion.allocateNative(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size).order(byteOrder.toJava()))
-
-/**
- * Allocates a buffer with shared memory support.
- * On JVM, falls back to direct allocation (no cross-process shared memory).
- */
-actual fun PlatformBuffer.Companion.allocateShared(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer = BufferFactory.Default.allocate(size, byteOrder)
-
 actual fun PlatformBuffer.Companion.wrapNativeAddress(
     address: Long,
     size: Int,

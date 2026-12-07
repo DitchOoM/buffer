@@ -26,7 +26,7 @@ class LengthPrefixedStringTests {
     @Test
     fun returnsByteLengthNotCharLength() {
         val input = "\u00E9" // é — 2 bytes in UTF-8
-        val bufferSize = UShort.SIZE_BYTES + input.utf8Length()
+        val bufferSize = UShort.SIZE_BYTES + input.utf8Size()
         val buffer = BufferFactory.Default.allocate(bufferSize)
         buffer.writeLengthPrefixedUtf8String(input)
         buffer.resetForRead()
@@ -60,7 +60,7 @@ class LengthPrefixedStringTests {
     }
 
     private fun roundTrip(input: String) {
-        val bufferSize = UShort.SIZE_BYTES + input.utf8Length()
+        val bufferSize = UShort.SIZE_BYTES + input.utf8Size()
         val buffer = BufferFactory.Default.allocate(bufferSize)
         buffer.writeLengthPrefixedUtf8String(input)
         buffer.resetForRead()

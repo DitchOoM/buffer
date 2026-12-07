@@ -99,7 +99,7 @@ expect fun OwnedBytesHandle.handleHashCode(): Int
  * platform — JVM `DirectByteBuffer` via cleaner, JS / WasmJs GC, Apple
  * `NSData` ARC, Linux native heap (Default routes to `managedBufferFactory`
  * since the V2 migration; the malloc/free `NativeBuffer` is now opt-in via
- * `PlatformBuffer.allocateNative` or `deterministic()`). So this fallback
+ * `BufferFactory.deterministic()`). So this fallback
  * is simply `BufferFactory.Default` on every target.
  *
  * Production consumers that care about the allocation strategy supply

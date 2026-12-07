@@ -70,10 +70,6 @@ enum class ProtectedKeyAlgorithm {
     EcdhP521,
 }
 
-/** Renamed to [ProtectedKeyAlgorithm]. */
-@Deprecated("Renamed to ProtectedKeyAlgorithm", ReplaceWith("ProtectedKeyAlgorithm"))
-typealias HardwareAlgorithm = ProtectedKeyAlgorithm
-
 /** The [ProtectedKeyAlgorithm] a signature [scheme] maps to, for eligibility checks. */
 internal fun SignatureScheme.toProtectedKeyAlgorithm(): ProtectedKeyAlgorithm =
     when (this) {
@@ -275,10 +271,6 @@ class ProtectedKeySpec(
      */
     val aesKeySizeBits: Int = AES_256_KEY_BYTES * Byte.SIZE_BITS,
 )
-
-/** Renamed to [ProtectedKeySpec]. */
-@Deprecated("Renamed to ProtectedKeySpec", ReplaceWith("ProtectedKeySpec"))
-typealias HardwareKeySpec = ProtectedKeySpec
 
 /**
  * Service-provider interface a platform implements to mint hardware-backed keys from a secure

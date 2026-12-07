@@ -35,8 +35,6 @@ class Utf8LengthTests {
         text: String,
         message: String,
     ) {
-        @Suppress("DEPRECATION")
-        assertEquals(expected, text.utf8Length(), message)
         assertEquals(expected, text.utf8Size(), message)
     }
 

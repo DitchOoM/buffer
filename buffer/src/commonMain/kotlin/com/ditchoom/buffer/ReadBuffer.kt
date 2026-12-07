@@ -411,18 +411,6 @@ interface ReadBuffer : PositionBuffer {
         policy: TextPolicy<*, D>,
     ): D = dispatchReadText(this, length, policy)
 
-    @Deprecated(
-        "Use readString instead",
-        ReplaceWith("readString(bytes, Charset.UTF8)", "com.ditchoom.buffer.Charset"),
-    )
-    fun readUtf8(bytes: UInt): CharSequence = readString(bytes.toInt(), Charset.UTF8)
-
-    @Deprecated(
-        "Use readString instead",
-        ReplaceWith("readString(bytes, Charset.UTF8)", "com.ditchoom.buffer.Charset"),
-    )
-    fun readUtf8(bytes: Int): CharSequence = readString(bytes, Charset.UTF8)
-
     /**
      * Reads a line of text from the buffer, handling all common line endings:
      * - `\n` (Unix/Linux/macOS)
@@ -478,12 +466,6 @@ interface ReadBuffer : PositionBuffer {
         position(startPos + contentLength + lineEndingSize)
         return result
     }
-
-    @Deprecated(
-        "Use readLine instead",
-        ReplaceWith("readLine()"),
-    )
-    fun readUtf8Line(): CharSequence = readLine()
 
     companion object {
         private const val CR: Byte = '\r'.code.toByte()
@@ -1121,14 +1103,12 @@ interface ReadBuffer : PositionBuffer {
  * Recursively unwraps all wrapper types (PooledBuffer, TrackedSlice) to reach the
  * underlying concrete buffer implementation.
  *
- * Use this instead of `(buffer as? PlatformBuffer)?.unwrap() ?: buffer` to correctly
- * handle TrackedSlice, which implements ReadBuffer but NOT PlatformBuffer.
+ * Resolves through every wrapper, so a pooled or tracked buffer reaches its concrete type in one call.
  */
-@Suppress("DEPRECATION")
 fun ReadBuffer.unwrapFully(): ReadBuffer {
-    if (this is PlatformBuffer) {
-        val unwrapped = unwrap()
-        return if (unwrapped !== this) unwrapped.unwrapFully() else this
+    if (this is com.ditchoom.buffer.pool.PooledBuffer) {
+        checkNotFreed()
+        return inner.unwrapFully()
     }
     if (this is com.ditchoom.buffer.pool.TrackedSlice) {
         // Fail fast: resolving a released slice to its raw inner buffer would hand out

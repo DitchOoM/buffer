@@ -104,31 +104,6 @@ fun PlatformBuffer.Companion.wrap(
     byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
 ): MutableDataBuffer = MutableDataBuffer(data, byteOrder)
 
-/**
- * Allocates a buffer with guaranteed native memory access (MutableDataBuffer).
- * Uses NSMutableData which provides native pointer access via [NativeMemoryAccess].
- */
-@OptIn(UnsafeNumber::class)
-actual fun PlatformBuffer.Companion.allocateNative(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer {
-    require(size >= 0) { "Buffer size must be non-negative, got $size" }
-    val data =
-        NSMutableData.create(length = size.convert())
-            ?: error("Failed to allocate NSMutableData of $size bytes")
-    return MutableDataBuffer(data, byteOrder = byteOrder)
-}
-
-/**
- * Allocates a buffer with shared memory support.
- * On Apple, falls back to direct allocation (no cross-process shared memory API exposed).
- */
-actual fun PlatformBuffer.Companion.allocateShared(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer = BufferFactory.Default.allocate(size, byteOrder)
-
 actual fun PlatformBuffer.Companion.wrapNativeAddress(
     address: Long,
     size: Int,

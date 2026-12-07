@@ -89,24 +89,6 @@ private val deterministicFactoryInstance: BufferFactory =
 
 internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferFactory = deterministicFactoryInstance
 
-/**
- * Allocates a buffer with guaranteed native memory access (LinearBuffer).
- * This is equivalent to allocate with Direct zone but makes the intent explicit.
- */
-actual fun PlatformBuffer.Companion.allocateNative(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer = allocateOwnedLinearBuffer(size, byteOrder)
-
-/**
- * Allocates a buffer with shared memory support.
- * On WASM, falls back to LinearBuffer (no cross-process shared memory).
- */
-actual fun PlatformBuffer.Companion.allocateShared(
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer = BufferFactory.Default.allocate(size, byteOrder)
-
 actual fun PlatformBuffer.Companion.wrapNativeAddress(
     address: Long,
     size: Int,

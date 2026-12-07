@@ -43,7 +43,7 @@ class WriteStringUnpairedSurrogateTest {
         val buffer = allocateNativeAppleBuffer(16)
         buffer.writeString("\uD800€", Charset.UTF8)
         assertEquals(6, buffer.position(), "U+FFFD (3) + € (3)")
-        assertEquals("\uD800€".utf8Length(), 6, "utf8Length must size exactly what was written")
+        assertEquals("\uD800€".utf8Size(), 6, "utf8Size must size exactly what was written")
     }
 
     @Test

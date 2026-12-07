@@ -13,7 +13,7 @@ import com.ditchoom.buffer.codec.EncodeContext
  * platform — JVM `DirectByteBuffer` via cleaner, JS / WasmJs GC, Apple
  * `NSData` ARC, Linux native heap (Default routes to `managedBufferFactory`
  * since the V2 migration; previous malloc/free `NativeBuffer` is now opt-in
- * via `PlatformBuffer.allocateNative` or `deterministic()`).
+ * via `BufferFactory.deterministic()`).
  *
  * Test code that wants to override the choice (exercise the deterministic
  * factory, force shared memory, etc.) supplies a [BufferFactoryKey] entry
