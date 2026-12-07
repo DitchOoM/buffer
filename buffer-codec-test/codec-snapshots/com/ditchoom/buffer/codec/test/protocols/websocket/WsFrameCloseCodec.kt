@@ -8,7 +8,9 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUInt
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 import kotlin.Long
 import kotlin.UShort

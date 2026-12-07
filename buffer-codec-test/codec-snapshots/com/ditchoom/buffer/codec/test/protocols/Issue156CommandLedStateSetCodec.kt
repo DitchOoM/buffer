@@ -8,7 +8,11 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.readUShort
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeUByte
+import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object Issue156CommandLedStateSetCodec : Codec<Issue156Command.LedStateSet>, FrameDetector {

@@ -19,6 +19,7 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object Slice14bFramedFrameVariableCodec : FrameDetector {

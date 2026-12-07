@@ -9,7 +9,8 @@ import kotlin.test.fail
 /**
  * The oracle copy in `lent/mqtt` is mqtt b9134f6's `mqtt-core`, `mqtt-v5` and `mqtt-v311` code with only the package
  * and import qualifiers changed. Each file, with its package line, its `com.ditchoom.mqtt` imports and
- * every package qualifier removed and its whitespace collapsed, hashes to the committed
+ * every package qualifier removed, its imports of `com.ditchoom.buffer` extension functions (Buffer 7 moves derived reads
+ * and writes there, so the oracle imports the ones it calls) removed, and its whitespace collapsed, hashes to the committed
  * `lent-baseline/oracle-b9134f6.sha256`. Anything that serves the generator lives beside the schemas,
  * never in the oracle.
  *
@@ -72,7 +73,7 @@ class LentOracleDriftTest {
     private fun normalize(source: String): String =
         source
             .lines()
-            .filterNot { it.startsWith("package ") || it.startsWith("import com.ditchoom.mqtt.") }
+            .filterNot { it.startsWith("package ") || it.startsWith("import com.ditchoom.mqtt.") || EXTENSION_IMPORT.matches(it) }
             .joinToString("\n")
             .replace(Regex("""com\.ditchoom\.(mqtt\.(core|v5|v311)|buffer\.codec\.test\.lent\.mqtt)\s*\."""), "")
             .replace(Regex("""\s+"""), " ")
@@ -85,6 +86,8 @@ class LentOracleDriftTest {
             .joinToString("") { "%02x".format(it) }
 
     private companion object {
+        private val EXTENSION_IMPORT = Regex("""import com\.ditchoom\.buffer\.[a-z]\w*""")
+
         const val CORE = "mqtt-core/src/commonMain/kotlin/com/ditchoom/mqtt/core"
         const val V5 = "mqtt-v5/src/commonMain/kotlin/com/ditchoom/mqtt/v5"
         const val V311 = "mqtt-v311/src/commonMain/kotlin/com/ditchoom/mqtt/v311"

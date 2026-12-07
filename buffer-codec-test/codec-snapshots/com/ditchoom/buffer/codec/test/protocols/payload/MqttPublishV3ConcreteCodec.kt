@@ -10,7 +10,11 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
+import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.readUShort
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUByte
+import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 import kotlin.String
 

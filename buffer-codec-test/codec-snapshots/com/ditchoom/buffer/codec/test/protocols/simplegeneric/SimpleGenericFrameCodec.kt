@@ -10,7 +10,9 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public class SimpleGenericFrameCodec<P : Payload>(

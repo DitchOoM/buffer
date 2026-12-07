@@ -9,7 +9,9 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object Issue156CommandCodec : Codec<Issue156Command>, FrameDetector {

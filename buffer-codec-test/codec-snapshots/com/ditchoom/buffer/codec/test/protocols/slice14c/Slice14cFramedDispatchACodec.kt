@@ -13,7 +13,11 @@ import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
+import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.readUShort
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeUByte
+import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object Slice14cFramedDispatchACodec : FrameDetector {

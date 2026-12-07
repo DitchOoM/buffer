@@ -11,7 +11,9 @@ import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TlsHandshakeWithSealedBodyCodec : Codec<TlsHandshakeWithSealedBody>, FrameDetector {
