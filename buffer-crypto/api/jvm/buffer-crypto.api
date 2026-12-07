@@ -1695,6 +1695,7 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun getCapacity ()I
 	public fun getDouble (I)D
 	public fun getFloat (I)F
+	public fun getGeneration ()I
 	public fun getInt (I)I
 	public fun getLong (I)J
 	public fun getLongUnchecked (I)J
