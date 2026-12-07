@@ -5,7 +5,9 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
+import com.ditchoom.buffer.codec.Decoder
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.readFrame
 import com.ditchoom.buffer.pool.BufferPool
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.flow
  *
  * Each [receive] collection drives a private [StreamProcessor]: bytes read from this source are
  * appended, and every complete frame — sized by the codec's generated
- * [peekFrameSize][com.ditchoom.buffer.codec.FrameDetector.peekFrameSize] — is decoded and emitted
+ * [frameSize][com.ditchoom.buffer.codec.FrameDetector.frameSize] — is decoded and emitted
  * before the next transport read. A clean [ReadResult.End] completes the flow; a
  * [ReadResult.Reset] fails it with [ByteStreamResetException]. The processor and its pool are
  * released when collection ends (normally, on error, or on cancellation).
@@ -29,11 +31,11 @@ import kotlinx.coroutines.flow.flow
  * @param frameByteOrder byte order for the framing [StreamProcessor]'s scalar peeks
  *   (default [ByteOrder.BIG_ENDIAN], the network default).
  */
-public fun <T> ByteSource.typed(
-    codec: Codec<T>,
+public fun <T, C> ByteSource.typed(
+    codec: C,
     context: DecodeContext = DecodeContext.Empty,
     frameByteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-): Receiver<T> = CodecSource(this, codec, context, frameByteOrder)
+): Receiver<T> where C : Decoder<T>, C : FrameDetector = CodecSource(this, codec, context, frameByteOrder)
 
 /**
  * Views this byte [Sender][ByteSink] as a typed [Sender] of [T] by encoding each message with
@@ -65,20 +67,20 @@ public fun <T> ByteSink.typed(
  * @param encodeContext encode context threaded to the codec (default [EncodeContext.Empty]).
  * @param frameByteOrder byte order for the framing [StreamProcessor] (default [ByteOrder.BIG_ENDIAN]).
  */
-public fun <T> ByteStream.typed(
-    codec: Codec<T>,
+public fun <T, C> ByteStream.typed(
+    codec: C,
     factory: BufferFactory = BufferFactory.Default,
     decodeContext: DecodeContext = DecodeContext.Empty,
     encodeContext: EncodeContext = EncodeContext.Empty,
     frameByteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-): Connection<T> = CodecConnection(this, codec, factory, decodeContext, encodeContext, frameByteOrder)
+): Connection<T> where C : Codec<T>, C : FrameDetector = CodecConnection(this, codec, factory, decodeContext, encodeContext, frameByteOrder)
 
-private class CodecSource<T>(
+private class CodecSource<T, C>(
     private val source: ByteSource,
-    private val codec: Codec<T>,
+    private val codec: C,
     private val context: DecodeContext,
     private val frameByteOrder: ByteOrder,
-) : Receiver<T> {
+) : Receiver<T> where C : Decoder<T>, C : FrameDetector {
     override fun receive(): Flow<T> =
         flow {
             val pool = BufferPool()
@@ -127,14 +129,14 @@ private class CodecSink<T>(
     }
 }
 
-private class CodecConnection<T>(
+private class CodecConnection<T, C>(
     private val stream: ByteStream,
-    codec: Codec<T>,
+    codec: C,
     factory: BufferFactory,
     decodeContext: DecodeContext,
     encodeContext: EncodeContext,
     frameByteOrder: ByteOrder,
-) : Connection<T> {
+) : Connection<T> where C : Codec<T>, C : FrameDetector {
     private val sender = CodecSink(stream, codec, factory, encodeContext, id = 0L)
     private val receiver = CodecSource(stream, codec, decodeContext, frameByteOrder)
 

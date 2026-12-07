@@ -306,7 +306,7 @@ annotation class RemainingBytes
  * The payload form is the framable alternative to [RemainingBytes]: both hand
  * a bounded region to a codec the generated code does not own, but
  * `@LengthFrom` takes the bound from the wire instead of from the caller's
- * buffer limit. Three consequences: `peekFrameSize` can size the frame, the
+ * buffer limit. Three consequences: `frameSize` can size the frame, the
  * payload need not be the last field, and the fields that follow it may be any
  * width (a to-limit payload's trailers must all be fixed-size, since its end is
  * `limit - <trailer bytes>`).
@@ -592,7 +592,7 @@ annotation class When(
  * ```
  *
  * Unlike [RemainingBytes], the byte count is on the wire, so this shape stays
- * framable: `peekFrameSize` walks the sibling and reports the total without
+ * framable: `frameSize` walks the sibling and reports the total without
  * running your codec. The codec **must consume its whole region** — stopping
  * short desynchronises every field after it, so decode throws
  * [com.ditchoom.buffer.codec.DecodeException] rather than continuing at the

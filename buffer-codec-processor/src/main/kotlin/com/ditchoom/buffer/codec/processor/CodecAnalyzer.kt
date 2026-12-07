@@ -2203,7 +2203,7 @@ internal fun KSClassDeclaration.implementsBoundingLengthCodec(): Boolean =
  * `com.ditchoom.buffer.codec.VariableLengthCodec`? Marks a bare-`@UseCodec`
  * scalar field as self-delimiting / variable-width: decode/encode already
  * delegate to the codec, and this flag drives the variable-width
- * `peekFrameSize` branch (`total = prior + observed-width`, no value term —
+ * `frameSize` branch (`total = prior + observed-width`, no value term —
  * unlike the bounding case). Walks the full supertype chain so an indirect
  * implementer (intermediate interface) is still detected.
  */
@@ -2216,12 +2216,12 @@ internal fun KSClassDeclaration.implementsVariableLengthCodec(): Boolean =
  * Consumer-supplied frame-size override: when a `@ProtocolMessage` type
  * declares a companion object implementing
  * `com.ditchoom.buffer.codec.FrameDetector`, the generated codec's
- * `peekFrameSize` delegates to it instead of running the derived walker (or
- * collapsing to `NoFraming`). The escape hatch for wire shapes the walker
+ * `frameSize` delegates to it instead of running the derived walker (or
+ * collapsing to `Unframed`). The escape hatch for wire shapes the walker
  * can't express — RFC 6455 WebSocket's escape-coded payload length with a
  * masking key folded between the length and the body.
  *
- * Returns the type whose companion to call (`<Type>.peekFrameSize(...)` —
+ * Returns the type whose companion to call (`<Type>.frameSize(...)` —
  * companion members are referenced through the enclosing class name, so this
  * is the message/parent [ClassName] itself, raw of any type arguments), or
  * `null` when there is no such companion. Walks the full supertype chain of
@@ -3005,6 +3005,7 @@ internal fun analyzeSealedDispatcher(symbol: KSClassDeclaration): DispatchAnalys
                         ?.let { VariantCodecRef.GenericInstance(it) }
                         ?: VariantCodecRef.StaticObject,
                 wireSize = variantWireSize,
+                frames = variantShape.frames(),
             )
     }
     // Sort by discriminator value so the generated `expected = "one of {...}"`
@@ -3189,7 +3190,9 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
         // carries `@ProtocolMessage` and is analyzed separately by
         // `tryEmit(sub)`, which emits any field-shape diagnostic — stay
         // silent here.
-        if (analyze(sub) !is AnalysisResult.Supported) return DispatchAnalysisResult.NotApplicable
+        val variantShape =
+            (analyze(sub) as? AnalysisResult.Supported)?.shape
+                ?: return DispatchAnalysisResult.NotApplicable
         // Detect whether the variant itself is generic
         // ( shape — `<P: Payload>` type parameter on the
         // variant data class). If so, the dispatcher constructs the
@@ -3226,6 +3229,7 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
                         ?.let { VariantCodecRef.GenericInstance(it) }
                         ?: VariantCodecRef.StaticObject,
                 wireSize = VariantWireSize.Delegated,
+                frames = variantShape.frames(),
             )
     }
     variants.sortBy { it.dispatchValue }
@@ -3234,7 +3238,7 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
     // Capture parent `@FramedBy`. The
     // dispatcher's emit path forks on this: when present, encode
     // returns `ReadBuffer` (slicing scheme owned by FramedEncoder),
-    // the `Codec<Parent>` superinterface drops, peekFrameSize is
+    // the `Codec<Parent>` superinterface drops, frameSize is
     // a single header+prefix walker rather than per-variant
     // dispatch, and `wireSize` is omitted.
     val framedBy = symbol.annotations.firstOrNull(::isFramedByAnn)?.let(::parseFramedBy)
@@ -3264,6 +3268,13 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
             val varintInnerKind =
                 SUPPORTED_SCALARS[innerType.declaration.qualifiedName?.asString()]
                     ?: return DispatchAnalysisResult.NotApplicable
+            val varintInnerCodec =
+                innerParam.annotations
+                    .firstOrNull { it.shortName.asString() == "UseCodec" }
+                    ?.arguments
+                    ?.firstOrNull { it.name?.asString() == "codec" }
+                    ?.let { (it.value as? KSType)?.declaration as? KSClassDeclaration }
+                    ?: return DispatchAnalysisResult.NotApplicable
             Discriminator.Varint(
                 className = classNameOf(discriminatorDecl),
                 codecClassName = discriminatorCodecClassName,
@@ -3271,6 +3282,7 @@ internal fun analyzeDispatchOnSealedDispatcher(symbol: KSClassDeclaration): Disp
                 dispatchValueKind = dispatchValueKind,
                 innerPropertyName = varintInnerName,
                 innerKind = varintInnerKind,
+                innerCodecClassName = classNameOf(varintInnerCodec),
             )
         } else {
             val innerKind =
@@ -4349,3 +4361,6 @@ internal class LentAnalyzer {
         ).mapNotNull { it.containingFile }
             .distinct()
 }
+
+/** Does the codec generated for this shape implement `FrameDetector`: `@FramedBy`, or a walk that frames. */
+internal fun CodecShape.frames(): Boolean = framedBy != null || buildPeekFrame(this) != null

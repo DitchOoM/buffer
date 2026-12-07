@@ -43,26 +43,6 @@ value class WireSize private constructor(
     }
 }
 
-/**
- * Result of peeking a frame size from a [StreamProcessor].
- *
- * Default [NoFraming] means a codec at a framing boundary that wasn't taught
- * to peek will throw at startup instead of silently hanging the streaming loop.
- */
-sealed interface PeekResult {
-    /** A complete frame is available; [bytes] is its total size. */
-    @JvmInline
-    value class Complete(
-        val bytes: Int,
-    ) : PeekResult
-
-    /** More bytes are required before a frame size can be determined. */
-    data object NeedsMoreData : PeekResult
-
-    /** This codec does not participate in frame detection. */
-    data object NoFraming : PeekResult
-}
-
 /** Writes [T] to a [WriteBuffer]. */
 interface Encoder<in T> {
     fun encode(
@@ -141,27 +121,36 @@ interface SuspendingDecoder<out T> {
 }
 
 /**
- * Peeks the next frame size from a [StreamProcessor] without consuming bytes.
- * Streaming loops use this to gate calls to the synchronous [Decoder].
+ * A codec whose wire format frames a stream: it can size the next frame without consuming
+ * bytes. Streaming loops gate calls to the synchronous [Decoder] on it.
+ *
+ * Not every [Codec] is one: a format with no determinable frame size does not implement
+ * it, so "it compiles" means "it frames".
  */
 interface FrameDetector {
-    fun peekFrameSize(
+    /**
+     * The size of the frame starting [baseOffset] bytes into [stream], read without
+     * consuming or allocating. Declare it as soon as the codec knows it, before the
+     * frame has arrived, so a streaming loop can reject or skip an oversized frame
+     * early.
+     */
+    fun frameSize(
         stream: StreamProcessor,
         baseOffset: Int = 0,
-    ): PeekResult = PeekResult.NoFraming
+    ): FrameSize
 }
 
 /**
- * Convenience union of [Encoder], [Decoder], and [FrameDetector].
+ * Convenience union of [Encoder] and [Decoder].
  *
  * Send-only consumers can implement just [Encoder]; receive-only consumers
- * just [Decoder] or [SuspendingDecoder]. Generated code emits whichever
- * subset the consumer's per-field path-reachability requires.
+ * just [Decoder] or [SuspendingDecoder]. A codec that also frames a stream
+ * implements [FrameDetector] too. Generated code emits whichever subset the
+ * consumer's per-field path-reachability requires.
  */
 interface Codec<T> :
     Encoder<T>,
-    Decoder<T>,
-    FrameDetector
+    Decoder<T>
 
 /**
  * Marker interface for self-contained typed payload slot types.

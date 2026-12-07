@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.stream.StreamProcessor
 
 /**
  * Built-in [Codec] for 7-bit ASCII text (US-ASCII, RFC 20). One byte per
@@ -87,9 +86,4 @@ object AsciiStringCodec : Codec<String> {
         value: String,
         context: EncodeContext,
     ): WireSize = WireSize.exact(value.length)
-
-    override fun peekFrameSize(
-        stream: StreamProcessor,
-        baseOffset: Int,
-    ): PeekResult = PeekResult.NoFraming
 }
