@@ -105,7 +105,7 @@ jobs:
           # never enters the publishToMavenLocal graph.
           - name: macos
             tasks: >-
-              macosArm64Test
+              macosArm64Test checkKotlinAbi
               :buffer:linkDebugTestMacosX64 :buffer-codec:linkDebugTestMacosX64 :buffer-compression:linkDebugTestMacosX64
               :buffer-flow:linkDebugTestMacosX64 :buffer-codec-test:linkDebugTestMacosX64
               :buffer-crypto:linkDebugTestMacosX64
