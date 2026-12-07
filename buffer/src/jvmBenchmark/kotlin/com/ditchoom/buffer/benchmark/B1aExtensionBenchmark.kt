@@ -2,7 +2,11 @@
 
 package com.ditchoom.buffer.benchmark
 
-import com.ditchoom.buffer.*
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.readNumberWithByteSize
+import com.ditchoom.buffer.readUShort
+import com.ditchoom.buffer.writeUInt
 import org.openjdk.jmh.annotations.Benchmark
 import org.openjdk.jmh.annotations.BenchmarkMode
 import org.openjdk.jmh.annotations.Fork
