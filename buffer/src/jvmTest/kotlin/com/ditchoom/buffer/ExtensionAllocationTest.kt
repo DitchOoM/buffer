@@ -5,7 +5,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * B1 gates: the moved derived reads/writes (now top-level extensions) allocate nothing in steady state. Runs under C2 (jvmTest) and C1 (-PbufferTestJvmArgs=-XX:TieredStopAtLevel=1).
+ * B1 gates: the moved derived reads/writes (now top-level extensions) allocate nothing in steady
+ * state. Runs under C2 (jvmTest) and C1 (-PbufferTestJvmArgs=-XX:TieredStopAtLevel=1).
  */
 class ExtensionAllocationTest {
     private val threadBean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
