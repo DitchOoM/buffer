@@ -6,10 +6,9 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.ownedBytesFrom
+import com.ditchoom.buffer.codec.test.assertNotAFrameDetector
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
-import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,29 +37,10 @@ class PngChunkPeekTest {
     }
 
     @Test
-    fun peekStaysNoFramingRegardlessOfBufferedBytes() {
-        val chunk = PngChunk(length = 4u, type = 0x49444154u, data = data(4), crc = 0xDEADBEEFu)
-        val total = 4 + 4 + 4 + 4 // length + type + data + crc
-        val pool = BufferPool()
-        val source = BufferFactory.Default.allocate(total + 8, ByteOrder.BIG_ENDIAN)
-        PngChunkCodec.encode(source, chunk, EncodeContext.Empty)
-        source.resetForRead()
-        val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
-        try {
-            // NoFraming at every prefix length, including fully buffered — the
-            // codec never claims a frame size it was not given.
-            for (i in 0 until total) {
-                appendByte(stream, source.readByte())
-                assertEquals(
-                    PeekResult.NoFraming,
-                    PngChunkCodec.peekFrameSize(stream),
-                    "after ${i + 1}/$total bytes",
-                )
-            }
-        } finally {
-            stream.release()
-            pool.clear()
-        }
+    fun aToLimitChunkIsNotAFrameDetector() {
+        // The chunk's data runs to the caller's limit, which a stream cannot see, so no
+        // prefix of the stream can size it: the codec does not claim to frame.
+        assertNotAFrameDetector(PngChunkCodec)
     }
 
     @Test

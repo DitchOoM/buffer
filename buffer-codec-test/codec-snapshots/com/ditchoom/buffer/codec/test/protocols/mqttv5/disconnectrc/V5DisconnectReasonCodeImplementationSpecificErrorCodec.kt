@@ -5,12 +5,14 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5DisconnectReasonCodeImplementationSpecificErrorCodec : Codec<V5DisconnectReasonCode.ImplementationSpecificError> {
+public object V5DisconnectReasonCodeImplementationSpecificErrorCodec : Codec<V5DisconnectReasonCode.ImplementationSpecificError>,
+    FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.ImplementationSpecificError {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
     return V5DisconnectReasonCode.ImplementationSpecificError(id = id)
@@ -28,5 +30,5 @@ public object V5DisconnectReasonCodeImplementationSpecificErrorCodec : Codec<V5D
 
   override fun sizeHint(`value`: V5DisconnectReasonCode.ImplementationSpecificError, context: EncodeContext): Int = 1
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 1) PeekResult.Complete(1) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 1L)
 }

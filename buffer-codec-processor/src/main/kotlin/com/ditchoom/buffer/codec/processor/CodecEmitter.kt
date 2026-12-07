@@ -33,7 +33,7 @@ import com.squareup.kotlinpoet.TypeVariableName
  *     trailing field of `@ProtocolMessage` data class type, length-
  *     prefixed by `LengthPrefix.{Byte|Short|Int}` in the message wire
  *     order; emitter generates `setLimit` + restore decode, prefix-
- * peek `peekFrameSize`, and the lock #4 `Int.MAX_VALUE`
+ * peek `frameSize`, and the lock #4 `Int.MAX_VALUE`
  *     overflow guards.
  * ** — `@WireBytes(N)` narrowing.** A scalar field whose
  *     wire width is narrower than the Kotlin type's natural size.
@@ -72,7 +72,7 @@ import com.squareup.kotlinpoet.TypeVariableName
  *     `Exact(1 + N)` for fixed-size variants, `BackPatch` if the
  *     variant terminal is `@LengthPrefixed val: String`, runtime
  *     `Exact(1 + variant.bytes)` if the variant terminal is a
- *     `@LengthPrefixed @ProtocolMessage` body), and `peekFrameSize`
+ *     `@LengthPrefixed @ProtocolMessage` body), and `frameSize`
  *     peeks the discriminator and delegates to the variant's peek
  *     with `baseOffset + 1`. Unknown discriminator at decode or peek
  * time throws `DecodeException` per. Skips
@@ -86,7 +86,7 @@ import com.squareup.kotlinpoet.TypeVariableName
  *     and throws `EncodeException` if the predicate is true and the
  * field is null. Per, any `@When`
  *     field collapses message-level `WireSize` to `BackPatch`.
- *     `peekFrameSize` walks scalar prefix fields, peeks the boolean
+ *     `frameSize` walks scalar prefix fields, peeks the boolean
  *     source statically, and adds the inner field's bytes only when
  * the predicate is true. also adds `Boolean` as a 1-byte
  * scalar (no `@WireBytes` / `@WireOrder`); inner is
@@ -103,7 +103,7 @@ import com.squareup.kotlinpoet.TypeVariableName
  *     value-class local, where `sibling` is such a value-class field
  *     declared before the bound parameter and `property` is a
  *     `Boolean`-returning `val` declared on that value class.
- *     `peekFrameSize` peeks the value class's inner-scalar bytes at
+ *     `frameSize` peeks the value class's inner-scalar bytes at
  *     the sibling's offset, reconstructs the value class, and calls
  *     the predicate property. `@WireBytes` / `@WireOrder` on the
  * outer parameter are out of scope for.
@@ -411,7 +411,7 @@ internal class CodecEmitter(
     }
 
     /**
-     * Emit `peekFrameSize` for an `@FramedBy`
+     * Emit `frameSize` for an `@FramedBy`
      * codec. Mirrors [appendPeekLengthPrefixedUseCodecList]: the prefix
      * codec is `BoundingLengthCodec<UInt>` (validator-checked), so the
      * walker drives its `decode` against a non-consuming peek view at
@@ -420,7 +420,7 @@ internal class CodecEmitter(
      *
      * A framed shape always frames — the length prefix is the frame size,
      * which is what `@FramedBy` means — so unlike [buildPeekFrame] there is
-     * no `NoFraming` branch to classify against.
+     * no `Unframed` branch to classify against.
      *
      * The emitted shape is a `FrameDetector` override (no `baseOffset`
      * default of its own; the interface supplies it). A framed codec drops
@@ -437,115 +437,24 @@ internal class CodecEmitter(
         val variableAfter = afterField as? FieldSpec.UseCodecScalar
         val builder =
             FunSpec
-                .builder("peekFrameSize")
+                .builder("frameSize")
                 .addModifiers(KModifier.OVERRIDE)
                 .addParameter("stream", STREAM_PROCESSOR_CN)
                 .addParameter("baseOffset", INT)
-                .returns(PEEK_RESULT_CN)
+                .returns(FRAME_SIZE_CN)
         val body = CodeBlock.builder()
         if (variableAfter != null) {
-            // Variable-width header (varint discriminator): measure the
-            // header's width via its codec's own peek, then walk the
-            // framing prefix at the measured offset. The peek budget is
-            // the framing codec's declared worst case rather than the
-            // fixed-path literal (a QUIC varint length is 1..8 bytes).
-            body.addStatement(
-                "val __headerFrame = %T.peekFrameSize(stream, baseOffset)",
-                variableAfter.codecType,
-            )
-            body.beginControlFlow("if (__headerFrame !is %T.Complete)", PEEK_RESULT_CN)
-            body.addStatement("return __headerFrame")
-            body.endControlFlow()
-            body.addStatement("val __headerWireWidth = __headerFrame.bytes")
-            body.addStatement(
-                "if (stream.available() - baseOffset < __headerWireWidth + 1) return %T.NeedsMoreData",
-                PEEK_RESULT_CN,
-            )
-            body.addStatement(
-                "val __framingPeek = stream.peekBuffer(baseOffset + __headerWireWidth, %T.maxWireSize) " +
-                    "?: return %T.NeedsMoreData",
-                framedBy.codecClassName,
-                PEEK_RESULT_CN,
-            )
-            return buildFramedByPeekFrameTail(builder, body, framedBy, headerWidthExpr = "__headerWireWidth")
+            // Variable-width header (varint discriminator): its codec declares the width;
+            // the framing length follows it once those bytes have arrived.
+            appendPriorFrameWidth(body, "__headerWidth", CodeBlock.of("%T", variableAfter.codecType), "0")
+            body.addStatement("val __headerWireWidth = __headerWidth.toInt()")
+            appendPeekLengthReturn(body, framedBy.codecClassName, "__headerWireWidth")
+        } else {
+            val headerWireWidth =
+                (afterField?.let(::framedByHeaderWireWidth) ?: WireWidth.Zero)
+                    .requireFixed("framedByHeaderWireWidth")
+            appendPeekLengthReturn(body, framedBy.codecClassName, headerWireWidth.toString())
         }
-        val headerWireWidth =
-            (afterField?.let(::framedByHeaderWireWidth) ?: WireWidth.Zero)
-                .requireFixed("framedByHeaderWireWidth")
-        // Need at least the header bytes plus one prefix byte before
-        // attempting the codec read. Wider VBI continuations are caught
-        // by the codec's underflow → NeedsMoreData fallback below.
-        body.addStatement(
-            "if (stream.available() - baseOffset < %L) return %T.NeedsMoreData",
-            headerWireWidth + 1,
-            PEEK_RESULT_CN,
-        )
-        // peekBuffer needs a budget large enough for the prefix codec's
-        // worst case. MqttRemainingLengthCodec is 1..4 bytes; allow 5 to
-        // mirror the emit's UInt VBI peek budget.
-        val peekBudget = 5
-        body.addStatement(
-            "val __framingPeek = stream.peekBuffer(baseOffset + %L, %L) ?: return %T.NeedsMoreData",
-            headerWireWidth,
-            peekBudget,
-            PEEK_RESULT_CN,
-        )
-        return buildFramedByPeekFrameTail(builder, body, framedBy, headerWidthExpr = headerWireWidth.toString())
-    }
-
-    /**
-     * Shared tail of the `@FramedBy` `peekFrameSize` emit: decode the
-     * framing prefix against the non-consuming `__framingPeek` view
-     * (underflow → NeedsMoreData), then total = header + observed prefix
-     * width + decoded length. [headerWidthExpr] is either the fixed-path
-     * literal (`"1"`) or the variable-path runtime local
-     * (`"__headerWireWidth"`) — both interpolate into the same shape.
-     */
-    private fun buildFramedByPeekFrameTail(
-        builder: FunSpec.Builder,
-        body: CodeBlock.Builder,
-        framedBy: FramedByConfig,
-        headerWidthExpr: String,
-    ): FunSpec {
-        body.beginControlFlow("try")
-        body.addStatement("val __framingPeekStart = __framingPeek.position()")
-        body.beginControlFlow("val __framingLength = try")
-        body.addStatement(
-            "%T.decode(__framingPeek, %T.Empty)",
-            framedBy.codecClassName,
-            DECODE_CONTEXT_CN,
-        )
-        body.nextControlFlow("catch (__e: %T)", ClassName("kotlin", "Throwable"))
-        body.beginControlFlow("when (__e::class.simpleName)")
-        body.addStatement(
-            "%S, %S, %S -> return %T.NeedsMoreData",
-            "BufferUnderflowException",
-            "IndexOutOfBoundsException",
-            "ArrayIndexOutOfBoundsException",
-            PEEK_RESULT_CN,
-        )
-        body.addStatement("else -> throw __e")
-        body.endControlFlow()
-        body.endControlFlow()
-        body.addStatement(
-            "val __framingPrefixWidth = __framingPeek.position() - __framingPeekStart",
-        )
-        body.addStatement(
-            "val __total = %M(%L + __framingPrefixWidth, __framingLength.toLong())",
-            DECLARED_FRAME_BYTES_MN,
-            headerWidthExpr,
-        )
-        body.addStatement(
-            "return if (stream.available() - baseOffset >= __total) %T.Complete(__total) else %T.NeedsMoreData",
-            PEEK_RESULT_CN,
-            PEEK_RESULT_CN,
-        )
-        body.nextControlFlow("finally")
-        body.addStatement(
-            "(__framingPeek as? %T)?.freeNativeMemory()",
-            PLATFORM_BUFFER_CN,
-        )
-        body.endControlFlow()
         builder.addCode(body.build())
         return builder.build()
     }
@@ -577,7 +486,7 @@ internal class CodecEmitter(
             // scalar carries `@UseCodec(VariableLengthCodec)`, e.g. an
             // HTTP/3 frame type). Variable wire width: the encode emit
             // measures it per-value via the codec's `wireSize` and the
-            // peek emit via the codec's `peekFrameSize`, instead of the
+            // peek emit via the codec's `frameSize`, instead of the
             // compile-time constant the fixed shapes use. A *bounding*
             // UseCodecScalar can never be the framing header (its value
             // is a length, not an opcode) — excluded.
@@ -639,8 +548,13 @@ internal class CodecEmitter(
                     // An `object` codec is already its own static receiver, so
                     // the body stays on it — no companion needed. This is the
                     // placement a class-shaped codec's companion mirrors.
-                    .addFunction(buildPeekFrame(shape))
                     .also { builder ->
+                        // A shape that cannot frame a stream is not a FrameDetector: no
+                        // constant-Unframed body, so `FooCodec.frameSize(...)` compiles iff it frames.
+                        buildPeekFrame(shape)?.let { peek ->
+                            builder.addSuperinterface(FRAME_DETECTOR_CN)
+                            builder.addFunction(peek)
+                        }
                         // Every codec carrying a typed payload field
                         // gets a `Partial` nested class plus a `partial(buffer,
                         // context)` decode entry. For the (object)
@@ -694,8 +608,11 @@ internal class CodecEmitter(
             .addFunction(buildEncodeFun(shape, parameterizedMessage))
             .addFunction(buildWireSizeFun(shape, parameterizedMessage))
             .addFunction(buildSizeHintFun(shape, parameterizedMessage))
-            .addFunction(memberPeekFun(peek))
             .also { builder ->
+                if (peek != null) {
+                    builder.addSuperinterface(FRAME_DETECTOR_CN)
+                    builder.addFunction(memberPeekFun(peek))
+                }
                 // For the (class) shape, `Partial` is a
                 // nested class (independent type parameter <P : Payload>) and
                 // `partial<P>(buffer, context)` lives on a companion object.
@@ -1999,7 +1916,7 @@ private fun requireCodecIndependentPeek(
     val referenced = properties.filter { Regex("""\b${Regex.escape(it)}\b""").containsMatchIn(body) }
     if (referenced.isNotEmpty()) {
         error(
-            "peekFrameSize is being hoisted to the codec's companion, but its body references " +
+            "frameSize is being hoisted to the codec's companion, but its body references " +
                 "the enclosing class's instance " +
                 "${if (referenced.size == 1) "property" else "properties"} " +
                 "${referenced.joinToString(", ")}, which a companion cannot see. Either emit a " +
@@ -2015,7 +1932,7 @@ private fun requireCodecIndependentPeek(
  *
  * Only *class*-shaped codecs (a generic payload's constructor-injected
  * `Codec<P>`) need one: an `object` codec is already its own static receiver,
- * so `FooCodec.peekFrameSize(...)` resolves without a companion. Kotlin
+ * so `FooCodec.frameSize(...)` resolves without a companion. Kotlin
  * permits one companion per class, so every entry point shares this object —
  * which is why they are accumulated here rather than each adding their own.
  * Passing none at all adds nothing.
@@ -2024,8 +1941,8 @@ private fun requireCodecIndependentPeek(
  * - [peek] — framing off a stream, hoisted so a consumer with no `Codec<P>`
  *   can reach it (#348). Passed for every shape whose peek body is
  *   codec-independent, framing or not, so that placement matches an `object`
- *   codec's: `FooCodec.peekFrameSize(...)` resolves on any codec, and
- *   `PeekResult.NoFraming` stays a runtime answer rather than becoming a
+ *   codec's: `FooCodec.frameSize(...)` resolves on any codec, and
+ *   `FrameSize.Unframed` stays a runtime answer rather than becoming a
  *   shape-dependent compile error. [requireCodecIndependentPeek] verifies
  *   the body can actually live here.
  * - [partial] — the decoded header, for a consumer choosing the payload codec
@@ -2044,13 +1961,13 @@ internal fun TypeSpec.Builder.addCodecCompanion(
 ): TypeSpec.Builder {
     if (peek == null && partial == null && aggregator == null) return this
     peek?.let { requireCodecIndependentPeek(it, propertySpecs.map { p -> p.name }) }
-    // `memberPeekFun`'s forwarder calls `Companion.peekFrameSize(...)` — the
+    // `memberPeekFun`'s forwarder calls `Companion.frameSize(...)` — the
     // implicit name of an *unnamed* companion. Every companion built here is
     // nameless; an aggregator arrives built elsewhere, so it is the one that
     // could carry a name and leave the forwarder calling nothing.
     require(aggregator == null || aggregator.name == null) {
         "The aggregator companion must stay unnamed: memberPeekFun forwards to " +
-            "`Companion.peekFrameSize(...)`, which `${aggregator?.name}` would not " +
+            "`Companion.frameSize(...)`, which `${aggregator?.name}` would not " +
             "answer to. Name it only alongside a matching receiver there."
     }
     val companion = aggregator?.toBuilder() ?: TypeSpec.companionObjectBuilder()
@@ -2066,7 +1983,7 @@ internal fun TypeSpec.Builder.addCodecCompanion(
 }
 
 /**
- * The codec's own `peekFrameSize` member.
+ * The codec's own `frameSize` member.
  *
  * The body lives on the companion and the member forwards to it — one body,
  * two receivers, so an instance and the companion answer identically. The
@@ -2131,7 +2048,7 @@ private fun CodecShape.partialCapturesPayloadRegion(): Boolean {
  * platforms whose buffers clamp limits past capacity (JS), reads silently
  * fabricate zero bytes for the missing region (and the @ForwardCompatible
  * preserve path would even *allocate* the attacker-declared length). Stream
- * readers that gate on `peekFrameSize` never hit this; it protects direct
+ * readers that gate on `frameSize` never hit this; it protects direct
  * `decode` callers.
  */
 internal fun appendFramedBodyTruncationGuard(

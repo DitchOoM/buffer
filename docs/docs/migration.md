@@ -5,8 +5,47 @@ title: Migration Guide
 
 # Migration Guide
 
-This guide covers breaking changes between major releases. The [v5 → v6](#v5-v6)
-section is newest; the v4 → v5 and v3 → v4 guides follow below.
+This guide covers breaking changes between major releases. The [v6 → v7](#v6-v7)
+section is newest, then [v5 → v6](#v5-v6); the v4 → v5 and v3 → v4 guides follow below.
+
+## v6 → v7 {#v6-v7}
+
+### Frame detection: `frameSize` replaces `peekFrameSize`, and `Codec` is no longer a `FrameDetector`
+
+`FrameDetector.peekFrameSize(stream, baseOffset): PeekResult` is replaced by
+`FrameDetector.frameSize(stream, baseOffset): FrameSize`. `PeekResult` (and the `VarLenPeek` /
+`VariableLengthCodec.peekValue` pair) are removed. `Codec<T>` no longer extends `FrameDetector`: a
+codec that frames a stream says so by implementing it, and the generator emits `frameSize` (and the
+interface) only for shapes that frame, so `FooCodec.frameSize(...)` compiles if and only if the
+shape frames.
+
+| v6 | v7 |
+|----|----|
+| `Codec<T>` = `Encoder` + `Decoder` + `FrameDetector` | `Codec<T>` = `Encoder` + `Decoder`; add `FrameDetector` to frame |
+| `peekFrameSize(stream, baseOffset): PeekResult` | `frameSize(stream, baseOffset): FrameSize` |
+| `PeekResult.Complete(n)` (only once all `n` bytes had arrived) | `FrameSize.declared(headerBytes, bodyBytes)`, declared as soon as the length field arrives |
+| `PeekResult.NeedsMoreData` | `FrameSize.NeedsMoreData` |
+| `PeekResult.NoFraming` (a runtime answer from every codec) | `FrameSize.Unframed`, only from a `FrameDetector` that chooses to; an unframable generated codec has no `frameSize` |
+| `VariableLengthCodec.peekValue(): VarLenPeek<T>` | implement `frameSize` (the width) and `peekInteger(): PeekedInteger` |
+| `Codec<T>.readFrame(stream)` | `readFrame` on a `Decoder<T> & FrameDetector`; throws `UnframedCodecException` instead of `IllegalStateException` |
+
+`FrameSize` is a value class over one `Long` (no allocation on the hot path); read it with `fold`
+or `foldTotal`. A declared size is checked against `MaxFrameBytesKey` as soon as it is declared, so
+a peer that declares an oversized frame and never sends it is rejected early (#308). Generic code
+that called `peekFrameSize` on a `Codec<T>` needs its bound widened to
+`<C> where C : Decoder<T>, C : FrameDetector` (#358).
+
+A `BoundingLengthCodec` may override `peekLength(stream, baseOffset): FrameSize` with primitive
+peeks; the default decodes the length from a peeked view (it allocates).
+
+### v7 checklist
+
+- [ ] Rename `peekFrameSize` to `frameSize` and return `FrameSize` instead of `PeekResult`
+- [ ] Add `FrameDetector` to every hand-written codec that frames a stream; drop `NoFraming` overrides
+- [ ] Replace `when (val peek = codec.peekFrameSize(stream))` loops with `readFrame` or `frameSize(stream).fold(...)`
+- [ ] Replace `VariableLengthCodec.peekValue` with `frameSize` + `peekInteger`
+
+---
 
 ## v5 → v6 {#v5-v6}
 

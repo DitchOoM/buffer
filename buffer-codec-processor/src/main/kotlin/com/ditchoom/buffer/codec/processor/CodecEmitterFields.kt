@@ -1178,8 +1178,8 @@ private fun appendLengthPrefixedExactBranch(
         "throw %T(fieldPath = %S, reason = %P)",
         ENCODE_EXCEPTION_CN,
         fieldPath,
-        "wireSize declared \${$byteCountVar} bytes but encode wrote " +
-            "\${buffer.position() - $bodyStartVar} — the codec's wireSize and encode disagree",
+        "wireBytes declared \${$byteCountVar} bytes but encode wrote " +
+            "\${buffer.position() - $bodyStartVar} — the codec's wireBytes and encode disagree",
     )
     body.endControlFlow()
 }
@@ -2292,7 +2292,7 @@ internal fun appendEncodeLengthPrefixedListBody(
         // ClassCastException mid-encode.
         val bodyBytesVar = "__${namespacePrefix}BodyBytes"
         val allExactVar = "__${namespacePrefix}AllExact"
-        body.addStatement("var %L = 0", bodyBytesVar)
+        body.addStatement("var %L = 0L", bodyBytesVar)
         body.addStatement("var %L = true", allExactVar)
         body.beginControlFlow("for (__elem in %L)", accessor)
         body.addStatement(
@@ -2302,7 +2302,8 @@ internal fun appendEncodeLengthPrefixedListBody(
             allExactVar,
         )
         body.endControlFlow()
-        body.beginControlFlow("if (%L)", allExactVar)
+        // A body past Int range takes the staging encoder, the same bound wireBytes uses.
+        body.beginControlFlow("if (%L && %L <= Int.MAX_VALUE)", allExactVar, bodyBytesVar)
         body.addStatement(
             "%T.encode(buffer, %L.toUInt(), context)",
             spec.codecType,

@@ -7,9 +7,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.Long
@@ -77,6 +75,4 @@ public object WsFrameCloseCodec : Codec<WsFrame.Close> {
   override fun wireSize(`value`: WsFrame.Close, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsFrame.Close, context: EncodeContext): Int = 2
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 }

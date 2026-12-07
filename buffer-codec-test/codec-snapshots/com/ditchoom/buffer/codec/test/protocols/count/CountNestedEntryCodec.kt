@@ -5,9 +5,7 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object CountNestedEntryCodec : Codec<CountNestedEntry> {
@@ -27,6 +25,4 @@ public object CountNestedEntryCodec : Codec<CountNestedEntry> {
   override fun wireSize(`value`: CountNestedEntry, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountNestedEntry, context: EncodeContext): Int = 0 + CountInnerFixedCodec.sizeHint(value.inner, context)
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 }

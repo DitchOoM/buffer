@@ -7,14 +7,15 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object WideLengthFrameCodec : Codec<WideLengthFrame> {
+public object WideLengthFrameCodec : Codec<WideLengthFrame>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WideLengthFrame {
     val lengthRaw = buffer.readInt()
     val length = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) lengthRaw else swapBytes(lengthRaw)).toUInt()
@@ -41,16 +42,16 @@ public object WideLengthFrameCodec : Codec<WideLengthFrame> {
 
   override fun sizeHint(`value`: WideLengthFrame, context: EncodeContext): Int = 5 + value.payload.length
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 4) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 4) return FrameSize.NeedsMoreData
     val lengthB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val lengthB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val lengthB2 = stream.peekByte(baseOffset + __offset + 2).toInt() and 0xFF
     val lengthB3 = stream.peekByte(baseOffset + __offset + 3).toInt() and 0xFF
     val length = ((lengthB0 shl 24) or (lengthB1 shl 16) or (lengthB2 shl 8) or lengthB3).toUInt()
     __offset += 4
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
     if (length > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = Int.MAX_VALUE)
@@ -59,8 +60,7 @@ public object WideLengthFrameCodec : Codec<WideLengthFrame> {
     if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
       throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
     }
-    if (stream.available() - baseOffset < __offset + payloadBytes) return PeekResult.NeedsMoreData
     __offset += payloadBytes
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

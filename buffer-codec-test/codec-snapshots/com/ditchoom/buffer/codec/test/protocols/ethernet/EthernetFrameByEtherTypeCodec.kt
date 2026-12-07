@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object EthernetFrameByEtherTypeCodec : Codec<EthernetFrameByEtherType> {
+public object EthernetFrameByEtherTypeCodec : Codec<EthernetFrameByEtherType>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EthernetFrameByEtherType {
     val discriminatorPosition = buffer.position()
     val __discriminator = EtherTypeCodec.decode(buffer, context)
@@ -55,18 +56,18 @@ public object EthernetFrameByEtherTypeCodec : Codec<EthernetFrameByEtherType> {
     is EthernetFrameByEtherType.Ipv6 -> EthernetFrameByEtherTypeIpv6Codec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 2) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 2) return FrameSize.NeedsMoreData
     val __discRawB0 = stream.peekByte(baseOffset + 0).toInt() and 0xFF
     val __discRawB1 = stream.peekByte(baseOffset + 0 + 1).toInt() and 0xFF
     val __discRaw = ((__discRawB0 shl 8) or __discRawB1).toUInt().toUShort()
     val __discriminator = EtherType(__discRaw)
     val __dispatchValue = __discriminator.type.toInt()
     return when (__dispatchValue) {
-      2_048 -> EthernetFrameByEtherTypeIpv4Codec.peekFrameSize(stream, baseOffset)
-      2_054 -> EthernetFrameByEtherTypeArpCodec.peekFrameSize(stream, baseOffset)
-      33_024 -> EthernetFrameByEtherTypeVlanTagCodec.peekFrameSize(stream, baseOffset)
-      34_525 -> EthernetFrameByEtherTypeIpv6Codec.peekFrameSize(stream, baseOffset)
+      2_048 -> EthernetFrameByEtherTypeIpv4Codec.frameSize(stream, baseOffset)
+      2_054 -> EthernetFrameByEtherTypeArpCodec.frameSize(stream, baseOffset)
+      33_024 -> EthernetFrameByEtherTypeVlanTagCodec.frameSize(stream, baseOffset)
+      34_525 -> EthernetFrameByEtherTypeIpv6Codec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "EthernetFrameByEtherType.discriminator", bufferPosition = baseOffset, expected = "one of {2048, 2054, 33024, 34525}", actual = """${__dispatchValue}""")
       }

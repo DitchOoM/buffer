@@ -5,9 +5,7 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object HonestInnerCodec : Codec<HonestInner> {
@@ -30,6 +28,4 @@ public object HonestInnerCodec : Codec<HonestInner> {
   }
 
   override fun sizeHint(`value`: HonestInner, context: EncodeContext): Int = 0
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 }

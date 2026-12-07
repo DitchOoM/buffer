@@ -54,7 +54,7 @@ data class DeviceReport(
 
 The KSP processor generates `DeviceReportCodec` — an `object` implementing
 `Codec<DeviceReport>` with `encode`, `decode`, `wireSize`, and (when the wire
-format allows it) `peekFrameSize`:
+format allows it) `frameSize`:
 
 ```kotlin
 import com.ditchoom.buffer.BufferFactory
@@ -659,7 +659,7 @@ unknown.raw               // a PlatformBuffer holding AA BB CC
 OpCodec.encode(unknown, EncodeContext.Empty, factory)  // → 99 03 AA BB CC, byte-identical
 ```
 
-`peekFrameSize` works on unknown ops too — the length prefix gives the frame
+`frameSize` works on unknown ops too — the length prefix gives the frame
 extent without a registered variant — so unknown frames participate in
 streaming exactly like known ones.
 
@@ -710,7 +710,7 @@ the wire shape and is byte-order-independent.
 `wireSize` stays runtime-`Exact` (the varint reports `Exact(encodedLength)`), so
 a message carrying enum fields keeps the precompute path rather than degrading
 to back-patch. A message whose only variable-width field is a single enum frames
-via `peekFrameSize`; two or more variable-width fields collapse to `NoFraming`
+via `frameSize`; two or more variable-width fields leave the codec without one
 (the same single-variable-field limitation the `@UseCodec` peek has).
 
 **Overriding the encoding.** The LEB128-of-ordinal is just the zero-annotation
@@ -929,22 +929,30 @@ library ships `AsciiStringCodec` as a 7-bit-ASCII reference implementation.
 An `enum class` field rides as its `ordinal` in an unsigned LEB128 varint with
 no annotation — see [Enum Fields](#enum-fields--ordinal-as-a-self-delimiting-varint).
 
-## Stream Framing with `peekFrameSize`
+## Stream Framing with `frameSize`
 
-The processor generates `peekFrameSize(stream, baseOffset): PeekResult` on
-every codec whose frame size is determinable from the wire format. It inspects
-a `StreamProcessor` to determine the total bytes the codec will read, without
-consuming any data.
+The processor generates `frameSize(stream, baseOffset): FrameSize` on every
+codec whose frame size is determinable from the wire format, and that codec
+implements `FrameDetector`. It inspects a `StreamProcessor` to determine the
+size of the next frame without consuming data or allocating.
 
 ```kotlin
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameSize
 
-sealed interface PeekResult {
-    value class Complete(val bytes: Int) : PeekResult  // a full frame is buffered
-    data object NeedsMoreData : PeekResult             // wait for the next chunk
-    data object NoFraming : PeekResult                 // this codec can't peek
-}
+// A value class over one Long; fold branches on its three states.
+codec.frameSize(stream).fold(
+    declared = { headerBytes, bodyBytes -> /* the wire declared the frame's size */ },
+    needsMoreData = { /* the size is not known yet: wait for the next chunk */ },
+    unframed = { /* the codec reports it cannot frame */ },
+)
 ```
+
+A declared size has two parts: the framing `headerBytes` the codec read to learn
+the size (type and length fields, say) and the `bodyBytes` that follow. A reader
+that will not decode a frame (it exceeds a cap, its type is unknown) can skip
+the body without parsing the header again. The size is declared as soon as the
+length field arrives, before the frame has: the frame is complete once
+`stream.available() - baseOffset` reaches `headerBytes + bodyBytes`.
 
 This eliminates the manual offset math in streaming decode loops:
 
@@ -960,44 +968,62 @@ while (stream.available() >= 3) {
 
 // After: generated, always correct
 while (true) {
-    when (val frame = PacketCodec.peekFrameSize(stream)) {
-        is PeekResult.Complete -> {
-            val msg = stream.readBufferScoped(frame.bytes) {
-                PacketCodec.decode(this, DecodeContext.Empty)
-            }
-            handleMessage(msg)
-        }
-        PeekResult.NeedsMoreData -> break          // wait for more bytes
-        PeekResult.NoFraming -> error("PacketCodec does not support stream framing")
-    }
+    val msg = PacketCodec.readFrame(stream) ?: break  // null: wait for more bytes
+    handleMessage(msg)
 }
 ```
 
-A codec that does not participate in framing returns `NoFraming` — the default.
-This makes a codec used at a streaming boundary fail loudly instead of silently
-hanging the receive loop.
+`readFrame` checks a declared size against `MaxFrameBytesKey` (default 4 MiB) as
+soon as it is declared, so a peer that declares a huge frame is rejected before
+anything is buffered toward it, and throws `UnframedCodecException` for a codec
+that reports `FrameSize.Unframed`. To decide yourself, `foldTotal` gives the
+declared size as one number:
 
-**What the generator handles** (the codec emits a real `peekFrameSize`):
+```kotlin
+while (true) {
+    val total = PacketCodec.frameSize(stream).foldTotal(
+        declared = { it },
+        needsMoreData = { break },
+        unframed = { error("PacketCodec does not support stream framing") },
+    )
+    if (stream.available() < total) break
+    handleMessage(stream.readBufferScoped(total.toInt()) { PacketCodec.decode(this, DecodeContext.Empty) })
+}
+```
+
+**Framing is a type, not a runtime answer.** `Codec<T>` is not a `FrameDetector`:
+a generated codec implements `FrameDetector` only when its shape frames, so
+`FooCodec.frameSize(...)` compiles if and only if the shape can frame. A
+dispatcher frames when at least one variant does and answers
+`FrameSize.Unframed` for a variant that cannot; one whose variants all cannot
+is not a `FrameDetector`. A hand-written `Codec<T>` that can frame also
+implements `FrameDetector`, and generic code that needs both writes
+`<C> where C : Decoder<T>, C : FrameDetector`.
+
+**What the generator handles** (the codec emits a real `frameSize`):
 
 - Fixed-size fields — accumulated into constant offsets
 - `@LengthPrefixed` — peeks the prefix (1/2/4 bytes), always treated as unsigned
 - `@LengthFrom("field")` — peeks the referenced field's value at its known offset
 - `@When` conditions — peeks the boolean (or value-class property) and branches
 - `@WireBytes` custom widths — byte-by-byte assembly
-- `@UseCodec` with a length annotation — bounded the same as the length type
+- `@UseCodec` with a length annotation — bounded the same as the length type;
+  a `BoundingLengthCodec` overrides `peekLength` with primitive peeks to frame
+  without allocating (its default decodes the field from a peeked view)
 - Multiple variable-length fields — sequential peek with dynamic offset tracking
 - Sealed dispatch — peeks the discriminator, branches per variant, delegates
 - `@DispatchOn` — peeks the value-class or data-class discriminator
 - `@FramedBy` — peeks the framing length prefix
-- Nested `@ProtocolMessage` — delegates to the nested codec's `peekFrameSize`
+- Nested `@ProtocolMessage` — delegates to the nested codec's `frameSize`
 - A single enum field (with fixed priors/suffix) — peeks the self-delimiting
   ordinal varint and adds the fixed bytes
 
-**When generation is skipped** (the codec compiles, `peekFrameSize` returns `NoFraming`):
+**When generation is skipped** (the codec compiles, has no `frameSize`, and is
+not a `FrameDetector`):
 
 - `@RemainingBytes` at top level — no length on the wire
 - `@UseCodec` without a length annotation, or delegating to a hand-written codec
-  that itself returns `NoFraming`
+  that does not frame
 - Two or more variable-width fields where more than one is an enum (or an enum
   plus a variable-length suffix) — only a single variable field can frame
 
@@ -1005,7 +1031,7 @@ hanging the receive loop.
 
 A codec for a message with a generic payload (`<P : Payload>`) takes the
 payload codec as a constructor parameter — but framing never consults it. The
-frame size comes from header scalars, so `peekFrameSize` is emitted on the
+frame size comes from header scalars, so `frameSize` is emitted on the
 codec's **companion**, right beside `partial()`, and is callable with no
 instance:
 
@@ -1021,44 +1047,36 @@ data class Packet<P : Payload>(
 // No Codec<P> anywhere in this loop — the payload codec is chosen from the
 // header, which is the whole reason for deferring it.
 while (true) {
-    when (val frame = PacketCodec.peekFrameSize(stream)) {
-        is PeekResult.Complete -> {
-            val packet = stream.readBufferScoped(frame.bytes) {
-                val partial = PacketCodec.partial<MyPayload>(this, DecodeContext.Empty)
-                partial.complete(codecFor(partial.group, partial.command))
-            }
-            handlePacket(packet)
-        }
-        PeekResult.NeedsMoreData -> {
-            stream.append(transport.receive() ?: break)  // pull more bytes, retry
-        }
-        PeekResult.NoFraming -> error("PacketCodec does not support stream framing")
+    val total = PacketCodec.frameSize(stream).foldTotal(
+        declared = { it.toInt() },
+        needsMoreData = { stream.append(transport.receive() ?: break); continue },  // pull more bytes, retry
+        unframed = { error("PacketCodec does not support stream framing") },
+    )
+    if (stream.available() < total) { stream.append(transport.receive() ?: break); continue }
+    val packet = stream.readBufferScoped(total) {
+        val partial = PacketCodec.partial<MyPayload>(this, DecodeContext.Empty)
+        partial.complete(codecFor(partial.group, partial.command))
     }
+    handlePacket(packet)
 }
 ```
 
 The companion implements `FrameDetector`, so it can also be *passed* to code
 that frames generically, not just called by name.
 
-This covers generic **codecs** and `@FramedBy` generic **dispatchers** (whose
-frame size comes from the length prefix, never from a variant codec). The one
-shape still requiring an instance is an *unframed* generic dispatcher: its
-peek routes through per-variant receivers, and for a generic variant that
-receiver is the constructor-injected codec field.
-
-Every other generic codec gets the companion entry point, whether or not its
-shape can frame — the same placement `object` codecs have always had, where
-`FooCodec.peekFrameSize(...)` resolves on any codec. **Framing is a runtime
-answer, not a static property.** `Codec` extends `FrameDetector`, whose default
-returns `NoFraming`, so a shape the walker cannot frame answers
-`PeekResult.NoFraming` rather than failing to compile. Handle that arm — the
-loop above does, with `error(...)`. Codecs emitted as `object`s — any message
-without a generic payload — are already their own static receiver and are
-unaffected.
+This covers generic **codecs** whose shape frames and `@FramedBy` generic
+**dispatchers** (whose frame size comes from the length prefix, never from a
+variant codec). The one shape still requiring an instance is an *unframed*
+generic dispatcher: its peek routes through per-variant receivers, and for a
+generic variant that receiver is the constructor-injected codec field. A
+generic codec whose shape cannot frame has no companion `frameSize` at all.
+Codecs emitted as `object`s — any message without a generic payload — are
+already their own static receiver.
 
 ## The Codec Interface
 
-`Codec<T>` is the union of three smaller interfaces. Send-only consumers can
+`Codec<T>` is the union of two smaller interfaces, and `FrameDetector` is a third
+that a codec adds when it can frame a stream. Send-only consumers can
 depend on just `Encoder<T>`; receive-only consumers on just `Decoder<T>`.
 Generated and hand-written codecs implement the same interfaces and compose
 freely.
@@ -1074,10 +1092,10 @@ interface Decoder<out T> {
 }
 
 interface FrameDetector {
-    fun peekFrameSize(stream: StreamProcessor, baseOffset: Int = 0): PeekResult = PeekResult.NoFraming
+    fun frameSize(stream: StreamProcessor, baseOffset: Int = 0): FrameSize
 }
 
-interface Codec<T> : Encoder<T>, Decoder<T>, FrameDetector
+interface Codec<T> : Encoder<T>, Decoder<T>
 ```
 
 `wireSize` reports the on-wire byte count so the framework can pre-allocate:
@@ -1227,8 +1245,6 @@ object AsciiStringCodec : Codec<String> {
     override fun wireSize(value: String, context: EncodeContext): WireSize =
         WireSize.exact(value.length)
 
-    override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult =
-        PeekResult.NoFraming
 }
 ```
 
@@ -1365,16 +1381,8 @@ withPool { pool ->
             processor.append(chunk)
 
             while (true) {
-                when (val frame = MessageCodec.peekFrameSize(processor)) {
-                    is PeekResult.Complete -> {
-                        val message = processor.readBufferScoped(frame.bytes) {
-                            MessageCodec.decode(this, DecodeContext.Empty)
-                        }
-                        handleMessage(message)
-                    }
-                    PeekResult.NeedsMoreData -> break
-                    PeekResult.NoFraming -> error("MessageCodec cannot frame a stream")
-                }
+                val message = MessageCodec.readFrame(processor) ?: break  // null: wait for more bytes
+                handleMessage(message)
             }
         }
     } finally {
@@ -1397,7 +1405,7 @@ they don't validate `remaining()` before every read. This is by design: the
   frame to a codec; `readBufferScoped` releases the frame buffer back to the
   pool when the block returns
 
-`peekFrameSize` is the preferred gate (above). When you must frame by hand,
+`frameSize` (through `readFrame`) is the preferred gate (above). When you must frame by hand,
 peek the length, then check `available()` before reading:
 
 ```kotlin

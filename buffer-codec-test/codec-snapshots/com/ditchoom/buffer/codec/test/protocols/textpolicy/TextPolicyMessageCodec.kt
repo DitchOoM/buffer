@@ -8,14 +8,15 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
+public object TextPolicyMessageCodec : Codec<TextPolicyMessage>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TextPolicyMessage {
     val topicPrefixRaw = buffer.readShort()
     val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
@@ -82,9 +83,9 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
 
   override fun sizeHint(`value`: TextPolicyMessage, context: EncodeContext): Int = 6 + value.topic.length + value.note.length + value.payload.length
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val topicPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val topicPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val topicPrefix = ((topicPrefixB0 shl 8) or topicPrefixB1).toUInt()
@@ -92,7 +93,7 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + topicPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + topicPrefix.toInt()
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val notePrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val notePrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val notePrefix = ((notePrefixB0 shl 8) or notePrefixB1).toUInt()
@@ -100,7 +101,7 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + notePrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + notePrefix.toInt()
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val payloadPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val payloadPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val payloadPrefix = ((payloadPrefixB0 shl 8) or payloadPrefixB1).toUInt()
@@ -108,6 +109,6 @@ public object TextPolicyMessageCodec : Codec<TextPolicyMessage> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + payloadPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + payloadPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

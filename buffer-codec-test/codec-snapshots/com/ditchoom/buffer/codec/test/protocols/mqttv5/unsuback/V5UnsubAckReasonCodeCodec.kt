@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5UnsubAckReasonCodeCodec : Codec<V5UnsubAckReasonCode> {
+public object V5UnsubAckReasonCodeCodec : Codec<V5UnsubAckReasonCode>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5UnsubAckReasonCode {
     val discriminatorPosition = buffer.position()
     val __discriminator = V5UnsubAckReasonCodeRawCodec.decode(buffer, context)
@@ -67,19 +68,19 @@ public object V5UnsubAckReasonCodeCodec : Codec<V5UnsubAckReasonCode> {
     is V5UnsubAckReasonCode.PacketIdentifierInUse -> V5UnsubAckReasonCodePacketIdentifierInUseCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 1) return FrameSize.NeedsMoreData
     val __discRaw = stream.peekByte(baseOffset + 0).toUByte()
     val __discriminator = V5UnsubAckReasonCodeRaw(__discRaw)
     val __dispatchValue = __discriminator.id
     return when (__dispatchValue) {
-      0 -> V5UnsubAckReasonCodeSuccessCodec.peekFrameSize(stream, baseOffset)
-      17 -> V5UnsubAckReasonCodeNoSubscriptionExistedCodec.peekFrameSize(stream, baseOffset)
-      128 -> V5UnsubAckReasonCodeUnspecifiedErrorCodec.peekFrameSize(stream, baseOffset)
-      131 -> V5UnsubAckReasonCodeImplementationSpecificErrorCodec.peekFrameSize(stream, baseOffset)
-      135 -> V5UnsubAckReasonCodeNotAuthorizedCodec.peekFrameSize(stream, baseOffset)
-      143 -> V5UnsubAckReasonCodeTopicFilterInvalidCodec.peekFrameSize(stream, baseOffset)
-      145 -> V5UnsubAckReasonCodePacketIdentifierInUseCodec.peekFrameSize(stream, baseOffset)
+      0 -> V5UnsubAckReasonCodeSuccessCodec.frameSize(stream, baseOffset)
+      17 -> V5UnsubAckReasonCodeNoSubscriptionExistedCodec.frameSize(stream, baseOffset)
+      128 -> V5UnsubAckReasonCodeUnspecifiedErrorCodec.frameSize(stream, baseOffset)
+      131 -> V5UnsubAckReasonCodeImplementationSpecificErrorCodec.frameSize(stream, baseOffset)
+      135 -> V5UnsubAckReasonCodeNotAuthorizedCodec.frameSize(stream, baseOffset)
+      143 -> V5UnsubAckReasonCodeTopicFilterInvalidCodec.frameSize(stream, baseOffset)
+      145 -> V5UnsubAckReasonCodePacketIdentifierInUseCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "V5UnsubAckReasonCode.discriminator", bufferPosition = baseOffset, expected = "one of {0, 17, 128, 131, 135, 143, 145}", actual = """${__dispatchValue}""")
       }

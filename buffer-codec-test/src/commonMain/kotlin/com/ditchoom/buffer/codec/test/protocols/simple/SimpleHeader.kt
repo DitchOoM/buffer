@@ -12,7 +12,7 @@ import com.ditchoom.buffer.codec.annotations.ProtocolMessage
  * Validates simultaneously: signed-scalar widening ('s emitter
  * accepted only unsigned scalars), `WireSize.Unknown` emission for
  * the terminal String (the first stage to actually produce
- * `BackPatch`), and the prefix-peek `peekFrameSize` walk through a
+ * `BackPatch`), and the prefix-peek `frameSize` walk through a
  * variable-length terminal.
  */
 @ProtocolMessage

@@ -7,8 +7,10 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.ownedBytesFrom
+import com.ditchoom.buffer.codec.test.PeekOutcome
+import com.ditchoom.buffer.codec.test.assertNotAFrameDetector
+import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.pool.BufferPool
@@ -81,12 +83,12 @@ class WsFramePeekCodecTest {
                 val frame = binaryFrame(size, masked)
                 val total = decodeConsumption(frame)
                 assertEquals(
-                    PeekResult.Complete(total),
+                    PeekOutcome.Complete(total),
                     fullyBufferedPeek(frame),
                     "peek total == decode consumption (size=$size, masked=$masked)",
                 )
                 assertEquals(
-                    PeekResult.NeedsMoreData,
+                    PeekOutcome.NeedsMoreData,
                     prefixPeek(frame, total - 1),
                     "one byte short → NeedsMoreData (size=$size, masked=$masked)",
                 )
@@ -106,55 +108,22 @@ class WsFramePeekCodecTest {
 
     /**
      * A *variant* codec is class-shaped (it takes the payload codec) and its own shape
-     * cannot frame — the outer dispatcher owns framing. Its peek still answers from the
-     * companion, with no `Codec<P>` in the expression, exactly as an `object` codec's
-     * always has (#348).
-     *
-     * This is the behavioural statement of the placement rule: hoisting follows what a
-     * peek body can *reach*, not whether the shape frames, so `NoFraming` stays a runtime
-     * answer rather than an entry point that exists for some codec shapes and not others.
-     * The snapshot pins the emitted text; this pins what a consumer observes.
+     * cannot frame — the outer dispatcher owns framing. So it is not a `FrameDetector`,
+     * on the instance or its companion: `frameSize` does not compile on it (#358).
      */
     @Test
-    fun anUnframableVariantCodecStillAnswersFromItsCompanion() {
-        val pool = BufferPool()
-        val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
-        try {
-            stream.append(encodeToBuffer(binaryFrame(5, masked = false)))
-            // No instance, no payload codec — and the same answer the instance gives.
-            assertEquals(PeekResult.NoFraming, WsFrameBinaryCodec.peekFrameSize(stream))
-            assertEquals(
-                PeekResult.NoFraming,
-                WsFrameBinaryCodec(BinaryDataCodec).peekFrameSize(stream),
-            )
-        } finally {
-            stream.release()
-            pool.clear()
-        }
+    fun anUnframableVariantCodecIsNotAFrameDetector() {
+        assertNotAFrameDetector(WsFrameBinaryCodec)
+        assertNotAFrameDetector(WsFrameBinaryCodec(BinaryDataCodec))
     }
 
-    /** And the companion is a `FrameDetector` *value*, not merely a name carrying the function. */
-    @Test
-    fun anUnframableVariantCompanionIsAFrameDetectorValue() {
-        val detector: FrameDetector = WsFrameBinaryCodec
-        val pool = BufferPool()
-        val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
-        try {
-            stream.append(encodeToBuffer(binaryFrame(5, masked = false)))
-            assertEquals(PeekResult.NoFraming, detector.peekFrameSize(stream))
-        } finally {
-            stream.release()
-            pool.clear()
-        }
-    }
-
-    private fun fullyBufferedPeek(frame: WsFrame.Binary<BinaryData>): PeekResult {
+    private fun fullyBufferedPeek(frame: WsFrame.Binary<BinaryData>): PeekOutcome {
         val source = encodeToBuffer(frame)
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             stream.append(source)
-            return codec.peekFrameSize(stream)
+            return codec.peekOutcome(stream)
         } finally {
             stream.release()
             pool.clear()
@@ -164,13 +133,13 @@ class WsFramePeekCodecTest {
     private fun prefixPeek(
         frame: WsFrame.Binary<BinaryData>,
         prefixLen: Int,
-    ): PeekResult {
+    ): PeekOutcome {
         val source = encodeToBuffer(frame)
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             for (i in 0 until prefixLen) appendByte(stream, source.readByte())
-            return codec.peekFrameSize(stream)
+            return codec.peekOutcome(stream)
         } finally {
             stream.release()
             pool.clear()
@@ -186,15 +155,15 @@ class WsFramePeekCodecTest {
             for (i in 0 until total - 1) {
                 appendByte(stream, source.readByte())
                 assertEquals(
-                    PeekResult.NeedsMoreData,
-                    codec.peekFrameSize(stream),
+                    PeekOutcome.NeedsMoreData,
+                    codec.peekOutcome(stream),
                     "after ${i + 1}/$total bytes (masked=${frame.byte2.masked})",
                 )
             }
             appendByte(stream, source.readByte())
             assertEquals(
-                PeekResult.Complete(total),
-                codec.peekFrameSize(stream),
+                PeekOutcome.Complete(total),
+                codec.peekOutcome(stream),
                 "fully buffered (masked=${frame.byte2.masked})",
             )
         } finally {

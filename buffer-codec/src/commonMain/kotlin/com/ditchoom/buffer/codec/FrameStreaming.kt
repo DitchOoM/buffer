@@ -71,48 +71,45 @@ private fun grownCapacityOrRethrow(
 
 /**
  * Reads the next complete frame from [stream], or returns `null` when the stream does not yet hold
- * a whole frame (either the framing header hasn't arrived, or the header is present but the body is
- * still incomplete). A `null` return is the streaming loop's signal to pull more transport bytes,
+ * a whole frame. A `null` return is the streaming loop's signal to pull more transport bytes,
  * [StreamProcessor.append] them, and retry.
  *
- * Uses this codec's generated [FrameDetector.peekFrameSize] to size the frame without consuming
- * bytes, then decodes exactly that many via [StreamProcessor.readBufferScoped] so the sliced frame
- * is released back to the pool after [Decoder.decode] returns.
+ * Sizes the frame with [FrameDetector.frameSize] without consuming bytes, then decodes exactly
+ * that many via [StreamProcessor.readBufferScoped], so the sliced frame is released back to the
+ * pool after [Decoder.decode] returns.
  *
- * The declared frame size is checked against [MaxFrameBytesKey] (defaulting to
- * [DEFAULT_MAX_FRAME_BYTES]) before any bytes are sliced. This is the only bound on how much a
- * streaming loop will accumulate: a peer that declares a frame far larger than it intends to send
- * would otherwise have the caller buffer transport bytes indefinitely, waiting for a frame that
- * never completes. The check rejects non-positive sizes for the same reason — a codec whose
- * `peekFrameSize` arithmetic overflowed must not reach [StreamProcessor.readBufferScoped].
+ * A declared size is checked against [MaxFrameBytesKey] (defaulting to [DEFAULT_MAX_FRAME_BYTES])
+ * as soon as the codec reports it, before the frame has arrived and before anything is sliced: a
+ * peer that declares a frame far larger than it sends cannot make the caller buffer toward it.
  *
- * @throws IllegalStateException if this codec does not participate in frame detection
- *   ([PeekResult.NoFraming]) — i.e. its wire format has no determinable frame size. Such a codec
- *   cannot drive a streaming loop; frame it explicitly (e.g. a length prefix) instead.
+ * @throws UnframedCodecException if this codec reports [FrameSize.Unframed]: its wire format has
+ *   no determinable frame size, so frame it explicitly (e.g. a length prefix).
  * @throws FrameTooLargeException if the declared frame size exceeds the ceiling in effect or is
  *   not a positive byte count.
  */
-public fun <T> Codec<T>.readFrame(
+public fun <T, C> C.readFrame(
     stream: StreamProcessor,
     context: DecodeContext = DecodeContext.Empty,
-): T? =
-    when (val peek = peekFrameSize(stream)) {
-        is PeekResult.Complete -> {
+): T? where C : Decoder<T>, C : FrameDetector =
+    frameSize(stream).foldTotal(
+        declared = { bytes ->
             val maxFrameBytes = context[MaxFrameBytesKey] ?: DEFAULT_MAX_FRAME_BYTES
-            if (peek.bytes !in 1..maxFrameBytes) {
-                throw FrameTooLargeException(declaredBytes = peek.bytes, maxBytes = maxFrameBytes)
+            if (bytes < 1L || bytes > maxFrameBytes) {
+                throw FrameTooLargeException(declaredBytes = bytes, maxBytes = maxFrameBytes)
             }
-            if (stream.available() < peek.bytes) {
-                null
-            } else {
-                stream.readBufferScoped(peek.bytes) { decode(this, context) }
-            }
-        }
-        PeekResult.NeedsMoreData -> null
-        PeekResult.NoFraming ->
-            throw IllegalStateException(
-                "Codec ${this::class.simpleName} does not support frame detection " +
-                    "(peekFrameSize returned NoFraming); its wire format has no determinable frame " +
-                    "size. Streaming requires a self-delimiting format (e.g. a length prefix).",
-            )
-    }
+            val size = bytes.toInt()
+            if (stream.available() < size) null else stream.readBufferScoped(size) { decode(this, context) }
+        },
+        needsMoreData = { null },
+        unframed = { throw UnframedCodecException(this) },
+    )
+
+/**
+ * [detector] reports [FrameSize.Unframed], so a stream of its frames cannot be split.
+ */
+public class UnframedCodecException(
+    public val detector: FrameDetector,
+) : IllegalStateException(
+        "${detector::class.simpleName} reports FrameSize.Unframed; " +
+            "streaming needs a self-delimiting format such as a length prefix",
+    )

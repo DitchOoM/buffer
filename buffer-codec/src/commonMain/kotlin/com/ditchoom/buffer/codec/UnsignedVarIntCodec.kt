@@ -7,8 +7,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 /**
  * Unsigned LEB128 variable-length integer codec for [UInt] — the classic 7-bits-per-byte,
  * high-bit-as-continuation encoding (protobuf varint, DWARF LEB128). A self-delimiting
- * [VariableLengthCodec], so it reports `Exact(encodedLength)` at runtime (no BackPatch) and
- * frames a stream via [peekValue].
+ * [VariableLengthCodec], so it reports an exact size at runtime (never unknown) and
+ * frames a stream via [frameSize].
  *
  * ```text
  *  value range          bytes
@@ -108,15 +108,60 @@ object UnsignedVarIntCodec : VariableLengthCodec<UInt> {
         return result
     }
 
-    override fun peekValue(
+    /**
+     * The varint's width, scanned byte by byte: nothing to allocate. Rejects the same
+     * over-long sequences as [decode].
+     */
+    override fun frameSize(
         stream: StreamProcessor,
         baseOffset: Int,
-    ): VarLenPeek<UInt> {
+    ): FrameSize {
+        var i = 0
+        while (true) {
+            if (stream.available() - baseOffset < i + 1) return FrameSize.NeedsMoreData
+            val b = stream.peekByte(baseOffset + i).toInt() and 0xFF
+            if (i == MAX_BYTES - 1 && b and FIFTH_BYTE_OVERFLOW_MASK != 0) {
+                throw DecodeException(
+                    fieldPath = "UnsignedVarInt",
+                    bufferPosition = baseOffset + i,
+                    expected = "a 5th byte within UInt range (high bits 0x70 clear)",
+                    actual = "a 5th byte carrying value bits beyond 2^32",
+                )
+            }
+            i++
+            if (b and CONTINUATION_BIT == 0) return FrameSize.declared(0, i.toLong())
+            if (i >= MAX_BYTES) {
+                throw DecodeException(
+                    fieldPath = "UnsignedVarInt",
+                    bufferPosition = baseOffset + i,
+                    expected = "a terminating byte within $MAX_BYTES bytes (UInt range)",
+                    actual = "a $MAX_BYTES-byte sequence still requesting continuation",
+                )
+            }
+        }
+    }
+
+    /** The value, scanned byte by byte: nothing to allocate. Rejects the same sequences as [decode]. */
+    override fun peekInteger(
+        stream: StreamProcessor,
+        baseOffset: Int,
+    ): PeekedInteger {
+        val needsMoreData = PeekedInteger.NeedsMoreData
+        return scan(stream, baseOffset, { value, _ -> PeekedInteger.of(value.toLong()) }) { needsMoreData }
+    }
+
+    /** Reads the varint at [baseOffset] into [decoded] (value, width), or [needsMoreData]. */
+    private inline fun <R> scan(
+        stream: StreamProcessor,
+        baseOffset: Int,
+        decoded: (value: UInt, width: Int) -> R,
+        needsMoreData: () -> R,
+    ): R {
         var result = 0u
         var shift = 0
         var i = 0
         while (true) {
-            if (stream.available() - baseOffset < i + 1) return VarLenPeek.NeedsMoreData
+            if (stream.available() - baseOffset < i + 1) return needsMoreData()
             val b = stream.peekByte(baseOffset + i).toInt() and 0xFF
             // 5th byte: reject value bits beyond 2^32 (see decode) rather than truncate.
             if (i == MAX_BYTES - 1 && b and FIFTH_BYTE_OVERFLOW_MASK != 0) {
@@ -140,6 +185,6 @@ object UnsignedVarIntCodec : VariableLengthCodec<UInt> {
                 )
             }
         }
-        return VarLenPeek.Decoded(result, i)
+        return decoded(result, i)
     }
 }

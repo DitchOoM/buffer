@@ -1,23 +1,22 @@
 package com.ditchoom.buffer.codec.test.protocols.http3
 
-import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FramedBodyTruncatedException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
-import kotlin.Throwable
 import kotlin.ULong
 
-public object Http3FrameDataCodec : Codec<Http3Frame.Data> {
+public object Http3FrameDataCodec : Codec<Http3Frame.Data>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3Frame.Data {
     val frameType = Http3FrameTypeCodec.decode(buffer, context)
     val __lengthOuterLimit = buffer.limit()
@@ -58,31 +57,12 @@ public object Http3FrameDataCodec : Codec<Http3Frame.Data> {
 
   override fun sizeHint(`value`: Http3Frame.Data, context: EncodeContext): Int = 0
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __priorBytes = 0
-    val __frameTypeFrame = Http3FrameTypeCodec.peekFrameSize(stream, baseOffset + __priorBytes)
-    if (__frameTypeFrame !is PeekResult.Complete) {
-      return __frameTypeFrame
-    }
-    __priorBytes += __frameTypeFrame.bytes
-    if (stream.available() - baseOffset < __priorBytes + 1) return PeekResult.NeedsMoreData
-    val __lengthPeekView = stream.peekBuffer(baseOffset + __priorBytes, 10) ?: return PeekResult.NeedsMoreData
-    try {
-      val __lengthPriorPos = __lengthPeekView.position()
-      val length = try {
-        Http3LengthCodec.decode(__lengthPeekView, DecodeContext.Empty)
-      } catch (__e: Throwable) {
-        when (__e::class.simpleName) {
-          "BufferUnderflowException", "IndexOutOfBoundsException", "ArrayIndexOutOfBoundsException" -> return PeekResult.NeedsMoreData
-          else -> throw __e
-        }
-      }
-      val __lengthWidth = __lengthPeekView.position() - __lengthPriorPos
-      val __total = declaredFrameBytes(__priorBytes + __lengthWidth, length)
-      return if (stream.available() - baseOffset >= __total) PeekResult.Complete(__total) else PeekResult.NeedsMoreData
-    } finally {
-      (__lengthPeekView as? PlatformBuffer)?.freeNativeMemory()
-    }
+    val __frameTypeWidth = Http3FrameTypeCodec.frameSize(stream, baseOffset + __priorBytes).fold(declared = { __h, __b -> __h + __b }, needsMoreData = { return FrameSize.NeedsMoreData }, unframed = { return FrameSize.Unframed })
+    if (__frameTypeWidth > stream.available() - baseOffset - __priorBytes) return FrameSize.NeedsMoreData
+    __priorBytes += __frameTypeWidth.toInt()
+    return Http3LengthCodec.peekLength(stream, baseOffset + __priorBytes).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(__priorBytes + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })
   }
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {

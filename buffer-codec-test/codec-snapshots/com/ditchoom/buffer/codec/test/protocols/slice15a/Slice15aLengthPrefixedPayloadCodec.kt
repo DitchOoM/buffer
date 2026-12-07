@@ -7,8 +7,9 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
@@ -16,7 +17,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedPayload> {
+public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedPayload>,
+    FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Slice15aLengthPrefixedPayload {
     val dataPrefixRaw = buffer.readShort()
     val dataPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefixRaw else swapBytes(dataPrefixRaw)).toUShort().toUInt()
@@ -61,9 +63,9 @@ public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedP
 
   override fun sizeHint(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): Int = 2
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val dataPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val dataPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val dataPrefix = ((dataPrefixB0 shl 8) or dataPrefixB1).toUInt()
@@ -71,6 +73,6 @@ public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedP
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + dataPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + dataPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

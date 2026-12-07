@@ -6,9 +6,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object ProbeConditionalCodec : Codec<ProbeConditional> {
@@ -33,6 +31,4 @@ public object ProbeConditionalCodec : Codec<ProbeConditional> {
   override fun wireSize(`value`: ProbeConditional, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ProbeConditional, context: EncodeContext): Int = 1
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 }

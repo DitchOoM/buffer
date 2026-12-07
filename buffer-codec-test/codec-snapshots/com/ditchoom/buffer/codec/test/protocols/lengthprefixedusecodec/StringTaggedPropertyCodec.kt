@@ -8,14 +8,15 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
+public object StringTaggedPropertyCodec : Codec<StringTaggedProperty>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): StringTaggedProperty {
     val tagPrefixRaw = buffer.readShort()
     val tagPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefixRaw else swapBytes(tagPrefixRaw)).toUShort().toUInt()
@@ -50,9 +51,9 @@ public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
 
   override fun sizeHint(`value`: StringTaggedProperty, context: EncodeContext): Int = 3 + value.tag.length
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val tagPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val tagPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val tagPrefix = ((tagPrefixB0 shl 8) or tagPrefixB1).toUInt()
@@ -60,8 +61,8 @@ public object StringTaggedPropertyCodec : Codec<StringTaggedProperty> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + tagPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + tagPrefix.toInt()
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

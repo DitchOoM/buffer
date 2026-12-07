@@ -10,7 +10,6 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Payload
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.asReadBuffer
 import com.ditchoom.buffer.codec.byteSize
@@ -53,11 +52,6 @@ object SlicePayloadCodec : Codec<SlicePayload> {
         value: SlicePayload,
         context: EncodeContext,
     ): WireSize = WireSize.exact(value.bytes.remaining())
-
-    override fun peekFrameSize(
-        stream: StreamProcessor,
-        baseOffset: Int,
-    ): PeekResult = PeekResult.NoFraming
 }
 
 /** Every approach copies CONNECT's binary fields (will payload, password) into heap memory. */

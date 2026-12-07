@@ -8,14 +8,15 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object OptionalValueClassIdCodec : Codec<OptionalValueClassId> {
+public object OptionalValueClassIdCodec : Codec<OptionalValueClassId>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): OptionalValueClassId {
     val hasId = buffer.readByte() != 0.toByte()
     val id: UserId? = if (hasId) {
@@ -57,13 +58,13 @@ public object OptionalValueClassIdCodec : Codec<OptionalValueClassId> {
 
   override fun sizeHint(`value`: OptionalValueClassId, context: EncodeContext): Int = 1
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     val hasId = stream.peekByte(baseOffset + __offset) != 0.toByte()
     __offset += 1
     if (hasId) {
-      if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
       val idPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
       val idPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
       val idPrefix = ((idPrefixB0 shl 8) or idPrefixB1).toUInt()
@@ -72,6 +73,6 @@ public object OptionalValueClassIdCodec : Codec<OptionalValueClassId> {
       }
       __offset += 2 + idPrefix.toInt()
     }
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

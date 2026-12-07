@@ -8,11 +8,8 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.Payload
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.Long
@@ -80,8 +77,6 @@ public class WsFrameTextCodec<P : Payload>(
 
   override fun sizeHint(`value`: WsFrame.Text<P>, context: EncodeContext): Int = 2
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = Companion.peekFrameSize(stream, baseOffset)
-
   public class Partial<P : Payload> internal constructor(
     public val byte1: FrameHeaderByte1,
     public val byte2: WsHeaderByte2,
@@ -97,9 +92,7 @@ public class WsFrameTextCodec<P : Payload>(
     }
   }
 
-  public companion object : FrameDetector {
-    override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
-
+  public companion object {
     public fun <P : Payload> partial(buffer: ReadBuffer, context: DecodeContext): Partial<P> {
       val __batch2 = buffer.readShort().toInt() and 0xFFFF
       val byte1: com.ditchoom.buffer.codec.test.protocols.websocket.FrameHeaderByte1

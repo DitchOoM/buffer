@@ -2,25 +2,24 @@ package com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
-import kotlin.Throwable
 import kotlin.collections.List
 
-public object PropertyBagFrameCodec : Codec<PropertyBagFrame> {
+public object PropertyBagFrameCodec : Codec<PropertyBagFrame>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PropertyBagFrame {
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = MqttRemainingLengthCodec.decode(buffer, context)
@@ -60,12 +59,12 @@ public object PropertyBagFrameCodec : Codec<PropertyBagFrame> {
     `value`: PropertyBagFrame,
     context: EncodeContext,
   ) {
-    var __propertiesBodyBytes = 0
+    var __propertiesBodyBytes = 0L
     var __propertiesAllExact = true
     for (__elem in value.properties) {
       __propertiesBodyBytes += PropertyEntryCodec.wireSize(__elem, context).fold(exact = { it }) { __propertiesAllExact = false; break }
     }
-    if (__propertiesAllExact) {
+    if (__propertiesAllExact && __propertiesBodyBytes <= Int.MAX_VALUE) {
       MqttRemainingLengthCodec.encode(buffer, __propertiesBodyBytes.toUInt(), context)
       for (__elem in value.properties) {
         PropertyEntryCodec.encode(buffer, __elem, context)
@@ -86,24 +85,5 @@ public object PropertyBagFrameCodec : Codec<PropertyBagFrame> {
 
   override fun sizeHint(`value`: PropertyBagFrame, context: EncodeContext): Int = 0
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
-    val __propertiesPeekView = stream.peekBuffer(baseOffset + 0, 5) ?: return PeekResult.NeedsMoreData
-    try {
-      val __propertiesPriorPos = __propertiesPeekView.position()
-      val __propertiesLength = try {
-        MqttRemainingLengthCodec.decode(__propertiesPeekView, DecodeContext.Empty)
-      } catch (__e: Throwable) {
-        when (__e::class.simpleName) {
-          "BufferUnderflowException", "IndexOutOfBoundsException", "ArrayIndexOutOfBoundsException" -> return PeekResult.NeedsMoreData
-          else -> throw __e
-        }
-      }
-      val __propertiesWidth = __propertiesPeekView.position() - __propertiesPriorPos
-      val __total = declaredFrameBytes(0 + __propertiesWidth, __propertiesLength.toLong())
-      return if (stream.available() - baseOffset >= __total) PeekResult.Complete(__total) else PeekResult.NeedsMoreData
-    } finally {
-      (__propertiesPeekView as? PlatformBuffer)?.freeNativeMemory()
-    }
-  }
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = MqttRemainingLengthCodec.peekLength(stream, baseOffset + 0).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(0 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })
 }

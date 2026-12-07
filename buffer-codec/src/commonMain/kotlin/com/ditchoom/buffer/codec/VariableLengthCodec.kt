@@ -3,22 +3,6 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.stream.StreamProcessor
 
 /**
- * Result of peeking a self-delimiting value from a [StreamProcessor] prefix
- * without consuming bytes. Modeled as a sum type (not a nullable) so the two
- * states are explicit and exhaustive.
- */
-sealed interface VarLenPeek<out T> {
-    /** Not enough bytes are buffered yet to determine the value or its length. */
-    data object NeedsMoreData : VarLenPeek<Nothing>
-
-    /** The decoded value and the exact number of bytes it occupies on the wire. */
-    data class Decoded<out T>(
-        val value: T,
-        val byteCount: Int,
-    ) : VarLenPeek<T>
-}
-
-/**
  * A [Codec] for a self-delimiting, variable-width value — one whose encoded
  * length is not a compile-time constant but is always recoverable from the
  * value (for sizing) and from the leading wire bytes (for framing). QUIC
@@ -26,52 +10,42 @@ sealed interface VarLenPeek<out T> {
  * the buffer library ships none of them — a consumer supplies the encoding and
  * the KSP processor provides encoding-agnostic variable-width plumbing.
  *
- * The contract is narrower than [Codec] on purpose, so illegal states are
- * unrepresentable:
+ * It is a [FrameDetector]: the width of the value at the front of a stream is
+ * what it frames. A consumer implements [Decoder.decode], [Encoder.encode],
+ * [encodedLength], [frameSize] and [peekInteger]:
  *  - [encodedLength] returns a plain [Int]: the size of a value already in hand
- *    is *total*, so there is no `BackPatch` to reach for. [wireSize] is derived
- *    as [WireSize.exact], keeping enclosing messages on the precompute path
- *    rather than degrading the whole chain to back-patching.
- *  - [peekValue] returns [VarLenPeek]: a stream prefix genuinely *can* be
- *    incomplete, so `NeedsMoreData` is a real state. [peekFrameSize] is derived
- *    from it.
- *
- * A consumer therefore implements exactly four methods — [Decoder.decode],
- * [Encoder.encode], [encodedLength], and [peekValue] — and the two wider [Codec]
- * return types ([WireSize], [PeekResult]) are filled in here so they cannot
- * carry a value this contract forbids.
+ *    is total, so [wireSize] is always exact and enclosing messages stay on the
+ *    precompute path.
+ *  - [frameSize] reports the width of the value starting at `baseOffset` as
+ *    `FrameSize.declared(headerBytes = 0, bodyBytes = width)`, or
+ *    [FrameSize.NeedsMoreData] while the prefix is too short to tell. Scan the
+ *    width with the stream's primitive peeks: that allocates nothing.
+ *  - [peekInteger] reports the value at `baseOffset` as a [PeekedInteger], for
+ *    generated dispatchers on a varint discriminator; also allocation-free.
  *
  * One correctness invariant the type system can't express: [Encoder.encode]
- * must write exactly [encodedLength] bytes, and that count must equal the
- * [VarLenPeek.Decoded.byteCount] that [peekValue] reports for the same value. A
- * round-trip test is the right place to pin this down.
+ * must write exactly [encodedLength] bytes, [frameSize] must report that
+ * same width for the encoded value, and [peekInteger] the value [decode] returns
+ * (or [PeekedInteger.NotRepresentable]). A round-trip test is the right place to pin
+ * this down.
  */
-interface VariableLengthCodec<T> : Codec<T> {
+interface VariableLengthCodec<T> :
+    Codec<T>,
+    FrameDetector {
     /** Bytes [value] encodes to — always known from the value alone. */
     fun encodedLength(value: T): Int
 
     /**
-     * Decode the value and its byte length from a [stream] prefix beginning at
-     * [baseOffset], without consuming any bytes. Returns
-     * [VarLenPeek.NeedsMoreData] when the prefix is too short to determine
-     * either.
+     * The value at [baseOffset] as a non-negative `Long`, without consuming it; see
+     * [PeekedInteger].
      */
-    fun peekValue(
+    fun peekInteger(
         stream: StreamProcessor,
         baseOffset: Int = 0,
-    ): VarLenPeek<T>
+    ): PeekedInteger
 
     override fun wireSize(
         value: T,
         context: EncodeContext,
     ): WireSize = WireSize.exact(encodedLength(value))
-
-    override fun peekFrameSize(
-        stream: StreamProcessor,
-        baseOffset: Int,
-    ): PeekResult =
-        when (val peeked = peekValue(stream, baseOffset)) {
-            is VarLenPeek.Decoded -> PeekResult.Complete(peeked.byteCount)
-            VarLenPeek.NeedsMoreData -> PeekResult.NeedsMoreData
-        }
 }

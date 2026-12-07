@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object SignedSelectorFrameCodec : Codec<SignedSelectorFrame> {
+public object SignedSelectorFrameCodec : Codec<SignedSelectorFrame>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedSelectorFrame {
     val discriminatorPosition = buffer.position()
     val __discriminator = SignedSelectorCodec.decode(buffer, context)
@@ -47,8 +48,8 @@ public object SignedSelectorFrameCodec : Codec<SignedSelectorFrame> {
     is SignedSelectorFrame.Nine -> SignedSelectorFrameNineCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 8) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 8) return FrameSize.NeedsMoreData
     val __discRawB0 = stream.peekByte(baseOffset + 0).toLong() and 0xFFL
     val __discRawB1 = stream.peekByte(baseOffset + 0 + 1).toLong() and 0xFFL
     val __discRawB2 = stream.peekByte(baseOffset + 0 + 2).toLong() and 0xFFL
@@ -61,8 +62,8 @@ public object SignedSelectorFrameCodec : Codec<SignedSelectorFrame> {
     val __discriminator = SignedSelector(__discRaw)
     val __dispatchValue = __discriminator.kind
     return when (__dispatchValue) {
-      2 -> SignedSelectorFrameTwoCodec.peekFrameSize(stream, baseOffset)
-      9 -> SignedSelectorFrameNineCodec.peekFrameSize(stream, baseOffset)
+      2 -> SignedSelectorFrameTwoCodec.frameSize(stream, baseOffset)
+      9 -> SignedSelectorFrameNineCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "SignedSelectorFrame.discriminator", bufferPosition = baseOffset, expected = "one of {2, 9}", actual = """${__dispatchValue}""")
       }

@@ -7,13 +7,14 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object LpByteValueClassIdCodec : Codec<LpByteValueClassId> {
+public object LpByteValueClassIdCodec : Codec<LpByteValueClassId>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpByteValueClassId {
     val idPrefix = buffer.readUByte().toUInt()
     val idLength = idPrefix.toInt()
@@ -45,14 +46,14 @@ public object LpByteValueClassIdCodec : Codec<LpByteValueClassId> {
 
   override fun sizeHint(`value`: LpByteValueClassId, context: EncodeContext): Int = 1 + value.id.value.length
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     val idPrefix = (stream.peekByte(baseOffset + __offset).toInt() and 0xFF).toUInt()
     if (idPrefix > (Int.MAX_VALUE - __offset - 1).toUInt()) {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 1 + idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 1 + idPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

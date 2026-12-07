@@ -9,9 +9,9 @@ import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.Decoder
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.Payload
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -20,7 +20,8 @@ import kotlin.UShort
 
 public class DeferredDispatchFrameCommandCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
-) : Codec<DeferredDispatchFrame.Command<P>> {
+) : Codec<DeferredDispatchFrame.Command<P>>,
+    FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DeferredDispatchFrame.Command<P> {
     val __batch1 = buffer.readInt()
     val counter: kotlin.UShort
@@ -74,7 +75,7 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
 
   override fun sizeHint(`value`: DeferredDispatchFrame.Command<P>, context: EncodeContext): Int = 6
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = Companion.peekFrameSize(stream, baseOffset)
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = Companion.frameSize(stream, baseOffset)
 
   public class Partial<P : Payload> internal constructor(
     public val counter: UShort,
@@ -107,11 +108,11 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
   }
 
   public companion object : FrameDetector {
-    override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+    override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
       var __offset = 0
-      if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
       __offset += 2
-      if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
       val payloadLengthB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
       val payloadLengthB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
       val payloadLength = ((payloadLengthB0 shl 8) or payloadLengthB1).toUInt().toUShort()
@@ -120,11 +121,11 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
       if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
         throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
       }
-      if (stream.available() - baseOffset < __offset + payloadBytes) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + payloadBytes) return FrameSize.NeedsMoreData
       __offset += payloadBytes
-      if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
       __offset += 2
-      return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+      return FrameSize.declared(0, __offset.toLong())
     }
 
     public fun <P : Payload> partial(buffer: ReadBuffer, context: DecodeContext): Partial<P> {

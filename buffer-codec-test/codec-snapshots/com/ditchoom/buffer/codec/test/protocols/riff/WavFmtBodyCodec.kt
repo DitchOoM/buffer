@@ -6,13 +6,14 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object WavFmtBodyCodec : Codec<WavFmtBody> {
+public object WavFmtBodyCodec : Codec<WavFmtBody>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WavFmtBody {
     val __batch1Raw = buffer.readLong()
     val __batch1 = if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) __batch1Raw else swapBytes(__batch1Raw)
@@ -42,5 +43,5 @@ public object WavFmtBodyCodec : Codec<WavFmtBody> {
 
   override fun sizeHint(`value`: WavFmtBody, context: EncodeContext): Int = 16
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 16) PeekResult.Complete(16) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 16L)
 }

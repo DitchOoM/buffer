@@ -125,7 +125,7 @@ internal fun buildWireSizeFun(
     // (varint(N) + sum of element wireSizes) — and every other field is FixedSize.
     // Sum the compile-time fixed bytes with each variable field's runtime `Exact` (the same
     // `as Exact` cast LengthPrefixedMessage uses) so enclosing messages keep the precompute path
-    // instead of degrading to BackPatch. Mirrors the peekFrameSize walk's shape.
+    // instead of degrading to BackPatch. Mirrors the frameSize walk's shape.
     val runtimeExactVarFields = shape.fields.filter { it.isRuntimeExactVar() }
     if (runtimeExactVarFields.isNotEmpty() &&
         shape.fields.all { it is FieldSpec.FixedSize || it.isRuntimeExactVar() }

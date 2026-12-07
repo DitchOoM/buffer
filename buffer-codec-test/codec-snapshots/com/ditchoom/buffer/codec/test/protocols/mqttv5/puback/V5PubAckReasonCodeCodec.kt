@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5PubAckReasonCodeCodec : Codec<V5PubAckReasonCode> {
+public object V5PubAckReasonCodeCodec : Codec<V5PubAckReasonCode>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5PubAckReasonCode {
     val discriminatorPosition = buffer.position()
     val __discriminator = V5PubAckReasonCodeRawCodec.decode(buffer, context)
@@ -79,22 +80,22 @@ public object V5PubAckReasonCodeCodec : Codec<V5PubAckReasonCode> {
     is V5PubAckReasonCode.PayloadFormatInvalid -> V5PubAckReasonCodePayloadFormatInvalidCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 1) return FrameSize.NeedsMoreData
     val __discRaw = stream.peekByte(baseOffset + 0).toUByte()
     val __discriminator = V5PubAckReasonCodeRaw(__discRaw)
     val __dispatchValue = __discriminator.id
     return when (__dispatchValue) {
-      0 -> V5PubAckReasonCodeSuccessCodec.peekFrameSize(stream, baseOffset)
-      16 -> V5PubAckReasonCodeNoMatchingSubscribersCodec.peekFrameSize(stream, baseOffset)
-      128 -> V5PubAckReasonCodeUnspecifiedErrorCodec.peekFrameSize(stream, baseOffset)
-      131 -> V5PubAckReasonCodeImplementationSpecificErrorCodec.peekFrameSize(stream, baseOffset)
-      135 -> V5PubAckReasonCodeNotAuthorizedCodec.peekFrameSize(stream, baseOffset)
-      144 -> V5PubAckReasonCodeTopicNameInvalidCodec.peekFrameSize(stream, baseOffset)
-      145 -> V5PubAckReasonCodePacketIdentifierInUseCodec.peekFrameSize(stream, baseOffset)
-      146 -> V5PubAckReasonCodePacketIdentifierNotFoundCodec.peekFrameSize(stream, baseOffset)
-      151 -> V5PubAckReasonCodeQuotaExceededCodec.peekFrameSize(stream, baseOffset)
-      153 -> V5PubAckReasonCodePayloadFormatInvalidCodec.peekFrameSize(stream, baseOffset)
+      0 -> V5PubAckReasonCodeSuccessCodec.frameSize(stream, baseOffset)
+      16 -> V5PubAckReasonCodeNoMatchingSubscribersCodec.frameSize(stream, baseOffset)
+      128 -> V5PubAckReasonCodeUnspecifiedErrorCodec.frameSize(stream, baseOffset)
+      131 -> V5PubAckReasonCodeImplementationSpecificErrorCodec.frameSize(stream, baseOffset)
+      135 -> V5PubAckReasonCodeNotAuthorizedCodec.frameSize(stream, baseOffset)
+      144 -> V5PubAckReasonCodeTopicNameInvalidCodec.frameSize(stream, baseOffset)
+      145 -> V5PubAckReasonCodePacketIdentifierInUseCodec.frameSize(stream, baseOffset)
+      146 -> V5PubAckReasonCodePacketIdentifierNotFoundCodec.frameSize(stream, baseOffset)
+      151 -> V5PubAckReasonCodeQuotaExceededCodec.frameSize(stream, baseOffset)
+      153 -> V5PubAckReasonCodePayloadFormatInvalidCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "V5PubAckReasonCode.discriminator", bufferPosition = baseOffset, expected = "one of {0, 16, 128, 131, 135, 144, 145, 146, 151, 153}", actual = """${__dispatchValue}""")
       }

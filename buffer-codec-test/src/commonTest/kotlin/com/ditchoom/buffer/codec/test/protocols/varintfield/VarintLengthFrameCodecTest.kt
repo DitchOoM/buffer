@@ -6,8 +6,9 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.test.PeekOutcome
+import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
@@ -94,15 +95,15 @@ class VarintLengthFrameCodecTest {
             for (i in 0 until total - 1) {
                 appendByte(stream, source.readByte())
                 assertEquals(
-                    PeekResult.NeedsMoreData,
-                    VarintLengthFrameCodec.peekFrameSize(stream),
+                    PeekOutcome.NeedsMoreData,
+                    VarintLengthFrameCodec.peekOutcome(stream),
                     "after ${i + 1}/$total bytes",
                 )
             }
             appendByte(stream, source.readByte())
             assertEquals(
-                PeekResult.Complete(total),
-                VarintLengthFrameCodec.peekFrameSize(stream),
+                PeekOutcome.Complete(total),
+                VarintLengthFrameCodec.peekOutcome(stream),
                 "fully buffered",
             )
         } finally {

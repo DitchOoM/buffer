@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.codec.processor
 
-import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
@@ -507,7 +506,7 @@ internal fun buildDispatchSizeHintFun(shape: DispatchShape): FunSpec {
 }
 
 /**
- * THE unified NON-framed dispatch peekFrameSize builder. Reproduces the
+ * THE unified NON-framed dispatch frameSize builder. Reproduces the
  * (now-removed) simple-@PacketType `buildDispatcherPeekFrameFun` and
  * non-framed @DispatchOn `buildDispatchOnPeekFun` output byte-for-byte by
  * forking on [Discriminator] ownership — the discriminator-counted-once
@@ -538,12 +537,12 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
     // and return, bypassing discriminator routing.
     shape.customPeek?.let { customPeek ->
         return FunSpec
-            .builder("peekFrameSize")
+            .builder("frameSize")
             .addModifiers(KModifier.OVERRIDE)
             .addParameter("stream", STREAM_PROCESSOR_CN)
             .addParameter("baseOffset", INT)
-            .returns(PEEK_RESULT_CN)
-            .addStatement("return %T.peekFrameSize(stream, baseOffset)", customPeek)
+            .returns(FRAME_SIZE_CN)
+            .addStatement("return %T.frameSize(stream, baseOffset)", customPeek)
             .build()
     }
 
@@ -552,29 +551,33 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
             body.addStatement(
                 "if (stream.available() - baseOffset < %L) return %T.NeedsMoreData",
                 disc.wireWidth.requireFixed("dispatch peek"),
-                PEEK_RESULT_CN,
+                FRAME_SIZE_CN,
             )
             body.addStatement(
                 "val discriminator = stream.peekByte(baseOffset).toInt() and 0xFF",
             )
             body.beginControlFlow("return when (discriminator)")
             for (variant in shape.variants) {
-                body.beginControlFlow(
-                    "%L ->",
-                    variant.dispatchLabel(shape.discriminator.labelFormat),
-                )
-                body.beginControlFlow(
-                    "when (val inner = %L.peekFrameSize(stream, baseOffset + 1))",
-                    variant.codecReceiver(),
-                )
+                // The variant's body excludes the discriminator byte, so a declared size
+                // grows by that byte; the other states pass through.
+                if (!variant.frames) {
+                    body.addStatement(
+                        "%L -> %T.Unframed",
+                        variant.dispatchLabel(shape.discriminator.labelFormat),
+                        FRAME_SIZE_CN,
+                    )
+                    continue
+                }
                 body.addStatement(
-                    "is %T.Complete -> %T.Complete(1 + inner.bytes)",
-                    PEEK_RESULT_CN,
-                    PEEK_RESULT_CN,
+                    "%L -> %L.frameSize(stream, baseOffset + 1)" +
+                        ".fold(declared = { __h, __b -> %T.declared(1 + __h, __b) }, " +
+                        "needsMoreData = { %T.NeedsMoreData }, unframed = { %T.Unframed })",
+                    variant.dispatchLabel(shape.discriminator.labelFormat),
+                    variant.codecReceiver(),
+                    FRAME_SIZE_CN,
+                    FRAME_SIZE_CN,
+                    FRAME_SIZE_CN,
                 )
-                body.addStatement("else -> inner")
-                body.endControlFlow()
-                body.endControlFlow()
             }
             body.beginControlFlow("else ->")
             body.addStatement(
@@ -591,7 +594,7 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
             body.addStatement(
                 "if (stream.available() - baseOffset < %L) return %T.NeedsMoreData",
                 disc.wireWidth.requireFixed("dispatch peek"),
-                PEEK_RESULT_CN,
+                FRAME_SIZE_CN,
             )
             // Peek the discriminator's inner-scalar bytes at baseOffset and
             // reconstruct the value class — the same path the value-class
@@ -618,8 +621,16 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
             for (variant in shape.variants) {
                 // Variant.peek counts the discriminator bytes in its own
                 // header field, so we delegate at baseOffset, not + 1.
+                if (!variant.frames) {
+                    body.addStatement(
+                        "%L -> %T.Unframed",
+                        variant.dispatchLabel(shape.discriminator.labelFormat),
+                        FRAME_SIZE_CN,
+                    )
+                    continue
+                }
                 body.addStatement(
-                    "%L -> %L.peekFrameSize(stream, baseOffset)",
+                    "%L -> %L.frameSize(stream, baseOffset)",
                     variant.dispatchLabel(shape.discriminator.labelFormat),
                     variant.codecReceiver(),
                 )
@@ -638,47 +649,37 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
         is Discriminator.Varint -> {
             // Variable-width discriminator: its byte count isn't known
             // statically, so measure it via the value class codec's own
-            // peekFrameSize (which delegates to the consumer's
+            // frameSize (which delegates to the consumer's
             // VariableLengthCodec). If the prefix is too short to frame the
-            // discriminator, propagate NeedsMoreData / NoFraming unchanged.
-            body.addStatement(
-                "val __discFrame = %T.peekFrameSize(stream, baseOffset)",
-                disc.codecClassName,
+            // discriminator, propagate NeedsMoreData / Unframed unchanged.
+            appendPriorFrameWidth(body, "__discWidth", CodeBlock.of("%T", disc.codecClassName), "0")
+            // Recover the dispatch value through the inner codec's peekInteger (primitive
+            // peeks, no slice), rebuilding the value class from it. A value peekInteger
+            // cannot represent is decoded from a non-consuming view of exactly the measured
+            // width instead. Then PURE-DELEGATE to the variant at baseOffset (the variant
+            // re-reads the self-delimiting discriminator as its first field, so no `1 +`).
+            body.add(
+                "val __dispatchValue = %T.peekInteger(stream, baseOffset).fold(\n",
+                disc.innerCodecClassName,
             )
-            body.beginControlFlow("if (__discFrame !is %T.Complete)", PEEK_RESULT_CN)
-            body.addStatement("return __discFrame")
-            body.endControlFlow()
-            // Decode the discriminator from a non-consuming view of exactly
-            // its measured width to recover the dispatch value, then PURE-
-            // DELEGATE to the variant at baseOffset (the variant re-reads the
-            // self-delimiting discriminator as its first field, so no `1 +`).
-            body.addStatement(
-                "val __discView = stream.peekBuffer(baseOffset, __discFrame.bytes) ?: return %T.NeedsMoreData",
-                PEEK_RESULT_CN,
-            )
-            body.beginControlFlow("val __dispatchValue = try")
-            body.addStatement(
-                "val __discriminator = %T.decode(__discView, %T.Empty)",
-                disc.codecClassName,
-                DECODE_CONTEXT_CN,
-            )
-            body.addStatement(
-                "%L",
-                dispatchValueIntCoercion(
-                    disc.dispatchValueKind,
-                    "__discriminator.${disc.dispatchValueProperty}",
-                ),
-            )
-            body.nextControlFlow("finally")
-            body.addStatement(
-                "(__discView as? %T)?.freeNativeMemory()",
-                PLATFORM_BUFFER_CN,
-            )
-            body.endControlFlow()
+            body.indent()
+            body.add("value = { __raw -> %L },\n", dispatchValueFromPeekedInteger(disc))
+            body.add("needsMoreData = { return %T.NeedsMoreData },\n", FRAME_SIZE_CN)
+            body.add("notRepresentable = {%L},\n", decodeDiscriminatorFromView(disc))
+            body.unindent()
+            body.add(")\n")
             body.beginControlFlow("return when (__dispatchValue)")
             for (variant in shape.variants) {
+                if (!variant.frames) {
+                    body.addStatement(
+                        "%L -> %T.Unframed",
+                        variant.dispatchLabel(shape.discriminator.labelFormat),
+                        FRAME_SIZE_CN,
+                    )
+                    continue
+                }
                 body.addStatement(
-                    "%L -> %L.peekFrameSize(stream, baseOffset)",
+                    "%L -> %L.frameSize(stream, baseOffset)",
                     variant.dispatchLabel(shape.discriminator.labelFormat),
                     variant.codecReceiver(),
                 )
@@ -697,11 +698,11 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
     }
 
     return FunSpec
-        .builder("peekFrameSize")
+        .builder("frameSize")
         .addModifiers(KModifier.OVERRIDE)
         .addParameter("stream", STREAM_PROCESSOR_CN)
         .addParameter("baseOffset", INT)
-        .returns(PEEK_RESULT_CN)
+        .returns(FRAME_SIZE_CN)
         .addCode(body.build())
         .build()
 }
@@ -734,13 +735,16 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
  *
  * Visibility comes from [DispatchShape.visibility] via [withVisibility].
  * `OVERRIDE` on the funs is handled inside the fun builders — every emitted
- * `peekFrameSize` overrides `FrameDetector.peekFrameSize` in both the framed
+ * `frameSize` overrides `FrameDetector.frameSize` in both the framed
  * and unframed shapes, and framed encode carries none — so this shell never
  * re-applies it.
  */
 internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
     val parentTypeRef = shape.parentTypeRef()
     val framed = shape.framing is Framing.Framed
+    // A dispatcher is a FrameDetector when it frames: `@FramedBy`, a consumer-supplied peek, or at
+    // least one variant that frames. One whose every variant is unframed has no frameSize to answer.
+    val frames = framed || shape.customPeek != null || shape.variants.any { it.frames }
     val codecType =
         when (val genericity = shape.genericity) {
             Genericity.Monomorphic -> {
@@ -748,12 +752,10 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                     TypeSpec
                         .objectBuilder(shape.codecSimpleName)
                         .withVisibility(shape.visibility)
-                // A framed dispatcher isn't a `Codec` (its encode returns a
-                // ReadBuffer), but it does detect frames — so it binds the one
-                // interface it genuinely satisfies rather than none at all.
-                builder.addSuperinterface(
-                    if (framed) FRAME_DETECTOR_CN else CODEC_CN.parameterizedBy(parentTypeRef),
-                )
+                // A framed dispatcher isn't a `Codec` (its encode returns a ReadBuffer), but it
+                // does detect frames — so it binds the one interface it genuinely satisfies.
+                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef))
+                if (frames) builder.addSuperinterface(FRAME_DETECTOR_CN)
                 builder.addFunction(buildDispatchDecodeFun(shape))
                 if (framed) {
                     builder.addFunction(buildFramedByDispatchOnEncodeFun(shape, parentTypeRef))
@@ -763,7 +765,7 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                     builder.addFunction(buildDispatchEncodeFun(shape))
                     builder.addFunction(buildDispatchWireSizeFun(shape))
                     builder.addFunction(buildDispatchSizeHintFun(shape))
-                    builder.addFunction(buildDispatchPeekFun(shape))
+                    if (frames) builder.addFunction(buildDispatchPeekFun(shape))
                 }
                 builder.build()
             }
@@ -787,9 +789,8 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                                 .initializer(binding.codecParameterName)
                                 .build(),
                         )
-                builder.addSuperinterface(
-                    if (framed) FRAME_DETECTOR_CN else CODEC_CN.parameterizedBy(parentTypeRef),
-                )
+                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef))
+                if (frames) builder.addSuperinterface(FRAME_DETECTOR_CN)
                 for (variant in shape.variants) {
                     val ref = variant.codecRef as? VariantCodecRef.GenericInstance ?: continue
                     val fieldType = variant.codecClassName.parameterizedBy(typeVar)
@@ -833,7 +834,7 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                     // constructor-injected instance field. Member-only, and no
                     // `peek` passed below — `requireCodecIndependentPeek` would
                     // reject this body on sight.
-                    builder.addFunction(buildDispatchPeekFun(shape))
+                    if (frames) builder.addFunction(buildDispatchPeekFun(shape))
                     builder.addCodecCompanion(aggregator = aggregator)
                 }
                 builder.build()
@@ -983,7 +984,7 @@ internal fun appendForwardCompatibleEncodeIntoArm(
 }
 
 /**
- * `peekFrameSize` for an `@FramedBy`
+ * `frameSize` for an `@FramedBy`
  * `@DispatchOn` dispatcher. Every variant peeks identically (same
  * header width, same prefix codec — that's the point of inheriting
  * `@FramedBy` from the parent), so the per-variant dispatch
@@ -995,94 +996,23 @@ internal fun buildFramedByDispatchOnPeekFun(shape: DispatchShape): FunSpec {
             ?: error("buildFramedByDispatchOnPeekFun called on shape without @FramedBy")
     val builder =
         FunSpec
-            .builder("peekFrameSize")
+            .builder("frameSize")
             .addModifiers(KModifier.OVERRIDE)
             .addParameter("stream", STREAM_PROCESSOR_CN)
             .addParameter("baseOffset", INT)
-            .returns(PEEK_RESULT_CN)
+            .returns(FRAME_SIZE_CN)
     val body = CodeBlock.builder()
-    val headerWidthExpr: String
     if (shape.discriminator is Discriminator.Varint) {
-        // Variable-width discriminator: measure its width via the value
-        // class codec's own peek (works for unknown/GREASE types too —
-        // a varint self-delimits regardless of whether the dispatch
-        // value is recognized), then walk the framing prefix at the
-        // measured offset with the framing codec's worst-case budget.
+        // Variable-width discriminator: its codec declares the width (unknown/GREASE types
+        // too — a varint self-delimits), and the framing length follows it.
         val disc = shape.discriminator as Discriminator.Varint
-        body.addStatement(
-            "val __headerFrame = %T.peekFrameSize(stream, baseOffset)",
-            disc.codecClassName,
-        )
-        body.beginControlFlow("if (__headerFrame !is %T.Complete)", PEEK_RESULT_CN)
-        body.addStatement("return __headerFrame")
-        body.endControlFlow()
-        body.addStatement("val __headerWireWidth = __headerFrame.bytes")
-        body.addStatement(
-            "if (stream.available() - baseOffset < __headerWireWidth + 1) return %T.NeedsMoreData",
-            PEEK_RESULT_CN,
-        )
-        body.addStatement(
-            "val __framingPeek = stream.peekBuffer(baseOffset + __headerWireWidth, %T.maxWireSize) " +
-                "?: return %T.NeedsMoreData",
-            framedBy.codecClassName,
-            PEEK_RESULT_CN,
-        )
-        headerWidthExpr = "__headerWireWidth"
+        appendPriorFrameWidth(body, "__headerWidth", CodeBlock.of("%T", disc.codecClassName), "0")
+        body.addStatement("val __headerWireWidth = __headerWidth.toInt()")
+        appendPeekLengthReturn(body, framedBy.codecClassName, "__headerWireWidth")
     } else {
         val headerWireWidth = shape.discriminator.wireWidth.requireFixed("dispatchOnDiscriminator")
-        body.addStatement(
-            "if (stream.available() - baseOffset < %L) return %T.NeedsMoreData",
-            headerWireWidth + 1,
-            PEEK_RESULT_CN,
-        )
-        val peekBudget = 5
-        body.addStatement(
-            "val __framingPeek = stream.peekBuffer(baseOffset + %L, %L) ?: return %T.NeedsMoreData",
-            headerWireWidth,
-            peekBudget,
-            PEEK_RESULT_CN,
-        )
-        headerWidthExpr = headerWireWidth.toString()
+        appendPeekLengthReturn(body, framedBy.codecClassName, headerWireWidth.toString())
     }
-    body.beginControlFlow("try")
-    body.addStatement("val __framingPeekStart = __framingPeek.position()")
-    body.beginControlFlow("val __framingLength = try")
-    body.addStatement(
-        "%T.decode(__framingPeek, %T.Empty)",
-        framedBy.codecClassName,
-        DECODE_CONTEXT_CN,
-    )
-    body.nextControlFlow("catch (__e: %T)", ClassName("kotlin", "Throwable"))
-    body.beginControlFlow("when (__e::class.simpleName)")
-    body.addStatement(
-        "%S, %S, %S -> return %T.NeedsMoreData",
-        "BufferUnderflowException",
-        "IndexOutOfBoundsException",
-        "ArrayIndexOutOfBoundsException",
-        PEEK_RESULT_CN,
-    )
-    body.addStatement("else -> throw __e")
-    body.endControlFlow()
-    body.endControlFlow()
-    body.addStatement(
-        "val __framingPrefixWidth = __framingPeek.position() - __framingPeekStart",
-    )
-    body.addStatement(
-        "val __total = %M(%L + __framingPrefixWidth, __framingLength.toLong())",
-        DECLARED_FRAME_BYTES_MN,
-        headerWidthExpr,
-    )
-    body.addStatement(
-        "return if (stream.available() - baseOffset >= __total) %T.Complete(__total) else %T.NeedsMoreData",
-        PEEK_RESULT_CN,
-        PEEK_RESULT_CN,
-    )
-    body.nextControlFlow("finally")
-    body.addStatement(
-        "(__framingPeek as? %T)?.freeNativeMemory()",
-        PLATFORM_BUFFER_CN,
-    )
-    body.endControlFlow()
     builder.addCode(body.build())
     return builder.build()
 }
@@ -1546,4 +1476,53 @@ internal fun appendPeekFixedScalar(
                     "should have rejected this shape.",
             )
     }
+}
+
+/**
+ * The dispatch value decoded through the value class's codec from a non-consuming view of
+ * exactly `__discWidth` bytes: the peek's path for a value `peekInteger` cannot represent.
+ */
+private fun decodeDiscriminatorFromView(disc: Discriminator.Varint): CodeBlock =
+    CodeBlock
+        .builder()
+        .add("\n")
+        .indent()
+        .addStatement(
+            "val __discView = stream.peekBuffer(baseOffset, __discWidth.toInt()) ?: return %T.NeedsMoreData",
+            FRAME_SIZE_CN,
+        ).beginControlFlow("try")
+        .addStatement(
+            "%L",
+            dispatchValueIntCoercion(
+                disc.dispatchValueKind,
+                "%T.decode(__discView, %T.Empty).${disc.dispatchValueProperty}",
+            ).let { CodeBlock.of(it, disc.codecClassName, DECODE_CONTEXT_CN) },
+        ).nextControlFlow("finally")
+        .addStatement("(__discView as? %T)?.freeNativeMemory()", PLATFORM_BUFFER_CN)
+        .endControlFlow()
+        .unindent()
+        .build()
+
+/**
+ * The dispatch value from `__raw`, the non-negative `Long` the inner codec peeked: the value
+ * class rebuilt around it, then its dispatch property. An inner scalar that is not an integer
+ * decodes from the view instead.
+ */
+private fun dispatchValueFromPeekedInteger(disc: Discriminator.Varint): CodeBlock {
+    val raw =
+        when (disc.innerKind) {
+            ScalarKind.Long -> "__raw"
+            ScalarKind.ULong -> "__raw.toULong()"
+            ScalarKind.Int -> "__raw.toInt()"
+            ScalarKind.UInt -> "__raw.toUInt()"
+            ScalarKind.Short -> "__raw.toShort()"
+            ScalarKind.UShort -> "__raw.toUShort()"
+            ScalarKind.Byte -> "__raw.toByte()"
+            ScalarKind.UByte -> "__raw.toUByte()"
+            ScalarKind.Boolean, ScalarKind.Float, ScalarKind.Double -> return decodeDiscriminatorFromView(disc)
+        }
+    return CodeBlock.of(
+        dispatchValueIntCoercion(disc.dispatchValueKind, "%T($raw).${disc.dispatchValueProperty}"),
+        disc.className,
+    )
 }

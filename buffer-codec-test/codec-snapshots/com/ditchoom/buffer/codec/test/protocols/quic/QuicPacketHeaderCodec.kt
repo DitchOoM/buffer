@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object QuicPacketHeaderCodec : Codec<QuicPacketHeader> {
+public object QuicPacketHeaderCodec : Codec<QuicPacketHeader>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): QuicPacketHeader {
     val discriminatorPosition = buffer.position()
     val __discriminator = QuicHeaderByteCodec.decode(buffer, context)
@@ -47,14 +48,14 @@ public object QuicPacketHeaderCodec : Codec<QuicPacketHeader> {
     is QuicPacketHeader.LongHeader -> QuicPacketHeaderLongHeaderCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 1) return FrameSize.NeedsMoreData
     val __discRaw = stream.peekByte(baseOffset + 0).toUByte()
     val __discriminator = QuicHeaderByte(__discRaw)
     val __dispatchValue = if (__discriminator.isLongHeader) 1 else 0
     return when (__dispatchValue) {
-      0 -> QuicPacketHeaderShortHeaderCodec.peekFrameSize(stream, baseOffset)
-      1 -> QuicPacketHeaderLongHeaderCodec.peekFrameSize(stream, baseOffset)
+      0 -> QuicPacketHeaderShortHeaderCodec.frameSize(stream, baseOffset)
+      1 -> QuicPacketHeaderLongHeaderCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "QuicPacketHeader.discriminator", bufferPosition = baseOffset, expected = "one of {0, 1}", actual = """${__dispatchValue}""")
       }

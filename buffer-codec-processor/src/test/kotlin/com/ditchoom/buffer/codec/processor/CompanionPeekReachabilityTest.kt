@@ -38,7 +38,7 @@ class CompanionPeekReachabilityTest {
         val result = compile(unframedGenericDispatcher(consumer = COMPANION_PEEK))
         assertEquals(KotlinCompilation.ExitCode.COMPILATION_ERROR, result.exitCode, result.messages)
         assertTrue(
-            "peekFrameSize" in result.messages,
+            "frameSize" in result.messages,
             "the failure must be about the missing entry point, not the fixture: ${result.messages}",
         )
     }
@@ -57,19 +57,27 @@ class CompanionPeekReachabilityTest {
     }
 
     /**
-     * And an *unframable* generic codec hoists too — placement follows what the body can reach,
-     * not whether the shape frames. `NoFraming` is the runtime answer, not a missing symbol.
+     * And an *unframable* generic codec has no frame size to answer: it is not a `FrameDetector`,
+     * so `frameSize` does not resolve on its companion (#358). "It compiles" means "it frames".
      */
     @Test
-    fun anUnframableGenericCodecStillPeeksOffItsCompanion() {
+    fun anUnframableGenericCodecHasNoCompanionPeek() {
         val result = compile(unframableGenericCodec(consumer = COMPANION_PEEK))
-        assertEquals(KotlinCompilation.ExitCode.OK, result.exitCode, result.messages)
+        assertEquals(KotlinCompilation.ExitCode.COMPILATION_ERROR, result.exitCode, result.messages)
+        assertTrue(
+            "frameSize" in result.messages,
+            "the failure must be about the missing entry point, not the fixture: ${result.messages}",
+        )
     }
 
     @Test
-    fun anUnframableGenericCodecCompanionIsAFrameDetectorValue() {
+    fun anUnframableGenericCodecIsNotAFrameDetectorValue() {
         val result = compile(unframableGenericCodec(consumer = COMPANION_AS_DETECTOR))
-        assertEquals(KotlinCompilation.ExitCode.OK, result.exitCode, result.messages)
+        assertEquals(KotlinCompilation.ExitCode.COMPILATION_ERROR, result.exitCode, result.messages)
+        assertTrue(
+            "FrameDetector" in result.messages,
+            "the failure must be about the missing supertype, not the fixture: ${result.messages}",
+        )
     }
 
     // ---- fixtures ---------------------------------------------------------
@@ -144,7 +152,7 @@ class CompanionPeekReachabilityTest {
         $CONSUMER_IMPORTS
         import com.ditchoom.buffer.codec.annotations.RemainingBytes
 
-        // A to-limit payload gives peek no byte count to derive, so this collapses to NoFraming.
+        // A to-limit payload gives peek no byte count to derive, so this shape cannot frame.
         @ProtocolMessage
         data class Envelope<P : Payload>(
             val kind: UByte,
@@ -176,7 +184,7 @@ class CompanionPeekReachabilityTest {
             """
             import com.ditchoom.buffer.codec.FrameDetector
             import com.ditchoom.buffer.codec.Payload
-            import com.ditchoom.buffer.codec.PeekResult
+            import com.ditchoom.buffer.codec.FrameSize
             import com.ditchoom.buffer.codec.annotations.ProtocolMessage
             import com.ditchoom.buffer.stream.StreamProcessor
             """.trimIndent()
@@ -232,15 +240,15 @@ class CompanionPeekReachabilityTest {
         /** Reaches peek through a constructed codec — always available. */
         val INSTANCE_PEEK =
             """
-            fun peekViaInstance(stream: StreamProcessor, payloadCodec: MyPayloadCodec): PeekResult =
-                $CODEC(payloadCodec).peekFrameSize(stream)
+            fun peekViaInstance(stream: StreamProcessor, payloadCodec: MyPayloadCodec): FrameSize =
+                $CODEC(payloadCodec).frameSize(stream)
             $PAYLOAD_CODEC
             """.trimIndent()
 
         /** Reaches peek with no instance in the expression — only where the peek is hoisted. */
         val COMPANION_PEEK =
             """
-            fun peekViaCompanion(stream: StreamProcessor): PeekResult = $CODEC.peekFrameSize(stream)
+            fun peekViaCompanion(stream: StreamProcessor): FrameSize = $CODEC.frameSize(stream)
             """.trimIndent()
 
         /** Binds the companion as a value, not merely a name carrying a same-shaped function. */

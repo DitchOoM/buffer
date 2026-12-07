@@ -3,10 +3,11 @@ package com.ditchoom.buffer.ktor
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
+import com.ditchoom.buffer.codec.Decoder
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Encoder
+import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.readFrame
 import com.ditchoom.buffer.kotlinxio.copyToPlatformBuffer
@@ -26,13 +27,14 @@ private const val DEFAULT_FRAME_CHUNK_SIZE = 8 * 1024
  *
  * Each collection drives a private [StreamProcessor]: channel bytes are pulled in chunks and
  * appended, and every complete frame — sized by the codec's generated
- * [peekFrameSize][com.ditchoom.buffer.codec.FrameDetector.peekFrameSize] — is decoded and emitted
+ * [frameSize][com.ditchoom.buffer.codec.FrameDetector.frameSize] — is decoded and emitted
  * before the next channel read. The flow completes when the channel closes for read; a trailing
  * partial frame at clean close is discarded. The processor and its chunk pool are released when
  * collection ends (normally, on error, or on cancellation).
  *
  * The wire format must be self-delimiting (a length prefix, fixed size, or sealed discriminator);
- * [codec] must therefore support frame detection or [readFrame] throws. This helper adds no framing
+ * [codec] must therefore be a [FrameDetector], and one that reports `FrameSize.Unframed` makes
+ * [readFrame] throw. This helper adds no framing
  * of its own — pair it with [encodeFrame], which writes exactly the codec's bytes.
  *
  * @param codec the frame codec; must support frame detection.
@@ -41,12 +43,12 @@ private const val DEFAULT_FRAME_CHUNK_SIZE = 8 * 1024
  *   (default [ByteOrder.BIG_ENDIAN], the network default).
  * @param chunkSize maximum bytes pulled from the channel per read (default 8 KiB).
  */
-public fun <T> ByteReadChannel.decodeFrames(
-    codec: Codec<T>,
+public fun <T, C> ByteReadChannel.decodeFrames(
+    codec: C,
     context: DecodeContext = DecodeContext.Empty,
     frameByteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
     chunkSize: Int = DEFAULT_FRAME_CHUNK_SIZE,
-): Flow<T> =
+): Flow<T> where C : Decoder<T>, C : FrameDetector =
     flow {
         val pool = BufferPool()
         val processor = StreamProcessor.create(pool, frameByteOrder)

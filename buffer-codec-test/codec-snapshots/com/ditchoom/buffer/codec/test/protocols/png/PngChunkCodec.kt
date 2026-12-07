@@ -6,10 +6,8 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
-import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.UInt
@@ -47,8 +45,6 @@ public object PngChunkCodec : Codec<PngChunk> {
   override fun wireSize(`value`: PngChunk, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: PngChunk, context: EncodeContext): Int = 12
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {
     val __batch3Raw = buffer.readLong()

@@ -6,7 +6,9 @@ import com.ditchoom.buffer.codec.BoundingLengthCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.stream.StreamProcessor
 
 /**
  * Reference user codec for MQTT v3.1.1 §2.2.3
@@ -79,6 +81,27 @@ object MqttRemainingLengthCodec : BoundingLengthCodec<UInt> {
                 else -> 4
             },
         )
+
+    override fun peekLength(
+        stream: StreamProcessor,
+        baseOffset: Int,
+    ): FrameSize {
+        var value = 0L
+        var multiplier = 1L
+        for (i in 0 until 4) {
+            if (stream.available() - baseOffset <= i) return FrameSize.NeedsMoreData
+            val encoded = stream.peekByte(baseOffset + i).toInt() and 0xFF
+            value += (encoded and 0x7F) * multiplier
+            if (encoded and 0x80 == 0) return FrameSize.declared(i + 1, value)
+            multiplier *= 128
+        }
+        throw DecodeException(
+            fieldPath = "MqttRemainingLength",
+            bufferPosition = baseOffset + 4,
+            expected = "continuation bit clear within 4 bytes",
+            actual = "5th continuation byte (malformed per MQTT v3.1.1 §2.2.3)",
+        )
+    }
 
     override fun applyBound(
         buffer: ReadBuffer,

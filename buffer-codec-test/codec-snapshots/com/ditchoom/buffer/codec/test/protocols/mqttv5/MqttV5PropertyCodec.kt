@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object MqttV5PropertyCodec : Codec<MqttV5Property> {
+public object MqttV5PropertyCodec : Codec<MqttV5Property>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property {
     val discriminatorPosition = buffer.position()
     val __discriminator = MqttV5PropertyIdCodec.decode(buffer, context)
@@ -147,39 +148,39 @@ public object MqttV5PropertyCodec : Codec<MqttV5Property> {
     is MqttV5Property.SharedSubscriptionAvailable -> MqttV5PropertySharedSubscriptionAvailableCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 1) return FrameSize.NeedsMoreData
     val __discRaw = stream.peekByte(baseOffset + 0).toUByte()
     val __discriminator = MqttV5PropertyId(__discRaw)
     val __dispatchValue = __discriminator.id
     return when (__dispatchValue) {
-      1 -> MqttV5PropertyPayloadFormatIndicatorCodec.peekFrameSize(stream, baseOffset)
-      2 -> MqttV5PropertyMessageExpiryIntervalCodec.peekFrameSize(stream, baseOffset)
-      3 -> MqttV5PropertyContentTypeCodec.peekFrameSize(stream, baseOffset)
-      8 -> MqttV5PropertyResponseTopicCodec.peekFrameSize(stream, baseOffset)
-      9 -> MqttV5PropertyCorrelationDataCodec.peekFrameSize(stream, baseOffset)
-      11 -> MqttV5PropertySubscriptionIdentifierCodec.peekFrameSize(stream, baseOffset)
-      17 -> MqttV5PropertySessionExpiryIntervalCodec.peekFrameSize(stream, baseOffset)
-      18 -> MqttV5PropertyAssignedClientIdentifierCodec.peekFrameSize(stream, baseOffset)
-      19 -> MqttV5PropertyServerKeepAliveCodec.peekFrameSize(stream, baseOffset)
-      21 -> MqttV5PropertyAuthenticationMethodCodec.peekFrameSize(stream, baseOffset)
-      22 -> MqttV5PropertyAuthenticationDataCodec.peekFrameSize(stream, baseOffset)
-      23 -> MqttV5PropertyRequestProblemInformationCodec.peekFrameSize(stream, baseOffset)
-      24 -> MqttV5PropertyWillDelayIntervalCodec.peekFrameSize(stream, baseOffset)
-      25 -> MqttV5PropertyRequestResponseInformationCodec.peekFrameSize(stream, baseOffset)
-      26 -> MqttV5PropertyResponseInformationCodec.peekFrameSize(stream, baseOffset)
-      28 -> MqttV5PropertyServerReferenceCodec.peekFrameSize(stream, baseOffset)
-      31 -> MqttV5PropertyReasonStringCodec.peekFrameSize(stream, baseOffset)
-      33 -> MqttV5PropertyReceiveMaximumCodec.peekFrameSize(stream, baseOffset)
-      34 -> MqttV5PropertyTopicAliasMaximumCodec.peekFrameSize(stream, baseOffset)
-      35 -> MqttV5PropertyTopicAliasCodec.peekFrameSize(stream, baseOffset)
-      36 -> MqttV5PropertyMaximumQoSCodec.peekFrameSize(stream, baseOffset)
-      37 -> MqttV5PropertyRetainAvailableCodec.peekFrameSize(stream, baseOffset)
-      38 -> MqttV5PropertyUserPropertyCodec.peekFrameSize(stream, baseOffset)
-      39 -> MqttV5PropertyMaximumPacketSizeCodec.peekFrameSize(stream, baseOffset)
-      40 -> MqttV5PropertyWildcardSubscriptionAvailableCodec.peekFrameSize(stream, baseOffset)
-      41 -> MqttV5PropertySubscriptionIdentifiersAvailableCodec.peekFrameSize(stream, baseOffset)
-      42 -> MqttV5PropertySharedSubscriptionAvailableCodec.peekFrameSize(stream, baseOffset)
+      1 -> MqttV5PropertyPayloadFormatIndicatorCodec.frameSize(stream, baseOffset)
+      2 -> MqttV5PropertyMessageExpiryIntervalCodec.frameSize(stream, baseOffset)
+      3 -> MqttV5PropertyContentTypeCodec.frameSize(stream, baseOffset)
+      8 -> MqttV5PropertyResponseTopicCodec.frameSize(stream, baseOffset)
+      9 -> MqttV5PropertyCorrelationDataCodec.frameSize(stream, baseOffset)
+      11 -> FrameSize.Unframed
+      17 -> MqttV5PropertySessionExpiryIntervalCodec.frameSize(stream, baseOffset)
+      18 -> MqttV5PropertyAssignedClientIdentifierCodec.frameSize(stream, baseOffset)
+      19 -> MqttV5PropertyServerKeepAliveCodec.frameSize(stream, baseOffset)
+      21 -> MqttV5PropertyAuthenticationMethodCodec.frameSize(stream, baseOffset)
+      22 -> MqttV5PropertyAuthenticationDataCodec.frameSize(stream, baseOffset)
+      23 -> MqttV5PropertyRequestProblemInformationCodec.frameSize(stream, baseOffset)
+      24 -> MqttV5PropertyWillDelayIntervalCodec.frameSize(stream, baseOffset)
+      25 -> MqttV5PropertyRequestResponseInformationCodec.frameSize(stream, baseOffset)
+      26 -> MqttV5PropertyResponseInformationCodec.frameSize(stream, baseOffset)
+      28 -> MqttV5PropertyServerReferenceCodec.frameSize(stream, baseOffset)
+      31 -> MqttV5PropertyReasonStringCodec.frameSize(stream, baseOffset)
+      33 -> MqttV5PropertyReceiveMaximumCodec.frameSize(stream, baseOffset)
+      34 -> MqttV5PropertyTopicAliasMaximumCodec.frameSize(stream, baseOffset)
+      35 -> MqttV5PropertyTopicAliasCodec.frameSize(stream, baseOffset)
+      36 -> MqttV5PropertyMaximumQoSCodec.frameSize(stream, baseOffset)
+      37 -> MqttV5PropertyRetainAvailableCodec.frameSize(stream, baseOffset)
+      38 -> MqttV5PropertyUserPropertyCodec.frameSize(stream, baseOffset)
+      39 -> MqttV5PropertyMaximumPacketSizeCodec.frameSize(stream, baseOffset)
+      40 -> MqttV5PropertyWildcardSubscriptionAvailableCodec.frameSize(stream, baseOffset)
+      41 -> MqttV5PropertySubscriptionIdentifiersAvailableCodec.frameSize(stream, baseOffset)
+      42 -> MqttV5PropertySharedSubscriptionAvailableCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "MqttV5Property.discriminator", bufferPosition = baseOffset, expected = "one of {1, 2, 3, 8, 9, 11, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42}", actual = """${__dispatchValue}""")
       }

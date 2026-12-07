@@ -150,8 +150,8 @@ internal data class DispatchShape(
      * Consumer-supplied frame-size override for the dispatcher. Non-null when
      * the sealed parent declares a companion object implementing
      * `com.ditchoom.buffer.codec.FrameDetector`; holds the parent type whose
-     * companion to call. The dispatcher's `peekFrameSize` delegates to
-     * `<customPeek>.peekFrameSize(stream, baseOffset)` instead of routing through
+     * companion to call. The dispatcher's `frameSize` delegates to
+     * `<customPeek>.frameSize(stream, baseOffset)` instead of routing through
      * per-variant peeks — for frames whose size is opcode-independent and not
      * walker-derivable (RFC 6455 WebSocket: bit-packed escape length + folded
      * mask). See [CodecShape.customPeek].
@@ -175,6 +175,11 @@ internal data class DispatchVariant(
     val wireSize: VariantWireSize,
     /** Whether the dispatcher hands the discriminator it read to the variant's decode. */
     val header: VariantHeader = VariantHeader.Reread,
+    /**
+     * Whether the variant's codec is a `FrameDetector`. A variant whose shape cannot frame a
+     * stream has no `frameSize`, so the dispatcher answers `FrameSize.Unframed` for it.
+     */
+    val frames: Boolean = true,
 )
 
 /** How a variant's decode gets its header field (the discriminator). */
@@ -254,6 +259,11 @@ internal sealed interface Discriminator {
         val innerPropertyName: String,
         /** The inner property's scalar kind (Long / ULong for QUIC varints). */
         val innerKind: ScalarKind,
+        /**
+         * The inner property's `@UseCodec` `VariableLengthCodec` object. The unframed
+         * dispatcher's peek reads the dispatch value through its `peekInteger`.
+         */
+        val innerCodecClassName: ClassName,
     ) : Discriminator {
         override val labelFormat: LabelFormat get() = LabelFormat.Decimal
         override val ownership: DiscriminatorOwnership get() = DiscriminatorOwnership.ReReadByVariant
@@ -365,7 +375,7 @@ internal data class CodecShape(
      * first field; singleton variants have no field, so the codec
      * emits a literal write on encode and a read-and-discard on
      * decode of the discriminator's inner-scalar width). Width is
-     * captured for `wireSize`/`peekFrameSize`; the `@PacketType.value`
+     * captured for `wireSize`/`frameSize`; the `@PacketType.value`
      * literal drives the encode-side write.
      */
     val singletonDispatchDiscriminator: SingletonDispatchDiscriminator? = null,
@@ -373,8 +383,8 @@ internal data class CodecShape(
      * Consumer-supplied frame-size override. Non-null when the
      * `@ProtocolMessage` type declares a companion object implementing
      * `com.ditchoom.buffer.codec.FrameDetector`; holds the type whose companion
-     * to call. The emitter makes `peekFrameSize` delegate to
-     * `<customPeek>.peekFrameSize(stream, baseOffset)` instead of running the
+     * to call. The emitter makes `frameSize` delegate to
+     * `<customPeek>.frameSize(stream, baseOffset)` instead of running the
      * derived walker — the escape hatch for framings the walker can't express
      * (e.g. RFC 6455 WebSocket's escape-coded length + folded mask).
      */
@@ -492,7 +502,7 @@ internal sealed interface FieldSpec {
 
     /**
      * Onward — fields whose wire byte count is fixed at
-     * compile time. The `peekFrameSize` prefix walk and the
+     * compile time. The `frameSize` prefix walk and the
      * fixed-size variant `wireSize` summation type-narrow to this
      * shape so they no longer need runtime casts to read
      * `wireBytes`.
@@ -665,9 +675,9 @@ internal sealed interface FieldSpec {
          * `com.ditchoom.buffer.codec.VariableLengthCodec<T>` — a
          * self-delimiting, variable-width encoding (QUIC varint, LEB128, …).
          * Decode/encode are unchanged (they already delegate to `C`); this
-         * flag makes `peekFrameSize` framable via the codec's observed width
+         * flag makes `frameSize` framable via the codec's observed width
          * (`total = prior + width + fixed-suffix`) instead of collapsing to
-         * `NoFraming`. Mutually exclusive with [isBounding] (a bounding length
+         * `Unframed`. Mutually exclusive with [isBounding] (a bounding length
          * adds its value to the total; a self-delimiting value does not).
          */
         val isVariableLength: Boolean,
@@ -811,7 +821,7 @@ internal sealed interface FieldSpec {
      * wireSize collapses the containing message to BackPatch (mirror
      * of [UseCodecScalar] / [LengthPrefixedString]): the user codec's
      * own wireSize is opaque, and pre-measuring would require running
-     * the codec twice. peekFrameSize follows the
+     * the codec twice. frameSize follows the
      * [LengthPrefixedString] / [LengthPrefixedMessage] sequential
      * walker: the prefix tells us the body byte count, no codec-side
      * peek needed.
@@ -1394,8 +1404,8 @@ internal sealed interface PayloadExtent {
      * named by a prior sibling field (issue #293). The payload is told
      * its extent outright, which is what makes the shape framable: peek
      * can walk the sibling and add its value without running the
-     * deferred codec, so `peekFrameSize` returns a real byte count
-     * instead of collapsing the message to `NoFraming`.
+     * deferred codec, so `frameSize` returns a real byte count
+     * instead of collapsing the message to `Unframed`.
      *
      * Unlike [ToLimit] this does not require the payload to be terminal
      * or to reserve trailing bytes — the bound is explicit, so ordinary
@@ -1423,7 +1433,7 @@ internal sealed interface PayloadExtent {
  * The eventual `Variable` implementations already exist in spirit on
  * the `UseCodecScalar` / `LengthPrefixedUseCodecPayload` field shapes:
  *   - wireSize collapses the containing message to VariantWireSize.Unknown
- *   - peek bails to NoFraming (runtime-measured, not prefix-walkable)
+ *   - peek bails to Unframed (runtime-measured, not prefix-walkable)
  *   - decode/encode measure the body at runtime rather than from a literal.
  * The stubs below are intentionally placed at exactly the sites those
  * three behaviors will eventually attach, so Phase 2 fills them in
@@ -1438,7 +1448,7 @@ internal sealed interface WireWidth {
     /**
      * Width is not known until encode/decode runs (length-prefixed or
      * codec-measured body). Phase 1: every consumer stubs this arm.
-     * Phase 2 routes it to BackPatch wireSize + NoFraming peek +
+     * Phase 2 routes it to BackPatch wireSize + Unframed peek +
      * runtime-measured decode/encode, exactly as UseCodecScalar does
      * today.
      */

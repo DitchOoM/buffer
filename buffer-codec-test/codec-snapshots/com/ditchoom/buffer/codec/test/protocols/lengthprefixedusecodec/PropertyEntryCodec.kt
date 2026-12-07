@@ -5,12 +5,13 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object PropertyEntryCodec : Codec<PropertyEntry> {
+public object PropertyEntryCodec : Codec<PropertyEntry>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PropertyEntry {
     val id = buffer.readUByte()
     val value = buffer.readUInt()
@@ -30,5 +31,5 @@ public object PropertyEntryCodec : Codec<PropertyEntry> {
 
   override fun sizeHint(`value`: PropertyEntry, context: EncodeContext): Int = 5
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 5) PeekResult.Complete(5) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 5L)
 }

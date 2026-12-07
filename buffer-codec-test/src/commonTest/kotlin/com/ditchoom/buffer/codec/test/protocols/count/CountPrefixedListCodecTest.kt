@@ -5,8 +5,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.test.assertNotAFrameDetector
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
@@ -233,14 +233,14 @@ class CountPrefixedListCodecTest {
     // ---- peek -------------------------------------------------------------
 
     @Test
-    fun peekFrameSizeReportsNoFraming() {
+    fun aCountListCodecIsNotAFrameDetector() {
         // A @Count list's frame size needs per-element decode (count is an
         // element count, not a byte span) — peek conservatively reports
         // NoFraming, consistent with the byte-length list shapes.
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            assertEquals(PeekResult.NoFraming, CountFixedListCodec.peekFrameSize(stream))
+            assertNotAFrameDetector(CountFixedListCodec)
         } finally {
             stream.release()
             pool.clear()
