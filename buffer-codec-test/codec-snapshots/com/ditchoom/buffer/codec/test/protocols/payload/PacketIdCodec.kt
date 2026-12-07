@@ -5,12 +5,13 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object PacketIdCodec : Codec<PacketId> {
+public object PacketIdCodec : Codec<PacketId>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PacketId {
     val raw = buffer.readUShort()
     return PacketId(raw = raw)
@@ -28,5 +29,5 @@ public object PacketIdCodec : Codec<PacketId> {
 
   override fun sizeHint(`value`: PacketId, context: EncodeContext): Int = 2
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 2) PeekResult.Complete(2) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 2L)
 }

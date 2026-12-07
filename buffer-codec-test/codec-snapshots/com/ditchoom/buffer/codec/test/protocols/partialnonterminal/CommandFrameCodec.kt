@@ -7,11 +7,8 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.Payload
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.UShort
@@ -52,8 +49,6 @@ public class CommandFrameCodec<P : Payload>(
 
   override fun sizeHint(`value`: CommandFrame<P>, context: EncodeContext): Int = 6
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = Companion.peekFrameSize(stream, baseOffset)
-
   public class Partial<P : Payload> internal constructor(
     public val counter: UShort,
     public val length: UShort,
@@ -76,9 +71,7 @@ public class CommandFrameCodec<P : Payload>(
     }
   }
 
-  public companion object : FrameDetector {
-    override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
-
+  public companion object {
     public fun <P : Payload> partial(buffer: ReadBuffer, context: DecodeContext): Partial<P> {
       val __batch3Raw = buffer.readInt()
       val __batch3 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch3Raw else swapBytes(__batch3Raw)

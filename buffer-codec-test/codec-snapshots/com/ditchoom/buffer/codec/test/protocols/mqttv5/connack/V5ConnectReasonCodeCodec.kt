@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5ConnectReasonCodeCodec : Codec<V5ConnectReasonCode> {
+public object V5ConnectReasonCodeCodec : Codec<V5ConnectReasonCode>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode {
     val discriminatorPosition = buffer.position()
     val __discriminator = V5ConnectReasonCodeRawCodec.decode(buffer, context)
@@ -127,34 +128,34 @@ public object V5ConnectReasonCodeCodec : Codec<V5ConnectReasonCode> {
     is V5ConnectReasonCode.ConnectionRateExceeded -> V5ConnectReasonCodeConnectionRateExceededCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 1) return FrameSize.NeedsMoreData
     val __discRaw = stream.peekByte(baseOffset + 0).toUByte()
     val __discriminator = V5ConnectReasonCodeRaw(__discRaw)
     val __dispatchValue = __discriminator.id
     return when (__dispatchValue) {
-      0 -> V5ConnectReasonCodeSuccessCodec.peekFrameSize(stream, baseOffset)
-      128 -> V5ConnectReasonCodeUnspecifiedErrorCodec.peekFrameSize(stream, baseOffset)
-      129 -> V5ConnectReasonCodeMalformedPacketCodec.peekFrameSize(stream, baseOffset)
-      130 -> V5ConnectReasonCodeProtocolErrorCodec.peekFrameSize(stream, baseOffset)
-      131 -> V5ConnectReasonCodeImplementationSpecificErrorCodec.peekFrameSize(stream, baseOffset)
-      132 -> V5ConnectReasonCodeUnsupportedProtocolVersionCodec.peekFrameSize(stream, baseOffset)
-      133 -> V5ConnectReasonCodeClientIdentifierNotValidCodec.peekFrameSize(stream, baseOffset)
-      134 -> V5ConnectReasonCodeBadUserNameOrPasswordCodec.peekFrameSize(stream, baseOffset)
-      135 -> V5ConnectReasonCodeNotAuthorizedCodec.peekFrameSize(stream, baseOffset)
-      136 -> V5ConnectReasonCodeServerUnavailableCodec.peekFrameSize(stream, baseOffset)
-      137 -> V5ConnectReasonCodeServerBusyCodec.peekFrameSize(stream, baseOffset)
-      138 -> V5ConnectReasonCodeBannedCodec.peekFrameSize(stream, baseOffset)
-      140 -> V5ConnectReasonCodeBadAuthenticationMethodCodec.peekFrameSize(stream, baseOffset)
-      144 -> V5ConnectReasonCodeTopicNameInvalidCodec.peekFrameSize(stream, baseOffset)
-      149 -> V5ConnectReasonCodePacketTooLargeCodec.peekFrameSize(stream, baseOffset)
-      151 -> V5ConnectReasonCodeQuotaExceededCodec.peekFrameSize(stream, baseOffset)
-      153 -> V5ConnectReasonCodePayloadFormatInvalidCodec.peekFrameSize(stream, baseOffset)
-      154 -> V5ConnectReasonCodeRetainNotSupportedCodec.peekFrameSize(stream, baseOffset)
-      155 -> V5ConnectReasonCodeQoSNotSupportedCodec.peekFrameSize(stream, baseOffset)
-      156 -> V5ConnectReasonCodeUseAnotherServerCodec.peekFrameSize(stream, baseOffset)
-      157 -> V5ConnectReasonCodeServerMovedCodec.peekFrameSize(stream, baseOffset)
-      159 -> V5ConnectReasonCodeConnectionRateExceededCodec.peekFrameSize(stream, baseOffset)
+      0 -> V5ConnectReasonCodeSuccessCodec.frameSize(stream, baseOffset)
+      128 -> V5ConnectReasonCodeUnspecifiedErrorCodec.frameSize(stream, baseOffset)
+      129 -> V5ConnectReasonCodeMalformedPacketCodec.frameSize(stream, baseOffset)
+      130 -> V5ConnectReasonCodeProtocolErrorCodec.frameSize(stream, baseOffset)
+      131 -> V5ConnectReasonCodeImplementationSpecificErrorCodec.frameSize(stream, baseOffset)
+      132 -> V5ConnectReasonCodeUnsupportedProtocolVersionCodec.frameSize(stream, baseOffset)
+      133 -> V5ConnectReasonCodeClientIdentifierNotValidCodec.frameSize(stream, baseOffset)
+      134 -> V5ConnectReasonCodeBadUserNameOrPasswordCodec.frameSize(stream, baseOffset)
+      135 -> V5ConnectReasonCodeNotAuthorizedCodec.frameSize(stream, baseOffset)
+      136 -> V5ConnectReasonCodeServerUnavailableCodec.frameSize(stream, baseOffset)
+      137 -> V5ConnectReasonCodeServerBusyCodec.frameSize(stream, baseOffset)
+      138 -> V5ConnectReasonCodeBannedCodec.frameSize(stream, baseOffset)
+      140 -> V5ConnectReasonCodeBadAuthenticationMethodCodec.frameSize(stream, baseOffset)
+      144 -> V5ConnectReasonCodeTopicNameInvalidCodec.frameSize(stream, baseOffset)
+      149 -> V5ConnectReasonCodePacketTooLargeCodec.frameSize(stream, baseOffset)
+      151 -> V5ConnectReasonCodeQuotaExceededCodec.frameSize(stream, baseOffset)
+      153 -> V5ConnectReasonCodePayloadFormatInvalidCodec.frameSize(stream, baseOffset)
+      154 -> V5ConnectReasonCodeRetainNotSupportedCodec.frameSize(stream, baseOffset)
+      155 -> V5ConnectReasonCodeQoSNotSupportedCodec.frameSize(stream, baseOffset)
+      156 -> V5ConnectReasonCodeUseAnotherServerCodec.frameSize(stream, baseOffset)
+      157 -> V5ConnectReasonCodeServerMovedCodec.frameSize(stream, baseOffset)
+      159 -> V5ConnectReasonCodeConnectionRateExceededCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "V5ConnectReasonCode.discriminator", bufferPosition = baseOffset, expected = "one of {0, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 140, 144, 149, 151, 153, 154, 155, 156, 157, 159}", actual = """${__dispatchValue}""")
       }

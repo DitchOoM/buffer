@@ -8,14 +8,16 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object MqttV5PropertyResponseInformationCodec : Codec<MqttV5Property.ResponseInformation> {
+public object MqttV5PropertyResponseInformationCodec : Codec<MqttV5Property.ResponseInformation>,
+    FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.ResponseInformation {
     val id = MqttV5PropertyId(buffer.readUByte())
     val valuePrefixRaw = buffer.readShort()
@@ -50,11 +52,11 @@ public object MqttV5PropertyResponseInformationCodec : Codec<MqttV5Property.Resp
 
   override fun sizeHint(`value`: MqttV5Property.ResponseInformation, context: EncodeContext): Int = 3 + value.value.length
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val valuePrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val valuePrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val valuePrefix = ((valuePrefixB0 shl 8) or valuePrefixB1).toUInt()
@@ -62,6 +64,6 @@ public object MqttV5PropertyResponseInformationCodec : Codec<MqttV5Property.Resp
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + valuePrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + valuePrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

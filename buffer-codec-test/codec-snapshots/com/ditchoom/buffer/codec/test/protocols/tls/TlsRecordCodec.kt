@@ -7,15 +7,16 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object TlsRecordCodec : Codec<TlsRecord> {
+public object TlsRecordCodec : Codec<TlsRecord>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsRecord {
     val contentType = buffer.readUByte()
     val legacyRecordVersionRaw = buffer.readShort()
@@ -55,7 +56,7 @@ public object TlsRecordCodec : Codec<TlsRecord> {
         val fragmentBodyStart = buffer.position()
         TlsHandshakeCodec.encode(buffer, value.fragment, context)
         if (buffer.position() - fragmentBodyStart != fragmentByteCount) {
-          throw EncodeException(fieldPath = "TlsRecord.fragment", reason = """wireSize declared ${fragmentByteCount} bytes but encode wrote ${buffer.position() - fragmentBodyStart} — the codec's wireSize and encode disagree""")
+          throw EncodeException(fieldPath = "TlsRecord.fragment", reason = """wireBytes declared ${fragmentByteCount} bytes but encode wrote ${buffer.position() - fragmentBodyStart} — the codec's wireBytes and encode disagree""")
         }
       },
       unknown = {
@@ -80,13 +81,13 @@ public object TlsRecordCodec : Codec<TlsRecord> {
 
   override fun sizeHint(`value`: TlsRecord, context: EncodeContext): Int = 5 + TlsHandshakeCodec.sizeHint(value.fragment, context)
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     __offset += 2
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val fragmentPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val fragmentPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val fragmentPrefix = ((fragmentPrefixB0 shl 8) or fragmentPrefixB1).toUInt()
@@ -94,6 +95,6 @@ public object TlsRecordCodec : Codec<TlsRecord> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + fragmentPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + fragmentPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

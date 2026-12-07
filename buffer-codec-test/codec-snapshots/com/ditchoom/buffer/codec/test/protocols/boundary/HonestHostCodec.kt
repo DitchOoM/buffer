@@ -7,15 +7,16 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object HonestHostCodec : Codec<HonestHost> {
+public object HonestHostCodec : Codec<HonestHost>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): HonestHost {
     val kind = buffer.readByte()
     val innerPrefixRaw = buffer.readShort()
@@ -51,7 +52,7 @@ public object HonestHostCodec : Codec<HonestHost> {
         val innerBodyStart = buffer.position()
         HonestInnerCodec.encode(buffer, value.inner, context)
         if (buffer.position() - innerBodyStart != innerByteCount) {
-          throw EncodeException(fieldPath = "HonestHost.inner", reason = """wireSize declared ${innerByteCount} bytes but encode wrote ${buffer.position() - innerBodyStart} — the codec's wireSize and encode disagree""")
+          throw EncodeException(fieldPath = "HonestHost.inner", reason = """wireBytes declared ${innerByteCount} bytes but encode wrote ${buffer.position() - innerBodyStart} — the codec's wireBytes and encode disagree""")
         }
       },
       unknown = {
@@ -76,11 +77,11 @@ public object HonestHostCodec : Codec<HonestHost> {
 
   override fun sizeHint(`value`: HonestHost, context: EncodeContext): Int = 3 + HonestInnerCodec.sizeHint(value.inner, context)
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val innerPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val innerPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val innerPrefix = ((innerPrefixB0 shl 8) or innerPrefixB1).toUInt()
@@ -88,6 +89,6 @@ public object HonestHostCodec : Codec<HonestHost> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + innerPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + innerPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

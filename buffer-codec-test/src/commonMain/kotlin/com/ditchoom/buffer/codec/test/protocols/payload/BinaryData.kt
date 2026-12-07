@@ -8,13 +8,11 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.OwnedBytesHandle
 import com.ditchoom.buffer.codec.Payload
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.asReadBuffer
 import com.ditchoom.buffer.codec.byteSize
 import com.ditchoom.buffer.codec.handleEquals
 import com.ditchoom.buffer.codec.ownedBytesFrom
-import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.jvm.JvmInline
 
 /**
@@ -57,8 +55,8 @@ value class BinaryData(
  * factory comes from [BufferFactoryKey] on the [DecodeContext], or falls
  * back to [testFixtureFactory].
  *
- * `peekFrameSize` returns `NoFraming` — framing is owned by the outer
- * message's codec which walks the prefix in its own `peekFrameSize`.
+ * `frameSize` returns `Unframed` — framing is owned by the outer
+ * message's codec which walks the prefix in its own `frameSize`.
  */
 object BinaryDataCodec : Codec<BinaryData> {
     override fun decode(
@@ -84,11 +82,6 @@ object BinaryDataCodec : Codec<BinaryData> {
         value: BinaryData,
         context: EncodeContext,
     ): WireSize = WireSize.exact(value.data.byteSize())
-
-    override fun peekFrameSize(
-        stream: StreamProcessor,
-        baseOffset: Int,
-    ): PeekResult = PeekResult.NoFraming
 }
 
 /**

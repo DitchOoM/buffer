@@ -7,14 +7,15 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object LpIntValueClassIdCodec : Codec<LpIntValueClassId> {
+public object LpIntValueClassIdCodec : Codec<LpIntValueClassId>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpIntValueClassId {
     val idPrefixRaw = buffer.readInt()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUInt()
@@ -47,9 +48,9 @@ public object LpIntValueClassIdCodec : Codec<LpIntValueClassId> {
 
   override fun sizeHint(`value`: LpIntValueClassId, context: EncodeContext): Int = 4 + value.id.hex.length
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 4) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 4) return FrameSize.NeedsMoreData
     val idPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val idPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val idPrefixB2 = stream.peekByte(baseOffset + __offset + 2).toInt() and 0xFF
@@ -59,6 +60,6 @@ public object LpIntValueClassIdCodec : Codec<LpIntValueClassId> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 4 + idPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

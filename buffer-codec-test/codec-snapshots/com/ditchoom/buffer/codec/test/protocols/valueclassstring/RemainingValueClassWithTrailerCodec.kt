@@ -6,9 +6,7 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWithTrailer> {
@@ -32,6 +30,4 @@ public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWit
   override fun wireSize(`value`: RemainingValueClassWithTrailer, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: RemainingValueClassWithTrailer, context: EncodeContext): Int = 5 + value.id.value.length
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 }

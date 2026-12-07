@@ -6,15 +6,17 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.Payload
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public class WsFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
-) : Codec<WsFrame<P>> {
+) : Codec<WsFrame<P>>,
+    FrameDetector {
   private val continuationCodec: WsFrameContinuationCodec<P> =
       WsFrameContinuationCodec(payloadCodec)
 
@@ -84,7 +86,7 @@ public class WsFrameCodec<P : Payload>(
     }
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = WsFrame.peekFrameSize(stream, baseOffset)
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = WsFrame.frameSize(stream, baseOffset)
 
   public companion object {
     public fun <P : Payload> decodeAggregating(

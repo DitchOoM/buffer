@@ -5,12 +5,13 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object EtherTypeCodec : Codec<EtherType> {
+public object EtherTypeCodec : Codec<EtherType>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EtherType {
     val raw = buffer.readUShort()
     return EtherType(raw = raw)
@@ -28,5 +29,5 @@ public object EtherTypeCodec : Codec<EtherType> {
 
   override fun sizeHint(`value`: EtherType, context: EncodeContext): Int = 2
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 2) PeekResult.Complete(2) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 2L)
 }

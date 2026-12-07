@@ -5,13 +5,14 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.quic.QuicVarintCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object VarintLengthFrameCodec : Codec<VarintLengthFrame> {
+public object VarintLengthFrameCodec : Codec<VarintLengthFrame>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): VarintLengthFrame {
     val value = QuicVarintCodec.decode(buffer, context)
     val tag = buffer.readUByte()
@@ -34,12 +35,8 @@ public object VarintLengthFrameCodec : Codec<VarintLengthFrame> {
 
   override fun sizeHint(`value`: VarintLengthFrame, context: EncodeContext): Int = 1
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    val __valueFrame = QuicVarintCodec.peekFrameSize(stream, baseOffset + 0)
-    if (__valueFrame !is PeekResult.Complete) {
-      return __valueFrame
-    }
-    val __total = 0 + __valueFrame.bytes + 1
-    return if (stream.available() - baseOffset >= __total) PeekResult.Complete(__total) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    val __valueWidth = QuicVarintCodec.frameSize(stream, baseOffset + 0).fold(declared = { __h, __b -> __h + __b }, needsMoreData = { return FrameSize.NeedsMoreData }, unframed = { return FrameSize.Unframed })
+    return FrameSize.declared(0, 1L + __valueWidth)
   }
 }

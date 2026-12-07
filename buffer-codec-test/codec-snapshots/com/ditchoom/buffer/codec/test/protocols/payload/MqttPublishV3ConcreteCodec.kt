@@ -8,10 +8,8 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
-import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.String
@@ -54,8 +52,6 @@ public object MqttPublishV3ConcreteCodec : Codec<MqttPublishV3Concrete> {
   override fun wireSize(`value`: MqttPublishV3Concrete, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: MqttPublishV3Concrete, context: EncodeContext): Int = 5 + value.topic.length
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {
     val header = MqttFixedHeader(buffer.readUByte())

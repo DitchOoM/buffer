@@ -7,15 +7,16 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object WavFmtChunkCodec : Codec<WavFmtChunk> {
+public object WavFmtChunkCodec : Codec<WavFmtChunk>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WavFmtChunk {
     val fourCCRaw = buffer.readInt()
     val fourCC = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fourCCRaw else swapBytes(fourCCRaw)).toUInt()
@@ -53,7 +54,7 @@ public object WavFmtChunkCodec : Codec<WavFmtChunk> {
         val bodyBodyStart = buffer.position()
         WavFmtBodyCodec.encode(buffer, value.body, context)
         if (buffer.position() - bodyBodyStart != bodyByteCount) {
-          throw EncodeException(fieldPath = "WavFmtChunk.body", reason = """wireSize declared ${bodyByteCount} bytes but encode wrote ${buffer.position() - bodyBodyStart} — the codec's wireSize and encode disagree""")
+          throw EncodeException(fieldPath = "WavFmtChunk.body", reason = """wireBytes declared ${bodyByteCount} bytes but encode wrote ${buffer.position() - bodyBodyStart} — the codec's wireBytes and encode disagree""")
         }
       },
       unknown = {
@@ -75,11 +76,11 @@ public object WavFmtChunkCodec : Codec<WavFmtChunk> {
 
   override fun sizeHint(`value`: WavFmtChunk, context: EncodeContext): Int = 8 + WavFmtBodyCodec.sizeHint(value.body, context)
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 4) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 4) return FrameSize.NeedsMoreData
     __offset += 4
-    if (stream.available() - baseOffset < __offset + 4) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 4) return FrameSize.NeedsMoreData
     val bodyPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val bodyPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val bodyPrefixB2 = stream.peekByte(baseOffset + __offset + 2).toInt() and 0xFF
@@ -89,6 +90,6 @@ public object WavFmtChunkCodec : Codec<WavFmtChunk> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 4 + bodyPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

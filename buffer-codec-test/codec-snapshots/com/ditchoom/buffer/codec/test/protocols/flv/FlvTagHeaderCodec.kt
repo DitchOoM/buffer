@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object FlvTagHeaderCodec : Codec<FlvTagHeader> {
+public object FlvTagHeaderCodec : Codec<FlvTagHeader>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): FlvTagHeader {
     val tagType = buffer.readUByte()
     val dataSizeB0 = buffer.readUByte().toUInt()
@@ -61,5 +62,5 @@ public object FlvTagHeaderCodec : Codec<FlvTagHeader> {
 
   override fun sizeHint(`value`: FlvTagHeader, context: EncodeContext): Int = 11
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 11) PeekResult.Complete(11) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 11L)
 }

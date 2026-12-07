@@ -6,12 +6,14 @@ import com.ditchoom.buffer.codec.BoundingLengthCodec
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 import com.ditchoom.buffer.codec.annotations.RemainingBytes
 import com.ditchoom.buffer.codec.annotations.UseCodec
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
+import com.ditchoom.buffer.stream.StreamProcessor
 
 /**
  * Doctrine vector — exercises bare `@UseCodec val:
@@ -19,7 +21,7 @@ import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
  *   - a plain `Codec<UInt>` user codec ([ZigZagUIntCodec]) — non-bounding
  *     emit path: `decode` reads via the codec, `encode` writes via the
  *     codec, `wireSize` collapses to `WireSize.Unknown`,
- *     `peekFrameSize` to `PeekResult.NoFraming`. No try/finally wrapping.
+ *     `frameSize` to `FrameSize.Unframed`. No try/finally wrapping.
  *   - a `BoundingLengthCodec<UInt>` user codec ([Le32LengthCodec]) — the
  *     bounding emit path: outer limit captured into `__lengthOuterLimit`
  *     before decode, `applyBound` called after decode, subsequent fields
@@ -99,6 +101,16 @@ object Le32LengthCodec : BoundingLengthCodec<UInt> {
         context: EncodeContext,
     ): WireSize = WireSize.exact(4)
 
+    override fun peekLength(
+        stream: StreamProcessor,
+        baseOffset: Int,
+    ): FrameSize {
+        if (stream.available() - baseOffset < 4) return FrameSize.NeedsMoreData
+        var value = 0L
+        for (i in 3 downTo 0) value = (value shl 8) or (stream.peekByte(baseOffset + i).toLong() and 0xFF)
+        return FrameSize.declared(4, value)
+    }
+
     override fun applyBound(
         buffer: ReadBuffer,
         decodedValue: UInt,
@@ -174,6 +186,16 @@ object Be64LengthCodec : BoundingLengthCodec<ULong> {
         context: EncodeContext,
     ): WireSize = WireSize.exact(8)
 
+    override fun peekLength(
+        stream: StreamProcessor,
+        baseOffset: Int,
+    ): FrameSize {
+        if (stream.available() - baseOffset < 8) return FrameSize.NeedsMoreData
+        var value = 0uL
+        for (i in 0 until 8) value = (value shl 8) or (stream.peekByte(baseOffset + i).toULong() and 0xFFuL)
+        return FrameSize.declared(8, value)
+    }
+
     override fun applyBound(
         buffer: ReadBuffer,
         decodedValue: ULong,
@@ -203,6 +225,16 @@ object SignedBe32LengthCodec : BoundingLengthCodec<Int> {
         value: Int,
         context: EncodeContext,
     ): WireSize = WireSize.exact(4)
+
+    override fun peekLength(
+        stream: StreamProcessor,
+        baseOffset: Int,
+    ): FrameSize {
+        if (stream.available() - baseOffset < 4) return FrameSize.NeedsMoreData
+        var value = 0
+        for (i in 0 until 4) value = (value shl 8) or (stream.peekByte(baseOffset + i).toInt() and 0xFF)
+        return FrameSize.declared(4, value.toLong()) // a negative declaration is refused here
+    }
 
     override fun applyBound(
         buffer: ReadBuffer,

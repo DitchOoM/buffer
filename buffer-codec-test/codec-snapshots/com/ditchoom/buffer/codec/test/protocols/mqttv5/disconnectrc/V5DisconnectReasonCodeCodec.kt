@@ -6,12 +6,13 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5DisconnectReasonCodeCodec : Codec<V5DisconnectReasonCode> {
+public object V5DisconnectReasonCodeCodec : Codec<V5DisconnectReasonCode>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode {
     val discriminatorPosition = buffer.position()
     val __discriminator = V5DisconnectReasonCodeRawCodec.decode(buffer, context)
@@ -151,40 +152,40 @@ public object V5DisconnectReasonCodeCodec : Codec<V5DisconnectReasonCode> {
     is V5DisconnectReasonCode.WildcardSubscriptionsNotSupported -> V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    if (stream.available() - baseOffset < 1) return PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    if (stream.available() - baseOffset < 1) return FrameSize.NeedsMoreData
     val __discRaw = stream.peekByte(baseOffset + 0).toUByte()
     val __discriminator = V5DisconnectReasonCodeRaw(__discRaw)
     val __dispatchValue = __discriminator.id
     return when (__dispatchValue) {
-      0 -> V5DisconnectReasonCodeNormalDisconnectionCodec.peekFrameSize(stream, baseOffset)
-      4 -> V5DisconnectReasonCodeDisconnectWithWillMessageCodec.peekFrameSize(stream, baseOffset)
-      128 -> V5DisconnectReasonCodeUnspecifiedErrorCodec.peekFrameSize(stream, baseOffset)
-      129 -> V5DisconnectReasonCodeMalformedPacketCodec.peekFrameSize(stream, baseOffset)
-      130 -> V5DisconnectReasonCodeProtocolErrorCodec.peekFrameSize(stream, baseOffset)
-      131 -> V5DisconnectReasonCodeImplementationSpecificErrorCodec.peekFrameSize(stream, baseOffset)
-      135 -> V5DisconnectReasonCodeNotAuthorizedCodec.peekFrameSize(stream, baseOffset)
-      137 -> V5DisconnectReasonCodeServerBusyCodec.peekFrameSize(stream, baseOffset)
-      139 -> V5DisconnectReasonCodeServerShuttingDownCodec.peekFrameSize(stream, baseOffset)
-      141 -> V5DisconnectReasonCodeKeepAliveTimeoutCodec.peekFrameSize(stream, baseOffset)
-      142 -> V5DisconnectReasonCodeSessionTakenOverCodec.peekFrameSize(stream, baseOffset)
-      143 -> V5DisconnectReasonCodeTopicFilterInvalidCodec.peekFrameSize(stream, baseOffset)
-      144 -> V5DisconnectReasonCodeTopicNameInvalidCodec.peekFrameSize(stream, baseOffset)
-      147 -> V5DisconnectReasonCodeReceiveMaximumExceededCodec.peekFrameSize(stream, baseOffset)
-      148 -> V5DisconnectReasonCodeTopicAliasInvalidCodec.peekFrameSize(stream, baseOffset)
-      149 -> V5DisconnectReasonCodePacketTooLargeCodec.peekFrameSize(stream, baseOffset)
-      151 -> V5DisconnectReasonCodeQuotaExceededCodec.peekFrameSize(stream, baseOffset)
-      152 -> V5DisconnectReasonCodeAdministrativeActionCodec.peekFrameSize(stream, baseOffset)
-      153 -> V5DisconnectReasonCodePayloadFormatInvalidCodec.peekFrameSize(stream, baseOffset)
-      154 -> V5DisconnectReasonCodeRetainNotSupportedCodec.peekFrameSize(stream, baseOffset)
-      155 -> V5DisconnectReasonCodeQoSNotSupportedCodec.peekFrameSize(stream, baseOffset)
-      156 -> V5DisconnectReasonCodeUseAnotherServerCodec.peekFrameSize(stream, baseOffset)
-      157 -> V5DisconnectReasonCodeServerMovedCodec.peekFrameSize(stream, baseOffset)
-      158 -> V5DisconnectReasonCodeSharedSubscriptionsNotSupportedCodec.peekFrameSize(stream, baseOffset)
-      159 -> V5DisconnectReasonCodeConnectionRateExceededCodec.peekFrameSize(stream, baseOffset)
-      160 -> V5DisconnectReasonCodeMaximumConnectTimeCodec.peekFrameSize(stream, baseOffset)
-      161 -> V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.peekFrameSize(stream, baseOffset)
-      162 -> V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.peekFrameSize(stream, baseOffset)
+      0 -> V5DisconnectReasonCodeNormalDisconnectionCodec.frameSize(stream, baseOffset)
+      4 -> V5DisconnectReasonCodeDisconnectWithWillMessageCodec.frameSize(stream, baseOffset)
+      128 -> V5DisconnectReasonCodeUnspecifiedErrorCodec.frameSize(stream, baseOffset)
+      129 -> V5DisconnectReasonCodeMalformedPacketCodec.frameSize(stream, baseOffset)
+      130 -> V5DisconnectReasonCodeProtocolErrorCodec.frameSize(stream, baseOffset)
+      131 -> V5DisconnectReasonCodeImplementationSpecificErrorCodec.frameSize(stream, baseOffset)
+      135 -> V5DisconnectReasonCodeNotAuthorizedCodec.frameSize(stream, baseOffset)
+      137 -> V5DisconnectReasonCodeServerBusyCodec.frameSize(stream, baseOffset)
+      139 -> V5DisconnectReasonCodeServerShuttingDownCodec.frameSize(stream, baseOffset)
+      141 -> V5DisconnectReasonCodeKeepAliveTimeoutCodec.frameSize(stream, baseOffset)
+      142 -> V5DisconnectReasonCodeSessionTakenOverCodec.frameSize(stream, baseOffset)
+      143 -> V5DisconnectReasonCodeTopicFilterInvalidCodec.frameSize(stream, baseOffset)
+      144 -> V5DisconnectReasonCodeTopicNameInvalidCodec.frameSize(stream, baseOffset)
+      147 -> V5DisconnectReasonCodeReceiveMaximumExceededCodec.frameSize(stream, baseOffset)
+      148 -> V5DisconnectReasonCodeTopicAliasInvalidCodec.frameSize(stream, baseOffset)
+      149 -> V5DisconnectReasonCodePacketTooLargeCodec.frameSize(stream, baseOffset)
+      151 -> V5DisconnectReasonCodeQuotaExceededCodec.frameSize(stream, baseOffset)
+      152 -> V5DisconnectReasonCodeAdministrativeActionCodec.frameSize(stream, baseOffset)
+      153 -> V5DisconnectReasonCodePayloadFormatInvalidCodec.frameSize(stream, baseOffset)
+      154 -> V5DisconnectReasonCodeRetainNotSupportedCodec.frameSize(stream, baseOffset)
+      155 -> V5DisconnectReasonCodeQoSNotSupportedCodec.frameSize(stream, baseOffset)
+      156 -> V5DisconnectReasonCodeUseAnotherServerCodec.frameSize(stream, baseOffset)
+      157 -> V5DisconnectReasonCodeServerMovedCodec.frameSize(stream, baseOffset)
+      158 -> V5DisconnectReasonCodeSharedSubscriptionsNotSupportedCodec.frameSize(stream, baseOffset)
+      159 -> V5DisconnectReasonCodeConnectionRateExceededCodec.frameSize(stream, baseOffset)
+      160 -> V5DisconnectReasonCodeMaximumConnectTimeCodec.frameSize(stream, baseOffset)
+      161 -> V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.frameSize(stream, baseOffset)
+      162 -> V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "V5DisconnectReasonCode.discriminator", bufferPosition = baseOffset, expected = "one of {0, 4, 128, 129, 130, 131, 135, 137, 139, 141, 142, 143, 144, 147, 148, 149, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162}", actual = """${__dispatchValue}""")
       }

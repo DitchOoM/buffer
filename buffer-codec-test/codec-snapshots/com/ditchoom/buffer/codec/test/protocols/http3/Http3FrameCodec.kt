@@ -7,12 +7,14 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.test.protocols.quic.QuicVarintCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object Http3FrameCodec : Codec<Http3Frame> {
+public object Http3FrameCodec : Codec<Http3Frame>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3Frame {
     val discriminatorPosition = buffer.position()
     val __discriminator = Http3FrameTypeCodec.decode(buffer, context)
@@ -56,23 +58,26 @@ public object Http3FrameCodec : Codec<Http3Frame> {
     is Http3Frame.Extension -> Http3FrameExtensionCodec.sizeHint(value, context)
   }
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
-    val __discFrame = Http3FrameTypeCodec.peekFrameSize(stream, baseOffset)
-    if (__discFrame !is PeekResult.Complete) {
-      return __discFrame
-    }
-    val __discView = stream.peekBuffer(baseOffset, __discFrame.bytes) ?: return PeekResult.NeedsMoreData
-    val __dispatchValue = try {
-      val __discriminator = Http3FrameTypeCodec.decode(__discView, DecodeContext.Empty)
-      __discriminator.type
-    } finally {
-      (__discView as? PlatformBuffer)?.freeNativeMemory()
-    }
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
+    val __discWidth = Http3FrameTypeCodec.frameSize(stream, baseOffset + 0).fold(declared = { __h, __b -> __h + __b }, needsMoreData = { return FrameSize.NeedsMoreData }, unframed = { return FrameSize.Unframed })
+    if (__discWidth > stream.available() - baseOffset - 0) return FrameSize.NeedsMoreData
+    val __dispatchValue = QuicVarintCodec.peekInteger(stream, baseOffset).fold(
+      value = { __raw -> Http3FrameType(__raw.toULong()).type },
+      needsMoreData = { return FrameSize.NeedsMoreData },
+      notRepresentable = {
+        val __discView = stream.peekBuffer(baseOffset, __discWidth.toInt()) ?: return FrameSize.NeedsMoreData
+        try {
+          Http3FrameTypeCodec.decode(__discView, DecodeContext.Empty).type
+        } finally {
+          (__discView as? PlatformBuffer)?.freeNativeMemory()
+        }
+      },
+    )
     return when (__dispatchValue) {
-      0 -> Http3FrameDataCodec.peekFrameSize(stream, baseOffset)
-      1 -> Http3FrameHeadersCodec.peekFrameSize(stream, baseOffset)
-      4 -> Http3FrameSettingsCodec.peekFrameSize(stream, baseOffset)
-      64 -> Http3FrameExtensionCodec.peekFrameSize(stream, baseOffset)
+      0 -> Http3FrameDataCodec.frameSize(stream, baseOffset)
+      1 -> Http3FrameHeadersCodec.frameSize(stream, baseOffset)
+      4 -> Http3FrameSettingsCodec.frameSize(stream, baseOffset)
+      64 -> Http3FrameExtensionCodec.frameSize(stream, baseOffset)
       else -> {
         throw DecodeException(fieldPath = "Http3Frame.discriminator", bufferPosition = baseOffset, expected = "one of {0, 1, 4, 64}", actual = """${__dispatchValue}""")
       }

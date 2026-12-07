@@ -6,13 +6,14 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object BigDispatchFrameTypeACodec : Codec<BigDispatchFrame.TypeA> {
+public object BigDispatchFrameTypeACodec : Codec<BigDispatchFrame.TypeA>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigDispatchFrame.TypeA {
     val __batch1Raw = buffer.readLong()
     val __batch1 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch1Raw else swapBytes(__batch1Raw)
@@ -36,5 +37,5 @@ public object BigDispatchFrameTypeACodec : Codec<BigDispatchFrame.TypeA> {
 
   override fun sizeHint(`value`: BigDispatchFrame.TypeA, context: EncodeContext): Int = 8
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 8) PeekResult.Complete(8) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 8L)
 }

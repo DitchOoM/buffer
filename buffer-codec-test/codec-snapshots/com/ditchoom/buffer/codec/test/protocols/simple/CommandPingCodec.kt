@@ -5,12 +5,13 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object CommandPingCodec : Codec<Command.Ping> {
+public object CommandPingCodec : Codec<Command.Ping>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Command.Ping {
     val ts = buffer.readLong()
     return Command.Ping(ts = ts)
@@ -28,5 +29,5 @@ public object CommandPingCodec : Codec<Command.Ping> {
 
   override fun sizeHint(`value`: Command.Ping, context: EncodeContext): Int = 8
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 8) PeekResult.Complete(8) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 8L)
 }

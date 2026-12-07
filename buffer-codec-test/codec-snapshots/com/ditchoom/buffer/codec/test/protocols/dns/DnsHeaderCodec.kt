@@ -6,13 +6,14 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object DnsHeaderCodec : Codec<DnsHeader> {
+public object DnsHeaderCodec : Codec<DnsHeader>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DnsHeader {
     val __batch1Raw = buffer.readLong()
     val __batch1 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch1Raw else swapBytes(__batch1Raw)
@@ -42,5 +43,5 @@ public object DnsHeaderCodec : Codec<DnsHeader> {
 
   override fun sizeHint(`value`: DnsHeader, context: EncodeContext): Int = 12
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = if (stream.available() - baseOffset >= 12) PeekResult.Complete(12) else PeekResult.NeedsMoreData
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = FrameSize.declared(0, 12L)
 }

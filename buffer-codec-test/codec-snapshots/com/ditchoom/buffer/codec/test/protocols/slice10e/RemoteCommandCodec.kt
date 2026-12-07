@@ -8,9 +8,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.WireSize
-import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.String
@@ -49,8 +47,6 @@ public object RemoteCommandCodec : Codec<RemoteCommand> {
   override fun wireSize(`value`: RemoteCommand, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: RemoteCommand, context: EncodeContext): Int = 2 + value.id.length
-
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult = PeekResult.NoFraming
 
   public fun partial(buffer: ReadBuffer, context: DecodeContext): Partial {
     val idPrefixRaw = buffer.readShort()

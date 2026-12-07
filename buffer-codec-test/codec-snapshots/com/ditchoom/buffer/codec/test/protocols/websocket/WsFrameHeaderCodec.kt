@@ -7,7 +7,8 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.PeekResult
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -15,7 +16,7 @@ import kotlin.Int
 import kotlin.Long
 import kotlin.UShort
 
-public object WsFrameHeaderCodec : Codec<WsFrameHeader> {
+public object WsFrameHeaderCodec : Codec<WsFrameHeader>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrameHeader {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val byte1: com.ditchoom.buffer.codec.test.protocols.websocket.FrameHeaderByte1
@@ -73,26 +74,26 @@ public object WsFrameHeaderCodec : Codec<WsFrameHeader> {
 
   override fun sizeHint(`value`: WsFrameHeader, context: EncodeContext): Int = 2
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     val byte2Raw = stream.peekByte(baseOffset + __offset).toUByte()
     val byte2 = WsHeaderByte2(byte2Raw)
     __offset += 1
     if (byte2.extended16) {
-      if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
       __offset += 2
     }
     if (byte2.extended64) {
-      if (stream.available() - baseOffset < __offset + 8) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + 8) return FrameSize.NeedsMoreData
       __offset += 8
     }
     if (byte2.masked) {
-      if (stream.available() - baseOffset < __offset + 4) return PeekResult.NeedsMoreData
+      if (stream.available() - baseOffset < __offset + 4) return FrameSize.NeedsMoreData
       __offset += 4
     }
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }

@@ -7,15 +7,16 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.FrameDetector
+import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
-import com.ditchoom.buffer.codec.PeekResult
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object LpWrappedTailCodec : Codec<LpWrappedTail> {
+public object LpWrappedTailCodec : Codec<LpWrappedTail>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpWrappedTail {
     val kind = buffer.readByte()
     val bodyPrefixRaw = buffer.readShort()
@@ -51,7 +52,7 @@ public object LpWrappedTailCodec : Codec<LpWrappedTail> {
         val bodyBodyStart = buffer.position()
         WrappedLabelCodec.encode(buffer, value.body, context)
         if (buffer.position() - bodyBodyStart != bodyByteCount) {
-          throw EncodeException(fieldPath = "LpWrappedTail.body", reason = """wireSize declared ${bodyByteCount} bytes but encode wrote ${buffer.position() - bodyBodyStart} — the codec's wireSize and encode disagree""")
+          throw EncodeException(fieldPath = "LpWrappedTail.body", reason = """wireBytes declared ${bodyByteCount} bytes but encode wrote ${buffer.position() - bodyBodyStart} — the codec's wireBytes and encode disagree""")
         }
       },
       unknown = {
@@ -76,11 +77,11 @@ public object LpWrappedTailCodec : Codec<LpWrappedTail> {
 
   override fun sizeHint(`value`: LpWrappedTail, context: EncodeContext): Int = 3 + WrappedLabelCodec.sizeHint(value.body, context)
 
-  override fun peekFrameSize(stream: StreamProcessor, baseOffset: Int): PeekResult {
+  override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize {
     var __offset = 0
-    if (stream.available() - baseOffset < __offset + 1) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
-    if (stream.available() - baseOffset < __offset + 2) return PeekResult.NeedsMoreData
+    if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
     val bodyPrefixB0 = stream.peekByte(baseOffset + __offset).toInt() and 0xFF
     val bodyPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val bodyPrefix = ((bodyPrefixB0 shl 8) or bodyPrefixB1).toUInt()
@@ -88,6 +89,6 @@ public object LpWrappedTailCodec : Codec<LpWrappedTail> {
       throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
     }
     __offset += 2 + bodyPrefix.toInt()
-    return if (stream.available() - baseOffset >= __offset) PeekResult.Complete(__offset) else PeekResult.NeedsMoreData
+    return FrameSize.declared(0, __offset.toLong())
   }
 }
