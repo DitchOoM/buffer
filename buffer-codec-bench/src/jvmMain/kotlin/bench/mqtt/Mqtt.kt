@@ -52,7 +52,6 @@ object SlicePayloadCodec : Codec<SlicePayload> {
         value: SlicePayload,
         context: EncodeContext,
     ): WireSize = WireSize.exact(value.bytes.remaining())
-
 }
 
 /** Every approach copies CONNECT's binary fields (will payload, password) into heap memory. */
