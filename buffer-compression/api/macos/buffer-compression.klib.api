@@ -1,0 +1,231 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, macosArm64, macosX64, tvosArm64, tvosSimulatorArm64, tvosX64, wasmJs, watchosArm64, watchosDeviceArm64, watchosSimulatorArm64, watchosX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.ditchoom:buffer-compression>
+abstract interface com.ditchoom.buffer.compression/StreamingCompressor : kotlin/AutoCloseable { // com.ditchoom.buffer.compression/StreamingCompressor|null[0]
+    abstract val bufferFactory // com.ditchoom.buffer.compression/StreamingCompressor.bufferFactory|{}bufferFactory[0]
+        abstract fun <get-bufferFactory>(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.compression/StreamingCompressor.bufferFactory.<get-bufferFactory>|<get-bufferFactory>(){}[0]
+
+    abstract fun compress(com.ditchoom.buffer/ReadBuffer, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.compression/StreamingCompressor.compress|compress(com.ditchoom.buffer.ReadBuffer;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+    abstract fun finish(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.compression/StreamingCompressor.finish|finish(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+    abstract fun flush(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.compression/StreamingCompressor.flush|flush(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+    abstract fun reset() // com.ditchoom.buffer.compression/StreamingCompressor.reset|reset(){}[0]
+
+    final object Companion // com.ditchoom.buffer.compression/StreamingCompressor.Companion|null[0]
+}
+
+abstract interface com.ditchoom.buffer.compression/StreamingDecompressor : kotlin/AutoCloseable { // com.ditchoom.buffer.compression/StreamingDecompressor|null[0]
+    abstract val bufferFactory // com.ditchoom.buffer.compression/StreamingDecompressor.bufferFactory|{}bufferFactory[0]
+        abstract fun <get-bufferFactory>(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.compression/StreamingDecompressor.bufferFactory.<get-bufferFactory>|<get-bufferFactory>(){}[0]
+
+    abstract fun decompress(com.ditchoom.buffer/ReadBuffer, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.compression/StreamingDecompressor.decompress|decompress(com.ditchoom.buffer.ReadBuffer;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+    abstract fun finish(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.compression/StreamingDecompressor.finish|finish(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+    abstract fun reset() // com.ditchoom.buffer.compression/StreamingDecompressor.reset|reset(){}[0]
+    open fun flush(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.compression/StreamingDecompressor.flush|flush(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+
+    final object Companion // com.ditchoom.buffer.compression/StreamingDecompressor.Companion|null[0]
+}
+
+abstract interface com.ditchoom.buffer.compression/SuspendingStreamingCompressor : kotlin/AutoCloseable { // com.ditchoom.buffer.compression/SuspendingStreamingCompressor|null[0]
+    abstract val bufferFactory // com.ditchoom.buffer.compression/SuspendingStreamingCompressor.bufferFactory|{}bufferFactory[0]
+        abstract fun <get-bufferFactory>(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.compression/SuspendingStreamingCompressor.bufferFactory.<get-bufferFactory>|<get-bufferFactory>(){}[0]
+
+    abstract fun reset() // com.ditchoom.buffer.compression/SuspendingStreamingCompressor.reset|reset(){}[0]
+    abstract suspend fun compress(com.ditchoom.buffer/ReadBuffer): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.compression/SuspendingStreamingCompressor.compress|compress(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract suspend fun finish(): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.compression/SuspendingStreamingCompressor.finish|finish(){}[0]
+    abstract suspend fun flush(): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.compression/SuspendingStreamingCompressor.flush|flush(){}[0]
+
+    final object Companion // com.ditchoom.buffer.compression/SuspendingStreamingCompressor.Companion|null[0]
+}
+
+abstract interface com.ditchoom.buffer.compression/SuspendingStreamingDecompressor : kotlin/AutoCloseable { // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor|null[0]
+    abstract val bufferFactory // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.bufferFactory|{}bufferFactory[0]
+        abstract fun <get-bufferFactory>(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.bufferFactory.<get-bufferFactory>|<get-bufferFactory>(){}[0]
+
+    abstract fun reset() // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.reset|reset(){}[0]
+    abstract suspend fun decompress(com.ditchoom.buffer/ReadBuffer): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.decompress|decompress(com.ditchoom.buffer.ReadBuffer){}[0]
+    abstract suspend fun finish(): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.finish|finish(){}[0]
+    open suspend fun flush(): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.flush|flush(){}[0]
+
+    final object Companion // com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.Companion|null[0]
+}
+
+sealed interface com.ditchoom.buffer.compression/CompressionAlgorithm { // com.ditchoom.buffer.compression/CompressionAlgorithm|null[0]
+    final object Deflate : com.ditchoom.buffer.compression/CompressionAlgorithm { // com.ditchoom.buffer.compression/CompressionAlgorithm.Deflate|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionAlgorithm.Deflate.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionAlgorithm.Deflate.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionAlgorithm.Deflate.toString|toString(){}[0]
+    }
+
+    final object Gzip : com.ditchoom.buffer.compression/CompressionAlgorithm { // com.ditchoom.buffer.compression/CompressionAlgorithm.Gzip|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionAlgorithm.Gzip.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionAlgorithm.Gzip.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionAlgorithm.Gzip.toString|toString(){}[0]
+    }
+
+    final object Raw : com.ditchoom.buffer.compression/CompressionAlgorithm { // com.ditchoom.buffer.compression/CompressionAlgorithm.Raw|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionAlgorithm.Raw.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionAlgorithm.Raw.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionAlgorithm.Raw.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer.compression/CompressionLevel { // com.ditchoom.buffer.compression/CompressionLevel|null[0]
+    abstract val value // com.ditchoom.buffer.compression/CompressionLevel.value|{}value[0]
+        abstract fun <get-value>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.value.<get-value>|<get-value>(){}[0]
+
+    final class Custom : com.ditchoom.buffer.compression/CompressionLevel { // com.ditchoom.buffer.compression/CompressionLevel.Custom|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer.compression/CompressionLevel.Custom.<init>|<init>(kotlin.Int){}[0]
+
+        final val value // com.ditchoom.buffer.compression/CompressionLevel.Custom.value|{}value[0]
+            final fun <get-value>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.Custom.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.Custom.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.ditchoom.buffer.compression/CompressionLevel.Custom // com.ditchoom.buffer.compression/CompressionLevel.Custom.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionLevel.Custom.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.Custom.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionLevel.Custom.toString|toString(){}[0]
+    }
+
+    final object BestCompression : com.ditchoom.buffer.compression/CompressionLevel { // com.ditchoom.buffer.compression/CompressionLevel.BestCompression|null[0]
+        final val value // com.ditchoom.buffer.compression/CompressionLevel.BestCompression.value|{}value[0]
+            final fun <get-value>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.BestCompression.value.<get-value>|<get-value>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionLevel.BestCompression.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.BestCompression.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionLevel.BestCompression.toString|toString(){}[0]
+    }
+
+    final object BestSpeed : com.ditchoom.buffer.compression/CompressionLevel { // com.ditchoom.buffer.compression/CompressionLevel.BestSpeed|null[0]
+        final val value // com.ditchoom.buffer.compression/CompressionLevel.BestSpeed.value|{}value[0]
+            final fun <get-value>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.BestSpeed.value.<get-value>|<get-value>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionLevel.BestSpeed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.BestSpeed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionLevel.BestSpeed.toString|toString(){}[0]
+    }
+
+    final object Companion { // com.ditchoom.buffer.compression/CompressionLevel.Companion|null[0]
+        final const val MAX_LEVEL // com.ditchoom.buffer.compression/CompressionLevel.Companion.MAX_LEVEL|{}MAX_LEVEL[0]
+            final fun <get-MAX_LEVEL>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.Companion.MAX_LEVEL.<get-MAX_LEVEL>|<get-MAX_LEVEL>(){}[0]
+        final const val MIN_LEVEL // com.ditchoom.buffer.compression/CompressionLevel.Companion.MIN_LEVEL|{}MIN_LEVEL[0]
+            final fun <get-MIN_LEVEL>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.Companion.MIN_LEVEL.<get-MIN_LEVEL>|<get-MIN_LEVEL>(){}[0]
+    }
+
+    final object Default : com.ditchoom.buffer.compression/CompressionLevel { // com.ditchoom.buffer.compression/CompressionLevel.Default|null[0]
+        final val value // com.ditchoom.buffer.compression/CompressionLevel.Default.value|{}value[0]
+            final fun <get-value>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.Default.value.<get-value>|<get-value>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionLevel.Default.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.Default.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionLevel.Default.toString|toString(){}[0]
+    }
+
+    final object NoCompression : com.ditchoom.buffer.compression/CompressionLevel { // com.ditchoom.buffer.compression/CompressionLevel.NoCompression|null[0]
+        final val value // com.ditchoom.buffer.compression/CompressionLevel.NoCompression.value|{}value[0]
+            final fun <get-value>(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.NoCompression.value.<get-value>|<get-value>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionLevel.NoCompression.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionLevel.NoCompression.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionLevel.NoCompression.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer.compression/CompressionResult { // com.ditchoom.buffer.compression/CompressionResult|null[0]
+    final class Failure : com.ditchoom.buffer.compression/CompressionResult { // com.ditchoom.buffer.compression/CompressionResult.Failure|null[0]
+        constructor <init>(kotlin/String, kotlin/Throwable? = ...) // com.ditchoom.buffer.compression/CompressionResult.Failure.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
+
+        final val cause // com.ditchoom.buffer.compression/CompressionResult.Failure.cause|{}cause[0]
+            final fun <get-cause>(): kotlin/Throwable? // com.ditchoom.buffer.compression/CompressionResult.Failure.cause.<get-cause>|<get-cause>(){}[0]
+        final val message // com.ditchoom.buffer.compression/CompressionResult.Failure.message|{}message[0]
+            final fun <get-message>(): kotlin/String // com.ditchoom.buffer.compression/CompressionResult.Failure.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/String // com.ditchoom.buffer.compression/CompressionResult.Failure.component1|component1(){}[0]
+        final fun component2(): kotlin/Throwable? // com.ditchoom.buffer.compression/CompressionResult.Failure.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Throwable? = ...): com.ditchoom.buffer.compression/CompressionResult.Failure // com.ditchoom.buffer.compression/CompressionResult.Failure.copy|copy(kotlin.String;kotlin.Throwable?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionResult.Failure.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionResult.Failure.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionResult.Failure.toString|toString(){}[0]
+    }
+
+    final class Success : com.ditchoom.buffer.compression/CompressionResult { // com.ditchoom.buffer.compression/CompressionResult.Success|null[0]
+        constructor <init>(com.ditchoom.buffer/PlatformBuffer) // com.ditchoom.buffer.compression/CompressionResult.Success.<init>|<init>(com.ditchoom.buffer.PlatformBuffer){}[0]
+
+        final val buffer // com.ditchoom.buffer.compression/CompressionResult.Success.buffer|{}buffer[0]
+            final fun <get-buffer>(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.compression/CompressionResult.Success.buffer.<get-buffer>|<get-buffer>(){}[0]
+
+        final fun component1(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.compression/CompressionResult.Success.component1|component1(){}[0]
+        final fun copy(com.ditchoom.buffer/PlatformBuffer = ...): com.ditchoom.buffer.compression/CompressionResult.Success // com.ditchoom.buffer.compression/CompressionResult.Success.copy|copy(com.ditchoom.buffer.PlatformBuffer){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/CompressionResult.Success.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/CompressionResult.Success.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.compression/CompressionResult.Success.toString|toString(){}[0]
+    }
+}
+
+final class com.ditchoom.buffer.compression/CompressionException : kotlin/Exception { // com.ditchoom.buffer.compression/CompressionException|null[0]
+    constructor <init>(kotlin/String, kotlin/Throwable? = ...) // com.ditchoom.buffer.compression/CompressionException.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
+}
+
+final value class com.ditchoom.buffer.compression/WindowBits { // com.ditchoom.buffer.compression/WindowBits|null[0]
+    final val sizeLog2 // com.ditchoom.buffer.compression/WindowBits.sizeLog2|{}sizeLog2[0]
+        final fun <get-sizeLog2>(): kotlin/Int // com.ditchoom.buffer.compression/WindowBits.sizeLog2.<get-sizeLog2>|<get-sizeLog2>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.compression/WindowBits.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.compression/WindowBits.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.compression/WindowBits.toString|toString(){}[0]
+
+    final object Companion { // com.ditchoom.buffer.compression/WindowBits.Companion|null[0]
+        final val Default // com.ditchoom.buffer.compression/WindowBits.Companion.Default|{}Default[0]
+            final fun <get-Default>(): com.ditchoom.buffer.compression/WindowBits // com.ditchoom.buffer.compression/WindowBits.Companion.Default.<get-Default>|<get-Default>(){}[0]
+        final val Max // com.ditchoom.buffer.compression/WindowBits.Companion.Max|{}Max[0]
+            final fun <get-Max>(): com.ditchoom.buffer.compression/WindowBits // com.ditchoom.buffer.compression/WindowBits.Companion.Max.<get-Max>|<get-Max>(){}[0]
+        final val Min // com.ditchoom.buffer.compression/WindowBits.Companion.Min|{}Min[0]
+            final fun <get-Min>(): com.ditchoom.buffer.compression/WindowBits // com.ditchoom.buffer.compression/WindowBits.Companion.Min.<get-Min>|<get-Min>(){}[0]
+
+        final fun invoke(kotlin/Int): com.ditchoom.buffer.compression/WindowBits // com.ditchoom.buffer.compression/WindowBits.Companion.invoke|invoke(kotlin.Int){}[0]
+    }
+}
+
+final object com.ditchoom.buffer.compression/DeflateFormat { // com.ditchoom.buffer.compression/DeflateFormat|null[0]
+    final const val SYNC_FLUSH_MARKER // com.ditchoom.buffer.compression/DeflateFormat.SYNC_FLUSH_MARKER|{}SYNC_FLUSH_MARKER[0]
+        final fun <get-SYNC_FLUSH_MARKER>(): kotlin/Int // com.ditchoom.buffer.compression/DeflateFormat.SYNC_FLUSH_MARKER.<get-SYNC_FLUSH_MARKER>|<get-SYNC_FLUSH_MARKER>(){}[0]
+    final const val SYNC_FLUSH_MARKER_BYTES // com.ditchoom.buffer.compression/DeflateFormat.SYNC_FLUSH_MARKER_BYTES|{}SYNC_FLUSH_MARKER_BYTES[0]
+        final fun <get-SYNC_FLUSH_MARKER_BYTES>(): kotlin/Int // com.ditchoom.buffer.compression/DeflateFormat.SYNC_FLUSH_MARKER_BYTES.<get-SYNC_FLUSH_MARKER_BYTES>|<get-SYNC_FLUSH_MARKER_BYTES>(){}[0]
+}
+
+final val com.ditchoom.buffer.compression/supportsCustomWindowBits // com.ditchoom.buffer.compression/supportsCustomWindowBits|{}supportsCustomWindowBits[0]
+    final fun <get-supportsCustomWindowBits>(): kotlin/Boolean // com.ditchoom.buffer.compression/supportsCustomWindowBits.<get-supportsCustomWindowBits>|<get-supportsCustomWindowBits>(){}[0]
+final val com.ditchoom.buffer.compression/supportsPresetDictionary // com.ditchoom.buffer.compression/supportsPresetDictionary|{}supportsPresetDictionary[0]
+    final fun <get-supportsPresetDictionary>(): kotlin/Boolean // com.ditchoom.buffer.compression/supportsPresetDictionary.<get-supportsPresetDictionary>|<get-supportsPresetDictionary>(){}[0]
+final val com.ditchoom.buffer.compression/supportsRawDeflate // com.ditchoom.buffer.compression/supportsRawDeflate|{}supportsRawDeflate[0]
+    final fun <get-supportsRawDeflate>(): kotlin/Boolean // com.ditchoom.buffer.compression/supportsRawDeflate.<get-supportsRawDeflate>|<get-supportsRawDeflate>(){}[0]
+final val com.ditchoom.buffer.compression/supportsStatefulFlush // com.ditchoom.buffer.compression/supportsStatefulFlush|{}supportsStatefulFlush[0]
+    final fun <get-supportsStatefulFlush>(): kotlin/Boolean // com.ditchoom.buffer.compression/supportsStatefulFlush.<get-supportsStatefulFlush>|<get-supportsStatefulFlush>(){}[0]
+final val com.ditchoom.buffer.compression/supportsSyncCompression // com.ditchoom.buffer.compression/supportsSyncCompression|{}supportsSyncCompression[0]
+    final fun <get-supportsSyncCompression>(): kotlin/Boolean // com.ditchoom.buffer.compression/supportsSyncCompression.<get-supportsSyncCompression>|<get-supportsSyncCompression>(){}[0]
+
+final fun (com.ditchoom.buffer.compression/CompressionAlgorithm).com.ditchoom.buffer.compression/supportsDictionary(): kotlin/Boolean // com.ditchoom.buffer.compression/supportsDictionary|supportsDictionary@com.ditchoom.buffer.compression.CompressionAlgorithm(){}[0]
+final fun (com.ditchoom.buffer.compression/CompressionResult).com.ditchoom.buffer.compression/getOrNull(): com.ditchoom.buffer/PlatformBuffer? // com.ditchoom.buffer.compression/getOrNull|getOrNull@com.ditchoom.buffer.compression.CompressionResult(){}[0]
+final fun (com.ditchoom.buffer.compression/CompressionResult).com.ditchoom.buffer.compression/getOrThrow(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.compression/getOrThrow|getOrThrow@com.ditchoom.buffer.compression.CompressionResult(){}[0]
+final fun (com.ditchoom.buffer.compression/StreamingCompressor.Companion).com.ditchoom.buffer.compression/create(com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer.compression/CompressionLevel = ..., com.ditchoom.buffer/BufferFactory = ..., kotlin/Int = ..., com.ditchoom.buffer.compression/WindowBits = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer.compression/StreamingCompressor // com.ditchoom.buffer.compression/create|create@com.ditchoom.buffer.compression.StreamingCompressor.Companion(com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.compression.CompressionLevel;com.ditchoom.buffer.BufferFactory;kotlin.Int;com.ditchoom.buffer.compression.WindowBits;com.ditchoom.buffer.ReadBuffer?){}[0]
+final fun (com.ditchoom.buffer.compression/StreamingDecompressor.Companion).com.ditchoom.buffer.compression/create(com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer/BufferFactory = ..., kotlin/Int = ..., kotlin/Int = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer.compression/StreamingDecompressor // com.ditchoom.buffer.compression/create|create@com.ditchoom.buffer.compression.StreamingDecompressor.Companion(com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.BufferFactory;kotlin.Int;kotlin.Int;com.ditchoom.buffer.ReadBuffer?){}[0]
+final fun (com.ditchoom.buffer.compression/SuspendingStreamingCompressor.Companion).com.ditchoom.buffer.compression/create(com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer.compression/CompressionLevel = ..., com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer.compression/SuspendingStreamingCompressor // com.ditchoom.buffer.compression/create|create@com.ditchoom.buffer.compression.SuspendingStreamingCompressor.Companion(com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.compression.CompressionLevel;com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.ReadBuffer?){}[0]
+final fun (com.ditchoom.buffer.compression/SuspendingStreamingDecompressor.Companion).com.ditchoom.buffer.compression/create(com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer.compression/SuspendingStreamingDecompressor // com.ditchoom.buffer.compression/create|create@com.ditchoom.buffer.compression.SuspendingStreamingDecompressor.Companion(com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.ReadBuffer?){}[0]
+final fun (com.ditchoom.buffer.stream/StreamProcessorBuilder).com.ditchoom.buffer.compression/decompress(com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer.stream/StreamProcessorBuilder // com.ditchoom.buffer.compression/decompress|decompress@com.ditchoom.buffer.stream.StreamProcessorBuilder(com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.BufferFactory){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.compression/stripSyncFlushMarker(): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.compression/stripSyncFlushMarker|stripSyncFlushMarker@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun com.ditchoom.buffer.compression/compress(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer.compression/CompressionLevel = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer.compression/CompressionResult // com.ditchoom.buffer.compression/compress|compress(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.compression.CompressionLevel;com.ditchoom.buffer.ReadBuffer?){}[0]
+final fun com.ditchoom.buffer.compression/decompress(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer.compression/CompressionResult // com.ditchoom.buffer.compression/decompress|decompress(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.ReadBuffer?){}[0]
+final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.compression/StreamingCompressor).com.ditchoom.buffer.compression/use(noinline kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, kotlin/Function1<kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, #A>): #A // com.ditchoom.buffer.compression/use|use@com.ditchoom.buffer.compression.StreamingCompressor(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>;kotlin.Function1<kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>,0:0>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.compression/StreamingDecompressor).com.ditchoom.buffer.compression/use(noinline kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, kotlin/Function1<kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, #A>): #A // com.ditchoom.buffer.compression/use|use@com.ditchoom.buffer.compression.StreamingDecompressor(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>;kotlin.Function1<kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>,0:0>){0§<kotlin.Any?>}[0]
+final suspend fun com.ditchoom.buffer.compression/compressAsync(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer.compression/CompressionLevel = ..., com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.compression/compressAsync|compressAsync(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.compression.CompressionLevel;com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.ReadBuffer?){}[0]
+final suspend fun com.ditchoom.buffer.compression/compressWithSyncFlush(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.compression/CompressionLevel = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.compression/compressWithSyncFlush|compressWithSyncFlush(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.compression.CompressionLevel;com.ditchoom.buffer.BufferFactory){}[0]
+final suspend fun com.ditchoom.buffer.compression/decompressAsync(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.compression/CompressionAlgorithm = ..., com.ditchoom.buffer/BufferFactory = ..., kotlin/Int = ..., com.ditchoom.buffer/ReadBuffer? = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.compression/decompressAsync|decompressAsync(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.compression.CompressionAlgorithm;com.ditchoom.buffer.BufferFactory;kotlin.Int;com.ditchoom.buffer.ReadBuffer?){}[0]
+final suspend fun com.ditchoom.buffer.compression/decompressWithSyncFlush(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.compression/decompressWithSyncFlush|decompressWithSyncFlush(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.BufferFactory){}[0]
+final suspend inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.compression/StreamingCompressor).com.ditchoom.buffer.compression/useSuspending(noinline kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, kotlin.coroutines/SuspendFunction1<kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, #A>): #A // com.ditchoom.buffer.compression/useSuspending|useSuspending@com.ditchoom.buffer.compression.StreamingCompressor(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>;kotlin.coroutines.SuspendFunction1<kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>,0:0>){0§<kotlin.Any?>}[0]
+final suspend inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.compression/StreamingDecompressor).com.ditchoom.buffer.compression/useSuspending(noinline kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, kotlin.coroutines/SuspendFunction1<kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>, #A>): #A // com.ditchoom.buffer.compression/useSuspending|useSuspending@com.ditchoom.buffer.compression.StreamingDecompressor(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>;kotlin.coroutines.SuspendFunction1<kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>,0:0>){0§<kotlin.Any?>}[0]
+final suspend inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.compression/SuspendingStreamingCompressor).com.ditchoom.buffer.compression/use(kotlin/Function1<kotlin.coroutines/SuspendFunction1<com.ditchoom.buffer/ReadBuffer, kotlin.collections/List<com.ditchoom.buffer/ReadBuffer>>, #A>): #A // com.ditchoom.buffer.compression/use|use@com.ditchoom.buffer.compression.SuspendingStreamingCompressor(kotlin.Function1<kotlin.coroutines.SuspendFunction1<com.ditchoom.buffer.ReadBuffer,kotlin.collections.List<com.ditchoom.buffer.ReadBuffer>>,0:0>){0§<kotlin.Any?>}[0]
+final suspend inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.compression/SuspendingStreamingDecompressor).com.ditchoom.buffer.compression/use(kotlin/Function1<kotlin.coroutines/SuspendFunction1<com.ditchoom.buffer/ReadBuffer, kotlin.collections/List<com.ditchoom.buffer/ReadBuffer>>, #A>): #A // com.ditchoom.buffer.compression/use|use@com.ditchoom.buffer.compression.SuspendingStreamingDecompressor(kotlin.Function1<kotlin.coroutines.SuspendFunction1<com.ditchoom.buffer.ReadBuffer,kotlin.collections.List<com.ditchoom.buffer.ReadBuffer>>,0:0>){0§<kotlin.Any?>}[0]

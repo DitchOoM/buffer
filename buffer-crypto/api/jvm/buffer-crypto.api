@@ -1749,9 +1749,6 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun readUnsignedInt-pVg5ArA ()I
 	public fun readUnsignedLong-s-VKNKU ()J
 	public fun readUnsignedShort-Mh2AYeg ()S
-	public fun readUtf8 (I)Ljava/lang/CharSequence;
-	public fun readUtf8-WZ4Q5Ns (I)Ljava/lang/CharSequence;
-	public fun readUtf8Line ()Ljava/lang/CharSequence;
 	public fun remaining ()I
 	public fun resetForRead ()V
 	public fun resetForWrite ()V
@@ -1771,20 +1768,8 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun unwrap ()Lcom/ditchoom/buffer/PlatformBuffer;
-	public fun write (B)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write (D)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write (F)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write (I)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
-	public fun write (S)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write ([B)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write ([BII)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write-7apg3OU (B)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write-VKZWuLQ (J)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write-WZ4Q5Ns (I)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun write-xj2QHRw (S)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeBytes ([B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeBytes ([BII)Lcom/ditchoom/buffer/WriteBuffer;
@@ -1810,7 +1795,6 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun writeUInt-WZ4Q5Ns (I)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeULong-VKZWuLQ (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeUShort-xj2QHRw (S)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeUtf8 (Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun xorMask (II)V
 	public fun xorMaskCopy (Lcom/ditchoom/buffer/ReadBuffer;II)V
 }

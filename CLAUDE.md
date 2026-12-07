@@ -287,8 +287,8 @@ identical inputs; rejection is atomic; overflow throws and is unreachable when s
 same policy. Measured: `writeText` at parity with `writeString` on all five platforms
 (0.86–1.14x, same-run A/B).
 
-Deprecated toward this API (removed in v7): `utf8Length()` → `utf8Size()`, `maxBufferSize()`
-→ `SizeHint`, `writeString`/`readString` → `writeText`/`readText` (once non-UTF-8 policies reach
+Removed in 7.0: `utf8Length()` (use `utf8Size()`) and `maxBufferSize()` (use `SizeHint`).
+Deprecated toward this API: `writeString`/`readString` → `writeText`/`readText` (once non-UTF-8 policies reach
 parity). NOTE: `readString`'s failure type is platform-dependent (7 distinct identities measured);
 `readText` is the typed, consistent path.
 

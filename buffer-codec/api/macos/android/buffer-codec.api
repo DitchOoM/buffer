@@ -1,0 +1,920 @@
+public final class com/ditchoom/buffer/codec/AsciiStringCodec : com/ditchoom/buffer/codec/Codec {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/AsciiStringCodec;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/String;
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun peekFrameSize (Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun sizeHint (Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-fFbuUVc (Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public abstract interface class com/ditchoom/buffer/codec/BoundingLengthCodec : com/ditchoom/buffer/codec/Codec {
+	public abstract fun applyBound (Lcom/ditchoom/buffer/ReadBuffer;Ljava/lang/Object;)V
+	public abstract fun getMaxWireSize ()I
+}
+
+public final class com/ditchoom/buffer/codec/BoundingLengthCodec$DefaultImpls {
+	public static fun peekFrameSize (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public final class com/ditchoom/buffer/codec/BufferFactoryKey : com/ditchoom/buffer/codec/CodecKey {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/BufferFactoryKey;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/Codec : com/ditchoom/buffer/codec/Decoder, com/ditchoom/buffer/codec/Encoder, com/ditchoom/buffer/codec/FrameDetector {
+}
+
+public final class com/ditchoom/buffer/codec/Codec$DefaultImpls {
+	public static fun peekFrameSize (Lcom/ditchoom/buffer/codec/Codec;Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public abstract interface class com/ditchoom/buffer/codec/CodecContext {
+}
+
+public abstract interface class com/ditchoom/buffer/codec/CodecKey : com/ditchoom/buffer/codec/DecodeKey, com/ditchoom/buffer/codec/EncodeKey {
+}
+
+public abstract interface class com/ditchoom/buffer/codec/DecodeContext : com/ditchoom/buffer/codec/CodecContext {
+	public static final field Companion Lcom/ditchoom/buffer/codec/DecodeContext$Companion;
+	public abstract fun get (Lcom/ditchoom/buffer/codec/DecodeKey;)Ljava/lang/Object;
+	public abstract fun with (Lcom/ditchoom/buffer/codec/DecodeKey;Ljava/lang/Object;)Lcom/ditchoom/buffer/codec/DecodeContext;
+}
+
+public final class com/ditchoom/buffer/codec/DecodeContext$Companion {
+	public final fun getEmpty ()Lcom/ditchoom/buffer/codec/DecodeContext;
+}
+
+public class com/ditchoom/buffer/codec/DecodeException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getActual ()Ljava/lang/String;
+	public final fun getBufferPosition ()I
+	public final fun getExpected ()Ljava/lang/String;
+	public final fun getFieldPath ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/DecodeKey {
+}
+
+public abstract interface class com/ditchoom/buffer/codec/Decoder {
+	public abstract fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/EncodeContext : com/ditchoom/buffer/codec/CodecContext {
+	public static final field Companion Lcom/ditchoom/buffer/codec/EncodeContext$Companion;
+	public abstract fun get (Lcom/ditchoom/buffer/codec/EncodeKey;)Ljava/lang/Object;
+	public abstract fun with (Lcom/ditchoom/buffer/codec/EncodeKey;Ljava/lang/Object;)Lcom/ditchoom/buffer/codec/EncodeContext;
+}
+
+public final class com/ditchoom/buffer/codec/EncodeContext$Companion {
+	public final fun getEmpty ()Lcom/ditchoom/buffer/codec/EncodeContext;
+}
+
+public class com/ditchoom/buffer/codec/EncodeException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFieldPath ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/EncodeKey {
+}
+
+public final class com/ditchoom/buffer/codec/EncodedSizeMismatchException : com/ditchoom/buffer/codec/EncodeException {
+	public fun <init> (Ljava/lang/String;II)V
+	public final fun getDeclaredBytes ()I
+	public final fun getWrittenBytes ()I
+}
+
+public abstract interface class com/ditchoom/buffer/codec/Encoder {
+	public static final field Companion Lcom/ditchoom/buffer/codec/Encoder$Companion;
+	public static final field DEFAULT_SIZE_HINT I
+	public abstract fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public final class com/ditchoom/buffer/codec/Encoder$Companion {
+	public static final field DEFAULT_SIZE_HINT I
+}
+
+public final class com/ditchoom/buffer/codec/Encoder$DefaultImpls {
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public final class com/ditchoom/buffer/codec/ForwardCompatibleFactoryKey : com/ditchoom/buffer/codec/DecodeKey {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/ForwardCompatibleFactoryKey;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/FrameDetector {
+	public fun peekFrameSize (Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public static synthetic fun peekFrameSize$default (Lcom/ditchoom/buffer/codec/FrameDetector;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)Lcom/ditchoom/buffer/codec/PeekResult;
+}
+
+public final class com/ditchoom/buffer/codec/FrameDetector$DefaultImpls {
+	public static fun peekFrameSize (Lcom/ditchoom/buffer/codec/FrameDetector;Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public static synthetic fun peekFrameSize$default (Lcom/ditchoom/buffer/codec/FrameDetector;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)Lcom/ditchoom/buffer/codec/PeekResult;
+}
+
+public final class com/ditchoom/buffer/codec/FrameLimitsKt {
+	public static final field DEFAULT_MAX_FRAME_BYTES I
+	public static final fun declaredFrameBytes (IJ)I
+	public static final fun declaredFrameBytes-2TYgG_w (IJ)I
+}
+
+public final class com/ditchoom/buffer/codec/FrameStreamingKt {
+	public static final fun encodeToPlatformBuffer (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/EncodeContext;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static synthetic fun encodeToPlatformBuffer$default (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/EncodeContext;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static final fun readFrame (Lcom/ditchoom/buffer/codec/Codec;Lcom/ditchoom/buffer/stream/StreamProcessor;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public static synthetic fun readFrame$default (Lcom/ditchoom/buffer/codec/Codec;Lcom/ditchoom/buffer/stream/StreamProcessor;Lcom/ditchoom/buffer/codec/DecodeContext;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/ditchoom/buffer/codec/FrameTooLargeException : com/ditchoom/buffer/codec/DecodeException {
+	public fun <init> (II)V
+	public fun <init> (JI)V
+	public final fun getDeclaredBytes ()J
+	public final fun getMaxBytes ()I
+}
+
+public final class com/ditchoom/buffer/codec/FramedBodyLengthMismatchException : com/ditchoom/buffer/codec/DecodeException {
+	public fun <init> (Ljava/lang/String;IJI)V
+	public final fun getConsumedBytes ()I
+	public final fun getDeclaredBytes ()J
+}
+
+public final class com/ditchoom/buffer/codec/FramedBodyTruncatedException : com/ditchoom/buffer/codec/DecodeException {
+	public fun <init> (Ljava/lang/String;IJI)V
+	public final fun getAvailableBytes ()I
+	public final fun getDeclaredBytes ()J
+}
+
+public final class com/ditchoom/buffer/codec/FramedEncoder {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/FramedEncoder;
+	public final fun encode (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Lcom/ditchoom/buffer/codec/EncodeContext;ILkotlin/jvm/functions/Function1;ILkotlin/jvm/functions/Function1;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static synthetic fun encode$default (Lcom/ditchoom/buffer/codec/FramedEncoder;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Lcom/ditchoom/buffer/codec/EncodeContext;ILkotlin/jvm/functions/Function1;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
+}
+
+public final class com/ditchoom/buffer/codec/LengthPrefixOverflowException : com/ditchoom/buffer/codec/EncodeException {
+	public fun <init> (Ljava/lang/String;IJ)V
+	public final fun getByteCount ()I
+	public final fun getMaxBytes ()J
+}
+
+public final class com/ditchoom/buffer/codec/LengthPrefixedListEncoder {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/LengthPrefixedListEncoder;
+	public final fun encode (Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Iterable;Lcom/ditchoom/buffer/codec/Encoder;Lcom/ditchoom/buffer/codec/EncodeContext;I)V
+	public static synthetic fun encode$default (Lcom/ditchoom/buffer/codec/LengthPrefixedListEncoder;Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Iterable;Lcom/ditchoom/buffer/codec/Encoder;Lcom/ditchoom/buffer/codec/EncodeContext;IILjava/lang/Object;)V
+}
+
+public final class com/ditchoom/buffer/codec/MaxFrameBytesKey : com/ditchoom/buffer/codec/DecodeKey {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/MaxFrameBytesKey;
+}
+
+public final class com/ditchoom/buffer/codec/OwnedBytesHandle {
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+}
+
+public final class com/ditchoom/buffer/codec/OwnedBytesHandleCodec : com/ditchoom/buffer/codec/Codec {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/OwnedBytesHandleCodec;
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Lcom/ditchoom/buffer/codec/OwnedBytesHandle;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun peekFrameSize (Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public fun sizeHint (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public final class com/ditchoom/buffer/codec/OwnedBytesHandleKt {
+	public static final fun ownedBytesFallbackFactory ()Lcom/ditchoom/buffer/BufferFactory;
+}
+
+public final class com/ditchoom/buffer/codec/OwnedBytesHandle_jvmCommonKt {
+	public static final fun asReadBuffer (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static final fun byteSize (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;)I
+	public static final fun handleEquals (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/OwnedBytesHandle;)Z
+	public static final fun handleHashCode (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;)I
+	public static final fun ownedBytesFrom (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/codec/OwnedBytesHandle;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/Payload {
+}
+
+public abstract interface class com/ditchoom/buffer/codec/PeekResult {
+}
+
+public final class com/ditchoom/buffer/codec/PeekResult$Complete : com/ditchoom/buffer/codec/PeekResult {
+	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/codec/PeekResult$Complete;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getBytes ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/ditchoom/buffer/codec/PeekResult$NeedsMoreData : com/ditchoom/buffer/codec/PeekResult {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/PeekResult$NeedsMoreData;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/PeekResult$NoFraming : com/ditchoom/buffer/codec/PeekResult {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/PeekResult$NoFraming;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/RegionPastLimitException : com/ditchoom/buffer/codec/DecodeException {
+	public fun <init> (Ljava/lang/String;III)V
+	public final fun getAvailableBytes ()I
+	public final fun getRegionBytes ()I
+}
+
+public final class com/ditchoom/buffer/codec/StagedParts {
+	public static final field Companion Lcom/ditchoom/buffer/codec/StagedParts$Companion;
+	public final fun nextChain (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/pool/ChainedWriteBuffer;
+	public final fun release ()V
+	public final fun stage (Lcom/ditchoom/buffer/ByteOrder;Lkotlin/jvm/functions/Function1;)I
+	public final fun stage (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;Lcom/ditchoom/buffer/ByteOrder;)I
+	public final fun writeNext (Lcom/ditchoom/buffer/WriteBuffer;)V
+}
+
+public final class com/ditchoom/buffer/codec/StagedParts$Companion {
+	public final fun acquire ()Lcom/ditchoom/buffer/codec/StagedParts;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/SuspendingDecoder {
+	public abstract fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/TextPolicyProvider {
+	public abstract fun getPolicy ()Lcom/ditchoom/buffer/FluentTextPolicy;
+}
+
+public final class com/ditchoom/buffer/codec/UnsignedVarIntCodec : com/ditchoom/buffer/codec/VariableLengthCodec {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/UnsignedVarIntCodec;
+	public static final field MAX_BYTES I
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun decode-xfHcF5w (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)I
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun encode-OsBMiQA (Lcom/ditchoom/buffer/WriteBuffer;ILcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encodedLength (Ljava/lang/Object;)I
+	public fun encodedLength-WZ4Q5Ns (I)I
+	public fun peekFrameSize (Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public fun peekValue (Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/VarLenPeek;
+	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun sizeHint-qim9Vi0 (ILcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-nZ4qkRU (ILcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public abstract interface class com/ditchoom/buffer/codec/VarLenPeek {
+}
+
+public final class com/ditchoom/buffer/codec/VarLenPeek$Decoded : com/ditchoom/buffer/codec/VarLenPeek {
+	public fun <init> (Ljava/lang/Object;I)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/Object;I)Lcom/ditchoom/buffer/codec/VarLenPeek$Decoded;
+	public static synthetic fun copy$default (Lcom/ditchoom/buffer/codec/VarLenPeek$Decoded;Ljava/lang/Object;IILjava/lang/Object;)Lcom/ditchoom/buffer/codec/VarLenPeek$Decoded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getByteCount ()I
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/VarLenPeek$NeedsMoreData : com/ditchoom/buffer/codec/VarLenPeek {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/VarLenPeek$NeedsMoreData;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/VariableLengthCodec : com/ditchoom/buffer/codec/Codec {
+	public abstract fun encodedLength (Ljava/lang/Object;)I
+	public fun peekFrameSize (Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public abstract fun peekValue (Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/VarLenPeek;
+	public static synthetic fun peekValue$default (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)Lcom/ditchoom/buffer/codec/VarLenPeek;
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public final class com/ditchoom/buffer/codec/VariableLengthCodec$DefaultImpls {
+	public static fun peekFrameSize (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public static synthetic fun peekValue$default (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)Lcom/ditchoom/buffer/codec/VarLenPeek;
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public abstract interface class com/ditchoom/buffer/codec/ViewCodec : com/ditchoom/buffer/codec/Codec {
+}
+
+public final class com/ditchoom/buffer/codec/ViewCodec$DefaultImpls {
+	public static fun peekFrameSize (Lcom/ditchoom/buffer/codec/ViewCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;I)Lcom/ditchoom/buffer/codec/PeekResult;
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public final class com/ditchoom/buffer/codec/WhenFieldMissingException : com/ditchoom/buffer/codec/EncodeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getCondition ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/WireSize {
+	public static final field Companion Lcom/ditchoom/buffer/codec/WireSize$Companion;
+	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/codec/WireSize;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public static final fun fold-impl (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/ditchoom/buffer/codec/WireSize$Companion {
+	public final fun exact-aGmBUVs (I)I
+	public final fun getUnknown-sJ9U0M0 ()I
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/Count : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/DispatchOn : java/lang/annotation/Annotation {
+	public abstract fun type ()Ljava/lang/Class;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/DispatchValue : java/lang/annotation/Annotation {
+}
+
+public final class com/ditchoom/buffer/codec/annotations/Endianness : java/lang/Enum {
+	public static final field Big Lcom/ditchoom/buffer/codec/annotations/Endianness;
+	public static final field Default Lcom/ditchoom/buffer/codec/annotations/Endianness;
+	public static final field Little Lcom/ditchoom/buffer/codec/annotations/Endianness;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/codec/annotations/Endianness;
+	public static fun values ()[Lcom/ditchoom/buffer/codec/annotations/Endianness;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/EnumDefault : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/ForwardCompatible : java/lang/annotation/Annotation {
+	public abstract fun unknown ()Ljava/lang/Class;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/FramedBy : java/lang/annotation/Annotation {
+	public abstract fun after ()Ljava/lang/String;
+	public abstract fun codec ()Ljava/lang/Class;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/LengthFrom : java/lang/annotation/Annotation {
+	public abstract fun field ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/annotations/LengthPrefix : java/lang/Enum {
+	public static final field Byte Lcom/ditchoom/buffer/codec/annotations/LengthPrefix;
+	public static final field Int Lcom/ditchoom/buffer/codec/annotations/LengthPrefix;
+	public static final field Short Lcom/ditchoom/buffer/codec/annotations/LengthPrefix;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/codec/annotations/LengthPrefix;
+	public static fun values ()[Lcom/ditchoom/buffer/codec/annotations/LengthPrefix;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/LengthPrefixed : java/lang/annotation/Annotation {
+	public abstract fun prefix ()Lcom/ditchoom/buffer/codec/annotations/LengthPrefix;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/PacketType : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+	public abstract fun wire ()I
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/ProtocolMessage : java/lang/annotation/Annotation {
+	public abstract fun wireOrder ()Lcom/ditchoom/buffer/codec/annotations/Endianness;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/RemainingBytes : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/UnknownVariant : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/UseCodec : java/lang/annotation/Annotation {
+	public abstract fun codec ()Ljava/lang/Class;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/UseTextPolicy : java/lang/annotation/Annotation {
+	public abstract fun policy ()Ljava/lang/Class;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/When : java/lang/annotation/Annotation {
+	public abstract fun predicate ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/WireBytes : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/WireOrder : java/lang/annotation/Annotation {
+	public abstract fun order ()Lcom/ditchoom/buffer/codec/annotations/Endianness;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/CarriedBy : java/lang/annotation/Annotation {
+	public abstract fun carrier ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Check : java/lang/annotation/Annotation {
+	public abstract fun hook ()Ljava/lang/Class;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/wire/DecodeFailures {
+	public fun duplicateTag (I)Ljava/lang/Void;
+	public fun incompleteFrame (Ljava/lang/Object;II)Ljava/lang/Void;
+	public fun invalidFlags (Ljava/lang/Object;I)Ljava/lang/Void;
+	public fun invalidTagValue (IJ)Ljava/lang/Void;
+	public fun invalidText-ZhLScnY (Ljava/lang/Object;I)Ljava/lang/Void;
+	public fun invalidValue (Ljava/lang/Object;Ljava/lang/Object;I)Ljava/lang/Void;
+	public fun invalidVarint (Ljava/lang/Object;)Ljava/lang/Void;
+	public fun lengthMismatch (Ljava/lang/Object;Ljava/lang/Object;II)Ljava/lang/Void;
+	public fun reservedType (I)Ljava/lang/Void;
+	public fun staleHead (Ljava/lang/Object;II)Ljava/lang/Void;
+	public fun tagNotAllowed (Ljava/lang/Object;I)Ljava/lang/Void;
+	public fun tooLarge (Ljava/lang/Object;JI)Ljava/lang/Void;
+	public fun unknownTag (I)Ljava/lang/Void;
+	public fun zeroNotAllowed (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class com/ditchoom/buffer/codec/wire/DecodeFailures$DefaultImpls {
+	public static fun duplicateTag (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;I)Ljava/lang/Void;
+	public static fun incompleteFrame (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;II)Ljava/lang/Void;
+	public static fun invalidFlags (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;I)Ljava/lang/Void;
+	public static fun invalidTagValue (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;IJ)Ljava/lang/Void;
+	public static fun invalidText-ZhLScnY (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;I)Ljava/lang/Void;
+	public static fun invalidValue (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;Ljava/lang/Object;I)Ljava/lang/Void;
+	public static fun invalidVarint (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;)Ljava/lang/Void;
+	public static fun lengthMismatch (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;Ljava/lang/Object;II)Ljava/lang/Void;
+	public static fun reservedType (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;I)Ljava/lang/Void;
+	public static fun staleHead (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;II)Ljava/lang/Void;
+	public static fun tagNotAllowed (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;I)Ljava/lang/Void;
+	public static fun tooLarge (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;JI)Ljava/lang/Void;
+	public static fun unknownTag (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;I)Ljava/lang/Void;
+	public static fun zeroNotAllowed (Lcom/ditchoom/buffer/codec/wire/DecodeFailures;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/wire/EncodeFailures {
+	public fun bytesTooLong (Ljava/lang/Object;I)Ljava/lang/Void;
+	public fun conditionMismatch (Ljava/lang/Object;)Ljava/lang/Void;
+	public fun invalidText-ZhLScnY (Ljava/lang/Object;I)Ljava/lang/Void;
+	public fun noRoom (II)Ljava/lang/Void;
+	public fun textTooLong (Ljava/lang/Object;I)Ljava/lang/Void;
+	public fun tooLarge (Ljava/lang/Object;J)Ljava/lang/Void;
+	public fun zeroNotAllowed (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class com/ditchoom/buffer/codec/wire/EncodeFailures$DefaultImpls {
+	public static fun bytesTooLong (Lcom/ditchoom/buffer/codec/wire/EncodeFailures;Ljava/lang/Object;I)Ljava/lang/Void;
+	public static fun conditionMismatch (Lcom/ditchoom/buffer/codec/wire/EncodeFailures;Ljava/lang/Object;)Ljava/lang/Void;
+	public static fun invalidText-ZhLScnY (Lcom/ditchoom/buffer/codec/wire/EncodeFailures;Ljava/lang/Object;I)Ljava/lang/Void;
+	public static fun noRoom (Lcom/ditchoom/buffer/codec/wire/EncodeFailures;II)Ljava/lang/Void;
+	public static fun textTooLong (Lcom/ditchoom/buffer/codec/wire/EncodeFailures;Ljava/lang/Object;I)Ljava/lang/Void;
+	public static fun tooLarge (Lcom/ditchoom/buffer/codec/wire/EncodeFailures;Ljava/lang/Object;J)Ljava/lang/Void;
+	public static fun zeroNotAllowed (Lcom/ditchoom/buffer/codec/wire/EncodeFailures;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Field : java/lang/annotation/Annotation {
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Find : java/lang/annotation/Annotation {
+}
+
+public final class com/ditchoom/buffer/codec/wire/FixedHeader {
+	public static final field Companion Lcom/ditchoom/buffer/codec/wire/FixedHeader$Companion;
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/wire/FixedHeader;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getFirstByte-impl (J)I
+	public static final fun getFlags-impl (J)I
+	public static final fun getHeaderBytes-impl (J)I
+	public static final fun getRemainingLength-impl (J)I
+	public static final fun getTotalBytes-impl (J)I
+	public static final fun getTypeNibble-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/ditchoom/buffer/codec/wire/FixedHeader$Companion {
+	public final fun of-hVWkBXY (II)J
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/FlagBits : java/lang/annotation/Annotation {
+	public abstract fun from ()I
+	public abstract fun width ()I
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Frame : java/lang/annotation/Annotation {
+	public abstract fun encodeFailures ()Ljava/lang/Class;
+	public abstract fun failures ()Ljava/lang/Class;
+	public abstract fun fields ()Ljava/lang/Class;
+	public abstract fun lengthField ()Ljava/lang/String;
+	public abstract fun maxLength ()I
+	public abstract fun messages ()Ljava/lang/Class;
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/FramePeek {
+	public static final field Companion Lcom/ditchoom/buffer/codec/wire/FramePeek$Companion;
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/wire/FramePeek;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun fold-impl (JLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun header-lRb6hlM (J)J
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/ditchoom/buffer/codec/wire/FramePeek$Companion {
+	public final fun needAtLeast-Db9Dpq4 (I)J
+	public final fun ready-85NNVXs (J)J
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Kinds : java/lang/annotation/Annotation {
+	public abstract fun head ()Ljava/lang/String;
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Lent : java/lang/annotation/Annotation {
+}
+
+public abstract interface class com/ditchoom/buffer/codec/wire/LentBytes {
+}
+
+public abstract interface class com/ditchoom/buffer/codec/wire/LentText {
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/NonZero : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Packet : java/lang/annotation/Annotation {
+	public abstract fun defaultName ()Ljava/lang/String;
+	public abstract fun flags ()I
+	public abstract fun head ()Ljava/lang/String;
+	public abstract fun message ()Ljava/lang/String;
+	public abstract fun name ()Ljava/lang/String;
+	public abstract fun of ()Ljava/lang/Class;
+	public abstract fun shape ()Lcom/ditchoom/buffer/codec/wire/Shape;
+	public abstract fun type ()I
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Packet$Container : java/lang/annotation/Annotation {
+	public abstract fun value ()[Lcom/ditchoom/buffer/codec/wire/Packet;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Repeated : java/lang/annotation/Annotation {
+}
+
+public final class com/ditchoom/buffer/codec/wire/Shape : java/lang/Enum {
+	public static final field Head Lcom/ditchoom/buffer/codec/wire/Shape;
+	public static final field Owned Lcom/ditchoom/buffer/codec/wire/Shape;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/codec/wire/Shape;
+	public static fun values ()[Lcom/ditchoom/buffer/codec/wire/Shape;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Tag : java/lang/annotation/Annotation {
+	public abstract fun field ()Ljava/lang/String;
+	public abstract fun id ()I
+	public abstract fun kind ()Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public abstract fun pairValueField ()Ljava/lang/String;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/TagBlock : java/lang/annotation/Annotation {
+	public abstract fun empty ()Ljava/lang/String;
+	public abstract fun lengthField ()Ljava/lang/String;
+	public abstract fun name ()Ljava/lang/String;
+	public abstract fun of ()Ljava/lang/Class;
+	public abstract fun tagField ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/TagKind : java/lang/Enum {
+	public static final field Binary Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static final field Text Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static final field TextPair Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static final field U16 Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static final field U32 Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static final field U8 Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static final field Vbi Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/codec/wire/TagKind;
+	public static fun values ()[Lcom/ditchoom/buffer/codec/wire/TagKind;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/TagSpace : java/lang/annotation/Annotation {
+	public abstract fun of ()Ljava/lang/Class;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Tail : java/lang/annotation/Annotation {
+	public abstract fun group ()I
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/Text : java/lang/annotation/Annotation {
+	public abstract fun encodingForbids ()Ljava/lang/String;
+	public abstract fun forbids ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/TextCheck {
+	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/codec/wire/TextCheck;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public static final fun getFault-un71nJg (I)I
+	public static final fun getPassed-impl (I)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/ditchoom/buffer/codec/wire/TextFault {
+	public static final field Companion Lcom/ditchoom/buffer/codec/wire/TextFault$Companion;
+	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/codec/wire/TextFault;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public static final fun fold-impl (ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/ditchoom/buffer/codec/wire/TextFault$Companion {
+	public final fun forbidden-KPyQY3E (I)I
+	public final fun getIllFormed-un71nJg ()I
+}
+
+public final class com/ditchoom/buffer/codec/wire/TextSize {
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/wire/TextSize;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getBytes-impl (J)I
+	public static final fun getFault-un71nJg (J)I
+	public static final fun getPassed-impl (J)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/ditchoom/buffer/codec/wire/Vbi {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/wire/Vbi;
+	public static final field MAX_VALUE I
+	public final fun read-AFUImZ8 (Lcom/ditchoom/buffer/ReadBuffer;II)J
+	public final fun size (I)I
+	public final fun write (Lcom/ditchoom/buffer/WriteBuffer;I)V
+}
+
+public final class com/ditchoom/buffer/codec/wire/VbiRead {
+	public static final field Companion Lcom/ditchoom/buffer/codec/wire/VbiRead$Companion;
+	public static final field INVALID J
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/wire/VbiRead;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getComplete-impl (J)Z
+	public static final fun getLength-impl (J)I
+	public static final fun getMalformed-impl (J)Z
+	public static final fun getNeeded-impl (J)I
+	public static final fun getValue-impl (J)I
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/ditchoom/buffer/codec/wire/VbiRead$Companion {
+}
+
+public abstract interface annotation class com/ditchoom/buffer/codec/wire/WireContract : java/lang/annotation/Annotation {
+	public abstract fun of ()Ljava/lang/Class;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireDecodeException : java/lang/RuntimeException {
+	public fun <init> (Lcom/ditchoom/buffer/codec/wire/WireFailure;)V
+	public final fun getFailure ()Lcom/ditchoom/buffer/codec/wire/WireFailure;
+	public fun getMessage ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireEncodeException : java/lang/IllegalArgumentException {
+	public fun <init> (Lcom/ditchoom/buffer/codec/wire/WireRefusal;)V
+	public fun getMessage ()Ljava/lang/String;
+	public final fun getRefusal ()Lcom/ditchoom/buffer/codec/wire/WireRefusal;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/wire/WireFailure {
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$DuplicateTag : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (I)V
+	public final fun getTag ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$IncompleteFrame : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;II)V
+	public final fun getAvailable ()I
+	public final fun getMessage ()Ljava/lang/Object;
+	public final fun getNeeded ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$InvalidFlags : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;I)V
+	public final fun getFlags ()I
+	public final fun getMessage ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$InvalidTagValue : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (IJ)V
+	public final fun getTag ()I
+	public final fun getValue ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$InvalidText : com/ditchoom/buffer/codec/wire/WireFailure {
+	public synthetic fun <init> (Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFault-un71nJg ()I
+	public final fun getField ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$InvalidValue : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;I)V
+	public final fun getField ()Ljava/lang/Object;
+	public final fun getMessage ()Ljava/lang/Object;
+	public final fun getValue ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$InvalidVarint : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun getField ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$LengthMismatch : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;II)V
+	public final fun getConsumed ()I
+	public final fun getDeclared ()I
+	public final fun getField ()Ljava/lang/Object;
+	public final fun getMessage ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$ReservedType : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (I)V
+	public final fun getType ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$StaleHead : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;II)V
+	public final fun getCurrent ()I
+	public final fun getMessage ()Ljava/lang/Object;
+	public final fun getStamped ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$TagNotAllowed : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;I)V
+	public final fun getMessage ()Ljava/lang/Object;
+	public final fun getTag ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$TooLarge : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;JI)V
+	public final fun getLimit ()I
+	public final fun getMessage ()Ljava/lang/Object;
+	public final fun getTotalBytes ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$UnknownTag : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (I)V
+	public final fun getTag ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFailure$ZeroNotAllowed : com/ditchoom/buffer/codec/wire/WireFailure {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;)V
+	public final fun getField ()Ljava/lang/Object;
+	public final fun getMessage ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireFramesKt {
+	public static final fun lend (Lcom/ditchoom/buffer/ReadBuffer;IILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+}
+
+public abstract interface class com/ditchoom/buffer/codec/wire/WireRefusal {
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireRefusal$BytesTooLong : com/ditchoom/buffer/codec/wire/WireRefusal {
+	public fun <init> (Ljava/lang/Object;I)V
+	public final fun getBytes ()I
+	public final fun getField ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireRefusal$ConditionMismatch : com/ditchoom/buffer/codec/wire/WireRefusal {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun getField ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireRefusal$InvalidText : com/ditchoom/buffer/codec/wire/WireRefusal {
+	public synthetic fun <init> (Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFault-un71nJg ()I
+	public final fun getField ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireRefusal$NoRoom : com/ditchoom/buffer/codec/wire/WireRefusal {
+	public fun <init> (II)V
+	public final fun getNeeded ()I
+	public final fun getRemaining ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireRefusal$TextTooLong : com/ditchoom/buffer/codec/wire/WireRefusal {
+	public fun <init> (Ljava/lang/Object;I)V
+	public final fun getBytes ()I
+	public final fun getField ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireRefusal$TooLarge : com/ditchoom/buffer/codec/wire/WireRefusal {
+	public fun <init> (Ljava/lang/Object;J)V
+	public final fun getMessage ()Ljava/lang/Object;
+	public final fun getRemainingLength ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireRefusal$ZeroNotAllowed : com/ditchoom/buffer/codec/wire/WireRefusal {
+	public fun <init> (Ljava/lang/Object;Ljava/lang/Object;)V
+	public final fun getField ()Ljava/lang/Object;
+	public final fun getMessage ()Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/wire/WireText {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/wire/WireText;
+	public final fun check-kkVNtLk (Lcom/ditchoom/buffer/ReadBuffer;IIJJ)I
+	public final fun copy (Lcom/ditchoom/buffer/ReadBuffer;II)Lcom/ditchoom/buffer/ReadBuffer;
+	public final fun isPlain (Ljava/lang/String;J)Z
+	public final fun read (Lcom/ditchoom/buffer/ReadBuffer;II)Ljava/lang/String;
+	public final fun size-Knpk-8w (Ljava/lang/String;JJ)J
+	public final fun write (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/String;I)V
+	public final fun writeBytes (Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/ReadBuffer;)V
+}
+

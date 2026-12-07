@@ -1,0 +1,247 @@
+public abstract interface class com/ditchoom/buffer/compression/CompressionAlgorithm {
+}
+
+public final class com/ditchoom/buffer/compression/CompressionAlgorithm$Deflate : com/ditchoom/buffer/compression/CompressionAlgorithm {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/CompressionAlgorithm$Deflate;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionAlgorithm$Gzip : com/ditchoom/buffer/compression/CompressionAlgorithm {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/CompressionAlgorithm$Gzip;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionAlgorithm$Raw : com/ditchoom/buffer/compression/CompressionAlgorithm {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/CompressionAlgorithm$Raw;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class com/ditchoom/buffer/compression/CompressionKt {
+	public static final fun compressAsync (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun compressAsync$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun compressWithSyncFlush (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun compressWithSyncFlush$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun decompressAsync (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;ILcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun decompressAsync$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;ILcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun decompressWithSyncFlush (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/BufferFactory;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun decompressWithSyncFlush$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/BufferFactory;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun getOrNull (Lcom/ditchoom/buffer/compression/CompressionResult;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static final fun getOrThrow (Lcom/ditchoom/buffer/compression/CompressionResult;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static final fun stripSyncFlushMarker (Lcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static final fun supportsDictionary (Lcom/ditchoom/buffer/compression/CompressionAlgorithm;)Z
+}
+
+public abstract interface class com/ditchoom/buffer/compression/CompressionLevel {
+	public static final field Companion Lcom/ditchoom/buffer/compression/CompressionLevel$Companion;
+	public static final field MAX_LEVEL I
+	public static final field MIN_LEVEL I
+	public abstract fun getValue ()I
+}
+
+public final class com/ditchoom/buffer/compression/CompressionLevel$BestCompression : com/ditchoom/buffer/compression/CompressionLevel {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/CompressionLevel$BestCompression;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionLevel$BestSpeed : com/ditchoom/buffer/compression/CompressionLevel {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/CompressionLevel$BestSpeed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionLevel$Companion {
+	public static final field MAX_LEVEL I
+	public static final field MIN_LEVEL I
+}
+
+public final class com/ditchoom/buffer/compression/CompressionLevel$Custom : com/ditchoom/buffer/compression/CompressionLevel {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lcom/ditchoom/buffer/compression/CompressionLevel$Custom;
+	public static synthetic fun copy$default (Lcom/ditchoom/buffer/compression/CompressionLevel$Custom;IILjava/lang/Object;)Lcom/ditchoom/buffer/compression/CompressionLevel$Custom;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionLevel$Default : com/ditchoom/buffer/compression/CompressionLevel {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/CompressionLevel$Default;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionLevel$NoCompression : com/ditchoom/buffer/compression/CompressionLevel {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/CompressionLevel$NoCompression;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/compression/CompressionResult {
+}
+
+public final class com/ditchoom/buffer/compression/CompressionResult$Failure : com/ditchoom/buffer/compression/CompressionResult {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Lcom/ditchoom/buffer/compression/CompressionResult$Failure;
+	public static synthetic fun copy$default (Lcom/ditchoom/buffer/compression/CompressionResult$Failure;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/CompressionResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/CompressionResult$Success : com/ditchoom/buffer/compression/CompressionResult {
+	public fun <init> (Lcom/ditchoom/buffer/PlatformBuffer;)V
+	public final fun component1 ()Lcom/ditchoom/buffer/PlatformBuffer;
+	public final fun copy (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/compression/CompressionResult$Success;
+	public static synthetic fun copy$default (Lcom/ditchoom/buffer/compression/CompressionResult$Success;Lcom/ditchoom/buffer/PlatformBuffer;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/CompressionResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBuffer ()Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/compression/DeflateFormat {
+	public static final field INSTANCE Lcom/ditchoom/buffer/compression/DeflateFormat;
+	public static final field SYNC_FLUSH_MARKER I
+	public static final field SYNC_FLUSH_MARKER_BYTES I
+}
+
+public final class com/ditchoom/buffer/compression/JvmCommonCompressionKt {
+	public static final fun compress (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/compression/CompressionResult;
+	public static synthetic fun compress$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/ReadBuffer;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/CompressionResult;
+	public static final fun decompress (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/compression/CompressionResult;
+	public static synthetic fun decompress$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/ReadBuffer;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/CompressionResult;
+	public static final fun getSupportsCustomWindowBits ()Z
+	public static final fun getSupportsPresetDictionary ()Z
+	public static final fun getSupportsRawDeflate ()Z
+	public static final fun getSupportsStatefulFlush ()Z
+	public static final fun getSupportsSyncCompression ()Z
+}
+
+public final class com/ditchoom/buffer/compression/JvmCommonStreamingCompressionKt {
+	public static final fun create (Lcom/ditchoom/buffer/compression/StreamingDecompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;IILcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/compression/StreamingDecompressor;
+	public static final fun create (Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor;
+	public static final fun create (Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor;
+	public static synthetic fun create$default (Lcom/ditchoom/buffer/compression/StreamingDecompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;IILcom/ditchoom/buffer/ReadBuffer;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/StreamingDecompressor;
+	public static synthetic fun create$default (Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/ReadBuffer;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor;
+	public static synthetic fun create$default (Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/ReadBuffer;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor;
+	public static final fun create-Q--qOHw (Lcom/ditchoom/buffer/compression/StreamingCompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;IILcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/compression/StreamingCompressor;
+	public static synthetic fun create-Q--qOHw$default (Lcom/ditchoom/buffer/compression/StreamingCompressor$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/compression/CompressionLevel;Lcom/ditchoom/buffer/BufferFactory;IILcom/ditchoom/buffer/ReadBuffer;ILjava/lang/Object;)Lcom/ditchoom/buffer/compression/StreamingCompressor;
+}
+
+public final class com/ditchoom/buffer/compression/StreamProcessorExtensionsKt {
+	public static final fun decompress (Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
+	public static synthetic fun decompress$default (Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
+}
+
+public final class com/ditchoom/buffer/compression/StreamingCompressionKt {
+	public static final fun use (Lcom/ditchoom/buffer/compression/StreamingCompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun use (Lcom/ditchoom/buffer/compression/StreamingDecompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun use (Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun use (Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun useSuspending (Lcom/ditchoom/buffer/compression/StreamingCompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun useSuspending (Lcom/ditchoom/buffer/compression/StreamingDecompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/ditchoom/buffer/compression/StreamingCompressor : java/lang/AutoCloseable {
+	public static final field Companion Lcom/ditchoom/buffer/compression/StreamingCompressor$Companion;
+	public abstract fun compress (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun finish (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun flush (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun getBufferFactory ()Lcom/ditchoom/buffer/BufferFactory;
+	public abstract fun reset ()V
+}
+
+public final class com/ditchoom/buffer/compression/StreamingCompressor$Companion {
+}
+
+public abstract interface class com/ditchoom/buffer/compression/StreamingDecompressor : java/lang/AutoCloseable {
+	public static final field Companion Lcom/ditchoom/buffer/compression/StreamingDecompressor$Companion;
+	public abstract fun decompress (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/jvm/functions/Function1;)V
+	public abstract fun finish (Lkotlin/jvm/functions/Function1;)V
+	public fun flush (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun getBufferFactory ()Lcom/ditchoom/buffer/BufferFactory;
+	public abstract fun reset ()V
+}
+
+public final class com/ditchoom/buffer/compression/StreamingDecompressor$Companion {
+}
+
+public final class com/ditchoom/buffer/compression/StreamingDecompressor$DefaultImpls {
+	public static fun flush (Lcom/ditchoom/buffer/compression/StreamingDecompressor;Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class com/ditchoom/buffer/compression/SuspendingStreamingCompressor : java/lang/AutoCloseable {
+	public static final field Companion Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor$Companion;
+	public abstract fun compress (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun finish (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun flush (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getBufferFactory ()Lcom/ditchoom/buffer/BufferFactory;
+	public abstract fun reset ()V
+}
+
+public final class com/ditchoom/buffer/compression/SuspendingStreamingCompressor$Companion {
+}
+
+public abstract interface class com/ditchoom/buffer/compression/SuspendingStreamingDecompressor : java/lang/AutoCloseable {
+	public static final field Companion Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor$Companion;
+	public abstract fun decompress (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun finish (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun flush (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getBufferFactory ()Lcom/ditchoom/buffer/BufferFactory;
+	public abstract fun reset ()V
+}
+
+public final class com/ditchoom/buffer/compression/SuspendingStreamingDecompressor$Companion {
+}
+
+public final class com/ditchoom/buffer/compression/SuspendingStreamingDecompressor$DefaultImpls {
+	public static fun flush (Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/ditchoom/buffer/compression/WindowBits {
+	public static final field Companion Lcom/ditchoom/buffer/compression/WindowBits$Companion;
+	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/compression/WindowBits;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getSizeLog2 ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/ditchoom/buffer/compression/WindowBits$Companion {
+	public final fun getDefault-WCdHYGo ()I
+	public final fun getMax-WCdHYGo ()I
+	public final fun getMin-WCdHYGo ()I
+	public final fun invoke-TlLx1I0 (I)I
+}
+

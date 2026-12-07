@@ -9,15 +9,3 @@ actual fun PlatformBuffer.Companion.configureWasmMemory(
 ) {
     // No-op: WASM memory configuration is not applicable on JavaScript
 }
-
-/**
- * No-op on JavaScript - WASM memory configuration is not applicable.
- */
-@Deprecated(
-    "The pool now grows on demand, so a ceiling matters more than the initial size. " +
-        "Use configureWasmMemory(initialSizeMB, maxSizeMB).",
-    ReplaceWith("PlatformBuffer.configureWasmMemory(initialSizeMB, 256)"),
-)
-actual fun PlatformBuffer.Companion.configureWasmMemory(initialSizeMB: Int) {
-    // No-op: WASM memory configuration is not applicable on JavaScript
-}

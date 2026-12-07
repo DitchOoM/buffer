@@ -116,7 +116,7 @@ private external fun copyToJsArray(
  *
  * Linear memory is outside the Wasm-GC heap, so dropping the last reference to a LinearBuffer does
  * **not** reclaim its bytes. An *owning* buffer — one produced by a [BufferFactory] or by
- * [PlatformBuffer.allocateNative] — must be released with [freeNativeMemory] (directly or via
+ * [BufferFactory.deterministic] — must be released with [freeNativeMemory] (directly or via
  * `use { }`), which returns the block to [LinearMemoryAllocator].
  *
  * [owned] is `false` for views that alias memory somebody else is responsible for: [slice], and

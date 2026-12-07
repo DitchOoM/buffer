@@ -28,6 +28,28 @@ val isArm64 = System.getProperty("os.arch") == "aarch64"
 
 apply(from = "../gradle/setup.gradle.kts")
 
+// Binary-compatibility gate: `checkKotlinAbi` (part of `check`) compares the public ABI with the dumps
+// committed under api/<host>/; `updateKotlinAbi` rewrites them after an intentional change. A klib dump
+// records its target set and that set is host-dependent (Apple targets build only on macOS, Linux
+// targets only on Linux), so each host family keeps its own dump: api/macos/ and api/linux/. The
+// jvm/android dumps appear in both and must agree. After an intentional change run `updateKotlinAbi`
+// on a Mac, then mirror api/linux: jvm/android by copying, the klib by applying the macOS diff as a
+// patch with the path rewritten (never by copying the file).
+val abiHost =
+    when {
+        HostManager.hostIsMac -> "macos"
+        HostManager.hostIsLinux -> "linux"
+        else -> null
+    }
+if (abiHost != null) {
+    kotlin {
+        @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+        abiValidation {
+            referenceDumpDir.set(layout.projectDirectory.dir("api/$abiHost"))
+        }
+    }
+}
+
 @Suppress("UNCHECKED_CAST")
 val getNextVersion = project.extra["getNextVersion"] as (Boolean) -> Any
 // Honor -Pversion so local publishes can pin a version (e.g. -Pversion=4.3.0-SNAPSHOT)
@@ -206,15 +228,6 @@ kotlin {
         }
         wasmJsTest {
             dependsOn(jsAndWasmJsTest)
-        }
-
-        jsMain.dependencies {
-            implementation(libs.kotlin.web)
-            implementation(libs.kotlin.js)
-        }
-        wasmJsMain.dependencies {
-            implementation(libs.kotlin.web)
-            implementation(libs.kotlin.js)
         }
 
         // Benchmark source sets - all share the same source directory

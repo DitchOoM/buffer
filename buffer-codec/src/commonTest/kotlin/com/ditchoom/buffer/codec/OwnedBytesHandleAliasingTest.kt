@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 class OwnedBytesHandleAliasingTest {
     private fun handleOf(size: Int = 8): OwnedBytesHandle {
         val buffer = BufferFactory.Default.allocate(size, ByteOrder.BIG_ENDIAN)
-        buffer.write(ByteArray(size) { it.toByte() })
+        buffer.writeBytes(ByteArray(size) { it.toByte() })
         buffer.resetForRead()
         return ownedBytesFrom(buffer)
     }

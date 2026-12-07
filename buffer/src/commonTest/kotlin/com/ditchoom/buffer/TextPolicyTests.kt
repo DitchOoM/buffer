@@ -6,6 +6,7 @@ package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.withBuffer
 import com.ditchoom.buffer.pool.withPool
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -161,14 +162,6 @@ class TextPolicyTests {
     }
 
     @Test
-    fun utf8SizeMatchesDeprecatedUtf8Length() {
-        for (text in wellFormed + illFormed.map { it.first }) {
-            @Suppress("DEPRECATION")
-            assertEquals(text.utf8Length(), text.utf8Size(), "utf8Size must preserve utf8Length counts")
-        }
-    }
-
-    @Test
     fun writeTextThroughPooledBufferAndTrackedSliceStaysFluentAndTransparent() {
         withPool(defaultBufferSize = 256) { pool ->
             pool.withBuffer(128) { pooled ->
@@ -263,8 +256,7 @@ class TextPolicyTests {
     @Test
     fun correctedCharsetRatiosRemainTrueUpperBounds() {
         for (text in wellFormed + illFormed.map { it.first }) {
-            @Suppress("DEPRECATION")
-            val bound = text.maxBufferSize(Charset.UTF8)
+            val bound = (Charset.UTF8.maxBytesPerChar * text.length).roundToInt()
             assertTrue(
                 Utf8.Lenient.size(text) <= bound,
                 "UTF-8 maxBytesPerChar must upper-bound the lenient encoding for $text",

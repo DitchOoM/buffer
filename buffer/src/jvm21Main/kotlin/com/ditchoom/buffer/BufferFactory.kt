@@ -88,16 +88,6 @@ private val deterministicConfinedFactory: BufferFactory =
 internal fun deterministicBufferFactory(threadConfined: Boolean): BufferFactory =
     if (threadConfined) deterministicConfinedFactory else deterministicSharedFactory
 
-fun PlatformBuffer.Companion.allocateNative(
-    size: Int,
-    byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-): PlatformBuffer = allocateFfmBuffer(size, byteOrder)
-
-fun PlatformBuffer.Companion.allocateShared(
-    size: Int,
-    byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-): PlatformBuffer = BufferFactory.Default.allocate(size, byteOrder)
-
 fun PlatformBuffer.Companion.wrapNativeAddress(
     address: Long,
     size: Int,

@@ -6,17 +6,12 @@ import com.ditchoom.buffer.BufferConstants.BYTE_3_SHIFT
 import com.ditchoom.buffer.BufferConstants.BYTE_MASK
 import com.ditchoom.buffer.BufferConstants.INT_MASK
 import com.ditchoom.buffer.BufferConstants.WORD_BYTE_MASK
-import js.buffer.BufferSource
-import js.buffer.SharedArrayBuffer
 import org.khronos.webgl.DataView
 import org.khronos.webgl.Int32Array
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.Uint8Array
 import org.khronos.webgl.get
 import org.khronos.webgl.set
-import web.encoding.TextDecoder
-import web.encoding.TextDecoderOptions
-import web.encoding.TextEncoder
 
 /** Second byte of an Int (`0x0000FF00`), used by the JS-side 32-bit byte-swap. */
 private const val SECOND_BYTE_MASK = 0xFF00
@@ -51,7 +46,7 @@ class JsBuffer(
 
     companion object {
         // TextEncoder is stateless (always UTF-8), safe to share across instances
-        private val textEncoder = TextEncoder()
+        private val textEncoder = JsTextEncoder()
     }
 
     // Cached DataView for the entire buffer - avoids creating new DataView on each operation
@@ -161,8 +156,7 @@ class JsBuffer(
                 -> throw UnsupportedOperationException("Not sure how to implement")
             }
 
-        @Suppress("UNCHECKED_CAST_TO_EXTERNAL_INTERFACE")
-        val textDecoder = TextDecoder(encoding, js("{fatal: true}") as TextDecoderOptions)
+        val textDecoder = JsTextDecoder(encoding, js("{fatal: true}").unsafeCast<JsTextDecoderOptions>())
         val sourceView = buffer.subarray(positionValue, positionValue + length)
         val decodeView =
             if (isShared) {
@@ -172,7 +166,7 @@ class JsBuffer(
             } else {
                 sourceView
             }
-        val result = textDecoder.decode(decodeView.unsafeCast<BufferSource>())
+        val result = textDecoder.decode(decodeView)
         position(positionValue + length)
         return result
     }

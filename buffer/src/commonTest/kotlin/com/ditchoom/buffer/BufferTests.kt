@@ -544,7 +544,7 @@ class BufferTests {
     @Test
     fun utf8String() {
         val string = "yolo swag lyfestyle"
-        assertEquals(19, string.utf8Length())
+        assertEquals(19, string.utf8Size())
         val platformBuffer = BufferFactory.managed().allocate(19)
         platformBuffer.writeString(string, Charset.UTF8)
         platformBuffer.resetForRead()

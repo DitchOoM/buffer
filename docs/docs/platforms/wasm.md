@@ -179,10 +179,7 @@ targets, so it can live in common startup code:
 PlatformBuffer.configureWasmMemory(initialSizeMB = 32, maxSizeMB = 512)
 ```
 
-The single-argument `configureWasmMemory(initialSizeMB)` is **deprecated**: it still works and
-leaves the ceiling at its 256MB default, but the ceiling is the half worth tuning now that the pool
-grows on demand. It is a separate overload rather than a defaulted parameter, so callers compiled
-against the old form keep linking.
+The single-argument `configureWasmMemory(initialSizeMB)` was removed in 7.0; pass both sizes.
 
 ### Usage Patterns
 

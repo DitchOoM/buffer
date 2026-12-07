@@ -100,27 +100,6 @@ val PlatformBuffer.nativeMemoryAccess: NativeMemoryAccess?
     }
 
 /**
- * Allocates a buffer with guaranteed native memory access.
- *
- * This is equivalent to `BufferFactory.Default.allocate(size)` but
- * makes the intent explicit and throws on platforms that don't support native memory.
- *
- * @throws UnsupportedOperationException on platforms without native memory support
- */
-@Deprecated(
-    "Use BufferFactory.Default.allocate(size) with .requiring<NativeMemoryAccess>() instead",
-    ReplaceWith(
-        "BufferFactory.Default.requiring<NativeMemoryAccess>().allocate(size, byteOrder)",
-        "com.ditchoom.buffer.BufferFactory",
-        "com.ditchoom.buffer.requiring",
-    ),
-)
-expect fun PlatformBuffer.Companion.allocateNative(
-    size: Int,
-    byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-): PlatformBuffer
-
-/**
  * Interface for buffers backed by a Kotlin-managed ByteArray.
  *
  * This enables zero-copy access to the underlying ByteArray for:
@@ -251,33 +230,6 @@ val ReadBuffer.sharedMemoryAccess: SharedMemoryAccess?
         if (this is SharedMemoryAccess) return this
         return unwrapFully() as? SharedMemoryAccess
     }
-
-/**
- * Allocates a buffer with shared memory if supported by the platform.
- *
- * Shared memory enables zero-copy data sharing:
- * - **Android**: Cross-process IPC via Parcelable (API 27+)
- * - **JS**: Cross-worker communication via SharedArrayBuffer
- *
- * If shared memory is not available, falls back to direct allocation.
- * Check [SharedMemoryAccess.isShared] on the returned buffer to verify.
- *
- * @param size The buffer size in bytes
- * @param byteOrder The byte order for multi-byte operations
- * @return A buffer that may or may not be backed by shared memory
- */
-@Deprecated(
-    "Use BufferFactory.shared().allocate(size) instead",
-    ReplaceWith(
-        "BufferFactory.shared().allocate(size, byteOrder)",
-        "com.ditchoom.buffer.BufferFactory",
-        "com.ditchoom.buffer.shared",
-    ),
-)
-expect fun PlatformBuffer.Companion.allocateShared(
-    size: Int,
-    byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-): PlatformBuffer
 
 /**
  * Wraps an externally-owned native memory address as a readable/writable [PlatformBuffer].

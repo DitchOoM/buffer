@@ -411,18 +411,6 @@ interface ReadBuffer : PositionBuffer {
         policy: TextPolicy<*, D>,
     ): D = dispatchReadText(this, length, policy)
 
-    @Deprecated(
-        "Use readString instead",
-        ReplaceWith("readString(bytes, Charset.UTF8)", "com.ditchoom.buffer.Charset"),
-    )
-    fun readUtf8(bytes: UInt): CharSequence = readString(bytes.toInt(), Charset.UTF8)
-
-    @Deprecated(
-        "Use readString instead",
-        ReplaceWith("readString(bytes, Charset.UTF8)", "com.ditchoom.buffer.Charset"),
-    )
-    fun readUtf8(bytes: Int): CharSequence = readString(bytes, Charset.UTF8)
-
     /**
      * Reads a line of text from the buffer, handling all common line endings:
      * - `\n` (Unix/Linux/macOS)
@@ -478,12 +466,6 @@ interface ReadBuffer : PositionBuffer {
         position(startPos + contentLength + lineEndingSize)
         return result
     }
-
-    @Deprecated(
-        "Use readLine instead",
-        ReplaceWith("readLine()"),
-    )
-    fun readUtf8Line(): CharSequence = readLine()
 
     companion object {
         private const val CR: Byte = '\r'.code.toByte()
