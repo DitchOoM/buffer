@@ -1271,7 +1271,7 @@ object MqttRemainingLengthCodec : BoundingLengthCodec<UInt> {
         var value = 0u
         var multiplier = 1u
         repeat(4) {
-            val encoded = buffer.readUnsignedByte().toUInt()
+            val encoded = buffer.readUByte().toUInt()
             value += (encoded and 0x7Fu) * multiplier
             if ((encoded and 0x80u) == 0u) return value
             multiplier *= 128u

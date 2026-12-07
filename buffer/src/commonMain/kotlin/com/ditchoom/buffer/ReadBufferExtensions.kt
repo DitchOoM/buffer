@@ -60,10 +60,7 @@ fun ReadBuffer.copyToByteArray(size: Int): ByteArray {
  * Reads a single byte as unsigned (0-255) and advances position by 1.
  */
 @Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readUnsignedByte(): UByte = readByte().toUByte()
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readUByte(): UByte = readUnsignedByte()
+inline fun ReadBuffer.readUByte(): UByte = readByte().toUByte()
 
 /**
  * Gets a byte as unsigned at the specified index without changing position.
@@ -72,28 +69,19 @@ inline fun ReadBuffer.readUByte(): UByte = readUnsignedByte()
 inline fun ReadBuffer.getUnsignedByte(index: Int): UByte = get(index).toUByte()
 
 @Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readUnsignedShort(): UShort = readShort().toUShort()
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readUShort(): UShort = readUnsignedShort()
+inline fun ReadBuffer.readUShort(): UShort = readShort().toUShort()
 
 @Suppress("NOTHING_TO_INLINE")
 inline fun ReadBuffer.getUnsignedShort(index: Int): UShort = getShort(index).toUShort()
 
 @Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readUnsignedInt(): UInt = readInt().toUInt()
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readUInt(): UInt = readUnsignedInt()
+inline fun ReadBuffer.readUInt(): UInt = readInt().toUInt()
 
 @Suppress("NOTHING_TO_INLINE")
 inline fun ReadBuffer.getUnsignedInt(index: Int): UInt = getInt(index).toUInt()
 
 @Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readUnsignedLong(): ULong = readLong().toULong()
-
-@Suppress("NOTHING_TO_INLINE")
-inline fun ReadBuffer.readULong(): ULong = readUnsignedLong()
+inline fun ReadBuffer.readULong(): ULong = readLong().toULong()
 
 @Suppress("NOTHING_TO_INLINE")
 inline fun ReadBuffer.getUnsignedLong(index: Int): ULong = getLong(index).toULong()

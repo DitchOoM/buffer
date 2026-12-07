@@ -53,10 +53,10 @@ val float = buffer.readFloat()
 val double = buffer.readDouble()
 
 // Unsigned
-val uByte = buffer.readUnsignedByte()
-val uShort = buffer.readUnsignedShort()
-val uInt = buffer.readUnsignedInt()
-val uLong = buffer.readUnsignedLong()
+val uByte = buffer.readUByte()
+val uShort = buffer.readUShort()
+val uInt = buffer.readUInt()
+val uLong = buffer.readULong()
 ```
 
 ### Absolute Reads (position unchanged)

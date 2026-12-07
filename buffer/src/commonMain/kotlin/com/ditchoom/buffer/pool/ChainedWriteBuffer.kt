@@ -379,12 +379,6 @@ class ChainedWriteBuffer(
 
     override fun fill(value: Byte): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
 
-    override fun fill(value: Short): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
-
-    override fun fill(value: Int): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
-
-    override fun fill(value: Long): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
-
     // ===== Prefixes =====
 
     /**

@@ -6,7 +6,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.pool.BufferPool
-import com.ditchoom.buffer.readUnsignedByte
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.withPooling
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,8 +58,8 @@ class FramedEncoderPoolLifecycleTests {
             buffer: ReadBuffer,
             context: DecodeContext,
         ): UInt {
-            val hi = buffer.readUnsignedByte().toUInt()
-            val lo = buffer.readUnsignedByte().toUInt()
+            val hi = buffer.readUByte().toUInt()
+            val lo = buffer.readUByte().toUInt()
             return (hi shl 8) or lo
         }
 

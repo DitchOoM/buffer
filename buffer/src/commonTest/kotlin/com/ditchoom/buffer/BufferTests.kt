@@ -106,22 +106,22 @@ class BufferTests {
         assertEquals(0, platformBuffer.position(), "relative initial position")
         assertEquals(platformBuffer.readByte(), Byte.MIN_VALUE, "relative byte read")
         assertEquals(1, platformBuffer.position(), "relative after byte read position")
-        assertEquals(platformBuffer.readUnsignedByte(), UByte.MAX_VALUE, "relative ubyte read")
+        assertEquals(platformBuffer.readUByte(), UByte.MAX_VALUE, "relative ubyte read")
         assertEquals(2, platformBuffer.position(), "relative after ubyte read position")
 
         assertEquals(platformBuffer.readShort(), Short.MIN_VALUE, "relative short read")
         assertEquals(4, platformBuffer.position(), "relative after short read position")
-        assertEquals(platformBuffer.readUnsignedShort(), UShort.MAX_VALUE, "relative ushort read")
+        assertEquals(platformBuffer.readUShort(), UShort.MAX_VALUE, "relative ushort read")
         assertEquals(6, platformBuffer.position(), "relative after ushort read position")
 
         assertEquals(platformBuffer.readInt(), Int.MIN_VALUE, "relative int read")
         assertEquals(10, platformBuffer.position(), "relative after int read position")
-        assertEquals(platformBuffer.readUnsignedInt(), UInt.MAX_VALUE, "relative uint read")
+        assertEquals(platformBuffer.readUInt(), UInt.MAX_VALUE, "relative uint read")
         assertEquals(14, platformBuffer.position(), "relative after uint read position")
 
         assertEquals(platformBuffer.readLong(), Long.MIN_VALUE, "relative long read")
         assertEquals(22, platformBuffer.position(), "relative after long read position")
-        assertEquals(platformBuffer.readUnsignedLong(), ULong.MAX_VALUE, "relative ulong read")
+        assertEquals(platformBuffer.readULong(), ULong.MAX_VALUE, "relative ulong read")
         assertEquals(30, platformBuffer.position(), "relative after ulong read position")
     }
 
@@ -199,7 +199,7 @@ class BufferTests {
         val byte = (-1).toUByte()
         platformBuffer.writeUByte(byte)
         platformBuffer.resetForRead()
-        assertEquals(byte.toInt(), platformBuffer.readUnsignedByte().toInt())
+        assertEquals(byte.toInt(), platformBuffer.readUByte().toInt())
         assertFalse(platformBuffer.hasRemaining())
     }
 
@@ -218,7 +218,7 @@ class BufferTests {
         val uShort = UShort.MAX_VALUE.toInt() / 2
         platformBuffer.writeUShort(uShort.toUShort())
         platformBuffer.resetForRead()
-        assertEquals(uShort, platformBuffer.readUnsignedShort().toInt())
+        assertEquals(uShort, platformBuffer.readUShort().toInt())
         platformBuffer.resetForRead()
         val msb = platformBuffer.readByte()
         val lsb = platformBuffer.readByte()
@@ -256,7 +256,7 @@ class BufferTests {
         }
         buffer.resetForRead()
         (0 until UShort.MAX_VALUE.toInt()).forEach {
-            assertEquals(it, buffer.readUnsignedShort().toInt())
+            assertEquals(it, buffer.readUShort().toInt())
         }
     }
 
@@ -266,7 +266,7 @@ class BufferTests {
         val uShort = (UShort.MAX_VALUE / 2u).toUShort()
         platformBuffer.writeUShort(uShort)
         platformBuffer.resetForRead()
-        val actual = platformBuffer.readUnsignedShort().toInt()
+        val actual = platformBuffer.readUShort().toInt()
         assertEquals(uShort.toInt(), actual)
         assertEquals(uShort.toString(), actual.toString())
         assertEquals(0, platformBuffer.remaining())
@@ -289,7 +289,7 @@ class BufferTests {
         val uInt = (-1).toUInt()
         platformBuffer.writeUInt(uInt)
         platformBuffer.resetForRead()
-        assertEquals(uInt.toLong(), platformBuffer.readUnsignedInt().toLong())
+        assertEquals(uInt.toLong(), platformBuffer.readUInt().toLong())
         assertEquals(0, platformBuffer.remaining())
     }
 
@@ -308,7 +308,7 @@ class BufferTests {
         val uInt = Int.MAX_VALUE.toUInt() / 2u
         platformBuffer.writeUInt(uInt)
         platformBuffer.resetForRead()
-        assertEquals(uInt.toLong(), platformBuffer.readUnsignedInt().toLong())
+        assertEquals(uInt.toLong(), platformBuffer.readUInt().toLong())
         assertEquals(0, platformBuffer.remaining())
     }
 
@@ -648,54 +648,54 @@ class BufferTests {
         val littleEndian2 = BufferFactory.managed().allocate(2, byteOrder = ByteOrder.LITTLE_ENDIAN)
         littleEndian2.writeShort(0x0102.toShort())
         littleEndian2.resetForRead()
-        assertEquals(0x02u, littleEndian2.readUnsignedByte())
-        assertEquals(0x01u, littleEndian2.readUnsignedByte())
+        assertEquals(0x02u, littleEndian2.readUByte())
+        assertEquals(0x01u, littleEndian2.readUByte())
 
         val bigEndian2 = BufferFactory.managed().allocate(2, byteOrder = ByteOrder.BIG_ENDIAN)
         bigEndian2.writeShort(0x0102.toShort())
         bigEndian2.resetForRead()
-        assertEquals(0x01u, bigEndian2.readUnsignedByte())
-        assertEquals(0x02u, bigEndian2.readUnsignedByte())
+        assertEquals(0x01u, bigEndian2.readUByte())
+        assertEquals(0x02u, bigEndian2.readUByte())
 
         val littleEndian4 = BufferFactory.managed().allocate(4, byteOrder = ByteOrder.LITTLE_ENDIAN)
         littleEndian4.writeInt(0x01020304)
         littleEndian4.resetForRead()
-        assertEquals(0x04u, littleEndian4.readUnsignedByte())
-        assertEquals(0x03u, littleEndian4.readUnsignedByte())
-        assertEquals(0x02u, littleEndian4.readUnsignedByte())
-        assertEquals(0x01u, littleEndian4.readUnsignedByte())
+        assertEquals(0x04u, littleEndian4.readUByte())
+        assertEquals(0x03u, littleEndian4.readUByte())
+        assertEquals(0x02u, littleEndian4.readUByte())
+        assertEquals(0x01u, littleEndian4.readUByte())
 
         val bigEndian4 = BufferFactory.managed().allocate(4, byteOrder = ByteOrder.BIG_ENDIAN)
         bigEndian4.writeInt(0x01020304)
         bigEndian4.resetForRead()
-        assertEquals(0x01u, bigEndian4.readUnsignedByte())
-        assertEquals(0x02u, bigEndian4.readUnsignedByte())
-        assertEquals(0x03u, bigEndian4.readUnsignedByte())
-        assertEquals(0x04u, bigEndian4.readUnsignedByte())
+        assertEquals(0x01u, bigEndian4.readUByte())
+        assertEquals(0x02u, bigEndian4.readUByte())
+        assertEquals(0x03u, bigEndian4.readUByte())
+        assertEquals(0x04u, bigEndian4.readUByte())
 
         val littleEndian8 = BufferFactory.managed().allocate(8, byteOrder = ByteOrder.LITTLE_ENDIAN)
         littleEndian8.writeLong(0x0102030405060708)
         littleEndian8.resetForRead()
-        assertEquals(0x08u, littleEndian8.readUnsignedByte())
-        assertEquals(0x07u, littleEndian8.readUnsignedByte())
-        assertEquals(0x06u, littleEndian8.readUnsignedByte())
-        assertEquals(0x05u, littleEndian8.readUnsignedByte())
-        assertEquals(0x04u, littleEndian8.readUnsignedByte())
-        assertEquals(0x03u, littleEndian8.readUnsignedByte())
-        assertEquals(0x02u, littleEndian8.readUnsignedByte())
-        assertEquals(0x01u, littleEndian8.readUnsignedByte())
+        assertEquals(0x08u, littleEndian8.readUByte())
+        assertEquals(0x07u, littleEndian8.readUByte())
+        assertEquals(0x06u, littleEndian8.readUByte())
+        assertEquals(0x05u, littleEndian8.readUByte())
+        assertEquals(0x04u, littleEndian8.readUByte())
+        assertEquals(0x03u, littleEndian8.readUByte())
+        assertEquals(0x02u, littleEndian8.readUByte())
+        assertEquals(0x01u, littleEndian8.readUByte())
 
         val bigEndian8 = BufferFactory.managed().allocate(8, byteOrder = ByteOrder.BIG_ENDIAN)
         bigEndian8.writeLong(0x0102030405060708)
         bigEndian8.resetForRead()
-        assertEquals(0x01u, bigEndian8.readUnsignedByte())
-        assertEquals(0x02u, bigEndian8.readUnsignedByte())
-        assertEquals(0x03u, bigEndian8.readUnsignedByte())
-        assertEquals(0x04u, bigEndian8.readUnsignedByte())
-        assertEquals(0x05u, bigEndian8.readUnsignedByte())
-        assertEquals(0x06u, bigEndian8.readUnsignedByte())
-        assertEquals(0x07u, bigEndian8.readUnsignedByte())
-        assertEquals(0x08u, bigEndian8.readUnsignedByte())
+        assertEquals(0x01u, bigEndian8.readUByte())
+        assertEquals(0x02u, bigEndian8.readUByte())
+        assertEquals(0x03u, bigEndian8.readUByte())
+        assertEquals(0x04u, bigEndian8.readUByte())
+        assertEquals(0x05u, bigEndian8.readUByte())
+        assertEquals(0x06u, bigEndian8.readUByte())
+        assertEquals(0x07u, bigEndian8.readUByte())
+        assertEquals(0x08u, bigEndian8.readUByte())
     }
 
     @Test
@@ -842,7 +842,7 @@ class BufferTests {
         assertBufferEquals(buf, fullBytes)
         assertEquals(0, buf.position())
         assertEquals(25, buf.limit())
-        val messageId = buf.readUnsignedShort()
+        val messageId = buf.readUShort()
         assertBufferEquals(buf, afterMessageId)
         assertEquals(messageId.toInt(), 1)
         assertEquals(2, buf.position())
@@ -2118,7 +2118,7 @@ class BufferTests {
         buffer.resetForRead()
 
         repeat(3) { buffer.readByte() }
-        assertEquals(0xFFu.toUByte(), buffer.readUnsignedByte())
+        assertEquals(0xFFu.toUByte(), buffer.readUByte())
     }
 
     @Test
@@ -2129,7 +2129,7 @@ class BufferTests {
         buffer.resetForRead()
 
         buffer.readShort()
-        assertEquals(0xFFFFu.toUShort(), buffer.readUnsignedShort())
+        assertEquals(0xFFFFu.toUShort(), buffer.readUShort())
     }
 
     @Test
@@ -2140,7 +2140,7 @@ class BufferTests {
         buffer.resetForRead()
 
         buffer.readInt()
-        assertEquals(0xFFFFFFFFu, buffer.readUnsignedInt())
+        assertEquals(0xFFFFFFFFu, buffer.readUInt())
     }
 
     @Test
@@ -2151,7 +2151,7 @@ class BufferTests {
         buffer.resetForRead()
 
         buffer.readLong()
-        assertEquals(0xFFFFFFFFFFFFFFFFuL, buffer.readUnsignedLong())
+        assertEquals(0xFFFFFFFFFFFFFFFFuL, buffer.readULong())
     }
 
     @Test
@@ -2189,10 +2189,10 @@ class BufferTests {
         buffer.writeUByte(0x7Fu)
         buffer.resetForRead()
 
-        assertEquals(0xFFu.toUByte(), buffer.readUnsignedByte())
-        assertEquals(0x80u.toUByte(), buffer.readUnsignedByte())
-        assertEquals(0x00u.toUByte(), buffer.readUnsignedByte())
-        assertEquals(0x7Fu.toUByte(), buffer.readUnsignedByte())
+        assertEquals(0xFFu.toUByte(), buffer.readUByte())
+        assertEquals(0x80u.toUByte(), buffer.readUByte())
+        assertEquals(0x00u.toUByte(), buffer.readUByte())
+        assertEquals(0x7Fu.toUByte(), buffer.readUByte())
     }
 
     @Test
@@ -2204,10 +2204,10 @@ class BufferTests {
         buffer.writeUShort(0x7FFFu)
         buffer.resetForRead()
 
-        assertEquals(0xFFFFu.toUShort(), buffer.readUnsignedShort())
-        assertEquals(0x8000u.toUShort(), buffer.readUnsignedShort())
-        assertEquals(0x0000u.toUShort(), buffer.readUnsignedShort())
-        assertEquals(0x7FFFu.toUShort(), buffer.readUnsignedShort())
+        assertEquals(0xFFFFu.toUShort(), buffer.readUShort())
+        assertEquals(0x8000u.toUShort(), buffer.readUShort())
+        assertEquals(0x0000u.toUShort(), buffer.readUShort())
+        assertEquals(0x7FFFu.toUShort(), buffer.readUShort())
     }
 
     @Test
@@ -2219,10 +2219,10 @@ class BufferTests {
         buffer.writeUInt(0x7FFFFFFFu)
         buffer.resetForRead()
 
-        assertEquals(0xFFFFFFFFu, buffer.readUnsignedInt())
-        assertEquals(0x80000000u, buffer.readUnsignedInt())
-        assertEquals(0x00000000u, buffer.readUnsignedInt())
-        assertEquals(0x7FFFFFFFu, buffer.readUnsignedInt())
+        assertEquals(0xFFFFFFFFu, buffer.readUInt())
+        assertEquals(0x80000000u, buffer.readUInt())
+        assertEquals(0x00000000u, buffer.readUInt())
+        assertEquals(0x7FFFFFFFu, buffer.readUInt())
     }
 
     @Test
@@ -2234,10 +2234,10 @@ class BufferTests {
         buffer.writeULong(0x7FFFFFFFFFFFFFFFuL)
         buffer.resetForRead()
 
-        assertEquals(0xFFFFFFFFFFFFFFFFuL, buffer.readUnsignedLong())
-        assertEquals(0x8000000000000000uL, buffer.readUnsignedLong())
-        assertEquals(0x0000000000000000uL, buffer.readUnsignedLong())
-        assertEquals(0x7FFFFFFFFFFFFFFFuL, buffer.readUnsignedLong())
+        assertEquals(0xFFFFFFFFFFFFFFFFuL, buffer.readULong())
+        assertEquals(0x8000000000000000uL, buffer.readULong())
+        assertEquals(0x0000000000000000uL, buffer.readULong())
+        assertEquals(0x7FFFFFFFFFFFFFFFuL, buffer.readULong())
     }
 
     @Test
@@ -2512,8 +2512,8 @@ class BufferTests {
         buffer[2] = 0x1234u.toUShort()
         buffer.resetForRead()
 
-        assertEquals(0xFFFFu.toUShort(), buffer.readUnsignedShort())
-        assertEquals(0x1234u.toUShort(), buffer.readUnsignedShort())
+        assertEquals(0xFFFFu.toUShort(), buffer.readUShort())
+        assertEquals(0x1234u.toUShort(), buffer.readUShort())
     }
 
     @Test
@@ -2524,8 +2524,8 @@ class BufferTests {
         buffer[4] = 0x12345678u
         buffer.resetForRead()
 
-        assertEquals(0xFFFFFFFFu, buffer.readUnsignedInt())
-        assertEquals(0x12345678u, buffer.readUnsignedInt())
+        assertEquals(0xFFFFFFFFu, buffer.readUInt())
+        assertEquals(0x12345678u, buffer.readUInt())
     }
 
     @Test
@@ -2536,8 +2536,8 @@ class BufferTests {
         buffer[8] = 0x123456789ABCDEF0uL
         buffer.resetForRead()
 
-        assertEquals(0xFFFFFFFFFFFFFFFFuL, buffer.readUnsignedLong())
-        assertEquals(0x123456789ABCDEF0uL, buffer.readUnsignedLong())
+        assertEquals(0xFFFFFFFFFFFFFFFFuL, buffer.readULong())
+        assertEquals(0x123456789ABCDEF0uL, buffer.readULong())
     }
 
     @Test

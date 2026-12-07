@@ -237,3 +237,102 @@ fun WriteBuffer.writeDoubles(
     }
     return this
 }
+
+// ===== Fill =====
+
+// A chain has no remaining space to fill: fill(Byte), a member, throws there, and so do these.
+private fun WriteBuffer.checkFillable() {
+    if (this is com.ditchoom.buffer.pool.ChainedWriteBuffer) {
+        throw UnsupportedOperationException("a chain has no remaining space to fill")
+    }
+}
+
+/**
+ * Fills the remaining space in this buffer with the specified Short value.
+ *
+ * Uses optimized bulk writes (8 bytes at a time) when possible.
+ * The remaining space must be a multiple of 2 bytes, otherwise an exception is thrown.
+ *
+ * @param value The Short value to fill with
+ * @return This buffer for chaining
+ * @throws IllegalArgumentException if remaining space is not a multiple of 2
+ */
+fun WriteBuffer.fill(value: Short): WriteBuffer {
+    checkFillable()
+    val count = remaining()
+    require(count % Short.SIZE_BYTES == 0) { "Remaining space ($count) must be a multiple of 2 for Short fill" }
+    if (count == 0) return this
+
+    // Create a Long with the Short repeated 4 times for bulk writing
+    val s = value.toLong() and BufferConstants.SHORT_MASK.toLong()
+    val longValue = s * BufferConstants.SHORT_BROADCAST
+
+    // Write 8 bytes (4 shorts) at a time
+    var remaining = count
+    while (remaining >= Long.SIZE_BYTES) {
+        writeLong(longValue)
+        remaining -= Long.SIZE_BYTES
+    }
+
+    // Write remaining shorts
+    while (remaining >= Short.SIZE_BYTES) {
+        writeShort(value)
+        remaining -= Short.SIZE_BYTES
+    }
+    return this
+}
+
+/**
+ * Fills the remaining space in this buffer with the specified Int value.
+ *
+ * Uses optimized bulk writes (8 bytes at a time) when possible.
+ * The remaining space must be a multiple of 4 bytes, otherwise an exception is thrown.
+ *
+ * @param value The Int value to fill with
+ * @return This buffer for chaining
+ * @throws IllegalArgumentException if remaining space is not a multiple of 4
+ */
+fun WriteBuffer.fill(value: Int): WriteBuffer {
+    checkFillable()
+    val count = remaining()
+    require(count % Int.SIZE_BYTES == 0) { "Remaining space ($count) must be a multiple of 4 for Int fill" }
+    if (count == 0) return this
+
+    // Create a Long with the Int repeated twice for bulk writing
+    val i = value.toLong() and BufferConstants.INT_MASK
+    val longValue = i * BufferConstants.INT_BROADCAST
+
+    // Write 8 bytes (2 ints) at a time
+    var remaining = count
+    while (remaining >= Long.SIZE_BYTES) {
+        writeLong(longValue)
+        remaining -= Long.SIZE_BYTES
+    }
+
+    // Write remaining int if any
+    if (remaining >= Int.SIZE_BYTES) {
+        writeInt(value)
+    }
+    return this
+}
+
+/**
+ * Fills the remaining space in this buffer with the specified Long value.
+ *
+ * Writes [value] repeatedly using the buffer's byte order. The remaining space
+ * must be a multiple of 8 bytes, otherwise an exception is thrown.
+ *
+ * @param value The Long value to fill with
+ * @return This buffer for chaining
+ * @throws IllegalArgumentException if remaining space is not a multiple of 8
+ */
+fun WriteBuffer.fill(value: Long): WriteBuffer {
+    checkFillable()
+    val count = remaining()
+    require(count % Long.SIZE_BYTES == 0) { "Remaining space ($count) must be a multiple of 8 for Long fill" }
+    val iterations = count / Long.SIZE_BYTES
+    for (i in 0 until iterations) {
+        writeLong(value)
+    }
+    return this
+}

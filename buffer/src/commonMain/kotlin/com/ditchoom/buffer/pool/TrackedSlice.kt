@@ -429,24 +429,6 @@ internal class TrackedSlice(
         return this
     }
 
-    override fun fill(value: Short): WriteBuffer {
-        checkNotReleased()
-        inner.fill(value)
-        return this
-    }
-
-    override fun fill(value: Int): WriteBuffer {
-        checkNotReleased()
-        inner.fill(value)
-        return this
-    }
-
-    override fun fill(value: Long): WriteBuffer {
-        checkNotReleased()
-        inner.fill(value)
-        return this
-    }
-
     override fun xorMask(
         mask: Int,
         maskOffset: Int,
