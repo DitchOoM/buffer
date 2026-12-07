@@ -47,7 +47,7 @@ internal class CountingWriteBuffer : WriteBuffer {
         return this
     }
 
-    override fun writeString(
+    internal fun writeStringImpl(
         text: CharSequence,
         charset: Charset,
     ): WriteBuffer {

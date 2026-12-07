@@ -223,7 +223,7 @@ class MutableDataBuffer private constructor(
         position += length
     }
 
-    override fun readString(
+    internal fun readStringImpl(
         length: Int,
         charset: Charset,
     ): String {
@@ -390,7 +390,7 @@ class MutableDataBuffer private constructor(
         buffer.position(buffer.position() + bytesToCopy)
     }
 
-    override fun writeString(
+    internal fun writeStringImpl(
         text: CharSequence,
         charset: Charset,
     ): WriteBuffer {
@@ -406,7 +406,7 @@ class MutableDataBuffer private constructor(
         return this
     }
 
-    override fun <W> writeText(
+    internal fun <W> writeTextImpl(
         text: CharSequence,
         policy: TextPolicy<W, *>,
     ): W =
@@ -418,7 +418,7 @@ class MutableDataBuffer private constructor(
             position() - start
         }
 
-    override fun <D> readText(
+    internal fun <D> readTextImpl(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {
@@ -798,7 +798,7 @@ class MutableDataBufferSlice(
         position += length
     }
 
-    override fun readString(
+    internal fun readStringImpl(
         length: Int,
         charset: Charset,
     ): String {
@@ -963,7 +963,7 @@ class MutableDataBufferSlice(
         buffer.position(buffer.position() + bytesToCopy)
     }
 
-    override fun writeString(
+    internal fun writeStringImpl(
         text: CharSequence,
         charset: Charset,
     ): WriteBuffer {
@@ -979,7 +979,7 @@ class MutableDataBufferSlice(
         return this
     }
 
-    override fun <W> writeText(
+    internal fun <W> writeTextImpl(
         text: CharSequence,
         policy: TextPolicy<W, *>,
     ): W =
@@ -991,7 +991,7 @@ class MutableDataBufferSlice(
             position() - start
         }
 
-    override fun <D> readText(
+    internal fun <D> readTextImpl(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {

@@ -209,46 +209,6 @@ interface WriteBuffer : PositionBuffer {
     ) = set(index, double.toRawBits())
 
     /**
-     * Writes a string and advances position by the encoded byte length.
-     *
-     * See [ReadBuffer.readString] for charset support by platform.
-     *
-     * @param text The string to write
-     * @param charset Character encoding to use (default: UTF-8)
-     * @return This buffer for chaining
-     * @throws UnsupportedOperationException if the charset is not supported on this platform
-     */
-    fun writeString(
-        text: CharSequence,
-        charset: Charset = Charset.UTF8,
-    ): WriteBuffer
-
-    /**
-     * Writes [text] under the given [policy] and advances position by the bytes written.
-     *
-     * The result type is chosen by the policy — see [TextPolicy]. Guarantees, on every platform:
-     * - a fluent policy's `size(text)` reports exactly the bytes this call writes;
-     * - identical bytes for identical `(text, policy)` inputs;
-     * - rejection ([Utf8.Strict] throw, [Utf8.Checked] outcome) writes nothing (position unchanged);
-     * - insufficient remaining capacity throws [BufferOverflowException] — unreachable when the
-     *   buffer was sized from the same policy.
-     *
-     * This is the only text-encode member; platform implementations override it for fast paths.
-     * The default routes through [writeBytes] using the common reference encoder, so it is correct
-     * for any implementation, including wrappers. No `writeText(text)` member will ever be added;
-     * the one-argument form is provided as an extension and stays an extension.
-     */
-    fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            val bytes = Utf8TextEncoder.encodeSubstituting(t)
-            writeBytes(bytes)
-            bytes.size
-        }
-
-    /**
      * Writes all remaining bytes from the source buffer and advances both positions.
      *
      * After this operation:

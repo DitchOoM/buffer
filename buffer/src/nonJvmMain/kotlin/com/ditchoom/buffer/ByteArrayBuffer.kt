@@ -195,7 +195,7 @@ class ByteArrayBuffer(
         }
     }
 
-    override fun readString(
+    internal fun readStringImpl(
         length: Int,
         charset: Charset,
     ): String {
@@ -361,7 +361,7 @@ class ByteArrayBuffer(
         buffer.position(buffer.position() + size)
     }
 
-    override fun writeString(
+    internal fun writeStringImpl(
         text: CharSequence,
         charset: Charset,
     ): WriteBuffer {
@@ -372,7 +372,7 @@ class ByteArrayBuffer(
         return this
     }
 
-    override fun <W> writeText(
+    internal fun <W> writeTextImpl(
         text: CharSequence,
         policy: TextPolicy<W, *>,
     ): W =

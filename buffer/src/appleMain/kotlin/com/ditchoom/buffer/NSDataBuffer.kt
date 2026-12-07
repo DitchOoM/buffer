@@ -175,7 +175,7 @@ class NSDataBuffer(
         position += length
     }
 
-    override fun readString(
+    internal fun readStringImpl(
         length: Int,
         charset: Charset,
     ): String {
@@ -401,7 +401,7 @@ internal class NSDataBufferSlice(
         position += length
     }
 
-    override fun readString(
+    internal fun readStringImpl(
         length: Int,
         charset: Charset,
     ): String {

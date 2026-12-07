@@ -333,7 +333,7 @@ class ChainedWriteBuffer(
         openSegment(currentLink, resumeAt)
     }
 
-    override fun writeString(
+    internal fun writeStringImpl(
         text: CharSequence,
         charset: Charset,
     ): WriteBuffer {
@@ -342,7 +342,7 @@ class ChainedWriteBuffer(
         return this
     }
 
-    override fun <W> writeText(
+    internal fun <W> writeTextImpl(
         text: CharSequence,
         policy: TextPolicy<W, *>,
     ): W = dispatchWriteText(text, policy) { t -> writeUtf8Substituting(t) }
