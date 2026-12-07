@@ -93,8 +93,6 @@ interface WriteBuffer : PositionBuffer {
         length: Int,
     ): WriteBuffer
 
-    /** Writes an unsigned byte and advances position by 1. */
-    /** Sets an unsigned byte at the specified index without changing position. */
     /**
      * Writes a 16-bit signed integer at the current position and advances position by 2.
      *
@@ -130,8 +128,6 @@ interface WriteBuffer : PositionBuffer {
         return this
     }
 
-    /** Writes a 16-bit unsigned integer and advances position by 2. */
-    /** Sets a 16-bit unsigned integer at the specified index without changing position. */
     /**
      * Writes a 32-bit signed integer at the current position and advances position by 4.
      *
@@ -163,8 +159,6 @@ interface WriteBuffer : PositionBuffer {
         return this
     }
 
-    /** Writes a 32-bit unsigned integer and advances position by 4. */
-    /** Sets a 32-bit unsigned integer at the specified index without changing position. */
     /**
      * Writes a 64-bit signed integer at the current position and advances position by 8.
      *
@@ -196,8 +190,6 @@ interface WriteBuffer : PositionBuffer {
         return this
     }
 
-    /** Writes a 64-bit unsigned integer and advances position by 8. */
-    /** Sets a 64-bit unsigned integer at the specified index without changing position. */
     /** Writes a 32-bit IEEE 754 floating point and advances position by 4. */
     fun writeFloat(float: Float): WriteBuffer = writeInt(float.toRawBits())
 
@@ -411,5 +403,4 @@ interface WriteBuffer : PositionBuffer {
     // These methods write arrays of primitives efficiently.
     // Optimized implementations may use SIMD-like patterns (long-pairs)
     // for ~3x performance improvement on byte-swapping operations.
-
 }

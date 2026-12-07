@@ -225,66 +225,10 @@ class NativeBuffer private constructor(
     }
 
     // Whole FNV digest in C (one pointer materialization, raw arithmetic in the loop) — see buf_fnv1a_64.
-    override fun hashRange(
-        offset: Int,
-        length: Int,
-    ): Long {
-        checkOpen()
-        requireIndex(offset, length)
-        return nativeFnv1aHashRange(
-            (baseAddress + offset).toCPointer<ByteVar>()!!,
-            length,
-            bigEndian = !littleEndian,
-        )
-    }
-
     // Hex transform in C (raw pointer-to-pointer, shuffle-vectorized) when dest is also native — see
     // nativeEncodeHexInto / buf_hex_encode; falls back to the portable common path otherwise.
-    override fun encodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        upperCase: Boolean,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeEncodeHexInto(baseAddress, dest, offset, length, upperCase)
-    }
-
-    override fun decodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeDecodeHexInto(baseAddress, dest, offset, length)
-    }
-
     // Base64 transform in C when dest is also native — see nativeEncodeBase64Into / buf_base64_encode;
     // falls back to the portable common path otherwise.
-    override fun encodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        urlSafe: Boolean,
-        padded: Boolean,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeEncodeBase64Into(baseAddress, dest, offset, length, urlSafe, padded)
-    }
-
-    override fun decodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeDecodeBase64Into(baseAddress, dest, offset, length)
-    }
-
     override fun readByteArray(size: Int): ByteArray {
         checkOpen()
         if (size < 1) return ByteArray(0)
@@ -718,66 +662,6 @@ class NativeBuffer private constructor(
         }
     }
 
-    /**
-     * Optimized indexOf(Short) using native C implementation.
-     * When [aligned] is true, uses SIMD auto-vectorized aligned scanning.
-     */
-    override fun indexOf(
-        value: Short,
-        aligned: Boolean,
-    ): Int {
-        checkOpen()
-        val size = remaining()
-        if (size < 2) return -1
-        val nativeValue = if (littleEndian == nativeIsLittleEndian) value else value.reverseBytes()
-        val fn = if (aligned) ::buf_indexof_short_aligned else ::buf_indexof_short
-        return fn(
-            (ptr + positionValue)!!.reinterpret(),
-            size.convert(),
-            nativeValue.toUShort(),
-        ).toInt()
-    }
-
-    /**
-     * Optimized indexOf(Int) using native C implementation.
-     * When [aligned] is true, uses SIMD auto-vectorized aligned scanning.
-     */
-    override fun indexOf(
-        value: Int,
-        aligned: Boolean,
-    ): Int {
-        checkOpen()
-        val size = remaining()
-        if (size < Int.SIZE_BYTES) return -1
-        val nativeValue = if (littleEndian == nativeIsLittleEndian) value else value.reverseBytes()
-        val fn = if (aligned) ::buf_indexof_int_aligned else ::buf_indexof_int
-        return fn(
-            (ptr + positionValue)!!.reinterpret(),
-            size.convert(),
-            nativeValue.toUInt(),
-        ).toInt()
-    }
-
-    /**
-     * Optimized indexOf(Long) using native C implementation.
-     * When [aligned] is true, uses SIMD auto-vectorized aligned scanning.
-     */
-    override fun indexOf(
-        value: Long,
-        aligned: Boolean,
-    ): Int {
-        checkOpen()
-        val size = remaining()
-        if (size < Long.SIZE_BYTES) return -1
-        val nativeValue = if (littleEndian == nativeIsLittleEndian) value else value.reverseBytes()
-        val fn = if (aligned) ::buf_indexof_long_aligned else ::buf_indexof_long
-        return fn(
-            (ptr + positionValue)!!.reinterpret(),
-            size.convert(),
-            nativeValue.toULong(),
-        ).toInt()
-    }
-
     override val isFreed: Boolean get() = closed
 
     override fun freeNativeMemory() {
@@ -930,65 +814,9 @@ private class NativeBufferSlice(
     }
 
     // Whole FNV digest in C — see buf_fnv1a_64 and the matching override on NativeBuffer.
-    override fun hashRange(
-        offset: Int,
-        length: Int,
-    ): Long {
-        checkOpen()
-        requireIndex(offset, length)
-        return nativeFnv1aHashRange(
-            (baseAddress + offset).toCPointer<ByteVar>()!!,
-            length,
-            bigEndian = !littleEndian,
-        )
-    }
-
     // Hex transform in C — see nativeEncodeHexInto and the matching override on NativeBuffer.
-    override fun encodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        upperCase: Boolean,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeEncodeHexInto(baseAddress, dest, offset, length, upperCase)
-    }
-
-    override fun decodeHexInto(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeDecodeHexInto(baseAddress, dest, offset, length)
-    }
-
     // Base64 transform in C when dest is also native — see nativeEncodeBase64Into / buf_base64_encode;
     // falls back to the portable common path otherwise.
-    override fun encodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-        urlSafe: Boolean,
-        padded: Boolean,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeEncodeBase64Into(baseAddress, dest, offset, length, urlSafe, padded)
-    }
-
-    override fun decodeBase64Into(
-        dest: WriteBuffer,
-        offset: Int,
-        length: Int,
-    ) {
-        checkOpen()
-        requireIndex(offset, length)
-        nativeDecodeBase64Into(baseAddress, dest, offset, length)
-    }
-
     override fun readByteArray(size: Int): ByteArray {
         checkOpen()
         if (size < 1) return ByteArray(0)

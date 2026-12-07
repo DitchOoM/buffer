@@ -478,4 +478,3 @@ fun ReadBuffer.readDoubles(
         dest[i] = readDouble()
     }
 }
-

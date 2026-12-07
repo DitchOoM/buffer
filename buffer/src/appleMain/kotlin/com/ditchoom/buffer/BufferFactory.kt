@@ -35,18 +35,21 @@ internal actual val defaultBufferFactory: BufferFactory =
         ): PlatformBuffer = ByteArrayBuffer(array, byteOrder = byteOrder)
     }
 
-internal actual val managedBufferFactory: BufferFactory =
-    object : BufferFactory {
-        override fun allocate(
-            size: Int,
-            byteOrder: ByteOrder,
-        ): PlatformBuffer = ByteArrayBuffer(ByteArray(size), byteOrder = byteOrder)
+// An object, not a file-level val: K/N initializes a file's globals together, so a val here would
+// construct this factory (and link ByteArrayBuffer) for every caller of BufferFactory.Default.
+internal actual val managedBufferFactory: BufferFactory get() = ManagedBufferFactory
 
-        override fun wrap(
-            array: ByteArray,
-            byteOrder: ByteOrder,
-        ): PlatformBuffer = ByteArrayBuffer(array, byteOrder = byteOrder)
-    }
+private object ManagedBufferFactory : BufferFactory {
+    override fun allocate(
+        size: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer = ByteArrayBuffer(ByteArray(size), byteOrder = byteOrder)
+
+    override fun wrap(
+        array: ByteArray,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer = ByteArrayBuffer(array, byteOrder = byteOrder)
+}
 
 internal actual val sharedBufferFactory: BufferFactory = defaultBufferFactory
 
