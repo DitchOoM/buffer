@@ -12,6 +12,7 @@ import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeUByte
 import com.ditchoom.buffer.writeUInt
 import kotlin.test.Test

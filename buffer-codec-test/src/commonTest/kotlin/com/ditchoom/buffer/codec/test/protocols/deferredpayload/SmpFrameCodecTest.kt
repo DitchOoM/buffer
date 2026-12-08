@@ -2,7 +2,6 @@ package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.DecodeContext
@@ -16,6 +15,7 @@ import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.utf8Size
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeUShort
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -161,7 +161,7 @@ class SmpFrameCodecTest {
     fun underReadingPayloadCodecIsRejected() {
         val buf = BufferFactory.Default.allocate(32)
         buf.writeUShort(4u)
-        buf.writeString("abcd", Charset.UTF8)
+        buf.writeString("abcd")
         buf.resetForRead()
         val failure =
             assertFailsWith<DecodeException> {
@@ -391,7 +391,7 @@ class SmpFrameCodecTest {
     fun completeRejectsAnUnderReadingPayloadCodec() {
         val buf = BufferFactory.Default.allocate(32)
         buf.writeUShort(4u)
-        buf.writeString("abcd", Charset.UTF8)
+        buf.writeString("abcd")
         buf.resetForRead()
         val partial = ShortReadFrameCodec.partial(buf, DecodeContext.Empty)
         val failure = assertFailsWith<DecodeException> { partial.complete() }

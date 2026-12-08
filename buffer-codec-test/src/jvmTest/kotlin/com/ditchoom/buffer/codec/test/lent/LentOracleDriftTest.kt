@@ -85,10 +85,20 @@ class LentOracleDriftTest {
         source
             .lines()
             .filterNot { it.startsWith("package ") || it.startsWith("import com.ditchoom.mqtt.") }
+            .sortedImports()
             .joinToString("\n")
             .replace(Regex("""com\.ditchoom\.(mqtt\.(core|v5|v311)|buffer\.codec\.test\.lent\.mqtt)\s*\."""), "")
             .replace(Regex("""\s+"""), " ")
             .trim()
+
+    /** The block of `import` lines in sorted order, so an added import may sit where ktlint wants it. */
+    private fun List<String>.sortedImports(): List<String> {
+        val first = indexOfFirst { it.startsWith("import ") }
+        if (first < 0) return this
+        val last = indexOfLast { it.startsWith("import ") }
+        val block = subList(first, last + 1)
+        return if (block.all { it.startsWith("import ") }) subList(0, first) + block.sorted() + subList(last + 1, size) else this
+    }
 
     private fun sha256(text: String): String =
         MessageDigest
@@ -109,6 +119,8 @@ class LentOracleDriftTest {
                 "PropertyWire.kt" to listOf("getUnsignedShort"),
                 "Mqtt311Control.kt" to listOf("getUnsignedShort"),
                 "Mqtt311Publish.kt" to listOf("getUnsignedShort", "writeBytes"),
+                // mqtt's string calls pass `Charset.UTF8`, which only buffer-text accepts
+                "MqttText.kt" to listOf("text.readString", "text.writeString"),
             )
 
         val FILES =

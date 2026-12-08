@@ -1,9 +1,9 @@
 package com.ditchoom.onebrc
 
-import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.readString
 
 /**
  * Append-only arena of station-name bytes.

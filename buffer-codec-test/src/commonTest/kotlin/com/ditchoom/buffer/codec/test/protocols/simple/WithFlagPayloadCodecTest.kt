@@ -2,7 +2,6 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -11,6 +10,7 @@ import com.ditchoom.buffer.codec.test.PeekOutcome
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -84,7 +84,7 @@ class WithFlagPayloadCodecTest {
         val buf = BufferFactory.Default.allocate(8)
         buf.writeByte(0x01.toByte())
         buf.writeShort(3.toShort())
-        buf.writeString("hey", Charset.UTF8)
+        buf.writeString("hey")
         buf.resetForRead()
         val decoded = WithFlagPayloadCodec.decode(buf, DecodeContext.Empty)
         assertEquals(SmallFlags.WANT, decoded.flags)

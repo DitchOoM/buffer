@@ -1,6 +1,5 @@
 package com.ditchoom.onebrc
 
-import com.ditchoom.buffer.writeText
 import java.io.File
 
 internal actual fun onebrcTempFile(tag: String): String =

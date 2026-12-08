@@ -101,6 +101,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":buffer"))
+            implementation(project(":buffer-text"))
             implementation(project(":buffer-codec"))
         }
         commonTest.dependencies {
