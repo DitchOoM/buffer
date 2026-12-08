@@ -114,6 +114,41 @@ class HexCodecTest {
         assertFailsWith<IllegalArgumentException> { src.decodeHexInto(dest) }
     }
 
+    @Test
+    fun decodesExactlyTheHexDigitsAtEveryBlockPosition() {
+        for (value in 0..255) {
+            val c = value.toChar()
+            val digit = c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+            for (at in 0 until 70) {
+                val src = BufferFactory.Default.allocate(70)
+                for (i in 0 until 70) src.writeByte(if (i == at) value.toByte() else '7'.code.toByte())
+                src.resetForRead()
+                val dest = BufferFactory.Default.allocate(35)
+                if (digit) {
+                    src.decodeHexInto(dest)
+                    val nibble = c.digitToInt(16)
+                    assertEquals(if (at % 2 == 0) nibble * 16 + 7 else 7 * 16 + nibble, dest.get(at / 2).toInt() and 0xFF)
+                } else {
+                    val e = assertFailsWith<IllegalArgumentException> { src.decodeHexInto(dest) }
+                    assertEquals("invalid hex character at index $at", e.message)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aBadCharacterLeavesTheBytesAfterItUnwritten() {
+        for (at in 0 until 70) {
+            val src = textBuffer(CharArray(70) { if (it == at) 'g' else '1' }.concatToString())
+            val dest = BufferFactory.Default.allocate(35)
+            repeat(35) { dest.writeByte(0x55) }
+            dest.resetForWrite()
+            assertFailsWith<IllegalArgumentException> { src.decodeHexInto(dest) }
+            dest.setLimit(35)
+            for (i in 0 until 35) assertEquals(if (i < at / 2) 0x11 else 0x55, dest.get(i).toInt(), "bad $at, byte $i")
+        }
+    }
+
     // endregion
 
     // region round-trip
