@@ -1,12 +1,11 @@
 package com.ditchoom.buffer.benchmark
 
-import com.ditchoom.buffer.writeString
-import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeString
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit

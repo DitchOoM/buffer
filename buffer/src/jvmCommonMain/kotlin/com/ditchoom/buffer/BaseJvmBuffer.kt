@@ -3,7 +3,6 @@ package com.ditchoom.buffer
 import java.io.RandomAccessFile
 import java.nio.Buffer
 import java.nio.ByteBuffer
-import java.nio.CharBuffer
 
 // IndexOutOfBoundsException is exactly the type the JDK throws from absolute-index
 // ByteBuffer.get/put(index, ...) and System.arraycopy; it is the most specific catchable

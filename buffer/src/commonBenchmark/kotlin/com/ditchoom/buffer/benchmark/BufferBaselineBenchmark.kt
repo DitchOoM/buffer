@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.benchmark
 
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.PlatformBuffer

@@ -5,7 +5,6 @@ package com.ditchoom.buffer
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 /**
  * Pins the [MutableDataBuffer.writeString] behavior for ill-formed UTF-16 input.
@@ -62,5 +61,4 @@ class WriteStringUnpairedSurrogateTest {
         buffer.resetForRead()
         assertEquals("😀", buffer.readString(4))
     }
-
 }

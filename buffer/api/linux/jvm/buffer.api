@@ -47,8 +47,6 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public fun readInto ([BII)V
 	public fun readLong ()J
 	public fun readShort ()S
-	public fun readString (ILcom/ditchoom/buffer/Charset;)Ljava/lang/String;
-	public fun readText (ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public fun remaining ()I
 	public fun resetForRead ()V
 	public fun resetForWrite ()V
@@ -63,6 +61,7 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun toString ()Ljava/lang/String;
+	protected fun tryReadUtf8FromNative (I)Ljava/lang/String;
 	protected fun tryWriteUtf8LenientToNative (Ljava/lang/CharSequence;)Z
 	protected fun tryWriteUtf8ToNative (Ljava/lang/CharSequence;)Z
 	public fun unwrap ()Lcom/ditchoom/buffer/PlatformBuffer;
@@ -75,8 +74,6 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeString (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeText (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public fun xorMask (II)V
 	public fun xorMaskCopy (Lcom/ditchoom/buffer/ReadBuffer;II)V
 }
@@ -139,8 +136,8 @@ public final class com/ditchoom/buffer/BufferFactoryJvm {
 }
 
 public final class com/ditchoom/buffer/BufferFactoryKt {
-	public static final fun toReadBuffer (Ljava/lang/String;Lcom/ditchoom/buffer/Charset;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/ReadBuffer;
-	public static synthetic fun toReadBuffer$default (Ljava/lang/String;Lcom/ditchoom/buffer/Charset;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static final fun toReadBuffer (Ljava/lang/String;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static synthetic fun toReadBuffer$default (Ljava/lang/String;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 }
 
 public final class com/ditchoom/buffer/BufferHashKt {
@@ -217,10 +214,6 @@ public final class com/ditchoom/buffer/Charset : java/lang/Enum {
 	public static fun values ()[Lcom/ditchoom/buffer/Charset;
 }
 
-public final class com/ditchoom/buffer/CharsetEncoderHelperKt {
-	public static final fun toEncoder (Lcom/ditchoom/buffer/Charset;)Ljava/nio/charset/CharsetEncoder;
-}
-
 public abstract interface class com/ditchoom/buffer/CloseableBuffer {
 	public abstract fun isFreed ()Z
 }
@@ -247,14 +240,6 @@ public final class com/ditchoom/buffer/CountingBufferFactoryKt {
 public final class com/ditchoom/buffer/Crc32Kt {
 	public static final fun crc32 (Lcom/ditchoom/buffer/ReadBuffer;)I
 	public static final fun crc32 (Lcom/ditchoom/buffer/ReadBuffer;II)I
-}
-
-public final class com/ditchoom/buffer/DecimalParseKt {
-	public static final fun readDecimalAsLong (Lcom/ditchoom/buffer/ReadBuffer;II)J
-	public static final fun readFixedDecimalTenths (Lcom/ditchoom/buffer/ReadBuffer;I)I
-	public static final fun readFixedDecimalTenths (Lcom/ditchoom/buffer/ReadBuffer;II)I
-	public static final fun readSignedInt (Lcom/ditchoom/buffer/ReadBuffer;I)I
-	public static final fun readSignedInt (Lcom/ditchoom/buffer/ReadBuffer;II)I
 }
 
 public abstract interface class com/ditchoom/buffer/DecodedText {
@@ -344,7 +329,6 @@ public abstract class com/ditchoom/buffer/FluentTextPolicy : com/ditchoom/buffer
 	public synthetic fun decoded$com_ditchoom_buffer (Ljava/lang/String;)Ljava/lang/Object;
 	public final fun getDecoder ()Lcom/ditchoom/buffer/TextDecoder;
 	public final fun getEncoder ()Lcom/ditchoom/buffer/TextEncoder;
-	public synthetic fun rewrap$com_ditchoom_buffer (Ljava/lang/Object;Lcom/ditchoom/buffer/WriteBuffer;)Ljava/lang/Object;
 	public abstract fun size (Ljava/lang/CharSequence;)I
 	public synthetic fun written$com_ditchoom_buffer (Lcom/ditchoom/buffer/WriteBuffer;I)Ljava/lang/Object;
 }
@@ -479,7 +463,6 @@ public final class com/ditchoom/buffer/PlatformBuffer$DefaultImpls {
 	public static fun readInto (Lcom/ditchoom/buffer/PlatformBuffer;[BII)V
 	public static fun readLong (Lcom/ditchoom/buffer/PlatformBuffer;)J
 	public static fun readShort (Lcom/ditchoom/buffer/PlatformBuffer;)S
-	public static fun readText (Lcom/ditchoom/buffer/PlatformBuffer;ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public static fun remaining (Lcom/ditchoom/buffer/PlatformBuffer;)I
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;ID)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;IF)Lcom/ditchoom/buffer/WriteBuffer;
@@ -493,7 +476,6 @@ public final class com/ditchoom/buffer/PlatformBuffer$DefaultImpls {
 	public static fun writeInt (Lcom/ditchoom/buffer/PlatformBuffer;I)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun writeLong (Lcom/ditchoom/buffer/PlatformBuffer;J)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun writeShort (Lcom/ditchoom/buffer/PlatformBuffer;S)Lcom/ditchoom/buffer/WriteBuffer;
-	public static fun writeText (Lcom/ditchoom/buffer/PlatformBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public static fun xorMask (Lcom/ditchoom/buffer/PlatformBuffer;II)V
 	public static fun xorMaskCopy (Lcom/ditchoom/buffer/PlatformBuffer;Lcom/ditchoom/buffer/ReadBuffer;II)V
 }
@@ -547,9 +529,6 @@ public abstract interface class com/ditchoom/buffer/ReadBuffer : com/ditchoom/bu
 	public static synthetic fun readInto$default (Lcom/ditchoom/buffer/ReadBuffer;[BIIILjava/lang/Object;)V
 	public fun readLong ()J
 	public fun readShort ()S
-	public abstract fun readString (ILcom/ditchoom/buffer/Charset;)Ljava/lang/String;
-	public static synthetic fun readString$default (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/Charset;ILjava/lang/Object;)Ljava/lang/String;
-	public fun readText (ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public abstract fun resetForRead ()V
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public static synthetic fun slice$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
@@ -580,8 +559,6 @@ public final class com/ditchoom/buffer/ReadBuffer$DefaultImpls {
 	public static synthetic fun readInto$default (Lcom/ditchoom/buffer/ReadBuffer;[BIIILjava/lang/Object;)V
 	public static fun readLong (Lcom/ditchoom/buffer/ReadBuffer;)J
 	public static fun readShort (Lcom/ditchoom/buffer/ReadBuffer;)S
-	public static synthetic fun readString$default (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/Charset;ILjava/lang/Object;)Ljava/lang/String;
-	public static fun readText (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public static fun remaining (Lcom/ditchoom/buffer/ReadBuffer;)I
 	public static synthetic fun slice$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 }
@@ -594,8 +571,7 @@ public final class com/ditchoom/buffer/ReadBufferExtensionsKt {
 	public static final fun getUnsignedLong (Lcom/ditchoom/buffer/ReadBuffer;I)J
 	public static final fun getUnsignedShort (Lcom/ditchoom/buffer/ReadBuffer;I)S
 	public static final fun indexOf (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/ReadBuffer;)I
-	public static final fun indexOf (Lcom/ditchoom/buffer/ReadBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;)I
-	public static synthetic fun indexOf$default (Lcom/ditchoom/buffer/ReadBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;ILjava/lang/Object;)I
+	public static final fun indexOf (Lcom/ditchoom/buffer/ReadBuffer;Ljava/lang/CharSequence;)I
 	public static final fun readBytes (Lcom/ditchoom/buffer/ReadBuffer;I)Lcom/ditchoom/buffer/ReadBuffer;
 	public static final fun readDoubles (Lcom/ditchoom/buffer/ReadBuffer;I)[D
 	public static final fun readDoubles (Lcom/ditchoom/buffer/ReadBuffer;[DII)V
@@ -606,7 +582,6 @@ public final class com/ditchoom/buffer/ReadBufferExtensionsKt {
 	public static final fun readInts (Lcom/ditchoom/buffer/ReadBuffer;I)[I
 	public static final fun readInts (Lcom/ditchoom/buffer/ReadBuffer;[III)V
 	public static synthetic fun readInts$default (Lcom/ditchoom/buffer/ReadBuffer;[IIIILjava/lang/Object;)V
-	public static final fun readLine (Lcom/ditchoom/buffer/ReadBuffer;)Ljava/lang/CharSequence;
 	public static final fun readLongs (Lcom/ditchoom/buffer/ReadBuffer;I)[J
 	public static final fun readLongs (Lcom/ditchoom/buffer/ReadBuffer;[JII)V
 	public static synthetic fun readLongs$default (Lcom/ditchoom/buffer/ReadBuffer;[JIIILjava/lang/Object;)V
@@ -672,7 +647,6 @@ public final class com/ditchoom/buffer/ReadWriteBuffer$DefaultImpls {
 	public static fun readInto (Lcom/ditchoom/buffer/ReadWriteBuffer;[BII)V
 	public static fun readLong (Lcom/ditchoom/buffer/ReadWriteBuffer;)J
 	public static fun readShort (Lcom/ditchoom/buffer/ReadWriteBuffer;)S
-	public static fun readText (Lcom/ditchoom/buffer/ReadWriteBuffer;ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public static fun remaining (Lcom/ditchoom/buffer/ReadWriteBuffer;)I
 	public static fun set (Lcom/ditchoom/buffer/ReadWriteBuffer;ID)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/ReadWriteBuffer;IF)Lcom/ditchoom/buffer/WriteBuffer;
@@ -685,7 +659,6 @@ public final class com/ditchoom/buffer/ReadWriteBuffer$DefaultImpls {
 	public static fun writeInt (Lcom/ditchoom/buffer/ReadWriteBuffer;I)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun writeLong (Lcom/ditchoom/buffer/ReadWriteBuffer;J)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun writeShort (Lcom/ditchoom/buffer/ReadWriteBuffer;S)Lcom/ditchoom/buffer/WriteBuffer;
-	public static fun writeText (Lcom/ditchoom/buffer/ReadWriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 	public static fun xorMask (Lcom/ditchoom/buffer/ReadWriteBuffer;II)V
 	public static synthetic fun xorMask$default (Lcom/ditchoom/buffer/ReadWriteBuffer;IIILjava/lang/Object;)V
 	public static fun xorMaskCopy (Lcom/ditchoom/buffer/ReadWriteBuffer;Lcom/ditchoom/buffer/ReadBuffer;II)V
@@ -779,6 +752,13 @@ public abstract interface class com/ditchoom/buffer/TextEncoder {
 
 public final class com/ditchoom/buffer/TextEncoder$DefaultImpls {
 	public static fun size (Lcom/ditchoom/buffer/TextEncoder;Ljava/lang/CharSequence;)I
+}
+
+public final class com/ditchoom/buffer/TextExtensionsKt {
+	public static final fun readString (Lcom/ditchoom/buffer/ReadBuffer;I)Ljava/lang/String;
+	public static final fun readText (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
+	public static final fun writeString (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
+	public static final fun writeText (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 }
 
 public abstract interface class com/ditchoom/buffer/TextOutcome {
@@ -899,9 +879,6 @@ public abstract interface class com/ditchoom/buffer/WriteBuffer : com/ditchoom/b
 	public fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
-	public abstract fun writeString (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;)Lcom/ditchoom/buffer/WriteBuffer;
-	public static synthetic fun writeString$default (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;ILjava/lang/Object;)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeText (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 }
 
 public final class com/ditchoom/buffer/WriteBuffer$DefaultImpls {
@@ -919,8 +896,6 @@ public final class com/ditchoom/buffer/WriteBuffer$DefaultImpls {
 	public static fun writeInt (Lcom/ditchoom/buffer/WriteBuffer;I)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun writeLong (Lcom/ditchoom/buffer/WriteBuffer;J)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun writeShort (Lcom/ditchoom/buffer/WriteBuffer;S)Lcom/ditchoom/buffer/WriteBuffer;
-	public static synthetic fun writeString$default (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;ILjava/lang/Object;)Lcom/ditchoom/buffer/WriteBuffer;
-	public static fun writeText (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 }
 
 public final class com/ditchoom/buffer/WriteBufferExtensionsKt {
@@ -1098,8 +1073,6 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeString (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeText (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
 }
 
 public abstract interface class com/ditchoom/buffer/pool/PoolReleasable {
