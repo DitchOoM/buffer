@@ -11,6 +11,10 @@ open annotation class com.ditchoom.buffer.pool/RawPoolApi : kotlin/Annotation { 
     constructor <init>() // com.ditchoom.buffer.pool/RawPoolApi.<init>|<init>(){}[0]
 }
 
+open annotation class com.ditchoom.buffer/InternalBufferApi : kotlin/Annotation { // com.ditchoom.buffer/InternalBufferApi|null[0]
+    constructor <init>() // com.ditchoom.buffer/InternalBufferApi.<init>|<init>(){}[0]
+}
+
 final enum class com.ditchoom.buffer.pool/ThreadingMode : kotlin/Enum<com.ditchoom.buffer.pool/ThreadingMode> { // com.ditchoom.buffer.pool/ThreadingMode|null[0]
     enum entry MultiThreaded // com.ditchoom.buffer.pool/ThreadingMode.MultiThreaded|null[0]
     enum entry SingleThreaded // com.ditchoom.buffer.pool/ThreadingMode.SingleThreaded|null[0]

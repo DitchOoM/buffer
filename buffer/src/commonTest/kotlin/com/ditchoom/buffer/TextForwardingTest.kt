@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
+@OptIn(InternalBufferApi::class)
 class TextForwardingTest {
     /** Keeps its bytes in [inner]; a byte written through the wrapper itself fails the test. */
     private class Forwarding(

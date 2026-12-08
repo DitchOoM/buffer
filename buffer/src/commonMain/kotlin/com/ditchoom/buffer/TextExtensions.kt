@@ -67,6 +67,7 @@ internal expect fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence
 internal fun ReadBuffer.textTarget(): ReadBuffer = if (this is PlatformBuffer) unwrap() else this
 
 /** Same as [textTarget] for [writeText]. */
+@OptIn(InternalBufferApi::class)
 @Suppress("DEPRECATION")
 internal fun WriteBuffer.textWriteTarget(text: CharSequence): WriteBuffer =
     when (this) {
@@ -76,6 +77,7 @@ internal fun WriteBuffer.textWriteTarget(text: CharSequence): WriteBuffer =
     }
 
 /** Same as [textTarget] for [writeString]. */
+@OptIn(InternalBufferApi::class)
 @Suppress("DEPRECATION")
 internal fun WriteBuffer.stringWriteTarget(text: CharSequence): WriteBuffer =
     when (this) {

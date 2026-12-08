@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextForwarding
@@ -26,6 +27,7 @@ import com.ditchoom.buffer.utf8Size
  * returned slice before recycling the wrapper). This cuts one heap object per
  * encode call out of the hot wire-write path.
  */
+@OptIn(InternalBufferApi::class)
 internal class GrowableWriteBuffer :
     WriteBuffer,
     TextForwarding {
