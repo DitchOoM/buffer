@@ -3,8 +3,10 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.ChainTextSink
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.TextSinks
 import com.ditchoom.buffer.UnsafeMemory
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.managed
@@ -37,6 +39,11 @@ class ChainedWriteBuffer(
     override val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
     val maxBytes: Int = Int.MAX_VALUE,
 ) : WriteBuffer {
+    init {
+        // The text extensions reach a chain only through this, so a program that never builds one never links it.
+        TextSinks.chain = ChainText
+    }
+
     // Links in order: pooled chunks this chain owns, or slices of borrowed buffers ([linkBorrowed]).
     private val links = ArrayList<ReadBuffer>()
 
@@ -1094,4 +1101,12 @@ sealed class ChainStateException(
         val needed: Int,
         val max: Int,
     ) : ChainStateException("chain needed $needed byte(s) against a bound of $max")
+}
+
+/** The chain's end of [TextSinks]: lenient UTF-8 written straight into the chain's own links. */
+internal object ChainText : ChainTextSink {
+    override fun writeSubstituting(
+        writer: WriteBuffer,
+        text: CharSequence,
+    ): Int = if (writer is ChainedWriteBuffer) writer.writeUtf8Substituting(text) else -1
 }

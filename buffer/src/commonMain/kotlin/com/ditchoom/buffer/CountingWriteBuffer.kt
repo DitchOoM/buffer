@@ -12,6 +12,11 @@ package com.ditchoom.buffer
 internal class CountingWriteBuffer : WriteBuffer {
     private var count = 0
 
+    init {
+        // The text extensions reach a counter only through this, so a program that never builds one never links it.
+        TextSinks.counting = CountingText
+    }
+
     override val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN
 
     override fun position(): Int = count
@@ -68,4 +73,12 @@ internal class CountingWriteBuffer : WriteBuffer {
         source.checkAbsoluteReadRange(sourceOffset, length)
         count += length
     }
+}
+
+/** The counter's end of [TextSinks]: the bytes lenient UTF-8 would take, counted and not written. */
+internal object CountingText : ChainTextSink {
+    override fun writeSubstituting(
+        writer: WriteBuffer,
+        text: CharSequence,
+    ): Int = if (writer is CountingWriteBuffer) writer.countUtf8(text) else -1
 }

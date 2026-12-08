@@ -27,7 +27,7 @@ internal actual fun WriteBuffer.writeUtf8StringPlatform(text: CharSequence) {
         is ByteArrayBuffer -> writeUtf8String(text)
         else -> {
             val target = textWriteTarget()
-            if (target === this) writeUtf8SubstitutingCommon(text) else target.writeUtf8StringPlatform(text)
+            if (target === this) writeUtf8SubstitutingFallback(text) else target.writeUtf8StringPlatform(text)
         }
     }
 }
@@ -38,6 +38,6 @@ internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence
         is ByteArrayBuffer -> writeUtf8Substituting(text)
         else -> {
             val target = textWriteTarget()
-            if (target === this) writeUtf8SubstitutingCommon(text) else target.writeUtf8SubstitutingPlatform(text)
+            if (target === this) writeUtf8SubstitutingFallback(text) else target.writeUtf8SubstitutingPlatform(text)
         }
     }

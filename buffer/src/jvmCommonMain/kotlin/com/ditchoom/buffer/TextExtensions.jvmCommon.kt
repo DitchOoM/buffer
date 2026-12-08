@@ -23,13 +23,13 @@ internal actual fun <D> ReadBuffer.readTextPlatform(
 internal actual fun WriteBuffer.writeUtf8StringPlatform(text: CharSequence) {
     val jvm = jvmWriteTarget()
     if (jvm == null) {
-        writeUtf8SubstitutingCommon(text)
+        writeUtf8SubstitutingFallback(text)
     } else {
         jvm.writeUtf8StringJvm(text)
     }
 }
 
 internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int {
-    val jvm = jvmWriteTarget() ?: return writeUtf8SubstitutingCommon(text)
+    val jvm = jvmWriteTarget() ?: return writeUtf8SubstitutingFallback(text)
     return jvm.writeUtf8SubstitutingJvm(text)
 }
