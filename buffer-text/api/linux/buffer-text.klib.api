@@ -5,7 +5,6 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-
 // Library unique name: <com.ditchoom:buffer-text>
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/indexOf(kotlin/CharSequence, com.ditchoom.buffer/Charset): kotlin/Int // com.ditchoom.buffer.text/indexOf|indexOf@com.ditchoom.buffer.ReadBuffer(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readDecimalAsLong(kotlin/Int, kotlin/Int): kotlin/Long // com.ditchoom.buffer.text/readDecimalAsLong|readDecimalAsLong@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
