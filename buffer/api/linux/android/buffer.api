@@ -392,6 +392,9 @@ public final class com/ditchoom/buffer/HexStringKt {
 	public static synthetic fun toHexString$default (Lcom/ditchoom/buffer/ReadBuffer;ZILjava/lang/Object;)Ljava/lang/String;
 }
 
+public abstract interface annotation class com/ditchoom/buffer/InternalBufferApi : java/lang/annotation/Annotation {
+}
+
 public class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBuffer {
 	public static final field CREATOR Landroid/os/Parcelable$Creator;
 	public static final field Companion Lcom/ditchoom/buffer/JvmBuffer$Companion;
