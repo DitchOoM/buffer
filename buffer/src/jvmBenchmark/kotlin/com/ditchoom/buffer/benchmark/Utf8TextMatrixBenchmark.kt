@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.BaseJvmBuffer
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
@@ -106,7 +108,7 @@ open class Utf8TextMatrixBenchmark {
     @Benchmark
     fun encodeWriteString(): Int {
         target.position(0)
-        if (!lone) target.writeString(text, Charset.UTF8)
+        if (!lone) target.writeString(text)
         return target.position()
     }
 

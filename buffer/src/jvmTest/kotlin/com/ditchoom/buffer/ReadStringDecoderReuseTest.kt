@@ -22,7 +22,7 @@ class ReadStringDecoderReuseTest {
         // 0xC3 starts a 2-byte sequence; 0x28 '(' is not a valid continuation byte.
         val buffer = bufferOf(byteArrayOf(0xC3.toByte(), 0x28))
         assertFailsWith<java.nio.charset.CharacterCodingException> {
-            buffer.readString(2, Charset.UTF8)
+            buffer.readString(2)
         }
     }
 
@@ -30,11 +30,11 @@ class ReadStringDecoderReuseTest {
     fun `reused decoder is reset between calls after a malformed read`() {
         val malformed = bufferOf(byteArrayOf(0xC3.toByte(), 0x28))
         assertFailsWith<java.nio.charset.CharacterCodingException> {
-            malformed.readString(2, Charset.UTF8)
+            malformed.readString(2)
         }
         // A subsequent well-formed read on the same thread must not inherit stale decoder state.
         val ok = bufferOf("hello".encodeToByteArray())
-        assertEquals("hello", ok.readString(5, Charset.UTF8))
+        assertEquals("hello", ok.readString(5))
     }
 
     @Test
@@ -44,15 +44,15 @@ class ReadStringDecoderReuseTest {
         val big = "A".repeat(5000)
         val small = "hi"
         val bigger = "Z".repeat(9000)
-        assertEquals(big, bufferOf(big.encodeToByteArray()).readString(5000, Charset.UTF8))
-        assertEquals(small, bufferOf(small.encodeToByteArray()).readString(2, Charset.UTF8))
-        assertEquals(bigger, bufferOf(bigger.encodeToByteArray()).readString(9000, Charset.UTF8))
+        assertEquals(big, bufferOf(big.encodeToByteArray()).readString(5000))
+        assertEquals(small, bufferOf(small.encodeToByteArray()).readString(2))
+        assertEquals(bigger, bufferOf(bigger.encodeToByteArray()).readString(9000))
     }
 
     @Test
     fun `multibyte and emoji round-trip through the reused CharBuffer`() {
         val text = "é世ü界😀"
         val bytes = text.encodeToByteArray()
-        assertEquals(text, bufferOf(bytes).readString(bytes.size, Charset.UTF8))
+        assertEquals(text, bufferOf(bytes).readString(bytes.size))
     }
 }

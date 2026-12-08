@@ -1,5 +1,10 @@
 package com.ditchoom.buffer.text
 
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.writeString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

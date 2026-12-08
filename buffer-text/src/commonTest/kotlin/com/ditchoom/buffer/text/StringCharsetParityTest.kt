@@ -1,12 +1,16 @@
-package com.ditchoom.buffer
+package com.ditchoom.buffer.text
 
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.Charset
+import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.managed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Cross-platform contract test for [WriteBuffer.writeString] / [ReadBuffer.readString].
+ * Cross-platform contract test for writeString / readString with a charset.
  *
  * The [Charset] enum exposes nine values, but per-platform support is uneven:
  * the JS/WasmJs backends encode UTF-8 only and decode a subset, while JVM /
@@ -90,5 +94,28 @@ class StringCharsetParityTest {
                 "UTF-8 round-trip failed ($factoryName)",
             )
         }
+    }
+
+    @Test
+    fun encoding() {
+        val string = "yolo swag lyfestyle"
+        var successfulCount = 0
+        Charset.values().forEach {
+            val stringBuffer = BufferFactory.managed().allocate(80)
+            try {
+                stringBuffer.writeString(string, it)
+                stringBuffer.resetForRead()
+                assertEquals(
+                    string,
+                    stringBuffer.readString(stringBuffer.remaining(), it),
+                    it.toString(),
+                )
+                successfulCount++
+            } catch (_: UnsupportedOperationException) {
+                // Intentionally ignored: this charset is not supported on the current platform,
+                // so we skip it and rely on successfulCount to assert at least one charset worked.
+            }
+        }
+        assertTrue { successfulCount > 0 }
     }
 }

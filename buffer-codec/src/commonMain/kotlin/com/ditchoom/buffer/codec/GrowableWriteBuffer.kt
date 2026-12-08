@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Charset
@@ -151,15 +152,6 @@ internal class GrowableWriteBuffer : WriteBuffer {
     ): WriteBuffer {
         ensureCapacity(length)
         requireInner().writeBytes(bytes, offset, length)
-        return this
-    }
-
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        ensureCapacity((text.length * charset.maxBytesPerChar).toInt())
-        requireInner().writeString(text, charset)
         return this
     }
 

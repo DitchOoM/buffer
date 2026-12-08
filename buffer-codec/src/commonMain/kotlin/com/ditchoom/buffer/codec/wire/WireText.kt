@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.codec.wire
 
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
@@ -159,7 +161,7 @@ object WireText {
         val saved = input.position()
         input.position(start)
         try {
-            return input.readString(length, Charset.UTF8)
+            return input.readString(length)
         } finally {
             input.position(saved)
         }
@@ -171,7 +173,7 @@ object WireText {
         text: String,
         size: Int,
     ) {
-        if (size > 0) out.writeString(text, Charset.UTF8)
+        if (size > 0) out.writeString(text)
     }
 
     /** An owned heap copy of the [length] bytes at absolute [start], positioned for reading. */

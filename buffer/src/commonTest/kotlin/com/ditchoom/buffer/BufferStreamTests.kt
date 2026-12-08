@@ -1414,7 +1414,7 @@ class BufferStreamTests {
         val text = "Hello"
         val buffer = BufferFactory.managed().allocate(header.size + text.length)
         buffer.writeBytes(header)
-        buffer.writeString(text, Charset.UTF8)
+        buffer.writeString(text)
         buffer.resetForRead()
         processor.append(buffer)
 
@@ -1425,7 +1425,7 @@ class BufferStreamTests {
         // the returned buffer has position=2, and readString must work from there
         val payload = processor.readBuffer(5)
         assertEquals(5, payload.remaining())
-        assertEquals("Hello", payload.readString(5, Charset.UTF8))
+        assertEquals("Hello", payload.readString(5))
 
         processor.release()
         pool.clear()

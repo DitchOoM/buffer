@@ -1,5 +1,6 @@
 package com.ditchoom.onebrc
 
+import com.ditchoom.buffer.readString
 import kotlin.math.floor
 import kotlin.math.round
 import kotlin.test.Test

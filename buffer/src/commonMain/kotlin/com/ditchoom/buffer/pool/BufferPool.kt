@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.pool
 
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.processor
 
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.codec.schema.CodecSchemaParser
 import com.ditchoom.buffer.codec.schema.SchemaRecord
 import com.ditchoom.buffer.codec.schema.renderSchemaRecords

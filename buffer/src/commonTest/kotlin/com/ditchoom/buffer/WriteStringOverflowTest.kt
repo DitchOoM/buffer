@@ -65,7 +65,7 @@ class WriteStringOverflowTest {
             buffer.writeString("hello") // exactly 5 UTF-8 bytes
             buffer.resetForRead()
             assertEquals(5, buffer.remaining(), "[$name] full string must be written")
-            assertEquals("hello", buffer.readString(5, Charset.UTF8).toString(), "[$name] round-trip")
+            assertEquals("hello", buffer.readString(5).toString(), "[$name] round-trip")
         }
     }
 }

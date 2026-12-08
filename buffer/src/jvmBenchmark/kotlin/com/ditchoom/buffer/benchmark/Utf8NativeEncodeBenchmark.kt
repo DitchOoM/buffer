@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
@@ -64,7 +65,7 @@ open class Utf8NativeEncodeBenchmark {
                 warm.position(0)
                 warm.writeText(ascii, Utf8.Lenient)
                 warm.position(0)
-                warm.writeString(ascii, Charset.UTF8)
+                warm.writeString(ascii)
             }
         }
     }
@@ -79,7 +80,7 @@ open class Utf8NativeEncodeBenchmark {
     @Benchmark
     fun strict(): Int {
         target.position(0)
-        target.writeString(text, Charset.UTF8)
+        target.writeString(text)
         return target.position()
     }
 }

@@ -1,5 +1,6 @@
 package com.ditchoom.onebrc
 
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer

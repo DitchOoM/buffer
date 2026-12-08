@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -60,7 +62,7 @@ object AsciiStringCodec : Codec<String> {
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
-    ): String = buffer.readString(buffer.remaining(), Charset.UTF8)
+    ): String = buffer.readString(buffer.remaining())
 
     override fun encode(
         buffer: WriteBuffer,
@@ -79,7 +81,7 @@ object AsciiStringCodec : Codec<String> {
                 )
             }
         }
-        buffer.writeString(value, Charset.UTF8)
+        buffer.writeString(value)
     }
 
     override fun wireSize(

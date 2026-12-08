@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
@@ -77,7 +78,7 @@ open class WriteStringBenchmark {
 
     private fun write(text: String): Int {
         destination.position(0)
-        destination.writeString(text, Charset.UTF8)
+        destination.writeString(text)
         return destination.position()
     }
 

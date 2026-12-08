@@ -187,7 +187,7 @@ class TextPolicyTests {
         for (sizing in listOf(SizeHint.Exact, SizeHint.UpperBound, SizeHint.BytesPerChar(3f))) {
             val readBuffer = text.toReadBuffer(Utf8.Lenient, sizing)
             assertEquals(expectedBytes, readBuffer.remaining(), "sizing $sizing must expose exactly the text bytes")
-            assertEquals(text, readBuffer.readString(expectedBytes, Charset.UTF8), "round-trip [$sizing]")
+            assertEquals(text, readBuffer.readString(expectedBytes), "round-trip [$sizing]")
         }
     }
 

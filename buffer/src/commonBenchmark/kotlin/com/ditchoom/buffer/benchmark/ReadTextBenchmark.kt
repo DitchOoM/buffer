@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
@@ -116,7 +118,7 @@ open class ReadTextBenchmark {
         /** Encode [text] to UTF-8 into a fresh buffer and flip it for reading. */
         private fun encode(text: String): Source {
             val buffer = BufferFactory.Default.allocate(text.length * MAX_UTF8_BYTES_PER_CHAR)
-            buffer.writeString(text, Charset.UTF8)
+            buffer.writeString(text)
             val byteLength = buffer.position()
             buffer.resetForRead()
             return Source(buffer, byteLength)

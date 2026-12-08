@@ -151,7 +151,7 @@ class WriteStringBenchmarkTest {
         buf: NativeBuffer,
         text: String,
     ) {
-        buf.writeString(text, Charset.UTF8)
+        buf.writeString(text)
     }
 
     /** Option 1: encodeToByteArray + writeBytes */

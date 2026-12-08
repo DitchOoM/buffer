@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.processor
 
+import com.ditchoom.buffer.readText
 import com.tschuchort.compiletesting.JvmCompilationResult
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile

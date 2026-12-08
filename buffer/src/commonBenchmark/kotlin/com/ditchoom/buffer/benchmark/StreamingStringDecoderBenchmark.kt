@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
@@ -136,7 +138,7 @@ open class StreamingStringDecoderBenchmark {
     @Benchmark
     fun baselineReadStringAscii(): Int {
         asciiBuffer.position(0)
-        val str = asciiBuffer.readString(asciiBuffer.remaining(), Charset.UTF8)
+        val str = asciiBuffer.readString(asciiBuffer.remaining())
         return str.length
     }
 
@@ -157,7 +159,7 @@ open class StreamingStringDecoderBenchmark {
     @Benchmark
     fun baselineReadStringAsciiHeap(): Int {
         asciiHeapBuffer.position(0)
-        val str = asciiHeapBuffer.readString(asciiHeapBuffer.remaining(), Charset.UTF8)
+        val str = asciiHeapBuffer.readString(asciiHeapBuffer.remaining())
         return str.length
     }
 
@@ -238,7 +240,7 @@ open class StreamingStringDecoderBenchmark {
         ): PlatformBuffer {
             // Encode pattern once into a temporary buffer to get exact byte length
             val patternBuffer = BufferFactory.Default.allocate(pattern.length * 4)
-            patternBuffer.writeString(pattern, Charset.UTF8)
+            patternBuffer.writeString(pattern)
             val patternByteLen = patternBuffer.position()
             patternBuffer.resetForRead()
 

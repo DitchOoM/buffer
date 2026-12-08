@@ -337,9 +337,9 @@ class FfmBufferTest {
     fun `string operations work`() =
         createFfmBuffer(256).use { buffer ->
             val text = "Hello, FFM Buffer!"
-            buffer.writeString(text, Charset.UTF8)
+            buffer.writeString(text)
             buffer.resetForRead()
-            val result = buffer.readString(buffer.remaining(), Charset.UTF8)
+            val result = buffer.readString(buffer.remaining())
             assertEquals(text, result)
         }
 

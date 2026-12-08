@@ -1,5 +1,8 @@
 package com.ditchoom.buffer.codec.annotations
 
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.writeString
+
 /**
  * Marks a data class or sealed interface as a protocol message.
  * KSP will generate a `Codec` implementation for this type at compile time.
@@ -610,6 +613,7 @@ annotation class When(
  * via `@UseCodec` — the `AsciiStringCodec` source is the canonical template:
  *
  * ```kotlin
+ * // readString / writeString with a charset: com.ditchoom.buffer.text (artifact buffer-text)
  * object Latin1StringCodec : Codec<String> {
  *     override fun decode(buffer: ReadBuffer, context: DecodeContext): String =
  *         buffer.readString(buffer.remaining(), Charset.ISOLatin1)
