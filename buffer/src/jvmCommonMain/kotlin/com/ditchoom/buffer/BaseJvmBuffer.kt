@@ -3,7 +3,6 @@ package com.ditchoom.buffer
 import java.io.RandomAccessFile
 import java.nio.Buffer
 import java.nio.ByteBuffer
-import java.nio.CharBuffer
 
 // IndexOutOfBoundsException is exactly the type the JDK throws from absolute-index
 // ByteBuffer.get/put(index, ...) and System.arraycopy; it is the most specific catchable
@@ -353,14 +352,14 @@ abstract class BaseJvmBuffer protected constructor(
         return this
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8StringJvm(length: Int): String = decodeUtf8String(length)
+
+    /** The UTF-8 [ReadBuffer.readString] body. The FFM buffers override it to decode straight off a native address. */
+    protected open fun decodeUtf8String(length: Int): String {
         val finalPosition = buffer.position() + length
         val readBuffer = byteBuffer.asReadOnlyBuffer()
         (readBuffer as Buffer).limit(finalPosition)
-        val decoded = charset.toDecoder().decodeReusing(readBuffer, length)
+        val decoded = utf8Decoder.get().decodeReusing(readBuffer, length)
         buffer.position(finalPosition)
         return decoded
     }
@@ -490,31 +489,10 @@ abstract class BaseJvmBuffer protected constructor(
         return this
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        // UTF-8 never wraps the text in a CharBuffer (56 B a call). One pass on every buffer kind: an
-        // unpaired surrogate throws where the encoder meets it, and the position stays where it was.
-        if (charset == Charset.UTF8) {
-            if (!tryWriteUtf8ToNative(text)) writeUtf8Rejecting(text)
-            return this
-        }
-        val encoder = charset.toEncoder()
-        encoder.reset()
-        val result = encoder.encode(CharBuffer.wrap(text), byteBuffer, true)
-        if (result.isOverflow) {
-            throw BufferOverflowException(
-                "Buffer overflow: cannot encode $charset string of ${text.length} char(s) at position " +
-                    "${position()} (limit=${limit()}, remaining=${remaining()})",
-            )
-        }
-        if (result.isError) {
-            // Malformed input or unmappable character: surface the JDK's typed CharacterCodingException
-            // rather than silently emitting a partial/substituted encoding.
-            result.throwException()
-        }
-        return this
+    // UTF-8 never wraps the text in a CharBuffer (56 B a call). One pass on every buffer kind: an
+    // unpaired surrogate throws where the encoder meets it, and the position stays where it was.
+    internal fun writeUtf8StringJvm(text: CharSequence) {
+        if (!tryWriteUtf8ToNative(text)) writeUtf8Rejecting(text)
     }
 
     /**
@@ -531,12 +509,7 @@ abstract class BaseJvmBuffer protected constructor(
      */
     protected open fun tryWriteUtf8LenientToNative(text: CharSequence): Boolean = false
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W = dispatchWriteText(text, policy) { t -> writeUtf8Substituting(t) }
-
-    override fun <D> readText(
+    internal fun <D> readUtf8TextJvm(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {
@@ -601,7 +574,7 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     /** Encodes with U+FFFD substitution and returns the bytes written. */
-    private fun writeUtf8Substituting(text: CharSequence): Int {
+    internal fun writeUtf8SubstitutingJvm(text: CharSequence): Int {
         val start = position()
         val destination = byteBuffer
         if (destination.hasArray()) {

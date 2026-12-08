@@ -24,6 +24,7 @@ buffer-codec-test
 buffer-compression
 buffer-crypto
 buffer-flow
+buffer-text
 buffer-kotlinx-io
 buffer-ktor
 buffer-okio

@@ -245,14 +245,8 @@ class NativeBuffer private constructor(
         positionValue += length
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         checkOpen()
-        if (charset != Charset.UTF8) {
-            throw UnsupportedOperationException("NativeBuffer only supports UTF-8 charset. Got: $charset")
-        }
         if (length == 0) return ""
         requireReadable(length)
         val result = simdutfDecodeUtf8((ptr + positionValue)!!, length)
@@ -412,17 +406,11 @@ class NativeBuffer private constructor(
         writeBytes(buffer.readByteArray(size))
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
+    internal fun writeUtf8String(text: CharSequence) {
         checkOpen()
-        if (charset != Charset.UTF8) {
-            throw UnsupportedOperationException("NativeBuffer only supports UTF-8 charset. Got: $charset")
-        }
         val str = text.toString()
         val len = str.length
-        if (len == 0) return this
+        if (len == 0) return
         // Pin the chars once and let simdutf do both jobs from the same pointer: measure the
         // encoded UTF-8 byte length, then transcode. This replaces the former str.utf8Length()
         // Kotlin char loop (CharSequence#get virtual dispatch + Int boxing), which walked the
@@ -443,30 +431,24 @@ class NativeBuffer private constructor(
                 ).toInt()
             }
         positionValue += written
-        return this
     }
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            // simdutf transcodes well-formed text in one pass but whole-write no-ops on any
-            // unpaired surrogate (position unchanged). The rare ill-formed case falls back to
-            // the common substituting encoder so the U+FFFD byte contract still holds.
-            val start = position()
-            writeString(t, Charset.UTF8)
-            if (position() == start && t.isNotEmpty()) {
-                writeBytes(Utf8TextEncoder.encodeSubstituting(t))
-            }
-            position() - start
+    // simdutf transcodes well-formed text in one pass but whole-write no-ops on any unpaired surrogate
+    // (position unchanged). The rare ill-formed case falls back to the common substituting encoder so
+    // the U+FFFD byte contract still holds.
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
+        val start = position()
+        writeUtf8String(text)
+        if (position() == start && text.isNotEmpty()) {
+            writeBytes(Utf8TextEncoder.encodeSubstituting(text))
         }
+        return position() - start
+    }
 
-    override fun <D> readText(
+    internal fun <D> readTextNative(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {
-        if (policy is CustomTextPolicy) return dispatchReadText(this, length, policy)
         val start = position()
         // Explicit, before any decode or staging: a hostile length must raise the same catchable
         // underflow here as on every other platform, rather than whatever identity the platform
@@ -480,7 +462,7 @@ class NativeBuffer private constructor(
         return try {
             // simdutf decode straight from native memory — probe-verified to reject exactly
             // the ill-formed vector set (typed CharacterCodingException, position unchanged).
-            policy.decoded(readString(length, Charset.UTF8))
+            policy.decoded(readUtf8String(length))
         } catch (
             @Suppress("SwallowedException") e: CharacterCodingException,
         ) {
@@ -495,7 +477,7 @@ class NativeBuffer private constructor(
                 }
                 Utf8.Strict, Utf8.Checked ->
                     policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
-                is CustomTextPolicy -> error("unreachable: handled above")
+                is CustomTextPolicy -> error("unreachable: handled by readText")
             }
         }
     }
@@ -683,7 +665,7 @@ class NativeBuffer private constructor(
  * the parent's buffer because [baseAddress] aliases parent.nativeAddress
  * + sliceOffset.
  */
-private class NativeBufferSlice(
+internal class NativeBufferSlice(
     private val baseAddress: Long,
     override val capacity: Int,
     override val byteOrder: ByteOrder,
@@ -833,14 +815,8 @@ private class NativeBufferSlice(
         positionValue += length
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         checkOpen()
-        if (charset != Charset.UTF8) {
-            throw UnsupportedOperationException("NativeBuffer only supports UTF-8 charset. Got: $charset")
-        }
         if (length == 0) return ""
         requireReadable(length)
         val ptr = (baseAddress + positionValue).toCPointer<ByteVar>()!!
@@ -979,17 +955,11 @@ private class NativeBufferSlice(
         writeBytes(buffer.readByteArray(size))
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
+    internal fun writeUtf8String(text: CharSequence) {
         checkOpen()
-        if (charset != Charset.UTF8) {
-            throw UnsupportedOperationException("NativeBuffer slice only supports UTF-8 charset. Got: $charset")
-        }
         val str = text.toString()
         val len = str.length
-        if (len == 0) return this
+        if (len == 0) return
         // Pin the chars once and let simdutf both measure the encoded UTF-8 byte length and
         // transcode from the same pointer, replacing the former str.utf8Length() char loop.
         val chars = str.toCharArray()
@@ -1007,30 +977,24 @@ private class NativeBufferSlice(
                 ).toInt()
             }
         positionValue += written
-        return this
     }
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            // simdutf transcodes well-formed text in one pass but whole-write no-ops on any
-            // unpaired surrogate (position unchanged). The rare ill-formed case falls back to
-            // the common substituting encoder so the U+FFFD byte contract still holds.
-            val start = position()
-            writeString(t, Charset.UTF8)
-            if (position() == start && t.isNotEmpty()) {
-                writeBytes(Utf8TextEncoder.encodeSubstituting(t))
-            }
-            position() - start
+    // simdutf transcodes well-formed text in one pass but whole-write no-ops on any unpaired surrogate
+    // (position unchanged). The rare ill-formed case falls back to the common substituting encoder so
+    // the U+FFFD byte contract still holds.
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
+        val start = position()
+        writeUtf8String(text)
+        if (position() == start && text.isNotEmpty()) {
+            writeBytes(Utf8TextEncoder.encodeSubstituting(text))
         }
+        return position() - start
+    }
 
-    override fun <D> readText(
+    internal fun <D> readTextNative(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {
-        if (policy is CustomTextPolicy) return dispatchReadText(this, length, policy)
         val start = position()
         // Explicit, before any decode or staging: a hostile length must raise the same catchable
         // underflow here as on every other platform, rather than whatever identity the platform
@@ -1044,7 +1008,7 @@ private class NativeBufferSlice(
         return try {
             // simdutf decode straight from native memory — probe-verified to reject exactly
             // the ill-formed vector set (typed CharacterCodingException, position unchanged).
-            policy.decoded(readString(length, Charset.UTF8))
+            policy.decoded(readUtf8String(length))
         } catch (
             @Suppress("SwallowedException") e: CharacterCodingException,
         ) {
@@ -1059,7 +1023,7 @@ private class NativeBufferSlice(
                 }
                 Utf8.Strict, Utf8.Checked ->
                     policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
-                is CustomTextPolicy -> error("unreachable: handled above")
+                is CustomTextPolicy -> error("unreachable: handled by readText")
             }
         }
     }

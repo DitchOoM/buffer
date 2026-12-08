@@ -2,6 +2,7 @@
 
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toHexString
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.DelicateCoroutinesApi

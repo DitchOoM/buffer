@@ -61,10 +61,10 @@ class WriteStringMicroBenchTest {
         // Warmup.
         repeat(WARMUP_ITERS) {
             dst.position(0)
-            dst.writeString(text, Charset.UTF8)
+            dst.writeString(text)
         }
         dst.position(0)
-        dst.writeString(text, Charset.UTF8)
+        dst.writeString(text)
         val byteLen = dst.position()
 
         var iters = 0L
@@ -73,7 +73,7 @@ class WriteStringMicroBenchTest {
             // Run a batch between clock reads so the timer check isn't the bottleneck.
             repeat(BATCH) {
                 dst.position(0)
-                dst.writeString(text, Charset.UTF8)
+                dst.writeString(text)
             }
             iters += BATCH
         }

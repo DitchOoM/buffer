@@ -2,6 +2,7 @@
 
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.HostManager
@@ -88,6 +89,18 @@ kotlin {
             compileTaskProvider.configure {
                 compilerOptions {
                     freeCompilerArgs.add("-Xexpect-actual-classes")
+                }
+            }
+        }
+    }
+
+    // The JVM text calls are one real call under C1 (see TextExtensions.jvmCommon.kt); each parameter check the compiler
+    // adds to a public function is another call C1 makes, on a path that is all of a small read. Kotlin callers cannot pass null.
+    targets.matching { it.platformType == KotlinPlatformType.jvm || it.platformType == KotlinPlatformType.androidJvm }.all {
+        compilations.all {
+            compileTaskProvider.configure {
+                compilerOptions {
+                    freeCompilerArgs.addAll("-Xno-param-assertions", "-Xno-receiver-assertions", "-Xno-call-assertions")
                 }
             }
         }
@@ -631,6 +644,14 @@ benchmark {
             iterationTime = 500
             iterationTimeUnit = "ms"
             include("(B1Extension|HexBenchmark\\.(encode|decode)Primitive|HexBenchmark\\.(to|from)HexStringDirect)")
+        }
+        // UTF-8 text off the vtable A/B: the same four string benchmarks on every target.
+        register("b1c") {
+            warmups = 5
+            iterations = 8
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("(ReadString|WriteString|ReadText|WriteText)Benchmark\\.(ascii|cjk|emoji)(Small|Large)")
         }
         register("securePool") {
             warmups = 3

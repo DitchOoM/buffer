@@ -81,7 +81,7 @@ class Utf8WriteParityTest {
                         add("Lenient" to { writeText(text, Utf8.Lenient) })
                         if (wellFormed(text)) {
                             add("Strict" to { writeText(text, Utf8.Strict) })
-                            add("writeString" to { writeString(text, Charset.UTF8) })
+                            add("writeString" to { writeString(text) })
                         }
                     }
                 for ((name, writeOnce) in writes) {
@@ -105,7 +105,7 @@ class Utf8WriteParityTest {
                 val label = "$kind ${describe(text)}"
                 val buffer = allocate(reference(text).size + 2)
                 buffer.writeByte(7)
-                assertFailsWith<MalformedInputException>(label) { buffer.writeString(text, Charset.UTF8) }
+                assertFailsWith<MalformedInputException>(label) { buffer.writeString(text) }
                 assertEquals(1, buffer.position(), "a refused writeString moved the position: $label")
                 assertFailsWith<MalformedTextException.UnpairedSurrogate>(label) { buffer.writeText(text, Utf8.Strict) }
                 assertEquals(1, buffer.position(), "a refused Strict write moved the position: $label")
@@ -126,7 +126,7 @@ class Utf8WriteParityTest {
                 assertEquals(1, buffer.position(), "Lenient $label")
                 if (wellFormed(text)) {
                     assertFailsWith<BufferOverflowException>("writeString $label") {
-                        buffer.writeString(text, Charset.UTF8)
+                        buffer.writeString(text)
                     }
                     assertEquals(1, buffer.position(), "writeString $label")
                 }

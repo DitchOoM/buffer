@@ -69,7 +69,7 @@ class WriteStringLoneSurrogateTest {
             buffer.writeString(emojiPair)
             assertEquals(4, buffer.position(), "surrogate pair must encode to 4 UTF-8 bytes")
             buffer.resetForRead()
-            assertEquals(emojiPair, buffer.readString(4, Charset.UTF8).toString())
+            assertEquals(emojiPair, buffer.readString(4).toString())
         }
     }
 
@@ -89,7 +89,7 @@ class WriteStringLoneSurrogateTest {
             slice.writeString(emojiPair)
             assertEquals(4, slice.position(), "slice: surrogate pair must encode to 4 UTF-8 bytes")
             slice.resetForRead()
-            assertEquals(emojiPair, slice.readString(4, Charset.UTF8))
+            assertEquals(emojiPair, slice.readString(4))
         }
     }
 }

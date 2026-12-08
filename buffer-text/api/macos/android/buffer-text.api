@@ -1,0 +1,24 @@
+public final class com/ditchoom/buffer/text/CharsetEncoderHelperKt {
+	public static final fun toEncoder (Lcom/ditchoom/buffer/Charset;)Ljava/nio/charset/CharsetEncoder;
+}
+
+public final class com/ditchoom/buffer/text/DecimalParseKt {
+	public static final fun readDecimalAsLong (Lcom/ditchoom/buffer/ReadBuffer;II)J
+	public static final fun readFixedDecimalTenths (Lcom/ditchoom/buffer/ReadBuffer;I)I
+	public static final fun readFixedDecimalTenths (Lcom/ditchoom/buffer/ReadBuffer;II)I
+	public static final fun readSignedInt (Lcom/ditchoom/buffer/ReadBuffer;I)I
+	public static final fun readSignedInt (Lcom/ditchoom/buffer/ReadBuffer;II)I
+}
+
+public final class com/ditchoom/buffer/text/LinesKt {
+	public static final fun readLine (Lcom/ditchoom/buffer/ReadBuffer;)Ljava/lang/CharSequence;
+}
+
+public final class com/ditchoom/buffer/text/TextKt {
+	public static final fun indexOf (Lcom/ditchoom/buffer/ReadBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;)I
+	public static final fun readString (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/Charset;)Ljava/lang/String;
+	public static final fun toReadBuffer (Ljava/lang/String;Lcom/ditchoom/buffer/Charset;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static synthetic fun toReadBuffer$default (Ljava/lang/String;Lcom/ditchoom/buffer/Charset;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static final fun writeString (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/Charset;)Lcom/ditchoom/buffer/WriteBuffer;
+}
+

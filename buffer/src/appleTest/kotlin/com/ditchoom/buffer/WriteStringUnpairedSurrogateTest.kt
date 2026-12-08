@@ -5,7 +5,6 @@ package com.ditchoom.buffer
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 /**
  * Pins the [MutableDataBuffer.writeString] behavior for ill-formed UTF-16 input.
@@ -25,7 +24,7 @@ class WriteStringUnpairedSurrogateTest {
     @Test
     fun loneHighSurrogateSubstitutesReplacementChar() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("\uD800", Charset.UTF8)
+        buffer.writeString("\uD800")
         assertEquals(3, buffer.position(), "U+FFFD is three UTF-8 bytes")
         buffer.resetForRead()
         assertEquals(replacementBytes.toList(), buffer.readByteArray(3).toList())
@@ -34,14 +33,14 @@ class WriteStringUnpairedSurrogateTest {
     @Test
     fun loneLowSurrogateSubstitutesReplacementChar() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("\uDC00", Charset.UTF8)
+        buffer.writeString("\uDC00")
         assertEquals(3, buffer.position())
     }
 
     @Test
     fun charAfterUnpairedHighSurrogateIsStillWritten() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("\uD800€", Charset.UTF8)
+        buffer.writeString("\uD800€")
         assertEquals(6, buffer.position(), "U+FFFD (3) + € (3)")
         assertEquals("\uD800€".utf8Size(), 6, "utf8Size must size exactly what was written")
     }
@@ -50,24 +49,16 @@ class WriteStringUnpairedSurrogateTest {
     fun sliceWriteStringSubstitutesToo() {
         val buffer = allocateNativeAppleBuffer(16)
         val slice = buffer.slice()
-        slice.writeString("\uD800A", Charset.UTF8)
+        slice.writeString("\uD800A")
         assertEquals(4, slice.position(), "U+FFFD (3) + A (1)")
     }
 
     @Test
     fun validSurrogatePairStillEncodesViaFoundation() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("😀", Charset.UTF8)
+        buffer.writeString("😀")
         assertEquals(4, buffer.position())
         buffer.resetForRead()
-        assertEquals("😀", buffer.readString(4, Charset.UTF8))
-    }
-
-    @Test
-    fun unrepresentableTextInNonUtf8CharsetThrowsInsteadOfCrashing() {
-        val buffer = allocateNativeAppleBuffer(16)
-        assertFailsWith<IllegalArgumentException> {
-            buffer.writeString("€", Charset.ASCII)
-        }
+        assertEquals("😀", buffer.readString(4))
     }
 }

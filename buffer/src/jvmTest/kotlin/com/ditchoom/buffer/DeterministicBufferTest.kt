@@ -74,9 +74,9 @@ class DeterministicBufferTest {
     @Test
     fun deterministicBufferStringOperations() {
         BufferFactory.deterministic().allocate(256).use { buffer ->
-            buffer.writeString("Hello, World!", Charset.UTF8)
+            buffer.writeString("Hello, World!")
             buffer.resetForRead()
-            assertEquals("Hello, World!", buffer.readString(13, Charset.UTF8))
+            assertEquals("Hello, World!", buffer.readString(13))
         }
     }
 

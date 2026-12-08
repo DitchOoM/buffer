@@ -172,6 +172,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":buffer"))
+            implementation(project(":buffer-text"))
             // The typed frame pipe (ByteSource/ByteSink/ByteStream.typed) bridges a Codec across a
             // byte stream, so buffer-codec is part of buffer-flow's public API surface here.
             api(project(":buffer-codec"))

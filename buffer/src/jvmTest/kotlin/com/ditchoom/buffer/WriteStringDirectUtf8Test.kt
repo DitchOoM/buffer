@@ -13,10 +13,10 @@ class WriteStringDirectUtf8Test {
     private fun roundTrip(text: String) {
         val bytes = text.encodeToByteArray()
         val buffer = BufferFactory.Default.allocate(bytes.size)
-        buffer.writeString(text, Charset.UTF8)
+        buffer.writeString(text)
         assertEquals(bytes.size, buffer.position(), "encoded byte count for \"$text\"")
         buffer.resetForRead()
-        assertEquals(text, buffer.readString(bytes.size, Charset.UTF8))
+        assertEquals(text, buffer.readString(bytes.size))
     }
 
     @Test
@@ -37,10 +37,10 @@ class WriteStringDirectUtf8Test {
         val text = "é世😀 deterministic"
         val bytes = text.encodeToByteArray()
         BufferFactory.deterministic().allocate(bytes.size).use { buffer ->
-            buffer.writeString(text, Charset.UTF8)
+            buffer.writeString(text)
             assertEquals(bytes.size, buffer.position())
             buffer.resetForRead()
-            assertEquals(text, buffer.readString(bytes.size, Charset.UTF8))
+            assertEquals(text, buffer.readString(bytes.size))
         }
     }
 
@@ -48,7 +48,7 @@ class WriteStringDirectUtf8Test {
     fun `lone high surrogate throws`() {
         val buffer = BufferFactory.Default.allocate(8)
         assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("a\uD83Db", Charset.UTF8) // high surrogate not followed by a low one
+            buffer.writeString("a\uD83Db") // high surrogate not followed by a low one
         }
     }
 
@@ -56,7 +56,7 @@ class WriteStringDirectUtf8Test {
     fun `lone low surrogate throws`() {
         val buffer = BufferFactory.Default.allocate(8)
         assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("a\uDE00b", Charset.UTF8) // unpaired low surrogate
+            buffer.writeString("a\uDE00b") // unpaired low surrogate
         }
     }
 
@@ -64,7 +64,7 @@ class WriteStringDirectUtf8Test {
     fun `trailing high surrogate at end of input throws`() {
         val buffer = BufferFactory.Default.allocate(8)
         assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("ab\uD83D", Charset.UTF8)
+            buffer.writeString("ab\uD83D")
         }
     }
 
@@ -92,7 +92,7 @@ class WriteStringDirectUtf8Test {
         val bytes = text.encodeToByteArray()
         for (input in listOf<CharSequence>(text, StringBuilder(text))) {
             val buffer = BufferFactory.Default.allocate(bytes.size) // exact fit: runs end at the limit
-            buffer.writeString(input, Charset.UTF8)
+            buffer.writeString(input)
             assertEquals(bytes.size, buffer.position(), "lead=$lead")
             buffer.resetForRead()
             assertEquals(bytes.toList(), buffer.readByteArray(bytes.size).toList(), "lead=$lead")
@@ -116,7 +116,7 @@ class WriteStringDirectUtf8Test {
     fun `long text with an unpaired surrogate past the first window throws`() {
         val buffer = BufferFactory.Default.allocate(4096)
         assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("a".repeat(600) + "\uDE00" + "b".repeat(10), Charset.UTF8)
+            buffer.writeString("a".repeat(600) + "\uDE00" + "b".repeat(10))
         }
         assertEquals(0, buffer.position())
     }
@@ -126,7 +126,7 @@ class WriteStringDirectUtf8Test {
         for (short in 1..9) {
             val text = "q".repeat(700)
             val buffer = BufferFactory.Default.allocate(text.length - short)
-            assertFailsWith<BufferOverflowException> { buffer.writeString(text, Charset.UTF8) }
+            assertFailsWith<BufferOverflowException> { buffer.writeString(text) }
             assertEquals(0, buffer.position())
         }
     }

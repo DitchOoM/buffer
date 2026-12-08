@@ -48,7 +48,7 @@ class ReadStringDecodeBench {
                 // Pre-build both inputs ONCE so the loop measures decode only, not allocation:
                 // a direct ByteBuffer for the CharsetDecoder path, a native-backed buffer for readString.
                 val direct = ByteBuffer.allocateDirect(bytes.size).put(bytes)
-                val decoder = Charset.UTF8.toDecoder()
+                val decoder = utf8Decoder.get()
                 val buffer = BufferFactory.Default.allocate(bytes.size).also { it.writeBytes(bytes) }
 
                 val baseline =
@@ -59,7 +59,7 @@ class ReadStringDecodeBench {
                 val native =
                     measure {
                         buffer.position(0)
-                        buffer.readString(bytes.size, Charset.UTF8)
+                        buffer.readString(bytes.size)
                     }
                 for ((strategy, nsPerOp) in listOf("charsetDecoder" to baseline, "native" to native)) {
                     val mbPerSec = if (nsPerOp > 0.0) bytes.size * 1000.0 / nsPerOp else 0.0

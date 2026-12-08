@@ -1,0 +1,20 @@
+old	new	import / artifact	note
+ReadBuffer.readString(length)	ReadBuffer.readString(length)	com.ditchoom.buffer.readString (buffer)	member -> extension; UTF-8, platform fast path kept
+ReadBuffer.readString(length, Charset.UTF8)	ReadBuffer.readString(length)	com.ditchoom.buffer.readString (buffer)	drop the charset argument
+ReadBuffer.readString(length, charset)  [charset != UTF8]	ReadBuffer.readString(length, charset)	com.ditchoom.buffer.text.readString (buffer-text)	new dependency on buffer-text; position restored on failure
+WriteBuffer.writeString(text)	WriteBuffer.writeString(text)	com.ditchoom.buffer.writeString (buffer)	member -> extension; returns WriteBuffer as before
+WriteBuffer.writeString(text, Charset.UTF8)	WriteBuffer.writeString(text)	com.ditchoom.buffer.writeString (buffer)	drop the charset argument
+WriteBuffer.writeString(text, charset)  [charset != UTF8]	WriteBuffer.writeString(text, charset)	com.ditchoom.buffer.text.writeString (buffer-text)	BufferOverflowException when the encoded text does not fit
+ReadBuffer.readText(length, policy)	ReadBuffer.readText(length, policy)	com.ditchoom.buffer.readText (buffer)	member -> extension
+WriteBuffer.writeText(text, policy)	WriteBuffer.writeText(text, policy)	com.ditchoom.buffer.writeText (buffer)	member -> extension
+ReadBuffer.readLine()	ReadBuffer.readLine()	com.ditchoom.buffer.text.readLine (buffer-text)	moved package and artifact
+ReadBuffer.readSignedInt(...)	ReadBuffer.readSignedInt(...)	com.ditchoom.buffer.text.readSignedInt (buffer-text)	moved package and artifact
+ReadBuffer.readDecimalAsLong(...)	ReadBuffer.readDecimalAsLong(...)	com.ditchoom.buffer.text.readDecimalAsLong (buffer-text)	moved package and artifact
+ReadBuffer.readFixedDecimalTenths(...)	ReadBuffer.readFixedDecimalTenths(...)	com.ditchoom.buffer.text.readFixedDecimalTenths (buffer-text)	moved package and artifact
+String.toReadBuffer(Charset = UTF8, factory)	String.toReadBuffer(factory)	com.ditchoom.buffer.toReadBuffer (buffer)	UTF-8 only in core
+String.toReadBuffer(charset, factory)  [charset != UTF8]	String.toReadBuffer(charset, factory)	com.ditchoom.buffer.text.toReadBuffer (buffer-text)	new dependency on buffer-text
+ReadBuffer.indexOf(text, Charset = UTF8)	ReadBuffer.indexOf(text)	com.ditchoom.buffer.indexOf (buffer)	UTF-8 only in core
+ReadBuffer.indexOf(text, charset)  [charset != UTF8]	ReadBuffer.indexOf(text, charset)	com.ditchoom.buffer.text.indexOf (buffer-text)	new dependency on buffer-text
+Charset.toEncoding() (Apple, public)	Charset.toEncoding()	com.ditchoom.buffer.text.toEncoding (buffer-text, Apple)	moved package and artifact
+readString/writeString/readText/writeText overrides on PlatformBuffer implementations and wrappers	(removed)		implementations no longer carry the members; callers use the extensions
+BaseJvmBuffer (new)	protected open tryReadUtf8FromNative(length): String?		JVM subclass hook for FFM; null = use the decoder

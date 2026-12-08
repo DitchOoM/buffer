@@ -46,7 +46,7 @@ class BufferTests {
         val buffer = BufferFactory.shared().allocate(bytes.size)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
-        assertEquals(text, buffer.readString(bytes.size, Charset.UTF8))
+        assertEquals(text, buffer.readString(bytes.size))
     }
 
     @Test
@@ -167,7 +167,7 @@ class BufferTests {
         val platformBuffer = BufferFactory.managed().allocate(bytes.size)
         platformBuffer.writeBytes(bytes)
         platformBuffer.position(2)
-        assertEquals(expected, platformBuffer.readString(4, Charset.UTF8))
+        assertEquals(expected, platformBuffer.readString(4))
     }
 
     @Test
@@ -546,90 +546,17 @@ class BufferTests {
         val string = "yolo swag lyfestyle"
         assertEquals(19, string.utf8Size())
         val platformBuffer = BufferFactory.managed().allocate(19)
-        platformBuffer.writeString(string, Charset.UTF8)
+        platformBuffer.writeString(string)
         platformBuffer.resetForRead()
-        val actual = platformBuffer.readString(19, Charset.UTF8)
+        val actual = platformBuffer.readString(19)
         assertEquals(string.length, actual.length)
         assertEquals(string, actual)
     }
 
     @Test
-    fun readLineSingle() {
-        val text = "hello"
-        val buffer = text.toReadBuffer(Charset.UTF8)
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals(buffer.remaining(), 0)
-    }
-
-    @Test
-    fun readLineDouble() {
-        val text = "hello\r\n"
-        val buffer = text.toReadBuffer(Charset.UTF8)
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals("", buffer.readLine().toString())
-        assertEquals(buffer.remaining(), 0)
-    }
-
-    @Test
-    fun readLineStart() {
-        val text = "\r\nhello"
-        val buffer = text.toReadBuffer(Charset.UTF8)
-        assertEquals("", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals(buffer.remaining(), 0)
-    }
-
-    @Test
-    fun readLineStartN() {
-        val text = "\nhello"
-        val buffer = text.toReadBuffer(Charset.UTF8)
-        assertEquals("", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals(buffer.remaining(), 0)
-    }
-
-    @Test
-    fun readLineMix() {
-        val text = "\nhello\r\nhello\nhello\r\n"
-        val buffer = text.toReadBuffer(Charset.UTF8)
-        assertEquals("", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals("", buffer.readLine().toString())
-        assertEquals(buffer.remaining(), 0)
-    }
-
-    @Test
-    fun readLineMixMulti() {
-        val text = "\nhello\r\n\nhello\n\nhello\r\n"
-        val buffer = text.toReadBuffer(Charset.UTF8)
-        assertEquals("", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals("", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals("", buffer.readLine().toString())
-        assertEquals("hello", buffer.readLine().toString())
-        assertEquals("", buffer.readLine().toString())
-        assertEquals(buffer.remaining(), 0)
-    }
-
-    @Test
-    fun readLine() {
-        val stringArray = "yolo swag lyfestyle".split(' ')
-        assertEquals(3, stringArray.size)
-        val newLineString = stringArray.joinToString("\r\n")
-        val stringBuffer = newLineString.toReadBuffer(Charset.UTF8)
-        stringArray.forEach {
-            val line = stringBuffer.readLine()
-            assertEquals(it, line.toString())
-        }
-    }
-
-    @Test
     fun readByteArray() {
         val string = "yolo swag lyfestyle"
-        val stringBuffer = string.toReadBuffer(Charset.UTF8)
+        val stringBuffer = string.toReadBuffer()
         assertEquals(string[0], Char(stringBuffer.readByte().toInt()))
         val s = stringBuffer.readByteArray(stringBuffer.remaining())
         assertEquals(string.substring(1), s.decodeToString())
@@ -638,7 +565,7 @@ class BufferTests {
     @Test
     fun readByteArraySizeZeroDoesNotCrash() {
         val string = "yolo swag lyfestyle"
-        val stringBuffer = string.toReadBuffer(Charset.UTF8)
+        val stringBuffer = string.toReadBuffer()
         val emptyByteArray = stringBuffer.readByteArray(0)
         assertContentEquals(emptyByteArray, ByteArray(0))
     }
@@ -777,29 +704,6 @@ class BufferTests {
         byteArray.fill(-1)
         val modified = byteArray.copyOf()
         assertContentEquals(buffer.readByteArray(buffer.remaining()), modified, "modify original")
-    }
-
-    @Test
-    fun encoding() {
-        val string = "yolo swag lyfestyle"
-        var successfulCount = 0
-        Charset.values().forEach {
-            val stringBuffer = BufferFactory.managed().allocate(80)
-            try {
-                stringBuffer.writeString(string, it)
-                stringBuffer.resetForRead()
-                assertEquals(
-                    string,
-                    stringBuffer.readString(stringBuffer.remaining(), it),
-                    it.toString(),
-                )
-                successfulCount++
-            } catch (_: UnsupportedOperationException) {
-                // Intentionally ignored: this charset is not supported on the current platform,
-                // so we skip it and rely on successfulCount to assert at least one charset worked.
-            }
-        }
-        assertTrue { successfulCount > 0 }
     }
 
     @Test
@@ -1899,71 +1803,6 @@ class BufferTests {
 
     // endregion
 
-    // region readLine tests
-
-    @Test
-    fun readLineWithLF() {
-        val buffer = BufferFactory.managed().allocate(20)
-        buffer.writeString("Hello\nWorld")
-        buffer.resetForRead()
-
-        assertEquals("Hello", buffer.readLine().toString())
-        assertEquals("World", buffer.readLine().toString())
-    }
-
-    @Test
-    fun readLineWithCRLF() {
-        val buffer = BufferFactory.managed().allocate(20)
-        buffer.writeString("Hello\r\nWorld")
-        buffer.resetForRead()
-
-        assertEquals("Hello", buffer.readLine().toString())
-        assertEquals("World", buffer.readLine().toString())
-    }
-
-    @Test
-    fun readLineNoNewline() {
-        val buffer = BufferFactory.managed().allocate(20)
-        buffer.writeString("NoNewline")
-        buffer.resetForRead()
-
-        assertEquals("NoNewline", buffer.readLine().toString())
-    }
-
-    @Test
-    fun readLineEmpty() {
-        val buffer = BufferFactory.managed().allocate(10)
-        buffer.writeString("\n\n")
-        buffer.resetForRead()
-
-        assertEquals("", buffer.readLine().toString())
-        assertEquals("", buffer.readLine().toString())
-    }
-
-    @Test
-    fun readLineWithCR() {
-        val buffer = BufferFactory.managed().allocate(20)
-        buffer.writeString("Hello\rWorld")
-        buffer.resetForRead()
-
-        assertEquals("Hello", buffer.readLine().toString())
-        assertEquals("World", buffer.readLine().toString())
-    }
-
-    @Test
-    fun readLineMixedEndings() {
-        val buffer = BufferFactory.managed().allocate(50)
-        buffer.writeString("Line1\nLine2\r\nLine3\rLine4")
-        buffer.resetForRead()
-
-        assertEquals("Line1", buffer.readLine().toString())
-        assertEquals("Line2", buffer.readLine().toString())
-        assertEquals("Line3", buffer.readLine().toString())
-        assertEquals("Line4", buffer.readLine().toString())
-    }
-
-    // endregion
-
     // region readNumberWithByteSize / writeNumberOfByteSize tests
 
     @Test
@@ -2368,10 +2207,10 @@ class BufferTests {
     @Test
     fun writeStringWithCharset() {
         val buffer = BufferFactory.managed().allocate(50)
-        buffer.writeString("Hello, World!", Charset.UTF8)
+        buffer.writeString("Hello, World!")
         buffer.resetForRead()
 
-        assertEquals("Hello, World!", buffer.readString(13, Charset.UTF8))
+        assertEquals("Hello, World!", buffer.readString(13))
     }
 
     // endregion

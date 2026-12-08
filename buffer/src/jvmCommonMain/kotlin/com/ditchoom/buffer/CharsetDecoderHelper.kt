@@ -6,19 +6,6 @@ import java.nio.CharBuffer
 import java.nio.charset.CharsetDecoder
 import java.nio.charset.CodingErrorAction
 
-internal fun Charset.toDecoder(): CharsetDecoder =
-    when (this) {
-        Charset.UTF8 -> utf8Decoder
-        Charset.UTF16 -> utf16Decoder
-        Charset.UTF16BigEndian -> utf16BEDecoder
-        Charset.UTF16LittleEndian -> utf16LEDecoder
-        Charset.ASCII -> utfAsciiDecoder
-        Charset.ISOLatin1 -> utfISOLatin1Decoder
-        Charset.UTF32 -> utf32Decoder
-        Charset.UTF32LittleEndian -> utf32LEDecoder
-        Charset.UTF32BigEndian -> utf32BEDecoder
-    }.get()
-
 /**
  * Per-thread [CharsetDecoder]. Mirrors [DefaultEncoder]: constructing a decoder per
  * [ReadBuffer.readString] call allocated a fresh decoder plus a `HeapCharBuffer` sized to the
@@ -40,14 +27,6 @@ internal class DefaultDecoder(
 }
 
 internal val utf8Decoder = DefaultDecoder(Charsets.UTF_8)
-internal val utf16Decoder = DefaultDecoder(Charsets.UTF_16)
-internal val utf16BEDecoder = DefaultDecoder(Charsets.UTF_16BE)
-internal val utf16LEDecoder = DefaultDecoder(Charsets.UTF_16LE)
-internal val utfAsciiDecoder = DefaultDecoder(Charsets.US_ASCII)
-internal val utfISOLatin1Decoder = DefaultDecoder(Charsets.ISO_8859_1)
-internal val utf32Decoder = DefaultDecoder(Charsets.UTF_32)
-internal val utf32LEDecoder = DefaultDecoder(Charsets.UTF_32LE)
-internal val utf32BEDecoder = DefaultDecoder(Charsets.UTF_32BE)
 
 private const val INITIAL_DECODE_BUFFER_CHARS = 1024
 

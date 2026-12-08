@@ -3,6 +3,7 @@ package com.ditchoom.onebrc
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.writeString
 
 /**
  * JS/WASM [MappedFile]: no mmap available, so the file is read once (as UTF-8 text via node `fs`)

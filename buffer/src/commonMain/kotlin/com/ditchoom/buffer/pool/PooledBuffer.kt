@@ -1,10 +1,8 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.ByteOrder
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.TextPolicy
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bufferEquals
 import com.ditchoom.buffer.bufferHashCode
@@ -205,14 +203,6 @@ internal class PooledBuffer(
         return inner.readDouble()
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
-        checkNotFreed()
-        return inner.readString(length, charset)
-    }
-
     // ========================================================================
     // ReadBuffer — absolute reads
     // ========================================================================
@@ -300,33 +290,6 @@ internal class PooledBuffer(
         checkNotFreed()
         inner.writeDouble(double)
         return this
-    }
-
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.writeString(text, charset)
-        return this
-    }
-
-    override fun <D> readText(
-        length: Int,
-        policy: TextPolicy<*, D>,
-    ): D {
-        checkNotFreed()
-        // No rewrap: read results never carry the buffer.
-        return inner.readText(length, policy)
-    }
-
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W {
-        checkNotFreed()
-        // rewrap re-binds fluent results to this wrapper instead of leaking the inner buffer.
-        return policy.rewrap(inner.writeText(text, policy), this)
     }
 
     override fun write(buffer: ReadBuffer) {

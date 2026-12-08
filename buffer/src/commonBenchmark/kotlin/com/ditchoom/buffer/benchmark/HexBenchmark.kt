@@ -7,7 +7,9 @@ import com.ditchoom.buffer.decodeHexInto
 import com.ditchoom.buffer.encodeHexInto
 import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toHexString
+import com.ditchoom.buffer.writeString
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit

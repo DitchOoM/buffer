@@ -64,7 +64,7 @@ class WriteTextAllocationTest {
                     if (bytes != 0L) failures += "$bytes B/call [$case]"
                 }
                 val case = "$label/$kind/writeString"
-                val bytes = steadyStateBytes(text, allocate, case) { writeString(text, Charset.UTF8) }
+                val bytes = steadyStateBytes(text, allocate, case) { writeString(text) }
                 if (bytes != 0L) failures += "$bytes B/call [$case]"
             }
         }
@@ -138,10 +138,10 @@ class WriteTextAllocationTest {
             val strict = AddresslessDirectBuffer(ByteBuffer.allocateDirect(expected.size + 2))
             strict.writeByte(7)
             if (Utf8TextEncoder.firstMalformedIndex(text) >= 0) {
-                assertFailsWith<MalformedInputException> { strict.writeString(text, Charset.UTF8) }
+                assertFailsWith<MalformedInputException> { strict.writeString(text) }
                 assertEquals(1, strict.position(), "a refused write moved the position")
             } else {
-                strict.writeString(text, Charset.UTF8)
+                strict.writeString(text)
                 strict.resetForRead()
                 strict.readByte()
                 assertContentEquals(expected, strict.readByteArray(expected.size), "strict bytes of $codes")
@@ -153,7 +153,7 @@ class WriteTextAllocationTest {
     fun addresslessDirectOverflowThrowsBeforeWritingPastTheLimit() {
         val buffer = AddresslessDirectBuffer(ByteBuffer.allocateDirect(4))
         buffer.writeByte(7)
-        assertFailsWith<BufferOverflowException> { buffer.writeString("abcd", Charset.UTF8) }
+        assertFailsWith<BufferOverflowException> { buffer.writeString("abcd") }
         assertFailsWith<BufferOverflowException> { buffer.writeText("ab中", Utf8.Lenient) }
         assertEquals(1, buffer.position())
     }

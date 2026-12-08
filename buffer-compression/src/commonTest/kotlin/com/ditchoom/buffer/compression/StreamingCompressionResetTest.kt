@@ -1,10 +1,10 @@
 package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -368,7 +368,7 @@ class StreamingCompressionResetTest {
 
         if (chunks.size == 1) {
             val chunk = chunks[0]
-            return chunk.readString(chunk.remaining(), Charset.UTF8)
+            return chunk.readString(chunk.remaining())
         }
 
         var totalSize = 0
@@ -379,7 +379,7 @@ class StreamingCompressionResetTest {
             combined.write(chunk)
         }
         combined.resetForRead()
-        return combined.readString(totalSize, Charset.UTF8)
+        return combined.readString(totalSize)
     }
 
     private fun chunksToByteArray(chunks: List<ReadBuffer>): ByteArray {

@@ -45,23 +45,19 @@ class FfmAutoBuffer(
     }
 
     // Read mirror of tryWriteUtf8ToNative: decode UTF-8 straight off the segment's native address
-    // instead of taking the direct-ByteBuffer decodeBufferLoop. Non-UTF-8 falls back to the base
-    // CharsetDecoder path.
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    // instead of the direct-ByteBuffer decode loop; a freed segment (closed address) is never read.
+    override fun decodeUtf8String(length: Int): String {
         val start = position()
         // The native decode reads raw memory with no per-byte bounds check, so an out-of-range length
-        // would read past the segment — garbage, or a SIGSEGV once it crosses an unmapped page. Only
-        // take the fast path when the whole [start, start+length) range is in bounds; otherwise fall
-        // back to the base ByteBuffer path, which throws for the over-read exactly as it always has.
-        if (charset == Charset.UTF8 && canReadUtf8FromNative(start, length)) {
+        // would read past the segment: garbage, or a SIGSEGV once it crosses an unmapped page. Only
+        // take the fast path when the whole [start, start+length) range is in bounds; otherwise the
+        // base ByteBuffer path throws for the over-read exactly as it always has.
+        if (canReadUtf8FromNative(start, length)) {
             val decoded = decodeUtf8FromNative(segment.address(), start, start + length)
             position(start + length)
             return decoded
         }
-        return super.readString(length, charset)
+        return super.decodeUtf8String(length)
     }
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {

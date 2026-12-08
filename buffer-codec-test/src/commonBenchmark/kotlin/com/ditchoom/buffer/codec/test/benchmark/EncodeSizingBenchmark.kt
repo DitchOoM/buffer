@@ -1,7 +1,6 @@
 package com.ditchoom.buffer.codec.test.benchmark
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.codec.AsciiStringCodec
@@ -15,6 +14,7 @@ import com.ditchoom.buffer.codec.test.protocols.count.CountFixedListCodec
 import com.ditchoom.buffer.codec.test.protocols.count.CountPoint
 import com.ditchoom.buffer.codec.test.protocols.simple.TwoStrings
 import com.ditchoom.buffer.codec.test.protocols.simple.TwoStringsCodec
+import com.ditchoom.buffer.writeString
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -115,7 +115,7 @@ open class EncodeSizingBenchmark {
     @Benchmark
     fun bareWriteStringIntoPreallocated(): Int {
         scratch.resetForWrite()
-        scratch.writeString(largeAsciiText, Charset.UTF8)
+        scratch.writeString(largeAsciiText)
         return scratch.position()
     }
 

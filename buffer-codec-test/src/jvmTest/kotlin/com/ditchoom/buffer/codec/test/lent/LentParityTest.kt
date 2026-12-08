@@ -21,6 +21,7 @@ import com.ditchoom.buffer.codec.test.lent.mqtt.bufferOf
 import com.ditchoom.buffer.codec.test.lent.mqtt.bytesOf
 import com.ditchoom.buffer.codec.test.lent.mqtt.hex
 import com.ditchoom.buffer.codec.test.lent.mqtt.toHex
+import com.ditchoom.buffer.readString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -610,53 +610,27 @@ class LinearBuffer(
         buffer.position(buffer.position() + size)
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         checkNotFreed()
         if (length == 0) return ""
         requireReadable(length)
-        val encoding =
-            when (charset) {
-                Charset.UTF8 -> "utf-8"
-                Charset.UTF16 -> "utf-16"
-                Charset.UTF16BigEndian -> "utf-16be"
-                Charset.UTF16LittleEndian -> "utf-16le"
-                Charset.ASCII -> "ascii"
-                Charset.ISOLatin1 -> "iso-8859-1"
-                Charset.UTF32,
-                Charset.UTF32LittleEndian,
-                Charset.UTF32BigEndian,
-                -> throw UnsupportedOperationException("UTF-32 charsets are not supported by TextDecoder")
-            }
+        val encoding = "utf-8"
         val result = decodeString(wasmMemory, baseOffset + positionValue, length, encoding.toJsString()).toString()
         positionValue += length
         return result
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        when (charset) {
-            Charset.UTF8 -> writeBytes(text.toString().encodeToByteArray())
-            else -> throw UnsupportedOperationException("LinearBuffer only supports UTF8 charset. Got: $charset")
-        }
-        return this
+    internal fun writeUtf8String(text: CharSequence) {
+        writeBytes(text.toString().encodeToByteArray())
     }
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            // This platform's writeString(UTF8) already substitutes U+FFFD for unpaired
-            // surrogates (pinned by TextEncodingTests), so it is the substituting core.
-            val start = position()
-            writeString(t, Charset.UTF8)
-            position() - start
-        }
+    // This platform's UTF-8 write already substitutes U+FFFD for unpaired surrogates (pinned by
+    // TextEncodingTests), so it is the substituting core.
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
+        val start = position()
+        writeUtf8String(text)
+        return position() - start
+    }
 
     /**
      * Optimized single byte indexOf using Long comparisons (8 bytes at a time).

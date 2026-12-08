@@ -296,7 +296,7 @@ class WsFrameDispatchCodecTest {
      * if the payload contains malformed UTF-8. With `<P : Payload>` the codec layer
      * itself is payload-shape-agnostic; UTF-8 validation lives in the consumer's
      * `Codec<TextPayload>`. `TextPayloadCodec` calls
-     * `buffer.readString(remaining, Charset.UTF8)` which throws on malformed input —
+     * `buffer.readString(remaining)` which throws on malformed input —
      * so a `WsFrameCodec(TextPayloadCodec)` decode of an invalid-UTF-8 Text payload
      * propagates that failure. Decoding the same wire bytes through
      * `WsFrameCodec(BinaryDataCodec)` would succeed (raw bytes are always legal);

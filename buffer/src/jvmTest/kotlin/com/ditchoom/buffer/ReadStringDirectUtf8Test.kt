@@ -31,7 +31,7 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(maxOf(bytes.size, 1))
         buffer.writeBytes(bytes)
         buffer.resetForRead()
-        return buffer.readString(bytes.size, Charset.UTF8)
+        return buffer.readString(bytes.size)
     }
 
     /** The reference: JDK UTF-8 decoder in REPORT mode, exactly what readString used to delegate to. */
@@ -137,7 +137,7 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(4)
         buffer.writeBytes(byteArrayOf(0xC3.toByte(), 0x28, 0x41, 0x42)) // bad pair, then "AB"
         buffer.resetForRead()
-        assertFailsWith<CharacterCodingException> { buffer.readString(2, Charset.UTF8) }
+        assertFailsWith<CharacterCodingException> { buffer.readString(2) }
         // A throw must not consume input: re-reading the same bytes as a longer window still sees them.
         assertEquals(0, buffer.position(), "position must be unchanged after a malformed read")
     }
@@ -151,17 +151,8 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(4)
         buffer.writeBytes(byteArrayOf(0x41, 0x42, 0x43, 0x44)) // "ABCD"
         buffer.resetForRead()
-        assertFailsWith<IllegalArgumentException> { buffer.readString(64, Charset.UTF8) }
+        assertFailsWith<IllegalArgumentException> { buffer.readString(64) }
         assertEquals(0, buffer.position(), "a rejected over-read must not advance position")
-    }
-
-    @Test
-    fun `non-UTF8 charset falls back to the decoder path`() {
-        val bytes = byteArrayOf(0xE9.toByte(), 0x20) // 0xE9 = U+00E9 in Latin-1
-        val buffer = BufferFactory.Default.allocate(bytes.size)
-        buffer.writeBytes(bytes)
-        buffer.resetForRead()
-        assertEquals("é ", buffer.readString(bytes.size, Charset.ISOLatin1))
     }
 
     @Test
@@ -171,10 +162,10 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(bytes.size)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
-        assertEquals("a", buffer.readString(1, Charset.UTF8))
-        assertEquals("é", buffer.readString(2, Charset.UTF8))
-        assertEquals("世", buffer.readString(3, Charset.UTF8))
-        assertEquals(cp(0x1F600) + "z", buffer.readString(bytes.size - 6, Charset.UTF8))
+        assertEquals("a", buffer.readString(1))
+        assertEquals("é", buffer.readString(2))
+        assertEquals("世", buffer.readString(3))
+        assertEquals(cp(0x1F600) + "z", buffer.readString(bytes.size - 6))
         if (buffer.remaining() != 0) fail("expected buffer fully consumed")
     }
 

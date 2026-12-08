@@ -1,7 +1,6 @@
 package com.ditchoom.buffer.compression.benchmark
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
@@ -10,6 +9,7 @@ import com.ditchoom.buffer.compression.CompressionLevel
 import com.ditchoom.buffer.compression.StreamingCompressor
 import com.ditchoom.buffer.compression.StreamingDecompressor
 import com.ditchoom.buffer.compression.create
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeBytes
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -176,7 +176,7 @@ open class StreamingCompressionBenchmark {
         var totalChars = 0
         for (chunk in decompressedChunks) {
             chunk.position(0)
-            totalChars += chunk.readString(chunk.remaining(), Charset.UTF8).length
+            totalChars += chunk.readString(chunk.remaining()).length
         }
         return totalChars
     }
@@ -203,7 +203,7 @@ open class StreamingCompressionBenchmark {
         var totalChars = 0
         for (chunk in decompressedChunks) {
             chunk.position(0)
-            totalChars += chunk.readString(chunk.remaining(), Charset.UTF8).length
+            totalChars += chunk.readString(chunk.remaining()).length
         }
         return totalChars
     }
@@ -227,13 +227,13 @@ open class StreamingCompressionBenchmark {
     @Benchmark
     fun stringDecodeOnly4KB(): Int {
         decompressed4KB.position(0)
-        return decompressed4KB.readString(decompressed4KB.remaining(), Charset.UTF8).length
+        return decompressed4KB.readString(decompressed4KB.remaining()).length
     }
 
     @Benchmark
     fun stringDecodeOnly64KB(): Int {
         decompressed64KB.position(0)
-        return decompressed64KB.readString(decompressed64KB.remaining(), Charset.UTF8).length
+        return decompressed64KB.readString(decompressed64KB.remaining()).length
     }
 
     // --- Helpers ---

@@ -410,10 +410,10 @@ class BufferPoolTests {
         withPool(defaultBufferSize = 1024) { pool ->
             pool.withBuffer(256) { buffer ->
                 val text = "Hello 世界 🌍"
-                buffer.writeString(text, Charset.UTF8)
+                buffer.writeString(text)
                 val len = buffer.position()
                 buffer.resetForRead()
-                assertEquals(text, buffer.readString(len, Charset.UTF8))
+                assertEquals(text, buffer.readString(len))
             }
         }
 
@@ -944,11 +944,11 @@ class BufferPoolTests {
         withPool(defaultBufferSize = 1024) { pool ->
             pool.withBuffer(256) { buffer ->
                 val testString = "Hello, World!"
-                buffer.writeString(testString, Charset.UTF8)
+                buffer.writeString(testString)
                 val bytesWritten = buffer.position()
                 buffer.resetForRead()
 
-                val readString = buffer.readString(bytesWritten, Charset.UTF8)
+                val readString = buffer.readString(bytesWritten)
                 assertEquals(testString, readString)
             }
         }
@@ -958,11 +958,11 @@ class BufferPoolTests {
         withPool(defaultBufferSize = 1024) { pool ->
             pool.withBuffer(256) { buffer ->
                 val testString = "Hello 世界 🌍"
-                buffer.writeString(testString, Charset.UTF8)
+                buffer.writeString(testString)
                 val bytesWritten = buffer.position()
                 buffer.resetForRead()
 
-                val readString = buffer.readString(bytesWritten, Charset.UTF8)
+                val readString = buffer.readString(bytesWritten)
                 assertEquals(testString, readString)
             }
         }
@@ -971,7 +971,7 @@ class BufferPoolTests {
     fun pooledBufferEmptyString() =
         withPool(defaultBufferSize = 1024) { pool ->
             pool.withBuffer(256) { buffer ->
-                buffer.writeString("", Charset.UTF8)
+                buffer.writeString("")
                 assertEquals(0, buffer.position())
             }
         }

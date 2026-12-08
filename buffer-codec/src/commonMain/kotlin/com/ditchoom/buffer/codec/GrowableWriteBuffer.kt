@@ -2,9 +2,10 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
-import com.ditchoom.buffer.Charset
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.TextForwarding
 import com.ditchoom.buffer.WriteBuffer
 
 /**
@@ -25,7 +26,10 @@ import com.ditchoom.buffer.WriteBuffer
  * returned slice before recycling the wrapper). This cuts one heap object per
  * encode call out of the hot wire-write path.
  */
-internal class GrowableWriteBuffer : WriteBuffer {
+@OptIn(InternalBufferApi::class)
+internal class GrowableWriteBuffer :
+    WriteBuffer,
+    TextForwarding {
     private var factory: BufferFactory? = null
     private var inner: PlatformBuffer? = null
 
@@ -154,13 +158,13 @@ internal class GrowableWriteBuffer : WriteBuffer {
         return this
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        ensureCapacity((text.length * charset.maxBytesPerChar).toInt())
-        requireInner().writeString(text, charset)
-        return this
+    // Grown for the worst case, as writeString always was, never for a measured size: counting the bytes first is a pass
+    // over the text before the encode, and on Kotlin/Native a char-by-char one (growText cjk medium -16.5 %).
+    override fun textDestination(text: CharSequence): WriteBuffer = stringDestination(text)
+
+    override fun stringDestination(text: CharSequence): WriteBuffer {
+        ensureCapacity(text.length * MAX_UTF8_BYTES_PER_CHAR)
+        return requireInner()
     }
 
     override fun write(buffer: ReadBuffer) {
@@ -188,5 +192,10 @@ internal class GrowableWriteBuffer : WriteBuffer {
 
     override fun resetForWrite() {
         requireInner().resetForWrite()
+    }
+
+    private companion object {
+        // A char is at most 3 bytes of UTF-8 (a surrogate pair: 4 for two chars).
+        const val MAX_UTF8_BYTES_PER_CHAR = 3
     }
 }

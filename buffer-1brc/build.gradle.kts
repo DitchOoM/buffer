@@ -94,6 +94,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":buffer"))
+            implementation(project(":buffer-text"))
             implementation(libs.androidx.collection)
         }
         commonTest.dependencies {

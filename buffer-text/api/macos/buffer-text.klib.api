@@ -1,0 +1,27 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, macosArm64, macosX64, tvosArm64, tvosSimulatorArm64, tvosX64, wasmJs, watchosArm64, watchosDeviceArm64, watchosSimulatorArm64, watchosX64]
+// Alias: ios => [iosArm64, iosSimulatorArm64, iosX64]
+// Alias: macos => [macosArm64, macosX64]
+// Alias: tvos => [tvosArm64, tvosSimulatorArm64, tvosX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.ditchoom:buffer-text>
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/indexOf(kotlin/CharSequence, com.ditchoom.buffer/Charset): kotlin/Int // com.ditchoom.buffer.text/indexOf|indexOf@com.ditchoom.buffer.ReadBuffer(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readDecimalAsLong(kotlin/Int, kotlin/Int): kotlin/Long // com.ditchoom.buffer.text/readDecimalAsLong|readDecimalAsLong@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readFixedDecimalTenths(kotlin/Int): kotlin/Int // com.ditchoom.buffer.text/readFixedDecimalTenths|readFixedDecimalTenths@com.ditchoom.buffer.ReadBuffer(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readFixedDecimalTenths(kotlin/Int, kotlin/Int): kotlin/Int // com.ditchoom.buffer.text/readFixedDecimalTenths|readFixedDecimalTenths@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readLine(): kotlin/CharSequence // com.ditchoom.buffer.text/readLine|readLine@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readSignedInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer.text/readSignedInt|readSignedInt@com.ditchoom.buffer.ReadBuffer(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readSignedInt(kotlin/Int, kotlin/Int): kotlin/Int // com.ditchoom.buffer.text/readSignedInt|readSignedInt@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.text/readString(kotlin/Int, com.ditchoom.buffer/Charset): kotlin/String // com.ditchoom.buffer.text/readString|readString@com.ditchoom.buffer.ReadBuffer(kotlin.Int;com.ditchoom.buffer.Charset){}[0]
+final fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer.text/writeString(kotlin/CharSequence, com.ditchoom.buffer/Charset): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.text/writeString|writeString@com.ditchoom.buffer.WriteBuffer(kotlin.CharSequence;com.ditchoom.buffer.Charset){}[0]
+final fun (kotlin/String).com.ditchoom.buffer.text/toReadBuffer(com.ditchoom.buffer/Charset, com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.text/toReadBuffer|toReadBuffer@kotlin.String(com.ditchoom.buffer.Charset;com.ditchoom.buffer.BufferFactory){}[0]
+
+// Targets: [ios, macos, tvos, watchosDeviceArm64, watchosSimulatorArm64, watchosX64]
+final fun (com.ditchoom.buffer/Charset).com.ditchoom.buffer.text/toEncoding(): kotlin/ULong // com.ditchoom.buffer.text/toEncoding|toEncoding@com.ditchoom.buffer.Charset(){}[0]
+
+// Targets: [watchosArm64]
+final fun (com.ditchoom.buffer/Charset).com.ditchoom.buffer.text/toEncoding(): kotlin/UInt // com.ditchoom.buffer.text/toEncoding|toEncoding@com.ditchoom.buffer.Charset(){}[0]
