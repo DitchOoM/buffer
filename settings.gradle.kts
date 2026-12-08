@@ -41,6 +41,7 @@ develocity {
 // Monorepo modules
 include(":buffer")
 include(":buffer-compression")
+include(":buffer-text")
 include(":buffer-flow")
 include(":buffer-codec")
 include(":buffer-codec-schema")

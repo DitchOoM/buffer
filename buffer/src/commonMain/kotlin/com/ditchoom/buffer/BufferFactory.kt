@@ -1,9 +1,8 @@
 package com.ditchoom.buffer
 
-import kotlin.math.roundToInt
-
 /**
- * Encodes this string into a fresh [ReadBuffer].
+ * Encodes this string as UTF-8 into a fresh [ReadBuffer]. For another charset, use `toReadBuffer(charset)`
+ * from `buffer-text`.
  *
  * Defaults to [BufferFactory.managed] because the backing buffer is dropped without an
  * explicit free (only its slice is returned): on platforms whose default factory hands
@@ -12,17 +11,13 @@ import kotlin.math.roundToInt
  * to control the allocation — with an owning factory the caller is responsible for the
  * backing memory's lifetime.
  */
-fun String.toReadBuffer(
-    charset: Charset = Charset.UTF8,
-    factory: BufferFactory = BufferFactory.managed(),
-): ReadBuffer {
+fun String.toReadBuffer(factory: BufferFactory = BufferFactory.managed()): ReadBuffer {
     if (this == "") {
         return ReadBuffer.EMPTY_BUFFER
     }
 
-    val maxBytes = (charset.maxBytesPerChar * length).roundToInt()
-    val buffer = factory.allocate(maxBytes)
-    buffer.writeString(this, charset)
+    val buffer = factory.allocate(length * UTF8_MAX_BYTES_PER_CHAR)
+    buffer.writeString(this)
     buffer.resetForRead()
     return buffer.slice()
 }

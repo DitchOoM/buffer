@@ -47,19 +47,11 @@ internal class CountingWriteBuffer : WriteBuffer {
         return this
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        // Counting a platform-divergent write is undefined; custom encoders should emit through
-        // writeByte/writeBytes/writeText. UTF-8 has a defined common contract, so count that.
-        when (charset) {
-            Charset.UTF8 -> count += Utf8TextEncoder.sizeSubstituting(text)
-            else -> throw UnsupportedOperationException(
-                "CountingWriteBuffer cannot size charset $charset; emit via writeBytes or writeText",
-            )
-        }
-        return this
+    /** Counts [text] as lenient UTF-8, the same bytes `writeText(text, Utf8.Lenient)` writes. */
+    fun countUtf8(text: CharSequence): Int {
+        val size = Utf8TextEncoder.sizeSubstituting(text)
+        count += size
+        return size
     }
 
     override fun write(buffer: ReadBuffer) {

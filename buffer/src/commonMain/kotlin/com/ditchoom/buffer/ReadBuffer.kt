@@ -271,56 +271,6 @@ interface ReadBuffer : PositionBuffer {
     /** Gets a 64-bit IEEE 754 double precision floating point at the specified index. */
     fun getDouble(index: Int): Double = Double.fromBits(getLong(index))
 
-    /**
-     * Reads a string of the specified byte length and advances position.
-     *
-     * The [length] parameter specifies the number of **bytes** to read, not characters.
-     * For variable-width encodings like UTF-8, the number of characters may differ.
-     *
-     * ## Charset Support by Platform
-     *
-     * | Charset | JVM | Android | Apple | JS | WASM |
-     * |---------|-----|---------|-------|----|----|
-     * | UTF8 | ✓ | ✓ | ✓ | ✓ | ✓ |
-     * | UTF16 | ✓ | ✓ | ✓ | ✗ | ✓ |
-     * | UTF16BigEndian | ✓ | ✓ | ✓ | ✓ | ✓ |
-     * | UTF16LittleEndian | ✓ | ✓ | ✓ | ✓ | ✓ |
-     * | ASCII | ✓ | ✓ | ✓ | ✓ | ✓ |
-     * | ISOLatin1 | ✓ | ✓ | ✓ | ✓ | ✓ |
-     * | UTF32 | ✓ | ✓ | ✗ | ✗ | ✗ |
-     * | UTF32BigEndian | ✓ | ✓ | ✗ | ✗ | ✗ |
-     * | UTF32LittleEndian | ✓ | ✓ | ✗ | ✗ | ✗ |
-     *
-     * @param length Number of bytes to read
-     * @param charset Character encoding to use (default: UTF-8)
-     * @return The decoded string
-     * @throws UnsupportedOperationException if the charset is not supported on this platform
-     */
-    fun readString(
-        length: Int,
-        charset: Charset = Charset.UTF8,
-    ): String
-
-    /**
-     * Reads [length] bytes as text under the given [policy].
-     *
-     * The result type is chosen by the policy — see [TextPolicy]. Guarantees, on every platform:
-     * - identical characters for identical `(bytes, policy)` inputs — [Utf8.Lenient] substitutes
-     *   U+FFFD per the WHATWG/Unicode maximal-subpart rule;
-     * - rejection ([Utf8.Strict] throwing [MalformedTextException], [Utf8.Checked] returning
-     *   [DecodedText.Malformed]) is atomic: position unchanged, nothing consumed;
-     * - on success the position advances by exactly [length].
-     *
-     * This is the only text-decode member; platform implementations may override it for fast
-     * paths that match the reference decoder byte-for-byte. The default stages through
-     * [readByteArray] and the common reference decoder, so it is correct for any implementation,
-     * including wrappers. The one-argument lenient form is provided as an extension.
-     */
-    fun <D> readText(
-        length: Int,
-        policy: TextPolicy<*, D>,
-    ): D = dispatchReadText(this, length, policy)
-
     companion object {
         val newLine = "\r\n".encodeToByteArray()
 

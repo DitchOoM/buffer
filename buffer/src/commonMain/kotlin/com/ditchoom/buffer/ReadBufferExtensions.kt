@@ -3,9 +3,6 @@ package com.ditchoom.buffer
 // Derived reads: built only from ReadBuffer's members, so they live outside the interface. A caller
 // that never names one links none of it (K/N keeps every virtual member of an instantiated class).
 
-private const val CR: Byte = '\r'.code.toByte()
-private const val LF: Byte = '\n'.code.toByte()
-
 /**
  * Reads [size] bytes as a **zero-copy view** and advances position. The
  * returned buffer shares storage with this buffer; the aliasing contract
@@ -85,62 +82,6 @@ inline fun ReadBuffer.readULong(): ULong = readLong().toULong()
 
 @Suppress("NOTHING_TO_INLINE")
 inline fun ReadBuffer.getUnsignedLong(index: Int): ULong = getLong(index).toULong()
-
-/**
- * Reads a line of text from the buffer, handling all common line endings:
- * - `\n` (Unix/Linux/macOS)
- * - `\r\n` (Windows)
- * - `\r` (Classic Mac)
- *
- * The line ending characters are consumed but not included in the result.
- * The line is decoded as UTF-8.
- *
- * This implementation uses bulk search operations (indexOf) for better performance
- * on long lines compared to byte-by-byte scanning.
- */
-fun ReadBuffer.readLine(): CharSequence {
-    if (remaining() == 0) return ""
-
-    val startPos = position()
-
-    // Use bulk search to find line endings (much faster than byte-by-byte)
-    val crIndex = indexOf(CR) // Relative to current position
-    val lfIndex = indexOf(LF) // Relative to current position
-
-    // Determine content length and line ending size
-    val (contentLength, lineEndingSize) =
-        when {
-            crIndex == -1 && lfIndex == -1 -> {
-                // No line ending - read to end of buffer
-                remaining() to 0
-            }
-            crIndex == -1 -> {
-                // Only \n found
-                lfIndex to 1
-            }
-            lfIndex == -1 -> {
-                // Only \r found
-                crIndex to 1
-            }
-            lfIndex < crIndex -> {
-                // \n comes first
-                lfIndex to 1
-            }
-            else -> {
-                // \r comes first (crIndex <= lfIndex)
-                // Check if followed immediately by \n (CRLF)
-                if (lfIndex == crIndex + 1) {
-                    crIndex to 2 // \r\n
-                } else {
-                    crIndex to 1 // Just \r
-                }
-            }
-        }
-
-    val result = readString(contentLength, Charset.UTF8)
-    position(startPos + contentLength + lineEndingSize)
-    return result
-}
 
 /**
  * Reads a number of variable byte size (1-8 bytes) and advances position.
@@ -283,31 +224,25 @@ fun ReadBuffer.indexOf(needle: ReadBuffer): Int {
 }
 
 /**
- * Finds the first occurrence of a string within this buffer.
- *
- * Encodes the string using the specified charset and searches for the resulting bytes.
+ * Finds the first occurrence of a string within this buffer, encoded as UTF-8.
+ * For another charset, use `indexOf(text, charset)` from `buffer-text`.
  *
  * @param text The string to search for
- * @param charset The charset to use for encoding (default: UTF-8)
  * @return The relative index where the string starts (relative to current position),
  *         or -1 if not found
  */
-fun ReadBuffer.indexOf(
-    text: CharSequence,
-    charset: Charset = Charset.UTF8,
-): Int {
+fun ReadBuffer.indexOf(text: CharSequence): Int {
     if (text.isEmpty()) return 0
 
     // Encode the string to bytes
     val needle = BufferFactory.Default.allocate(text.length * 4) // Max 4 bytes per char in UTF-8
     return try {
-        needle.writeString(text, charset)
+        needle.writeString(text)
         needle.resetForRead()
         indexOf(needle)
     } finally {
         // The needle may be an owning native buffer (large Android / Linux Default
-        // allocations); a no-op on GC-managed buffers. writeString can throw
-        // (unsupported charsets on some platforms), so it must be inside the try.
+        // allocations); a no-op on GC-managed buffers.
         needle.freeNativeMemory()
     }
 }

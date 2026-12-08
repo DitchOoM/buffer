@@ -37,16 +37,6 @@ sealed class TextPolicy<out W, out D> {
     /** Maps a rejected decode (ill-formed subsequence starting at [byteOffset]) into the read-result type. */
     internal abstract fun malformedRead(byteOffset: Int): D
 
-    /**
-     * Re-binds a fluent write result produced against a wrapped buffer to the wrapper [self].
-     * Wrappers (PooledBuffer, TrackedSlice) route their delegated `writeText` result through
-     * this so fluent policies return the wrapper — never the unwrapped buffer.
-     */
-    internal open fun rewrap(
-        result: @UnsafeVariance W,
-        self: WriteBuffer,
-    ): W = result
-
     companion object {
         /**
          * Composes a policy from independently authored halves. Either half can be a built-in
@@ -104,11 +94,6 @@ sealed class FluentTextPolicy : TextPolicy<WriteBuffer, String>() {
         buffer: WriteBuffer,
         byteCount: Int,
     ): WriteBuffer = buffer
-
-    final override fun rewrap(
-        result: WriteBuffer,
-        self: WriteBuffer,
-    ): WriteBuffer = self
 
     final override fun decoded(value: String): String = value
 }
@@ -409,7 +394,7 @@ fun ReadBuffer.readText(length: Int): String = readText(length, Utf8.Lenient)
 fun CharSequence.utf8Size(): Int = Utf8.Lenient.size(this)
 
 /** UTF-8 bytes-per-char upper bound under substitution (a surrogate pair is 4 bytes / 2 chars). */
-private const val UTF8_MAX_BYTES_PER_CHAR = 3
+internal const val UTF8_MAX_BYTES_PER_CHAR = 3
 
 /**
  * Encodes this text into a fresh [ReadBuffer] under [policy] (any fluent policy: [Utf8.Lenient],

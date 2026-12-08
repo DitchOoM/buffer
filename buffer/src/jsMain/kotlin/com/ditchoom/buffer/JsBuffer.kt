@@ -136,25 +136,10 @@ class JsBuffer(
         positionValue += length
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
-        val encoding =
-            when (charset) {
-                Charset.UTF8 -> "utf-8"
-                Charset.UTF16BigEndian -> "utf-16be"
-                Charset.UTF16LittleEndian -> "utf-16le"
-                Charset.ASCII -> "ascii"
-                Charset.ISOLatin1 -> "iso-8859-1"
-                Charset.UTF16,
-                Charset.UTF32,
-                Charset.UTF32LittleEndian,
-                Charset.UTF32BigEndian,
-                -> throw UnsupportedOperationException("Not sure how to implement")
-            }
+        val encoding = "utf-8"
 
         val textDecoder = JsTextDecoder(encoding, js("{fatal: true}").unsafeCast<JsTextDecoderOptions>())
         val sourceView = buffer.subarray(positionValue, positionValue + length)
@@ -203,45 +188,32 @@ class JsBuffer(
         buffer.position(buffer.position() + size)
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        when (charset) {
-            Charset.UTF8 -> {
-                val str = text.toString()
-                if (str.isEmpty()) return this
-                // Zero-alloc: TextEncoder.encodeInto() writes UTF-8 directly into the buffer.
-                // Bound the target to the write window (limit), not capacity, so we never write
-                // past the limit; encodeInto() silently truncates when the target is too small,
-                // so compare code units read against the input length and throw on a short write.
-                val available = limitValue - positionValue
-                val target = Uint8Array(buffer.buffer, buffer.byteOffset + positionValue, available)
-                val result = textEncoder.asDynamic().encodeInto(str, target)
-                if ((result.read as Int) < str.length) {
-                    throw BufferOverflowException(
-                        "Buffer overflow: cannot encode UTF-8 string of ${str.length} char(s) at position " +
-                            "$positionValue (limit=$limitValue, remaining=$available)",
-                    )
-                }
-                positionValue += (result.written as Int)
-            }
-            else -> throw UnsupportedOperationException("Unable to encode in $charset. Must use Charset.UTF8")
+    internal fun writeUtf8String(text: CharSequence) {
+        val str = text.toString()
+        if (str.isEmpty()) return
+        // Zero-alloc: TextEncoder.encodeInto() writes UTF-8 directly into the buffer.
+        // Bound the target to the write window (limit), not capacity, so we never write
+        // past the limit; encodeInto() silently truncates when the target is too small,
+        // so compare code units read against the input length and throw on a short write.
+        val available = limitValue - positionValue
+        val target = Uint8Array(buffer.buffer, buffer.byteOffset + positionValue, available)
+        val result = textEncoder.asDynamic().encodeInto(str, target)
+        if ((result.read as Int) < str.length) {
+            throw BufferOverflowException(
+                "Buffer overflow: cannot encode UTF-8 string of ${str.length} char(s) at position " +
+                    "$positionValue (limit=$limitValue, remaining=$available)",
+            )
         }
-        return this
+        positionValue += (result.written as Int)
     }
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            // This platform's writeString(UTF8) already substitutes U+FFFD for unpaired
-            // surrogates (pinned by TextEncodingTests), so it is the substituting core.
-            val start = position()
-            writeString(t, Charset.UTF8)
-            position() - start
-        }
+    // This platform's UTF-8 write already substitutes U+FFFD for unpaired surrogates (pinned by
+    // TextEncodingTests), so it is the substituting core.
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
+        val start = position()
+        writeUtf8String(text)
+        return position() - start
+    }
 
     /**
      * Reverses bytes of an Int for little-endian Int32Array compatibility.

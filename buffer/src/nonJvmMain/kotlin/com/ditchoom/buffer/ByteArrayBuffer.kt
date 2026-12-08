@@ -195,14 +195,11 @@ class ByteArrayBuffer(
         }
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
         val absStart = offset + positionValue
-        val result = decodeByteArrayToString(data, absStart, absStart + length, charset)
+        val result = data.decodeToString(absStart, absStart + length, throwOnInvalidSequence = true)
         positionValue += length
         return result
     }
@@ -361,28 +358,17 @@ class ByteArrayBuffer(
         buffer.position(buffer.position() + size)
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        when (charset) {
-            Charset.UTF8 -> writeBytes(text.toString().encodeToByteArray())
-            else -> throw UnsupportedOperationException("ByteArrayBuffer only supports UTF8 charset")
-        }
-        return this
+    internal fun writeUtf8String(text: CharSequence) {
+        writeBytes(text.toString().encodeToByteArray())
     }
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            // This platform's writeString(UTF8) already substitutes U+FFFD for unpaired
-            // surrogates (pinned by TextEncodingTests), so it is the substituting core.
-            val start = position()
-            writeString(t, Charset.UTF8)
-            position() - start
-        }
+    // This platform's UTF-8 write already substitutes U+FFFD for unpaired surrogates (pinned by
+    // TextEncodingTests), so it is the substituting core.
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
+        val start = position()
+        writeUtf8String(text)
+        return position() - start
+    }
 
     // === Optimized bulk operations ===
 

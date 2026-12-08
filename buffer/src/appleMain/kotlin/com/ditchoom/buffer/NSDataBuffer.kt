@@ -18,6 +18,7 @@ import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.Foundation.NSMakeRange
 import platform.Foundation.NSString
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.subdataWithRange
 import platform.posix.memchr
@@ -175,20 +176,17 @@ class NSDataBuffer(
         position += length
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
         val subdata =
             data.subdataWithRange(
                 NSMakeRange(position.convert(), length.convert()),
             )
-        val stringEncoding = charset.toEncoding()
+        val stringEncoding = NSUTF8StringEncoding
         val string =
             NSString.create(subdata, stringEncoding)?.toString()
-                ?: throw IllegalArgumentException("Failed to decode bytes with charset: $charset")
+                ?: throw IllegalArgumentException("Failed to decode bytes as UTF-8")
         position += length
         return string
     }
@@ -401,20 +399,17 @@ internal class NSDataBufferSlice(
         position += length
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
         val subdata =
             parent.data.subdataWithRange(
                 NSMakeRange((sliceOffset + position).convert(), length.convert()),
             )
-        val stringEncoding = charset.toEncoding()
+        val stringEncoding = NSUTF8StringEncoding
         val string =
             NSString.create(subdata, stringEncoding)?.toString()
-                ?: throw IllegalArgumentException("Failed to decode bytes with charset: $charset")
+                ?: throw IllegalArgumentException("Failed to decode bytes as UTF-8")
         position += length
         return string
     }

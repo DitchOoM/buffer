@@ -3,7 +3,6 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.ByteOrder
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextPolicy
@@ -332,20 +331,6 @@ class ChainedWriteBuffer(
         closedBytes += length
         openSegment(currentLink, resumeAt)
     }
-
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        if (charset != Charset.UTF8) throw UnsupportedOperationException("ChainedWriteBuffer encodes UTF-8 only")
-        writeUtf8Substituting(text)
-        return this
-    }
-
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W = dispatchWriteText(text, policy) { t -> writeUtf8Substituting(t) }
 
     @Suppress("ThrowsCount") // sealed, out of range, borrowed: three distinct refusals
     override fun set(
@@ -833,7 +818,7 @@ class ChainedWriteBuffer(
      * encoded from it: read one by one, they cost a call per char on the JVM whenever C2 judges
      * `String.charAt`'s UTF-16 branch cold, which its process-wide profile decides, not this text.
      */
-    private fun writeUtf8Substituting(text: CharSequence): Int {
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
         val length = text.length
         var from = 0

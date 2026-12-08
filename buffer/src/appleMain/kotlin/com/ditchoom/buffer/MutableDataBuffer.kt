@@ -22,6 +22,7 @@ import kotlinx.cinterop.usePinned
 import platform.Foundation.NSMakeRange
 import platform.Foundation.NSMutableData
 import platform.Foundation.NSString
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.replaceBytesInRange
 import platform.Foundation.subdataWithRange
@@ -223,10 +224,7 @@ class MutableDataBuffer private constructor(
         position += length
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
         if (!ownsData) {
@@ -235,13 +233,13 @@ class MutableDataBuffer private constructor(
             return bytes.decodeToString()
         }
         val subdata = data.subdataWithRange(NSMakeRange(position.convert(), length.convert()))
-        val stringEncoding = charset.toEncoding()
+        val stringEncoding = NSUTF8StringEncoding
 
         @Suppress("CAST_NEVER_SUCCEEDS")
         @OptIn(kotlinx.cinterop.BetaInteropApi::class)
         val string =
             NSString.create(subdata, stringEncoding) as String?
-                ?: throw CharacterCodingException("Malformed $charset bytes")
+                ?: throw CharacterCodingException("Malformed UTF-8 bytes")
         position += length
         return string
     }
@@ -390,11 +388,8 @@ class MutableDataBuffer private constructor(
         buffer.position(buffer.position() + bytesToCopy)
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        val stringData = encodeToNSData(text, charset)
+    internal fun writeUtf8String(text: CharSequence) {
+        val stringData = encodeUtf8ToNSData(text)
 
         @Suppress("UNCHECKED_CAST")
         val stringBytes = stringData.bytes as CPointer<ByteVar>
@@ -403,26 +398,20 @@ class MutableDataBuffer private constructor(
         checkWriteBounds(stringLength)
         memcpy(bytePointer + position, stringBytes, stringLength.convert())
         position += stringLength
-        return this
     }
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            // This platform's writeString(UTF8) already substitutes U+FFFD for unpaired
-            // surrogates (pinned by TextEncodingTests), so it is the substituting core.
-            val start = position()
-            writeString(t, Charset.UTF8)
-            position() - start
-        }
+    // This platform's UTF-8 write already substitutes U+FFFD for unpaired surrogates (pinned by
+    // TextEncodingTests), so it is the substituting core.
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
+        val start = position()
+        writeUtf8String(text)
+        return position() - start
+    }
 
-    override fun <D> readText(
+    internal fun <D> readTextApple(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {
-        if (policy is CustomTextPolicy) return dispatchReadText(this, length, policy)
         val start = position()
         // Explicit, before any decode or staging: a hostile length must raise the same catchable
         // underflow here as on every other platform, rather than whatever identity the platform
@@ -436,7 +425,7 @@ class MutableDataBuffer private constructor(
         return try {
             // Foundation decode straight from native memory — probe-verified to reject exactly
             // the ill-formed vector set (typed CharacterCodingException, position unchanged).
-            policy.decoded(readString(length, Charset.UTF8))
+            policy.decoded(readUtf8String(length))
         } catch (
             @Suppress("SwallowedException") e: CharacterCodingException,
         ) {
@@ -451,7 +440,7 @@ class MutableDataBuffer private constructor(
                 }
                 Utf8.Strict, Utf8.Checked ->
                     policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
-                is CustomTextPolicy -> error("unreachable: handled above")
+                is CustomTextPolicy -> error("unreachable: handled by readText")
             }
         }
     }
@@ -798,10 +787,7 @@ class MutableDataBufferSlice(
         position += length
     }
 
-    override fun readString(
-        length: Int,
-        charset: Charset,
-    ): String {
+    internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
         val parentData = parent.data
@@ -815,13 +801,13 @@ class MutableDataBufferSlice(
             parentData.subdataWithRange(
                 NSMakeRange((sliceOffset + position).convert(), length.convert()),
             )
-        val stringEncoding = charset.toEncoding()
+        val stringEncoding = NSUTF8StringEncoding
 
         @Suppress("CAST_NEVER_SUCCEEDS")
         @OptIn(kotlinx.cinterop.BetaInteropApi::class)
         val string =
             NSString.create(subdata, stringEncoding) as String?
-                ?: throw CharacterCodingException("Malformed $charset bytes")
+                ?: throw CharacterCodingException("Malformed UTF-8 bytes")
         position += length
         return string
     }
@@ -963,11 +949,8 @@ class MutableDataBufferSlice(
         buffer.position(buffer.position() + bytesToCopy)
     }
 
-    override fun writeString(
-        text: CharSequence,
-        charset: Charset,
-    ): WriteBuffer {
-        val stringData = encodeToNSData(text, charset)
+    internal fun writeUtf8String(text: CharSequence) {
+        val stringData = encodeUtf8ToNSData(text)
 
         @Suppress("UNCHECKED_CAST")
         val stringBytes = stringData.bytes as CPointer<ByteVar>
@@ -976,26 +959,20 @@ class MutableDataBufferSlice(
         checkWriteBounds(stringLength)
         memcpy(bytePointer + position, stringBytes, stringLength.convert())
         position += stringLength
-        return this
     }
 
-    override fun <W> writeText(
-        text: CharSequence,
-        policy: TextPolicy<W, *>,
-    ): W =
-        dispatchWriteText(text, policy) { t ->
-            // This platform's writeString(UTF8) already substitutes U+FFFD for unpaired
-            // surrogates (pinned by TextEncodingTests), so it is the substituting core.
-            val start = position()
-            writeString(t, Charset.UTF8)
-            position() - start
-        }
+    // This platform's UTF-8 write already substitutes U+FFFD for unpaired surrogates (pinned by
+    // TextEncodingTests), so it is the substituting core.
+    internal fun writeUtf8Substituting(text: CharSequence): Int {
+        val start = position()
+        writeUtf8String(text)
+        return position() - start
+    }
 
-    override fun <D> readText(
+    internal fun <D> readTextApple(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {
-        if (policy is CustomTextPolicy) return dispatchReadText(this, length, policy)
         val start = position()
         // Explicit, before any decode or staging: a hostile length must raise the same catchable
         // underflow here as on every other platform, rather than whatever identity the platform
@@ -1009,7 +986,7 @@ class MutableDataBufferSlice(
         return try {
             // Foundation decode straight from native memory — probe-verified to reject exactly
             // the ill-formed vector set (typed CharacterCodingException, position unchanged).
-            policy.decoded(readString(length, Charset.UTF8))
+            policy.decoded(readUtf8String(length))
         } catch (
             @Suppress("SwallowedException") e: CharacterCodingException,
         ) {
@@ -1024,7 +1001,7 @@ class MutableDataBufferSlice(
                 }
                 Utf8.Strict, Utf8.Checked ->
                     policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
-                is CustomTextPolicy -> error("unreachable: handled above")
+                is CustomTextPolicy -> error("unreachable: handled by readText")
             }
         }
     }
