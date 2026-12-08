@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 
 /**

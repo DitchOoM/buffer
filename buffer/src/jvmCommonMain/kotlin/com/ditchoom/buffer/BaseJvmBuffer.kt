@@ -866,10 +866,32 @@ abstract class BaseJvmBuffer protected constructor(
         return -1
     }
 
+    /** Hex decode, eight characters to four bytes at a time; the tail and a block with a bad character go byte by byte. */
+    internal fun decodeHexIntoJvm(
+        dest: WriteBuffer,
+        offset: Int,
+        length: Int,
+    ) {
+        var done = 0
+        if (length and 1 == 0 && length / 2 <= dest.remaining()) {
+            val swapIn = byteOrder != ByteOrder.BIG_ENDIAN
+            val swapOut = dest.byteOrder != ByteOrder.BIG_ENDIAN
+            while (length - done >= Long.SIZE_BYTES) {
+                val raw = getLongUnchecked(offset + done)
+                val chars = if (swapIn) java.lang.Long.reverseBytes(raw) else raw
+                if (!allHexDigits(chars)) break
+                val bytes = packHexDigits(chars)
+                dest.writeInt(if (swapOut) Integer.reverseBytes(bytes) else bytes)
+                done += Long.SIZE_BYTES
+            }
+        }
+        decodeHexFallback(offset + done, length - done, { getUnchecked(it) }, { dest.writeByte(it) })
+    }
+
     /**
      * Optimized Short indexOf using ByteBuffer operations.
      */
-    override fun indexOf(
+    internal fun indexOfShortJvm(
         value: Short,
         aligned: Boolean,
     ): Int {
@@ -890,7 +912,7 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Optimized Int indexOf using ByteBuffer operations.
      */
-    override fun indexOf(
+    internal fun indexOfIntJvm(
         value: Int,
         aligned: Boolean,
     ): Int {
@@ -911,7 +933,7 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Optimized Long indexOf using ByteBuffer operations.
      */
-    override fun indexOf(
+    internal fun indexOfLongJvm(
         value: Long,
         aligned: Boolean,
     ): Int {

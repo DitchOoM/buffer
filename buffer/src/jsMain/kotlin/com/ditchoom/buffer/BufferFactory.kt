@@ -108,3 +108,6 @@ fun PlatformBuffer.Companion.wrap(
     arrayBuffer: ArrayBuffer,
     byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
 ): PlatformBuffer = JsBuffer(Int8Array(arrayBuffer), byteOrder)
+
+// Default buffers here own no native memory, so a shared empty one is safe; same class the caller links.
+internal actual val emptyBufferFactory: BufferFactory get() = defaultBufferFactory

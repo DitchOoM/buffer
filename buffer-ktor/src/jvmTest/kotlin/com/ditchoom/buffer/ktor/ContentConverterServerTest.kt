@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.test.protocols.simple.Command
 import com.ditchoom.buffer.codec.test.protocols.simple.CommandCodec
+import com.ditchoom.buffer.copyToByteArray
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.readRawBytes

@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object IntPrefixedStringCodec : Codec<IntPrefixedString>, FrameDetector {

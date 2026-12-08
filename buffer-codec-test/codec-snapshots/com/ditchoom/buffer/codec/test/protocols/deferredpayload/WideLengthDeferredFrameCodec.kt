@@ -12,7 +12,11 @@ import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
+import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.readUInt
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeUByte
+import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 import kotlin.UByte
 import kotlin.UInt

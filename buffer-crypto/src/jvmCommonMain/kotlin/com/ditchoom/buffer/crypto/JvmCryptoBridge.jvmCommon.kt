@@ -4,6 +4,7 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.toNativeData
+import com.ditchoom.buffer.writeBytes
 import java.security.MessageDigest
 import javax.crypto.Mac
 

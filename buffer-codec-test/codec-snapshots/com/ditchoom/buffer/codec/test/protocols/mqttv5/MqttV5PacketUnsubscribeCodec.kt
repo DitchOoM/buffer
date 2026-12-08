@@ -18,8 +18,10 @@ import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttUnsubscribeTopic
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttUnsubscribeTopicCodec
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 import kotlin.Suppress
 

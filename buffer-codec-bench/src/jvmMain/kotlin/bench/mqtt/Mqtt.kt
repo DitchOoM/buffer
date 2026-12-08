@@ -1,5 +1,6 @@
 package bench.mqtt
 
+import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8

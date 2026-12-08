@@ -624,6 +624,14 @@ benchmark {
             iterations = 2
             include("BufferBaseline")
         }
+        // Members-to-extensions A/B: the moved hot sites plus hex, identical parameters on every target.
+        register("b1") {
+            warmups = 5
+            iterations = 8
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("(B1Extension|HexBenchmark\\.(encode|decode)Primitive|HexBenchmark\\.(to|from)HexStringDirect)")
+        }
         register("securePool") {
             warmups = 3
             iterations = 5

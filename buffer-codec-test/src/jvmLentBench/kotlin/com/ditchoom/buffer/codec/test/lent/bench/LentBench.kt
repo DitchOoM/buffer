@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.test.lent.mqtt.ProtocolVersion
 import com.ditchoom.buffer.codec.test.lent.mqtt.ReasonCode
 import com.ditchoom.buffer.codec.test.lent.mqtt.Retain
 import com.ditchoom.buffer.codec.test.lent.mqtt.TopicAlias
+import com.ditchoom.buffer.writeBytes
 import java.lang.management.ManagementFactory
 import com.ditchoom.buffer.codec.test.lent.gen.AckProperties as GAckProperties
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Disconnect as GDisconnect

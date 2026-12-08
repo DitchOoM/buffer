@@ -48,3 +48,5 @@ actual fun PlatformBuffer.Companion.wrapNativeAddress(
     size: Int,
     byteOrder: ByteOrder,
 ): PlatformBuffer = NativeBuffer.wrapExternal(address, size, byteOrder)
+
+internal actual val emptyBufferFactory: BufferFactory get() = managedBufferFactory

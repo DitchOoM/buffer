@@ -10,6 +10,7 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object BoundaryHostCodec : Codec<BoundaryHost> {

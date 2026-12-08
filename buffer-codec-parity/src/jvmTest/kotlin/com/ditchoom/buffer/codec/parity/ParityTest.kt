@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.wire.WireDecodeException
 import com.ditchoom.buffer.codec.wire.WireFailure
+import com.ditchoom.buffer.writeBytes
 import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test

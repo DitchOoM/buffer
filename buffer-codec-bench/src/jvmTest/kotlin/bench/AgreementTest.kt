@@ -1,5 +1,6 @@
 package bench
 
+import com.ditchoom.buffer.writeBytes
 import bench.json.Customer
 import bench.json.customer
 import bench.json.decodeIo

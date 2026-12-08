@@ -32,6 +32,8 @@ class ForwardCompatibleValidatorTest {
         import com.ditchoom.buffer.PlatformBuffer
         import com.ditchoom.buffer.ReadBuffer
         import com.ditchoom.buffer.WriteBuffer
+        import com.ditchoom.buffer.readUByte
+        import com.ditchoom.buffer.writeUByte
         import com.ditchoom.buffer.codec.BoundingLengthCodec
         import com.ditchoom.buffer.codec.DecodeContext
         import com.ditchoom.buffer.codec.EncodeContext

@@ -12,7 +12,9 @@ import com.ditchoom.buffer.codec.FramedBodyLengthMismatchException
 import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.declaredFrameBytes
+import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttPacketDisconnectCodec : FrameDetector {

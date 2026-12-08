@@ -213,11 +213,6 @@ internal class PooledBuffer(
         return inner.readString(length, charset)
     }
 
-    override fun readLine(): CharSequence {
-        checkNotFreed()
-        return inner.readLine()
-    }
-
     // ========================================================================
     // ReadBuffer — absolute reads
     // ========================================================================
@@ -444,30 +439,6 @@ internal class PooledBuffer(
     override fun indexOf(byte: Byte): Int {
         checkNotFreed()
         return inner.indexOf(byte)
-    }
-
-    override fun indexOf(
-        value: Short,
-        aligned: Boolean,
-    ): Int {
-        checkNotFreed()
-        return inner.indexOf(value, aligned)
-    }
-
-    override fun indexOf(
-        value: Int,
-        aligned: Boolean,
-    ): Int {
-        checkNotFreed()
-        return inner.indexOf(value, aligned)
-    }
-
-    override fun indexOf(
-        value: Long,
-        aligned: Boolean,
-    ): Int {
-        checkNotFreed()
-        return inner.indexOf(value, aligned)
     }
 
     // ========================================================================

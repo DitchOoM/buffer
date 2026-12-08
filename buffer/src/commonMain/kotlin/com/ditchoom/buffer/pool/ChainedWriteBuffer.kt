@@ -377,26 +377,7 @@ class ChainedWriteBuffer(
         error("unreachable: index is below position()")
     }
 
-    override fun setIndexNumberAndByteSize(
-        index: Int,
-        number: Long,
-        byteSize: Int,
-    ): WriteBuffer {
-        check(byteSize in 1..Long.SIZE_BYTES) { "byte size out of range" }
-        for (i in 0 until byteSize) {
-            val shift = if (byteOrder == ByteOrder.BIG_ENDIAN) byteSize - 1 - i else i
-            set(index + i, (number shr (shift * Byte.SIZE_BITS)).toByte())
-        }
-        return this
-    }
-
     override fun fill(value: Byte): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
-
-    override fun fill(value: Short): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
-
-    override fun fill(value: Int): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
-
-    override fun fill(value: Long): WriteBuffer = throw UnsupportedOperationException(NO_FILL)
 
     // ===== Prefixes =====
 

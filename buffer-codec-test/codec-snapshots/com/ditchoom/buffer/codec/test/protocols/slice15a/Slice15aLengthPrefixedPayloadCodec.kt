@@ -15,6 +15,7 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedPayload>,

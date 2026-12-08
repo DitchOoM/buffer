@@ -6,6 +6,8 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object DeviceStateCodec : Codec<DeviceState> {

@@ -163,3 +163,6 @@ internal fun allocateConfinedFfmBuffer(
     val byteBuffer = globalView.asByteBuffer().order(byteOrderNative)
     return FfmBuffer(arena, segment, byteBuffer)
 }
+
+// Mirrors jvmMain (this file shadows BufferFactoryJvm in the multi-release jar).
+internal val emptyBufferFactory: BufferFactory get() = managedBufferFactory

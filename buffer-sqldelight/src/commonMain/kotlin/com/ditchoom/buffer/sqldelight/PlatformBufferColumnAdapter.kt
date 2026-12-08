@@ -4,6 +4,7 @@ import app.cash.sqldelight.ColumnAdapter
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.copyToByteArray
 
 /**
  * A **copy-at-boundary** SQLDelight [ColumnAdapter] that maps a `BLOB` column (`ByteArray` on the

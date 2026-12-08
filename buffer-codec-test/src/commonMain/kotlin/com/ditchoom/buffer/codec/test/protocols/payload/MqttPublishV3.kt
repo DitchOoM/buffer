@@ -14,6 +14,9 @@ import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 import com.ditchoom.buffer.codec.annotations.RemainingBytes
 import com.ditchoom.buffer.codec.annotations.UseCodec
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
+import com.ditchoom.buffer.copyToByteArray
+import com.ditchoom.buffer.readUShort
+import com.ditchoom.buffer.writeUShort
 import kotlin.jvm.JvmInline
 
 /**
@@ -214,8 +217,8 @@ object JpegImageCodec : Codec<JpegImage> {
         buffer: ReadBuffer,
         context: DecodeContext,
     ): JpegImage {
-        val width = buffer.readUnsignedShort().toInt()
-        val height = buffer.readUnsignedShort().toInt()
+        val width = buffer.readUShort().toInt()
+        val height = buffer.readUShort().toInt()
         val factory = context.bufferFactoryOrDefault()
         val pixels = factory.allocate(buffer.remaining())
         pixels.write(buffer)

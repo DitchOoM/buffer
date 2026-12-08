@@ -3,6 +3,7 @@ package com.ditchoom.buffer.flow
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.readBytes
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 

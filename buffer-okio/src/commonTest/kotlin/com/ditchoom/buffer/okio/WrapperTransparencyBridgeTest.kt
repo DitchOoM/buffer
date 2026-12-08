@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.PoolReleasable
+import com.ditchoom.buffer.writeBytes
 import okio.Buffer
 import okio.buffer
 import kotlin.test.Test

@@ -9,7 +9,11 @@ import com.ditchoom.buffer.codec.Decoder
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.readUInt
 import com.ditchoom.buffer.swapBytes
+import com.ditchoom.buffer.writeUByte
+import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 import kotlin.UByte
 

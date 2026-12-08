@@ -8,6 +8,8 @@ import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.UnsignedVarIntCodec
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object StyleCodec : Codec<Style> {

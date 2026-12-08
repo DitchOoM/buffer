@@ -24,7 +24,7 @@ fun WriteBuffer.writeLengthPrefixedUtf8String(string: String): WriteBuffer {
  * @return a [Pair] of (byte length, decoded string)
  */
 fun ReadBuffer.readLengthPrefixedUtf8String(): Pair<Int, String> {
-    val length = readUnsignedShort().toInt()
+    val length = readUShort().toInt()
     val decoded = readString(length, Charset.UTF8)
     return Pair(length, decoded)
 }

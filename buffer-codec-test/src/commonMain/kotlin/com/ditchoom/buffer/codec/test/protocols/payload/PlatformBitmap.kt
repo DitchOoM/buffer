@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.payload
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.writeBytes
 
 /**
  * Opaque, platform-typed bitmap handle — the canonical "decode into a

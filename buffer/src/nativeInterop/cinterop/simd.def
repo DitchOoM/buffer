@@ -168,25 +168,40 @@ void buf_hex_encode(const uint8_t* src, uint8_t* dst, size_t length, int upper) 
     }
 }
 
-/** Map one ASCII hex character to its 0-15 nibble value, or -1 if it is not a hex digit. */
-static inline int buf_hex_val(uint8_t c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    return -1;
+/** Map one ASCII hex character to its 0-15 nibble value, or 0xFF if it is not a hex digit. Branch-free. */
+static inline uint8_t buf_hex_val(uint8_t c) {
+    uint8_t digit = (uint8_t)(c - '0');
+    uint8_t alpha = (uint8_t)((c | 0x20) - 'a');
+    uint8_t v = alpha < 6 ? (uint8_t)(alpha + 10) : 0xFF;
+    return digit < 10 ? digit : v;
 }
 
 /**
  * Hex-decode `length` ASCII bytes (caller guarantees `length` is even) into `length / 2` bytes.
  * Returns -1 on success, or the index of the first byte that is not a hex digit (decoding stops there;
  * bytes decoded before the bad character have already been written to `dst`).
+ *
+ * 32 characters at a time with no branch on the data, so Clang vectorizes it and the speed does not depend on
+ * how LLVM lays out branches in the caller this is inlined into. A block with a bad character goes to the byte loop.
  */
 int64_t buf_hex_decode(const uint8_t* src, uint8_t* dst, size_t length) {
-    for (size_t i = 0; i < length; i += 2) {
-        int hi = buf_hex_val(src[i]);
-        if (hi < 0) return (int64_t)i;
-        int lo = buf_hex_val(src[i + 1]);
-        if (lo < 0) return (int64_t)(i + 1);
+    size_t i = 0;
+    for (; i + 32 <= length; i += 32) {
+        uint8_t nibbles[32];
+        uint8_t out[16];
+        uint8_t seen = 0;
+        for (int k = 0; k < 32; k++) {
+            nibbles[k] = buf_hex_val(src[i + k]);
+            seen |= nibbles[k];
+        }
+        if (seen & 0xF0) break;
+        for (int k = 0; k < 16; k++) out[k] = (uint8_t)((nibbles[2 * k] << 4) | nibbles[2 * k + 1]);
+        memcpy(dst + i / 2, out, 16);
+    }
+    for (; i < length; i += 2) {
+        uint8_t hi = buf_hex_val(src[i]);
+        uint8_t lo = buf_hex_val(src[i + 1]);
+        if ((hi | lo) & 0xF0) return (int64_t)(hi & 0xF0 ? i : i + 1);
         dst[i / 2] = (uint8_t)((hi << 4) | lo);
     }
     return -1;

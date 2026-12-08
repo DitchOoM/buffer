@@ -10,7 +10,7 @@ import kotlin.test.fail
  * The oracle copy in `lent/mqtt` is mqtt b9134f6's `mqtt-core`, `mqtt-v5` and `mqtt-v311` code with only the package
  * and import qualifiers changed. Each file, with its package line, its `com.ditchoom.mqtt` imports and
  * every package qualifier removed and its whitespace collapsed, hashes to the committed
- * `lent-baseline/oracle-b9134f6.sha256`. Anything that serves the generator lives beside the schemas,
+ * `lent-baseline/oracle-b9134f6.sha256`. The one other change is [ADDED_IMPORTS], part of the hashed text. Anything that serves the generator lives beside the schemas,
  * never in the oracle.
  *
  * Regenerate from an mqtt checkout at b9134f6, which also compares the text itself:
@@ -35,10 +35,10 @@ class LentOracleDriftTest {
             hashes.writeText(
                 FILES.entries.joinToString(
                     "",
-                ) { (name, module) -> "$name ${sha256(normalize(File(checkout, "$module/$name").readText()))}\n" },
+                ) { (name, module) -> "$name ${sha256(normalize(mqttSource(checkout, module, name)))}\n" },
             )
             for ((name, module) in FILES) {
-                val theirs = normalize(File(checkout, "$module/$name").readText())
+                val theirs = normalize(mqttSource(checkout, module, name))
                 val ours = normalize(File(oracle, name).readText())
                 if (theirs != ours) {
                     val at =
@@ -69,6 +69,18 @@ class LentOracleDriftTest {
         if (drifted.isNotEmpty()) fail("oracle files differ from mqtt b9134f6 beyond package and import qualifiers: $drifted")
     }
 
+    private fun mqttSource(
+        checkout: String,
+        module: String,
+        name: String,
+    ): String {
+        val source = File(checkout, "$module/$name").readText()
+        val added = ADDED_IMPORTS[name] ?: return source
+        val anchor = "import com.ditchoom.buffer.WriteBuffer\n"
+        check(anchor in source) { "$name has no WriteBuffer import to add $added after" }
+        return source.replace(anchor, anchor + added.joinToString("") { "import com.ditchoom.buffer.$it\n" })
+    }
+
     private fun normalize(source: String): String =
         source
             .lines()
@@ -88,6 +100,16 @@ class LentOracleDriftTest {
         const val CORE = "mqtt-core/src/commonMain/kotlin/com/ditchoom/mqtt/core"
         const val V5 = "mqtt-v5/src/commonMain/kotlin/com/ditchoom/mqtt/v5"
         const val V311 = "mqtt-v311/src/commonMain/kotlin/com/ditchoom/mqtt/v311"
+
+        /** Buffer 7 made these members extensions, so each oracle file that calls one imports it, after `WriteBuffer`. */
+        val ADDED_IMPORTS =
+            mapOf(
+                "Mqtt5Control.kt" to listOf("getUnsignedShort"),
+                "Mqtt5Publish.kt" to listOf("getUnsignedShort", "writeBytes"),
+                "PropertyWire.kt" to listOf("getUnsignedShort"),
+                "Mqtt311Control.kt" to listOf("getUnsignedShort"),
+                "Mqtt311Publish.kt" to listOf("getUnsignedShort", "writeBytes"),
+            )
 
         val FILES =
             linkedMapOf(
