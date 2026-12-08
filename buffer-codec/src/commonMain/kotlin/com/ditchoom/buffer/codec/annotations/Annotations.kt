@@ -1,8 +1,5 @@
 package com.ditchoom.buffer.codec.annotations
 
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
-
 /**
  * Marks a data class or sealed interface as a protocol message.
  * KSP will generate a `Codec` implementation for this type at compile time.

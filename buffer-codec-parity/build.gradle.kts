@@ -46,6 +46,7 @@ kotlin {
             kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
             dependencies {
                 implementation(project(":buffer"))
+                implementation(project(":buffer-text"))
                 implementation(project(":buffer-codec"))
             }
         }

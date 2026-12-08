@@ -1,10 +1,10 @@
 package com.ditchoom.buffer.codec
 
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.writeString
 
 /**
  * Built-in [Codec] for 7-bit ASCII text (US-ASCII, RFC 20). One byte per

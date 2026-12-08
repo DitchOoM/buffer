@@ -1,12 +1,11 @@
 package com.ditchoom.buffer.codec.wire
 
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.writeString
 import kotlin.jvm.JvmInline
 
 /** The verdict of [WireText.check]: [passed], or the [fault] found. One `Int`. */
