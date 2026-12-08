@@ -632,6 +632,14 @@ benchmark {
             iterationTimeUnit = "ms"
             include("(B1Extension|HexBenchmark\\.(encode|decode)Primitive|HexBenchmark\\.(to|from)HexStringDirect)")
         }
+        // UTF-8 text off the vtable A/B: the same four string benchmarks on every target.
+        register("b1c") {
+            warmups = 5
+            iterations = 8
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("(ReadString|WriteString|ReadText|WriteText)Benchmark\\.(ascii|cjk|emoji)(Small|Large)")
+        }
         register("securePool") {
             warmups = 3
             iterations = 5
