@@ -2,7 +2,6 @@
 
 package com.ditchoom.buffer.crypto
 
-import com.ditchoom.buffer.writeBytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -14,6 +13,7 @@ import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ecdsa_verify
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ed25519_keypair
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ed25519_sign
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ed25519_verify
+import com.ditchoom.buffer.writeBytes
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
