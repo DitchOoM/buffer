@@ -2,12 +2,6 @@
 
 package com.ditchoom.buffer
 
-import com.ditchoom.buffer.cinterop.buf_indexof_int
-import com.ditchoom.buffer.cinterop.buf_indexof_int_aligned
-import com.ditchoom.buffer.cinterop.buf_indexof_long
-import com.ditchoom.buffer.cinterop.buf_indexof_long_aligned
-import com.ditchoom.buffer.cinterop.buf_indexof_short
-import com.ditchoom.buffer.cinterop.buf_indexof_short_aligned
 import com.ditchoom.buffer.cinterop.buf_mismatch
 import com.ditchoom.buffer.cinterop.buf_xor_mask
 import com.ditchoom.buffer.cinterop.buf_xor_mask_copy
