@@ -1,13 +1,13 @@
 package com.ditchoom.buffer.compression
 
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toReadBuffer
+import com.ditchoom.buffer.writeString
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs

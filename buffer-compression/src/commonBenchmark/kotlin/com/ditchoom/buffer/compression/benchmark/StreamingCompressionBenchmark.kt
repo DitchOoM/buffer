@@ -1,8 +1,6 @@
 package com.ditchoom.buffer.compression.benchmark
 
-import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
@@ -11,6 +9,7 @@ import com.ditchoom.buffer.compression.CompressionLevel
 import com.ditchoom.buffer.compression.StreamingCompressor
 import com.ditchoom.buffer.compression.StreamingDecompressor
 import com.ditchoom.buffer.compression.create
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeBytes
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode

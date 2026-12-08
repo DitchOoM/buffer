@@ -1,9 +1,9 @@
 package com.ditchoom.buffer.flow
 
-import com.ditchoom.buffer.writeString
-import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.writeString
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
