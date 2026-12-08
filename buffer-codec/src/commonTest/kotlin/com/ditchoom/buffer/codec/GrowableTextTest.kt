@@ -81,16 +81,16 @@ class GrowableTextTest {
     }
 
     @Test
-    fun textThatFitsIsNotGrownForItsWorstCase() {
+    fun textIsGrownForItsWorstCaseNotForAMeasuredSize() {
         val counting = BufferFactory.managed().counting()
         val g = growable(counting, 64)
-        g.writeText("x".repeat(64)) // 192 bytes at worst, 64 in fact
+        g.writeText("x".repeat(8)) // 24 bytes at worst, 8 in fact: room for it
         assertEquals(1L, counting.allocationCount)
-        g.writeText("y")
+        g.writeText("y".repeat(30)) // 90 bytes at worst, 30 in fact, 22 left: grown once, for the worst case
         assertEquals(2L, counting.allocationCount)
         assertEquals(128, counting.largestAllocationSize)
         g.writeText("z".repeat(900)) // 2,700 bytes at worst
-        assertEquals(1024, counting.largestAllocationSize)
+        assertEquals(4096, counting.largestAllocationSize)
         g.freeAndDetach()
     }
 

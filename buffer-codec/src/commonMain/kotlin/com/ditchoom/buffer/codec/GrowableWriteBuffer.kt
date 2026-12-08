@@ -7,7 +7,6 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextForwarding
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.utf8Size
 
 /**
  * A [WriteBuffer] wrapper that automatically grows when writes exceed capacity.
@@ -159,11 +158,9 @@ internal class GrowableWriteBuffer :
         return this
     }
 
-    // The worst case usually fits, so the text is measured only when it might not.
-    override fun textDestination(text: CharSequence): WriteBuffer {
-        if (text.length > requireInner().remaining() / MAX_UTF8_BYTES_PER_CHAR) ensureCapacity(text.utf8Size())
-        return requireInner()
-    }
+    // Grown for the worst case, as writeString always was, never for a measured size: counting the bytes first is a pass
+    // over the text before the encode, and on Kotlin/Native a char-by-char one (growText cjk medium -16.5 %).
+    override fun textDestination(text: CharSequence): WriteBuffer = stringDestination(text)
 
     override fun stringDestination(text: CharSequence): WriteBuffer {
         ensureCapacity(text.length * MAX_UTF8_BYTES_PER_CHAR)
