@@ -137,6 +137,23 @@ class HexCodecTest {
     }
 
     @Test
+    fun decodeDoesNotDependOnEitherByteOrder() {
+        for (srcOrder in ByteOrder.entries) {
+            for (destOrder in ByteOrder.entries) {
+                for (n in 0..40) {
+                    val src = BufferFactory.Default.allocate(maxOf(n * 2, 1), srcOrder)
+                    src.writeString((0 until n).joinToString("") { (it * 37 and 0xFF).toString(16).padStart(2, '0') })
+                    src.resetForRead()
+                    val dest = BufferFactory.Default.allocate(maxOf(n, 1), destOrder)
+                    src.decodeHexInto(dest)
+                    assertEquals(n, dest.position())
+                    for (i in 0 until n) assertEquals((i * 37).toByte(), dest.get(i), "$srcOrder to $destOrder, $n bytes, byte $i")
+                }
+            }
+        }
+    }
+
+    @Test
     fun aBadCharacterLeavesTheBytesAfterItUnwritten() {
         for (at in 0 until 70) {
             val src = textBuffer(CharArray(70) { if (it == at) 'g' else '1' }.concatToString())

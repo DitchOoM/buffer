@@ -16,7 +16,10 @@ internal actual fun ReadBuffer.decodeHexIntoPlatform(
     dest: WriteBuffer,
     offset: Int,
     length: Int,
-) = decodeHexIntoCommon(dest, offset, length)
+) {
+    val jvm = jvmBuffer() ?: return decodeHexIntoCommon(dest, offset, length)
+    jvm.decodeHexIntoJvm(dest, offset, length)
+}
 
 internal actual fun ReadBuffer.encodeBase64IntoPlatform(
     dest: WriteBuffer,
@@ -32,7 +35,7 @@ internal actual fun ReadBuffer.decodeBase64IntoPlatform(
     length: Int,
 ) = decodeBase64IntoCommon(dest, offset, length)
 
-// NIO bulk scans live on BaseJvmBuffer as final (non-virtual) members; one class check picks them.
+// The JVM bodies live on BaseJvmBuffer as final (non-virtual) members; one class check picks them.
 private fun ReadBuffer.jvmBuffer(): BaseJvmBuffer? = this as? BaseJvmBuffer ?: (unwrapFully() as? BaseJvmBuffer)
 
 internal actual fun ReadBuffer.indexOfShortPlatform(
