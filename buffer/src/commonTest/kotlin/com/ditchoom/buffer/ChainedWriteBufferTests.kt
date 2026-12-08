@@ -155,7 +155,7 @@ class ChainedWriteBufferTests {
         val before = chain.position()
         val failure =
             assertFailsWith<MalformedTextException.UnpairedSurrogate> {
-                chain.writeText("ok ok ok ok ok ok ok \uD800 tail", Utf8.Strict)
+                chain.writeText("ok ok ok ok ok ok ok ${Char(0xD800)} tail", Utf8.Strict)
             }
         assertEquals(21, failure.charIndex)
         assertEquals(before, chain.position())
