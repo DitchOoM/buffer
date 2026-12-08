@@ -4,7 +4,9 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.TextForwarding
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.utf8Size
 
 /**
  * A [WriteBuffer] wrapper that automatically grows when writes exceed capacity.
@@ -24,7 +26,9 @@ import com.ditchoom.buffer.WriteBuffer
  * returned slice before recycling the wrapper). This cuts one heap object per
  * encode call out of the hot wire-write path.
  */
-internal class GrowableWriteBuffer : WriteBuffer {
+internal class GrowableWriteBuffer :
+    WriteBuffer,
+    TextForwarding {
     private var factory: BufferFactory? = null
     private var inner: PlatformBuffer? = null
 
@@ -153,6 +157,17 @@ internal class GrowableWriteBuffer : WriteBuffer {
         return this
     }
 
+    // The worst case usually fits, so the text is measured only when it might not.
+    override fun textDestination(text: CharSequence): WriteBuffer {
+        if (text.length > requireInner().remaining() / MAX_UTF8_BYTES_PER_CHAR) ensureCapacity(text.utf8Size())
+        return requireInner()
+    }
+
+    override fun stringDestination(text: CharSequence): WriteBuffer {
+        ensureCapacity(text.length * MAX_UTF8_BYTES_PER_CHAR)
+        return requireInner()
+    }
+
     override fun write(buffer: ReadBuffer) {
         ensureCapacity(buffer.remaining())
         requireInner().write(buffer)
@@ -178,5 +193,10 @@ internal class GrowableWriteBuffer : WriteBuffer {
 
     override fun resetForWrite() {
         requireInner().resetForWrite()
+    }
+
+    private companion object {
+        // A char is at most 3 bytes of UTF-8 (a surrogate pair: 4 for two chars).
+        const val MAX_UTF8_BYTES_PER_CHAR = 3
     }
 }

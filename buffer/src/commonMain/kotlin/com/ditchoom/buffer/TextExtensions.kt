@@ -14,7 +14,7 @@ package com.ditchoom.buffer
  * `CharacterCodingException` and consumes nothing; use [readText] with a [TextPolicy] to choose between
  * substitution, an exception, or a checked result. Other charsets: `buffer-text`.
  */
-fun ReadBuffer.readString(length: Int): String = readUtf8StringPlatform(length)
+expect fun ReadBuffer.readString(length: Int): String
 
 /**
  * Reads [length] bytes as text under the given [policy].
@@ -27,24 +27,20 @@ fun ReadBuffer.readString(length: Int): String = readUtf8StringPlatform(length)
  * - on success the position advances by exactly [length].
  *
  * Each platform decodes natively where it can, byte-for-byte equal to the reference decoder.
+ * A custom policy runs its author's decoder on this buffer itself, never on what it wraps.
  * The one-argument lenient form is [readText].
  */
-fun <D> ReadBuffer.readText(
+expect fun <D> ReadBuffer.readText(
     length: Int,
     policy: TextPolicy<*, D>,
-): D =
-    // A custom policy runs its author's decoder against the receiver itself; only built-in policies are platform-accelerated.
-    if (policy is CustomTextPolicy) dispatchReadText(this, length, policy) else readTextPlatform(length, policy)
+): D
 
 /**
  * Writes [text] as UTF-8 and advances the position by the encoded byte length.
  *
  * Insufficient remaining capacity throws [BufferOverflowException]. Other charsets: `buffer-text`.
  */
-fun WriteBuffer.writeString(text: CharSequence): WriteBuffer {
-    writeUtf8StringPlatform(text)
-    return this
-}
+expect fun WriteBuffer.writeString(text: CharSequence): WriteBuffer
 
 /**
  * Writes [text] under the given [policy] and advances the position by the bytes written.
@@ -63,36 +59,30 @@ fun <W> WriteBuffer.writeText(
     policy: TextPolicy<W, *>,
 ): W = dispatchWriteText(text, policy) { t -> writeUtf8SubstitutingPlatform(t) }
 
-/** Decodes the UTF-8 read of [ReadBuffer.readString] on this platform's concrete buffer. */
-internal expect fun ReadBuffer.readUtf8StringPlatform(length: Int): String
-
-/** The platform's [readText] for built-in policies (custom policies never reach it). */
-internal expect fun <D> ReadBuffer.readTextPlatform(
-    length: Int,
-    policy: TextPolicy<*, D>,
-): D
-
-/** The platform's UTF-8 [writeString]. */
-internal expect fun WriteBuffer.writeUtf8StringPlatform(text: CharSequence)
-
 /** Writes [text] as UTF-8, substituting U+FFFD for an unpaired surrogate; returns the bytes written. */
 internal expect fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int
 
-/** The receiver a platform text body runs on: itself when concrete, else what a wrapper wraps. */
+/** What a wrapper (a pooled buffer or slice) wraps, or this buffer itself; `unwrap` checks the wrapper is still live. */
 @Suppress("DEPRECATION")
-internal fun ReadBuffer.textTarget(): ReadBuffer {
-    // A pooled buffer or a pooled slice is a PlatformBuffer whose unwrap() checks it is still live.
-    var current: ReadBuffer = this
-    while (current is PlatformBuffer) {
-        val unwrapped = current.unwrap()
-        if (unwrapped === current) break
-        current = unwrapped
-    }
-    return current
-}
+internal fun ReadBuffer.textTarget(): ReadBuffer = if (this is PlatformBuffer) unwrap() else this
 
-/** Same as [textTarget] for a writer; a writer that is not a [ReadBuffer] is its own target. */
-internal fun WriteBuffer.textWriteTarget(): WriteBuffer = (this as? ReadBuffer)?.textTarget() as? WriteBuffer ?: this
+/** Same as [textTarget] for [writeText]. */
+@Suppress("DEPRECATION")
+internal fun WriteBuffer.textWriteTarget(text: CharSequence): WriteBuffer =
+    when (this) {
+        is PlatformBuffer -> unwrap()
+        is TextForwarding -> textDestination(text)
+        else -> this
+    }
+
+/** Same as [textTarget] for [writeString]. */
+@Suppress("DEPRECATION")
+internal fun WriteBuffer.stringWriteTarget(text: CharSequence): WriteBuffer =
+    when (this) {
+        is PlatformBuffer -> unwrap()
+        is TextForwarding -> stringDestination(text)
+        else -> this
+    }
 
 // Generic bodies for a ReadBuffer/WriteBuffer no platform text body claims (a user implementation).
 
@@ -110,7 +100,7 @@ internal fun ReadBuffer.readUtf8StringCommon(length: Int): String {
     try {
         scratch.write(readBytes(length))
         scratch.resetForRead()
-        return scratch.readUtf8StringPlatform(length)
+        return scratch.readString(length)
     } catch (e: Throwable) {
         position(start)
         throw e

@@ -352,9 +352,10 @@ abstract class BaseJvmBuffer protected constructor(
         return this
     }
 
-    /** The UTF-8 [ReadBuffer.readString] body; [tryReadUtf8FromNative] is the native fast path a subclass may add. */
-    internal fun readUtf8StringJvm(length: Int): String {
-        tryReadUtf8FromNative(length)?.let { return it }
+    internal fun readUtf8StringJvm(length: Int): String = decodeUtf8String(length)
+
+    /** The UTF-8 [ReadBuffer.readString] body. The FFM buffers override it to decode straight off a native address. */
+    protected open fun decodeUtf8String(length: Int): String {
         val finalPosition = buffer.position() + length
         val readBuffer = byteBuffer.asReadOnlyBuffer()
         (readBuffer as Buffer).limit(finalPosition)
@@ -362,12 +363,6 @@ abstract class BaseJvmBuffer protected constructor(
         buffer.position(finalPosition)
         return decoded
     }
-
-    /**
-     * Decodes UTF-8 straight off a native address and advances the position, or returns null to take the
-     * [java.nio.charset.CharsetDecoder] path. The default returns null; the FFM buffers override it.
-     */
-    protected open fun tryReadUtf8FromNative(length: Int): String? = null
 
     // Out of line so each fixed-width write stays under C2's always-inline size: the message is
     // built only when a write overflows.
@@ -514,10 +509,11 @@ abstract class BaseJvmBuffer protected constructor(
      */
     protected open fun tryWriteUtf8LenientToNative(text: CharSequence): Boolean = false
 
-    internal fun <D> readTextJvm(
+    internal fun <D> readUtf8TextJvm(
         length: Int,
         policy: TextPolicy<*, D>,
     ): D {
+        if (policy is CustomTextPolicy) return dispatchReadText(this, length, policy)
         val start = position()
         if (length < 0 || remaining() < length) {
             throw BufferUnderflowException(
@@ -561,7 +557,7 @@ abstract class BaseJvmBuffer protected constructor(
                 // Atomic rejection: the decode never moved this buffer's position off `start`.
                 Utf8.Strict, Utf8.Checked ->
                     policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, offset, length))
-                is CustomTextPolicy -> error("unreachable: handled by readText")
+                is CustomTextPolicy -> error("unreachable: handled above")
             }
         }
     }

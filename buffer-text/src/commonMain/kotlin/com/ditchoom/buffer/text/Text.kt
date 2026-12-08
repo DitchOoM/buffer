@@ -67,12 +67,7 @@ fun WriteBuffer.writeString(
 ): WriteBuffer {
     if (charset == Charset.UTF8) return writeString(text)
     val bytes = encodeText(text, charset)
-    if (remaining() < bytes.size) {
-        throw BufferOverflowException(
-            "Buffer overflow: cannot encode $charset string of ${text.length} char(s) at position " +
-                "${position()} (limit=${limit()}, remaining=${remaining()})",
-        )
-    }
+    // writeBytes writes all or throws; a growable writer grows, so its remaining() is no bound to check here.
     return writeBytes(bytes)
 }
 

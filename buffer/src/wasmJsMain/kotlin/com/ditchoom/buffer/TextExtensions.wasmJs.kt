@@ -3,33 +3,35 @@ package com.ditchoom.buffer
 // One type check, then the concrete class's own UTF-8 body. A wrapper resolves to the buffer it wraps
 // first; a receiver nothing here claims takes the generic body.
 
-internal actual fun ReadBuffer.readUtf8StringPlatform(length: Int): String =
+actual fun ReadBuffer.readString(length: Int): String =
     when (this) {
         is LinearBuffer -> readUtf8String(length)
         is ByteArrayBuffer -> readUtf8String(length)
         else -> {
             val target = textTarget()
-            if (target === this) readUtf8StringCommon(length) else target.readUtf8StringPlatform(length)
+            if (target === this) readUtf8StringCommon(length) else target.readString(length)
         }
     }
 
-internal actual fun <D> ReadBuffer.readTextPlatform(
+actual fun <D> ReadBuffer.readText(
     length: Int,
     policy: TextPolicy<*, D>,
 ): D {
+    if (policy is CustomTextPolicy) return dispatchReadText(this, length, policy)
     val target = textTarget()
-    return if (target === this) readTextCommon(length, policy) else target.readTextPlatform(length, policy)
+    return if (target === this) readTextCommon(length, policy) else target.readText(length, policy)
 }
 
-internal actual fun WriteBuffer.writeUtf8StringPlatform(text: CharSequence) {
+actual fun WriteBuffer.writeString(text: CharSequence): WriteBuffer {
     when (this) {
         is LinearBuffer -> writeUtf8String(text)
         is ByteArrayBuffer -> writeUtf8String(text)
         else -> {
-            val target = textWriteTarget()
-            if (target === this) writeUtf8SubstitutingFallback(text) else target.writeUtf8StringPlatform(text)
+            val target = stringWriteTarget(text)
+            if (target === this) writeUtf8SubstitutingFallback(text) else target.writeString(text)
         }
     }
+    return this
 }
 
 internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int =
@@ -37,7 +39,7 @@ internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence
         is LinearBuffer -> writeUtf8Substituting(text)
         is ByteArrayBuffer -> writeUtf8Substituting(text)
         else -> {
-            val target = textWriteTarget()
+            val target = textWriteTarget(text)
             if (target === this) writeUtf8SubstitutingFallback(text) else target.writeUtf8SubstitutingPlatform(text)
         }
     }

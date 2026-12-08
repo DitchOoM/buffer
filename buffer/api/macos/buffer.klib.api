@@ -247,6 +247,11 @@ abstract interface com.ditchoom.buffer/TextEncoder { // com.ditchoom.buffer/Text
     open fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/TextEncoder.size|size(kotlin.CharSequence){}[0]
 }
 
+abstract interface com.ditchoom.buffer/TextForwarding { // com.ditchoom.buffer/TextForwarding|null[0]
+    abstract fun stringDestination(kotlin/CharSequence): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/TextForwarding.stringDestination|stringDestination(kotlin.CharSequence){}[0]
+    abstract fun textDestination(kotlin/CharSequence): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/TextForwarding.textDestination|textDestination(kotlin.CharSequence){}[0]
+}
+
 abstract interface com.ditchoom.buffer/WriteBuffer : com.ditchoom.buffer/PositionBuffer { // com.ditchoom.buffer/WriteBuffer|null[0]
     abstract fun resetForWrite() // com.ditchoom.buffer/WriteBuffer.resetForWrite|resetForWrite(){}[0]
     abstract fun set(kotlin/Int, kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Byte){}[0]

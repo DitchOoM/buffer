@@ -43,6 +43,7 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	protected final fun checkAlive ()V
 	public fun close ()V
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
+	protected fun decodeUtf8String (I)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun freeNativeMemory ()V
@@ -89,7 +90,6 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun toString ()Ljava/lang/String;
-	protected fun tryReadUtf8FromNative (I)Ljava/lang/String;
 	protected fun tryWriteUtf8LenientToNative (Ljava/lang/CharSequence;)Z
 	protected fun tryWriteUtf8ToNative (Ljava/lang/CharSequence;)Z
 	public fun unwrap ()Lcom/ditchoom/buffer/PlatformBuffer;
@@ -177,6 +177,12 @@ public final class com/ditchoom/buffer/BufferOverflowException : java/nio/Buffer
 	public fun <init> (Ljava/lang/String;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
 	public fun getMessage ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/BufferText {
+	public static final fun readString (Lcom/ditchoom/buffer/ReadBuffer;I)Ljava/lang/String;
+	public static final fun readText (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
+	public static final fun writeString (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
 public final class com/ditchoom/buffer/BufferUnderflowException : java/nio/BufferUnderflowException {
@@ -803,10 +809,12 @@ public final class com/ditchoom/buffer/TextEncoder$DefaultImpls {
 }
 
 public final class com/ditchoom/buffer/TextExtensionsKt {
-	public static final fun readString (Lcom/ditchoom/buffer/ReadBuffer;I)Ljava/lang/String;
-	public static final fun readText (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
-	public static final fun writeString (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 	public static final fun writeText (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
+}
+
+public abstract interface class com/ditchoom/buffer/TextForwarding {
+	public abstract fun stringDestination (Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
+	public abstract fun textDestination (Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
 public abstract interface class com/ditchoom/buffer/TextOutcome {
