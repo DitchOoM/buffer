@@ -50,7 +50,6 @@ class MutableDataBuffer private constructor(
     override val byteOrder: ByteOrder,
     internal val ownsData: Boolean,
 ) : PlatformBuffer,
-    Parcelable,
     NativeMemoryAccess {
     private var position: Int = 0
     private var limit: Int = capacity

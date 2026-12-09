@@ -1,0 +1,9 @@
+what	was in	now in	note
+com.ditchoom.buffer.pool.* (BufferPool, ThreadingMode, PoolStats, createBufferPool, withPool, withBuffer, ChainedWriteBuffer, ChainSeal, ChainStateException, PrefixSlot, RawPoolApi, RawReleaseException)	buffer	buffer-pool	same names; buffer-codec, buffer-crypto and buffer-compression bring it in
+com.ditchoom.buffer.pool.PoolReleasable	buffer	buffer	stays: freeIfNeeded() is core and names it
+com.ditchoom.buffer.withPooling	buffer	buffer-pool	same name
+com.ditchoom.buffer.counting, CountingBufferFactory	buffer	buffer-pool	same names
+com.ditchoom.buffer.stream.* (StreamProcessor, StreamProcessorBuilder, SuspendingStreamProcessor, AutoFillingSuspendingStreamProcessor, BufferStream, BufferChunk, TransformSpec, EndOfStreamException)	buffer	buffer-codec	same names; buffer-compression brings it in
+com.ditchoom.buffer.crypto.SecureBuffer, secure, toSecureBuffer, DEFAULT_MAX_SECURE_ALLOCATION_BYTES	buffer-crypto	buffer-secure	same names; buffer-crypto brings it in
+com.ditchoom.buffer.Parcelable	buffer	removed	PlatformBuffer is no longer Parcelable; on Android JvmBuffer is an android.os.Parcelable
+buffer-flow	buffer-flow 6.x	not released at 7.0	6.x stays on Maven Central

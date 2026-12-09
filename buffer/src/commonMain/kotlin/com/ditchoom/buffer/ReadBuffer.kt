@@ -375,25 +375,14 @@ interface ReadBuffer : PositionBuffer {
 }
 
 /**
- * Recursively unwraps all wrapper types (PooledBuffer, TrackedSlice) to reach the
- * underlying concrete buffer implementation.
- *
- * Use this instead of `(buffer as? PlatformBuffer)?.unwrap() ?: buffer` to correctly
- * handle TrackedSlice, which implements ReadBuffer but NOT PlatformBuffer.
+ * Recursively unwraps all wrapper types (a pooled buffer or slice, a secure buffer) to reach the
+ * underlying concrete buffer implementation. A released pooled wrapper throws from its own `unwrap()`.
  */
 @Suppress("DEPRECATION")
 fun ReadBuffer.unwrapFully(): ReadBuffer {
     if (this is PlatformBuffer) {
         val unwrapped = unwrap()
         return if (unwrapped !== this) unwrapped.unwrapFully() else this
-    }
-    if (this is com.ditchoom.buffer.pool.TrackedSlice) {
-        // Fail fast: resolving a released slice to its raw inner buffer would hand out
-        // a reference to storage that may already be back in the pool's freelist. This
-        // also gates the nativeMemoryAccess / managedMemoryAccess extensions and the
-        // toNativeData/toByteArray interop bridges, which all resolve through here.
-        checkNotReleased()
-        return inner.unwrapFully()
     }
     return this
 }

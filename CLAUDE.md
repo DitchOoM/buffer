@@ -292,7 +292,7 @@ Deprecated toward this API: `writeString`/`readString` → `writeText`/`readText
 parity). NOTE: `readString`'s failure type is platform-dependent (7 distinct identities measured);
 `readText` is the typed, consistent path.
 
-### Buffer Pool (`com.ditchoom.buffer.pool`)
+### Buffer Pool (`com.ditchoom.buffer.pool`, artifact `buffer-pool`)
 
 High-performance buffer pooling for minimizing allocations:
 

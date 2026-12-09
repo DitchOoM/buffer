@@ -179,6 +179,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":buffer"))
+            // StreamProcessorBuilder.decompress
+            api(project(":buffer-codec"))
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

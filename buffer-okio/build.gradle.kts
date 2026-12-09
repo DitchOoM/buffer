@@ -160,6 +160,7 @@ kotlin {
             api(libs.okio)
         }
         commonTest.dependencies {
+            implementation(project(":buffer-pool"))
             implementation(kotlin("test"))
         }
 

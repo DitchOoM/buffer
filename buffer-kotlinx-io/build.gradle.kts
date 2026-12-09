@@ -160,6 +160,7 @@ kotlin {
             api(libs.kotlinx.io.core)
         }
         commonTest.dependencies {
+            implementation(project(":buffer-pool"))
             implementation(kotlin("test"))
         }
 

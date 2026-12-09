@@ -9,6 +9,7 @@ package com.ditchoom.buffer
  * Effectively unbounded ([limit] is `Int.MAX_VALUE`); absolute writes ([set]) do not move the
  * counter, matching real-buffer semantics where absolute writes do not advance position.
  */
+@OptIn(InternalBufferApi::class)
 internal class CountingWriteBuffer : WriteBuffer {
     private var count = 0
 
@@ -76,6 +77,7 @@ internal class CountingWriteBuffer : WriteBuffer {
 }
 
 /** The counter's end of [TextSinks]: the bytes lenient UTF-8 would take, counted and not written. */
+@OptIn(InternalBufferApi::class)
 internal object CountingText : ChainTextSink {
     override fun writeSubstituting(
         writer: WriteBuffer,

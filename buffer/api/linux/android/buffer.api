@@ -1,25 +1,19 @@
 public final class com/ditchoom/buffer/AndroidDeterministicDirectJvmBuffer : com/ditchoom/buffer/DeterministicDirectJvmBuffer {
 	public fun <init> (Ljava/nio/ByteBuffer;)V
-	public fun describeContents ()I
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public fun writeToParcel (Landroid/os/Parcel;I)V
 }
 
 public final class com/ditchoom/buffer/AndroidDeterministicSliceBuffer : com/ditchoom/buffer/DeterministicSliceBuffer {
 	public fun <init> (Ljava/nio/ByteBuffer;Lkotlin/jvm/functions/Function0;)V
-	public fun describeContents ()I
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public fun writeToParcel (Landroid/os/Parcel;I)V
 }
 
 public final class com/ditchoom/buffer/AndroidDeterministicUnsafeJvmBuffer : com/ditchoom/buffer/DeterministicUnsafeJvmBuffer {
 	public static final field Companion Lcom/ditchoom/buffer/AndroidDeterministicUnsafeJvmBuffer$Companion;
-	public fun describeContents ()I
-	public fun writeToParcel (Landroid/os/Parcel;I)V
 }
 
 public final class com/ditchoom/buffer/AndroidDeterministicUnsafeJvmBuffer$Companion {
@@ -159,7 +153,6 @@ public final class com/ditchoom/buffer/BufferFactoryInterfaceKt {
 	public static final fun getDefault (Lcom/ditchoom/buffer/BufferFactory$Companion;)Lcom/ditchoom/buffer/BufferFactory;
 	public static final fun managed (Lcom/ditchoom/buffer/BufferFactory$Companion;)Lcom/ditchoom/buffer/BufferFactory;
 	public static final fun shared (Lcom/ditchoom/buffer/BufferFactory$Companion;)Lcom/ditchoom/buffer/BufferFactory;
-	public static final fun withPooling (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/pool/BufferPool;)Lcom/ditchoom/buffer/BufferFactory;
 	public static final fun withSizeLimit (Lcom/ditchoom/buffer/BufferFactory;I)Lcom/ditchoom/buffer/BufferFactory;
 }
 
@@ -225,6 +218,15 @@ public final class com/ditchoom/buffer/ByteSwapKt {
 	public static final fun reverseBytes (S)S
 }
 
+public abstract interface class com/ditchoom/buffer/ChainTextSink {
+	public fun refusesFill (Lcom/ditchoom/buffer/WriteBuffer;)Z
+	public abstract fun writeSubstituting (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)I
+}
+
+public final class com/ditchoom/buffer/ChainTextSink$DefaultImpls {
+	public static fun refusesFill (Lcom/ditchoom/buffer/ChainTextSink;Lcom/ditchoom/buffer/WriteBuffer;)Z
+}
+
 public final class com/ditchoom/buffer/CharacterDecodingException : java/lang/Exception {
 	public fun <init> (Ljava/lang/String;I)V
 	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -254,21 +256,6 @@ public abstract interface class com/ditchoom/buffer/CloseableBuffer {
 
 public final class com/ditchoom/buffer/CloseableBufferKt {
 	public static final fun use (Lcom/ditchoom/buffer/PlatformBuffer;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-}
-
-public final class com/ditchoom/buffer/CountingBufferFactory : com/ditchoom/buffer/BufferFactory {
-	public fun allocate (ILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public final fun getAllocatedBytes ()J
-	public final fun getAllocationCount ()J
-	public final fun getLargestAllocationSize ()I
-	public final fun getWrapCount ()J
-	public final fun reset ()V
-	public fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
-}
-
-public final class com/ditchoom/buffer/CountingBufferFactoryKt {
-	public static final fun counting (Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/CountingBufferFactory;
 }
 
 public final class com/ditchoom/buffer/Crc32Kt {
@@ -395,7 +382,7 @@ public final class com/ditchoom/buffer/HexStringKt {
 public abstract interface annotation class com/ditchoom/buffer/InternalBufferApi : java/lang/annotation/Annotation {
 }
 
-public class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBuffer {
+public class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBuffer, android/os/Parcelable {
 	public static final field CREATOR Landroid/os/Parcelable$Creator;
 	public static final field Companion Lcom/ditchoom/buffer/JvmBuffer$Companion;
 	public fun <init> (Ljava/nio/ByteBuffer;)V
@@ -487,7 +474,7 @@ public final class com/ditchoom/buffer/ParcelableSharedMemoryBuffer$CREATOR : an
 	public synthetic fun newArray (I)[Ljava/lang/Object;
 }
 
-public abstract interface class com/ditchoom/buffer/PlatformBuffer : android/os/Parcelable, com/ditchoom/buffer/ReadWriteBuffer {
+public abstract interface class com/ditchoom/buffer/PlatformBuffer : com/ditchoom/buffer/ReadWriteBuffer {
 	public static final field Companion Lcom/ditchoom/buffer/PlatformBuffer$Companion;
 	public fun freeNativeMemory ()V
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
@@ -861,6 +848,12 @@ public final class com/ditchoom/buffer/TextPolicyKt {
 	public static final fun writeText (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
+public final class com/ditchoom/buffer/TextSinks {
+	public static final field INSTANCE Lcom/ditchoom/buffer/TextSinks;
+	public final fun getChain ()Lcom/ditchoom/buffer/ChainTextSink;
+	public final fun setChain (Lcom/ditchoom/buffer/ChainTextSink;)V
+}
+
 public final class com/ditchoom/buffer/TextTranscoderContractKit {
 	public static final field INSTANCE Lcom/ditchoom/buffer/TextTranscoderContractKit;
 	public final fun verify (Lcom/ditchoom/buffer/FluentTextPolicy;Ljava/util/List;Lcom/ditchoom/buffer/BufferFactory;)V
@@ -984,364 +977,7 @@ public final class com/ditchoom/buffer/WriteBufferExtensionsKt {
 	public static final fun writeUShort-i8woANY (Lcom/ditchoom/buffer/WriteBuffer;S)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
-public abstract interface class com/ditchoom/buffer/pool/BufferPool : com/ditchoom/buffer/BufferFactory {
-	public static final field Companion Lcom/ditchoom/buffer/pool/BufferPool$Companion;
-	public abstract fun acquire (I)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public static synthetic fun acquire$default (Lcom/ditchoom/buffer/pool/BufferPool;IILjava/lang/Object;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public abstract fun acquireRaw (I)Lcom/ditchoom/buffer/PlatformBuffer;
-	public static synthetic fun acquireRaw$default (Lcom/ditchoom/buffer/pool/BufferPool;IILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public abstract fun allocate (ILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public abstract fun clear ()V
-	public abstract fun getThreadingMode ()Lcom/ditchoom/buffer/pool/ThreadingMode;
-	public abstract fun release (Lcom/ditchoom/buffer/ReadWriteBuffer;)V
-	public abstract fun releaseRaw (Lcom/ditchoom/buffer/PlatformBuffer;)V
-	public abstract fun stats ()Lcom/ditchoom/buffer/pool/PoolStats;
-	public abstract fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
-}
-
-public final class com/ditchoom/buffer/pool/BufferPool$Companion {
-	public final fun invoke (IILcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/pool/BufferPool;
-	public final fun invoke (Lcom/ditchoom/buffer/pool/ThreadingMode;IILcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/pool/BufferPool;
-	public static synthetic fun invoke$default (Lcom/ditchoom/buffer/pool/BufferPool$Companion;IILcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/pool/BufferPool;
-	public static synthetic fun invoke$default (Lcom/ditchoom/buffer/pool/BufferPool$Companion;Lcom/ditchoom/buffer/pool/ThreadingMode;IILcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/pool/BufferPool;
-}
-
-public final class com/ditchoom/buffer/pool/BufferPool$DefaultImpls {
-	public static synthetic fun acquire$default (Lcom/ditchoom/buffer/pool/BufferPool;IILjava/lang/Object;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public static synthetic fun acquireRaw$default (Lcom/ditchoom/buffer/pool/BufferPool;IILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public static fun decorate (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
-}
-
-public final class com/ditchoom/buffer/pool/BufferPoolKt {
-	public static final field DEFAULT_FILE_BUFFER_SIZE I
-	public static final field DEFAULT_NETWORK_BUFFER_SIZE I
-	public static final fun createBufferPool (Lcom/ditchoom/buffer/pool/ThreadingMode;IILcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/pool/BufferPool;
-	public static synthetic fun createBufferPool$default (Lcom/ditchoom/buffer/pool/ThreadingMode;IILcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/pool/BufferPool;
-	public static final fun withBuffer (Lcom/ditchoom/buffer/pool/BufferPool;ILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static synthetic fun withBuffer$default (Lcom/ditchoom/buffer/pool/BufferPool;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
-	public static final fun withPool (Lcom/ditchoom/buffer/pool/ThreadingMode;IILcom/ditchoom/buffer/BufferFactory;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static synthetic fun withPool$default (Lcom/ditchoom/buffer/pool/ThreadingMode;IILcom/ditchoom/buffer/BufferFactory;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
-public abstract interface class com/ditchoom/buffer/pool/ChainSeal {
-}
-
-public final class com/ditchoom/buffer/pool/ChainSeal$Fits : com/ditchoom/buffer/pool/ChainSeal {
-	public fun <init> (II)V
-	public final fun getByteCount ()I
-	public final fun getLinkCount ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainSeal$TooLarge : com/ditchoom/buffer/pool/ChainSeal {
-	public fun <init> (II)V
-	public final fun getMax ()I
-	public final fun getNeeded ()I
-}
-
-public abstract class com/ditchoom/buffer/pool/ChainStateException : java/lang/IllegalStateException {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$NotAtEnd : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (II)V
-	public final fun getEnd ()I
-	public final fun getPosition ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$NotSealed : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> ()V
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$PrefixLengthMismatch : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (II)V
-	public final fun getDeclared ()I
-	public final fun getWritten ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$PrefixOpen : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (I)V
-	public final fun getOpen ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$PrefixOutOfOrder : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (II)V
-	public final fun getInnermost ()I
-	public final fun getSlot ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$PrefixOverrun : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (I)V
-	public final fun getDeclared ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$PrefixTooLarge : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (II)V
-	public final fun getAvailable ()I
-	public final fun getRequested ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$SealedChain : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> ()V
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$SealedTooLarge : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (II)V
-	public final fun getMax ()I
-	public final fun getNeeded ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/buffer/WriteBuffer {
-	public fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;I)V
-	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun beginHandOut ()I
-	public final fun bytesAfter-4p0EVQ0 (I)I
-	public final fun closePrefix ()V
-	public final fun commitPrefix-n4bUn_o (II)V
-	public final fun copyTo (Lcom/ditchoom/buffer/WriteBuffer;)V
-	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
-	public final fun forEachLink (Lkotlin/jvm/functions/Function1;)V
-	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
-	public final fun getMaxBytes ()I
-	public final fun getSegments ()I
-	public fun hasRemaining ()Z
-	public fun limit ()I
-	public final fun nextRun ()I
-	public final fun openPrefix-n4bUn_o (II)V
-	public fun position ()I
-	public fun position (I)V
-	public final fun release ()V
-	public fun remaining ()I
-	public final fun reserve-mpNLCDs (I)I
-	public fun resetForWrite ()V
-	public final fun runView (I)Lcom/ditchoom/buffer/ReadBuffer;
-	public final fun seal ()Lcom/ditchoom/buffer/pool/ChainSeal;
-	public fun set (IB)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun set (ID)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun set (II)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun set (IJ)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun setLimit (I)V
-	public final fun settle-Wi9THVs (IILkotlin/jvm/functions/Function1;)V
-	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
-	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
-	public fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeBytes ([BII)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeDouble (D)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeFloat (F)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
-}
-
 public abstract interface class com/ditchoom/buffer/pool/PoolReleasable {
 	public abstract fun releaseToPool ()V
-}
-
-public final class com/ditchoom/buffer/pool/PoolStats {
-	public fun <init> (JJJII)V
-	public final fun component1 ()J
-	public final fun component2 ()J
-	public final fun component3 ()J
-	public final fun component4 ()I
-	public final fun component5 ()I
-	public final fun copy (JJJII)Lcom/ditchoom/buffer/pool/PoolStats;
-	public static synthetic fun copy$default (Lcom/ditchoom/buffer/pool/PoolStats;JJJIIILjava/lang/Object;)Lcom/ditchoom/buffer/pool/PoolStats;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getCurrentPoolSize ()I
-	public final fun getHitRate ()D
-	public final fun getPeakPoolSize ()I
-	public final fun getPoolHits ()J
-	public final fun getPoolMisses ()J
-	public final fun getTotalAllocations ()J
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/ditchoom/buffer/pool/PrefixSlot {
-	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/pool/PrefixSlot;
-	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (ILjava/lang/Object;)Z
-	public static final fun equals-impl0 (II)Z
-	public fun hashCode ()I
-	public static fun hashCode-impl (I)I
-	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (I)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()I
-}
-
-public abstract interface annotation class com/ditchoom/buffer/pool/RawPoolApi : java/lang/annotation/Annotation {
-}
-
-public abstract class com/ditchoom/buffer/pool/RawReleaseException : java/lang/IllegalStateException {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class com/ditchoom/buffer/pool/RawReleaseException$AlreadyCached : com/ditchoom/buffer/pool/RawReleaseException {
-	public fun <init> ()V
-}
-
-public final class com/ditchoom/buffer/pool/RawReleaseException$MoreReleasesThanAcquires : com/ditchoom/buffer/pool/RawReleaseException {
-	public fun <init> ()V
-}
-
-public final class com/ditchoom/buffer/pool/RawReleaseException$PooledHandle : com/ditchoom/buffer/pool/RawReleaseException {
-	public fun <init> ()V
-}
-
-public final class com/ditchoom/buffer/pool/ThreadingMode : java/lang/Enum {
-	public static final field MultiThreaded Lcom/ditchoom/buffer/pool/ThreadingMode;
-	public static final field SingleThreaded Lcom/ditchoom/buffer/pool/ThreadingMode;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/pool/ThreadingMode;
-	public static fun values ()[Lcom/ditchoom/buffer/pool/ThreadingMode;
-}
-
-public final class com/ditchoom/buffer/stream/AutoFillingSuspendingStreamProcessor : com/ditchoom/buffer/stream/SuspendingStreamProcessor {
-	public fun <init> (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;Lkotlin/jvm/functions/Function2;)V
-	public fun append (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun available ()I
-	public fun finish (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun peekByte (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun peekInt (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun peekLong (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun peekMatches (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun peekMismatch (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun peekShort (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readBuffer (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readBufferScoped (ILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readByte (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readInt (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readLong (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readShort (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun readUnsignedByte (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public fun release ()V
-	public fun skip (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class com/ditchoom/buffer/stream/BufferChunk {
-	public fun <init> (Lcom/ditchoom/buffer/ReadBuffer;ZJ)V
-	public final fun component1 ()Lcom/ditchoom/buffer/ReadBuffer;
-	public final fun component2 ()Z
-	public final fun component3 ()J
-	public final fun copy (Lcom/ditchoom/buffer/ReadBuffer;ZJ)Lcom/ditchoom/buffer/stream/BufferChunk;
-	public static synthetic fun copy$default (Lcom/ditchoom/buffer/stream/BufferChunk;Lcom/ditchoom/buffer/ReadBuffer;ZJILjava/lang/Object;)Lcom/ditchoom/buffer/stream/BufferChunk;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBuffer ()Lcom/ditchoom/buffer/ReadBuffer;
-	public final fun getOffset ()J
-	public fun hashCode ()I
-	public final fun isLast ()Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public abstract interface class com/ditchoom/buffer/stream/BufferStream {
-	public abstract fun forEachChunk (Lkotlin/jvm/functions/Function1;)V
-	public abstract fun getContentLength ()J
-}
-
-public final class com/ditchoom/buffer/stream/BufferStreamKt {
-	public static final fun BufferStream (Lcom/ditchoom/buffer/ReadBuffer;I)Lcom/ditchoom/buffer/stream/BufferStream;
-	public static synthetic fun BufferStream$default (Lcom/ditchoom/buffer/ReadBuffer;IILjava/lang/Object;)Lcom/ditchoom/buffer/stream/BufferStream;
-	public static final fun collectToBuffer (Lcom/ditchoom/buffer/stream/BufferStream;Lcom/ditchoom/buffer/pool/BufferPool;)Lcom/ditchoom/buffer/ReadBuffer;
-}
-
-public final class com/ditchoom/buffer/stream/EndOfStreamException : java/lang/Exception {
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public abstract interface class com/ditchoom/buffer/stream/StreamProcessor {
-	public static final field Companion Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;
-	public abstract fun append (Lcom/ditchoom/buffer/ReadBuffer;)V
-	public abstract fun available ()I
-	public fun finish ()V
-	public abstract fun peekBuffer (II)Lcom/ditchoom/buffer/ReadBuffer;
-	public abstract fun peekByte (I)B
-	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)B
-	public abstract fun peekInt (I)I
-	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)I
-	public abstract fun peekLong (I)J
-	public static synthetic fun peekLong$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)J
-	public abstract fun peekMatches (Lcom/ditchoom/buffer/ReadBuffer;)Z
-	public abstract fun peekMismatch (Lcom/ditchoom/buffer/ReadBuffer;)I
-	public abstract fun peekShort (I)S
-	public static synthetic fun peekShort$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)S
-	public abstract fun readBuffer (I)Lcom/ditchoom/buffer/ReadBuffer;
-	public abstract fun readBufferScoped (ILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public abstract fun readByte ()B
-	public abstract fun readInt ()I
-	public abstract fun readLong ()J
-	public abstract fun readShort ()S
-	public abstract fun readUnsignedByte ()I
-	public abstract fun release ()V
-	public abstract fun skip (I)V
-}
-
-public final class com/ditchoom/buffer/stream/StreamProcessor$Companion {
-	public final fun create (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/stream/StreamProcessor;
-	public static synthetic fun create$default (Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamProcessor;
-}
-
-public final class com/ditchoom/buffer/stream/StreamProcessor$DefaultImpls {
-	public static fun finish (Lcom/ditchoom/buffer/stream/StreamProcessor;)V
-	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)B
-	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)I
-	public static synthetic fun peekLong$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)J
-	public static synthetic fun peekShort$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)S
-}
-
-public final class com/ditchoom/buffer/stream/StreamProcessorBuilder {
-	public fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;)V
-	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun addTransform (Lcom/ditchoom/buffer/stream/TransformSpec;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
-	public final fun build ()Lcom/ditchoom/buffer/stream/StreamProcessor;
-	public final fun buildSuspending ()Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;
-	public final fun buildSuspendingWithAutoFill (Lkotlin/jvm/functions/Function2;)Lcom/ditchoom/buffer/stream/AutoFillingSuspendingStreamProcessor;
-	public final fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
-	public final fun getPool ()Lcom/ditchoom/buffer/pool/BufferPool;
-}
-
-public final class com/ditchoom/buffer/stream/StreamProcessorBuilderKt {
-	public static final fun builder (Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
-	public static synthetic fun builder$default (Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
-}
-
-public abstract interface class com/ditchoom/buffer/stream/SuspendingStreamProcessor {
-	public abstract fun append (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun available ()I
-	public fun finish (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun peekByte (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public abstract fun peekInt (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public abstract fun peekLong (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun peekLong$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public abstract fun peekMatches (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun peekMismatch (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun peekShort (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun peekShort$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public abstract fun readBuffer (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun readBufferScoped (ILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun readByte (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun readInt (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun readLong (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun readShort (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun readUnsignedByte (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public abstract fun release ()V
-	public abstract fun skip (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class com/ditchoom/buffer/stream/SuspendingStreamProcessor$DefaultImpls {
-	public static fun finish (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun peekLong$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public static synthetic fun peekShort$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
-public abstract interface class com/ditchoom/buffer/stream/TransformSpec {
-	public abstract fun wrapSuspending (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;)Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;
-	public abstract fun wrapSync (Lcom/ditchoom/buffer/stream/StreamProcessor;)Lcom/ditchoom/buffer/stream/StreamProcessor;
 }
 

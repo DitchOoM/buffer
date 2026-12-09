@@ -3,6 +3,7 @@ package com.ditchoom.buffer
 import android.os.Build
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
+import android.os.Parcelable
 import android.os.Parcelable.Creator
 import android.os.SharedMemory
 import java.io.FileInputStream
@@ -11,7 +12,8 @@ import java.nio.ByteBuffer
 
 open class JvmBuffer(
     val buffer: ByteBuffer,
-) : BaseJvmBuffer(buffer) {
+) : BaseJvmBuffer(buffer),
+    Parcelable {
     override fun slice(byteOrder: ByteOrder): JvmBuffer = JvmBuffer(byteBuffer.slice().order(byteOrder.toJava()))
 
     override fun describeContents(): Int = 0

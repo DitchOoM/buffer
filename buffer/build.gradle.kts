@@ -14,7 +14,6 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.maven.publish)
-    alias(libs.plugins.atomicfu)
     alias(libs.plugins.dokka)
     alias(libs.plugins.kover)
     alias(libs.plugins.kotlinx.benchmark)
@@ -351,6 +350,8 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+            // Test only: pools as one more kind of buffer in the suites that run every kind.
+            implementation(project(":buffer-pool"))
         }
 
         val androidInstrumentedTest by getting {
@@ -365,25 +366,29 @@ kotlin {
         }
 
         jvmTest.dependencies {
-            implementation(libs.lincheck)
+            // Test only: StreamProcessor over FFM buffers.
+            implementation(project(":buffer-codec"))
         }
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
+                implementation(project(":buffer-pool"))
             }
         }
         val jsBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
+                implementation(project(":buffer-pool"))
             }
         }
         val wasmJsBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
+                implementation(project(":buffer-pool"))
             }
         }
         if (isArm64) {
@@ -391,6 +396,7 @@ kotlin {
                 kotlin.srcDir("src/commonBenchmark/kotlin")
                 dependencies {
                     implementation(libs.kotlinx.benchmark.runtime)
+                    implementation(project(":buffer-pool"))
                 }
             }
         }
@@ -399,6 +405,7 @@ kotlin {
                 kotlin.srcDir("src/commonBenchmark/kotlin")
                 dependencies {
                     implementation(libs.kotlinx.benchmark.runtime)
+                    implementation(project(":buffer-pool"))
                 }
             }
         }
@@ -719,7 +726,7 @@ afterEvaluate {
     tasks.named<Test>("jvmFfmTest") {
         val jvmTestTask = tasks.named<Test>("jvmTest").get()
         // Depend on test class compilation, not on jvmTest execution
-        dependsOn("compileTestKotlinJvm", "transformJvmTestAtomicfu", "compileJava21KotlinJvm", "compileJava11KotlinJvm")
+        dependsOn("compileTestKotlinJvm", "compileJava21KotlinJvm", "compileJava11KotlinJvm")
         testClassesDirs = jvmTestTask.testClassesDirs
         val compilations = kotlin.jvm().compilations
         val java21Output = compilations["java21"].output.classesDirs
@@ -823,6 +830,12 @@ afterEvaluate {
     }
 }
 
+// The chain benchmarks turn knobs that are internal to :buffer-pool.
+tasks
+    .withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
+    .matching { it.name == "compileBenchmarkKotlinJvm" || it.name == "compileBenchmarkAndroidTestKotlinAndroid" }
+    .configureEach { friendPaths.from(libraries.filter { "buffer-pool" in it.path }) }
+
 tasks.register("nextVersion") {
     println(getNextVersion(false))
 }
@@ -845,46 +858,6 @@ tasks.withType<Test>().configureEach {
     // Extra test-JVM flags, e.g. -PbufferTestJvmArgs=-XX:TieredStopAtLevel=1 to run the allocation
     // gates with C1 only (no escape analysis to hide an allocation).
     providers.gradleProperty("bufferTestJvmArgs").orNull?.let { jvmArgs(it.split(' ')) }
-}
-
-// Lincheck runs in its own test task because Kover's coverage agent and Lincheck's
-// instrumentation cannot both hook the same classes. With the agent attached, every class Lincheck
-// tries to transform fails with `IndexOutOfBoundsException` inside ASM's `AnalyzerAdapter`, and
-// Lincheck logs "proceeding without instrumentation" and then *passes* — a model-checking run that
-// reports success while exploring no interleavings at all.
-//
-// This is not a theoretical hazard: it is why [LincheckHarnessProbe] exists. A deliberately broken
-// non-atomic counter passes under `jvmTest` and fails here, so the probe pins the difference.
-tasks.register<Test>("lincheckTest") {
-    description = "Model checks concurrent data structures with Lincheck (runs without the coverage agent)"
-    group = "verification"
-    dependsOn("compileTestKotlinJvm")
-}
-
-afterEvaluate {
-    val jvmTestTask = tasks.named<Test>("jvmTest").get()
-    tasks.named<Test>("lincheckTest") {
-        testClassesDirs = jvmTestTask.testClassesDirs
-        classpath = jvmTestTask.classpath
-        filter { includeTestsMatching("*Lincheck*") }
-    }
-    // Kept out of jvmTest and jvmFfmTest so they are never run under the agent that silences them.
-    listOf("jvmTest", "jvmFfmTest").forEach { name ->
-        tasks.named<Test>(name) {
-            filter {
-                excludeTestsMatching("*Lincheck*")
-                isFailOnNoMatchingTests = false
-            }
-        }
-    }
-}
-
-kover {
-    currentProject {
-        instrumentation {
-            disabledForTestTasks.add("lincheckTest")
-        }
-    }
 }
 
 dokka {
@@ -925,15 +898,14 @@ tasks.register<JavaExec>("jmh") {
     if (project.hasProperty("jmhIgnoreLock")) systemProperty("jmh.ignoreLock", "true")
 }
 
-// The runtime graph of the published library is the Kotlin standard library and nothing else; atomicfu
-// is allowed on JS, Wasm and Native only (its plugin rewrites it away on the JVM and Android). Fails on
-// any other component in any main-source-set runtime graph, so a new dependency cannot arrive unnoticed.
+// The runtime graph of the published library is the Kotlin standard library and nothing else. Fails on any other
+// component, this repo's own modules included, in any main-source-set runtime graph, so a new dependency cannot
+// arrive unnoticed.
 tasks.register("verifyRuntimeGraph") {
     group = "verification"
-    description = "Fails if any main runtime graph of :buffer has a dependency beyond kotlin-stdlib (+ atomicfu on JS/Wasm/Native)."
+    description = "Fails if any main runtime graph of :buffer has a dependency beyond kotlin-stdlib."
     val mainGraphs = Regex("^(jvm|release|js|wasmJs|ios|macos|tvos|watchos|linux)\\w*(RuntimeClasspath|CompileKlibraries)$")
     val skipped = Regex("Test|Benchmark|Android")
-    val webOrNative = Regex("^(js|wasmJs|ios|macos|tvos|watchos|linux)")
     val graphs =
         configurations
             .filter { it.isCanBeResolved && mainGraphs.matches(it.name) && !skipped.containsMatchIn(it.name) }
@@ -941,7 +913,7 @@ tasks.register("verifyRuntimeGraph") {
                 config.name to
                     provider {
                         config.incoming.resolutionResult.allComponents
-                            .filter { it.id !is org.gradle.api.artifacts.component.ProjectComponentIdentifier }
+                            .filter { it != config.incoming.resolutionResult.root }
                             .mapNotNull { it.moduleVersion }
                             .map { "${it.group}:${it.name}" }
                             .sorted()
@@ -950,20 +922,18 @@ tasks.register("verifyRuntimeGraph") {
     doLast {
         val violations = mutableListOf<String>()
         graphs.forEach { (name, components) ->
-            val atomicfuAllowed = webOrNative.containsMatchIn(name)
             components.get().forEach { module ->
                 val allowed =
                     module.startsWith("org.jetbrains.kotlin:kotlin-stdlib") ||
                         // kotlin-dom-api-compat is added by the Kotlin/JS plugin itself
                         module == "org.jetbrains.kotlin:kotlin-dom-api-compat" ||
-                        module == "org.jetbrains:annotations" ||
-                        (atomicfuAllowed && module.startsWith("org.jetbrains.kotlinx:atomicfu"))
+                        module == "org.jetbrains:annotations"
                 if (!allowed) violations += "$name: $module"
             }
         }
         check(graphs.isNotEmpty()) { "verifyRuntimeGraph found no runtime graph to check; its configuration filter is stale." }
         check(violations.isEmpty()) {
-            "A runtime dependency beyond kotlin-stdlib (+ atomicfu on JS/Wasm/Native) reached :buffer:\n" +
+            "A runtime dependency beyond kotlin-stdlib reached :buffer:\n" +
                 violations.joinToString("\n") { "  $it" }
         }
         println("verifyRuntimeGraph: ${graphs.size} graphs checked (${graphs.joinToString { it.first }})")

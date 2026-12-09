@@ -72,7 +72,7 @@ jobs:
             ## Scope you OWN (everything else is Dependabot's — do not touch it)
             In gradle/libs.versions.toml: `kotlin`, `ksp`, `kotlinWrappers`, `androidGradlePlugin`, `kctfork`.
             Plus the Gradle wrapper version in gradle/wrapper/gradle-wrapper.properties.
-            Do NOT change coroutines, kotlinpoet, dokka, kover, atomicfu, ktlint, mavenPublish,
+            Do NOT change coroutines, kotlinpoet, dokka, kover, ktlint, mavenPublish,
             kotlinx-benchmark, androidx-test, foojay, develocity, or any GitHub Action versions.
 
             ## Find latest STABLE versions (ignore alpha/beta/rc/dev/Beta/Snapshot)
