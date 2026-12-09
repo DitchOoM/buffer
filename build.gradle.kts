@@ -9,7 +9,6 @@ plugins {
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.maven.publish) apply false
-    alias(libs.plugins.atomicfu) apply false
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.kotlinx.benchmark) apply false
     // Applied (apply false here) so every module can pull it in via the allprojects block below.

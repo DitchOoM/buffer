@@ -14,7 +14,6 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.maven.publish)
-    alias(libs.plugins.atomicfu)
     alias(libs.plugins.dokka)
     alias(libs.plugins.kover)
     alias(libs.plugins.kotlinx.benchmark)
@@ -727,7 +726,7 @@ afterEvaluate {
     tasks.named<Test>("jvmFfmTest") {
         val jvmTestTask = tasks.named<Test>("jvmTest").get()
         // Depend on test class compilation, not on jvmTest execution
-        dependsOn("compileTestKotlinJvm", "transformJvmTestAtomicfu", "compileJava21KotlinJvm", "compileJava11KotlinJvm")
+        dependsOn("compileTestKotlinJvm", "compileJava21KotlinJvm", "compileJava11KotlinJvm")
         testClassesDirs = jvmTestTask.testClassesDirs
         val compilations = kotlin.jvm().compilations
         val java21Output = compilations["java21"].output.classesDirs
@@ -899,15 +898,14 @@ tasks.register<JavaExec>("jmh") {
     if (project.hasProperty("jmhIgnoreLock")) systemProperty("jmh.ignoreLock", "true")
 }
 
-// The runtime graph of the published library is the Kotlin standard library and nothing else; atomicfu
-// is allowed on JS, Wasm and Native only (its plugin rewrites it away on the JVM and Android). Fails on
-// any other component in any main-source-set runtime graph, so a new dependency cannot arrive unnoticed.
+// The runtime graph of the published library is the Kotlin standard library and nothing else. Fails on any other
+// component, this repo's own modules included, in any main-source-set runtime graph, so a new dependency cannot
+// arrive unnoticed.
 tasks.register("verifyRuntimeGraph") {
     group = "verification"
-    description = "Fails if any main runtime graph of :buffer has a dependency beyond kotlin-stdlib (+ atomicfu on JS/Wasm/Native)."
+    description = "Fails if any main runtime graph of :buffer has a dependency beyond kotlin-stdlib."
     val mainGraphs = Regex("^(jvm|release|js|wasmJs|ios|macos|tvos|watchos|linux)\\w*(RuntimeClasspath|CompileKlibraries)$")
     val skipped = Regex("Test|Benchmark|Android")
-    val webOrNative = Regex("^(js|wasmJs|ios|macos|tvos|watchos|linux)")
     val graphs =
         configurations
             .filter { it.isCanBeResolved && mainGraphs.matches(it.name) && !skipped.containsMatchIn(it.name) }
@@ -915,7 +913,7 @@ tasks.register("verifyRuntimeGraph") {
                 config.name to
                     provider {
                         config.incoming.resolutionResult.allComponents
-                            .filter { it.id !is org.gradle.api.artifacts.component.ProjectComponentIdentifier }
+                            .filter { it != config.incoming.resolutionResult.root }
                             .mapNotNull { it.moduleVersion }
                             .map { "${it.group}:${it.name}" }
                             .sorted()
@@ -924,20 +922,18 @@ tasks.register("verifyRuntimeGraph") {
     doLast {
         val violations = mutableListOf<String>()
         graphs.forEach { (name, components) ->
-            val atomicfuAllowed = webOrNative.containsMatchIn(name)
             components.get().forEach { module ->
                 val allowed =
                     module.startsWith("org.jetbrains.kotlin:kotlin-stdlib") ||
                         // kotlin-dom-api-compat is added by the Kotlin/JS plugin itself
                         module == "org.jetbrains.kotlin:kotlin-dom-api-compat" ||
-                        module == "org.jetbrains:annotations" ||
-                        (atomicfuAllowed && module.startsWith("org.jetbrains.kotlinx:atomicfu"))
+                        module == "org.jetbrains:annotations"
                 if (!allowed) violations += "$name: $module"
             }
         }
         check(graphs.isNotEmpty()) { "verifyRuntimeGraph found no runtime graph to check; its configuration filter is stale." }
         check(violations.isEmpty()) {
-            "A runtime dependency beyond kotlin-stdlib (+ atomicfu on JS/Wasm/Native) reached :buffer:\n" +
+            "A runtime dependency beyond kotlin-stdlib reached :buffer:\n" +
                 violations.joinToString("\n") { "  $it" }
         }
         println("verifyRuntimeGraph: ${graphs.size} graphs checked (${graphs.joinToString { it.first }})")
