@@ -1,25 +1,19 @@
 public final class com/ditchoom/buffer/AndroidDeterministicDirectJvmBuffer : com/ditchoom/buffer/DeterministicDirectJvmBuffer {
 	public fun <init> (Ljava/nio/ByteBuffer;)V
-	public fun describeContents ()I
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public fun writeToParcel (Landroid/os/Parcel;I)V
 }
 
 public final class com/ditchoom/buffer/AndroidDeterministicSliceBuffer : com/ditchoom/buffer/DeterministicSliceBuffer {
 	public fun <init> (Ljava/nio/ByteBuffer;Lkotlin/jvm/functions/Function0;)V
-	public fun describeContents ()I
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public fun writeToParcel (Landroid/os/Parcel;I)V
 }
 
 public final class com/ditchoom/buffer/AndroidDeterministicUnsafeJvmBuffer : com/ditchoom/buffer/DeterministicUnsafeJvmBuffer {
 	public static final field Companion Lcom/ditchoom/buffer/AndroidDeterministicUnsafeJvmBuffer$Companion;
-	public fun describeContents ()I
-	public fun writeToParcel (Landroid/os/Parcel;I)V
 }
 
 public final class com/ditchoom/buffer/AndroidDeterministicUnsafeJvmBuffer$Companion {
@@ -388,7 +382,7 @@ public final class com/ditchoom/buffer/HexStringKt {
 public abstract interface annotation class com/ditchoom/buffer/InternalBufferApi : java/lang/annotation/Annotation {
 }
 
-public class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBuffer {
+public class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBuffer, android/os/Parcelable {
 	public static final field CREATOR Landroid/os/Parcelable$Creator;
 	public static final field Companion Lcom/ditchoom/buffer/JvmBuffer$Companion;
 	public fun <init> (Ljava/nio/ByteBuffer;)V
@@ -480,7 +474,7 @@ public final class com/ditchoom/buffer/ParcelableSharedMemoryBuffer$CREATOR : an
 	public synthetic fun newArray (I)[Ljava/lang/Object;
 }
 
-public abstract interface class com/ditchoom/buffer/PlatformBuffer : android/os/Parcelable, com/ditchoom/buffer/ReadWriteBuffer {
+public abstract interface class com/ditchoom/buffer/PlatformBuffer : com/ditchoom/buffer/ReadWriteBuffer {
 	public static final field Companion Lcom/ditchoom/buffer/PlatformBuffer$Companion;
 	public fun freeNativeMemory ()V
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;

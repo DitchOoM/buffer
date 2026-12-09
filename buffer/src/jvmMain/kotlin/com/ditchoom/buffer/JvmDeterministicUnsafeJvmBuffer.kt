@@ -4,7 +4,6 @@ import java.nio.ByteBuffer
 
 /**
  * JVM-specific concrete subclass of [DeterministicUnsafeJvmBuffer].
- * On JVM, Parcelable is an empty interface so no additional methods are needed.
  */
 internal class JvmDeterministicUnsafeJvmBuffer(
     byteBuffer: ByteBuffer,

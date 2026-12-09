@@ -15,9 +15,7 @@ package com.ditchoom.buffer
  *
  * @see BufferFactory for buffer creation
  */
-interface PlatformBuffer :
-    ReadWriteBuffer,
-    Parcelable {
+interface PlatformBuffer : ReadWriteBuffer {
     /**
      * Returns a writable view over the bytes from `position` to `limit`. Narrows
      * the [ReadBuffer.slice] return type from `ReadBuffer` to `PlatformBuffer`

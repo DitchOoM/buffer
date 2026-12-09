@@ -1,6 +1,5 @@
 public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer/PlatformBuffer {
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
-	public fun describeContents ()I
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun freeNativeMemory ()V
 	public fun get (I)B
@@ -51,7 +50,6 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
-	public fun writeToParcel (Landroid/os/Parcel;I)V
 	public fun xorMask (II)V
 	public fun xorMaskCopy (Lcom/ditchoom/buffer/ReadBuffer;II)V
 }

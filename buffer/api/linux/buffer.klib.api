@@ -96,9 +96,7 @@ abstract interface com.ditchoom.buffer/NativeMemoryAccess { // com.ditchoom.buff
         abstract fun <get-nativeSize>(): kotlin/Long // com.ditchoom.buffer/NativeMemoryAccess.nativeSize.<get-nativeSize>|<get-nativeSize>(){}[0]
 }
 
-abstract interface com.ditchoom.buffer/Parcelable // com.ditchoom.buffer/Parcelable|null[0]
-
-abstract interface com.ditchoom.buffer/PlatformBuffer : com.ditchoom.buffer/Parcelable, com.ditchoom.buffer/ReadWriteBuffer { // com.ditchoom.buffer/PlatformBuffer|null[0]
+abstract interface com.ditchoom.buffer/PlatformBuffer : com.ditchoom.buffer/ReadWriteBuffer { // com.ditchoom.buffer/PlatformBuffer|null[0]
     abstract fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
     open fun freeNativeMemory() // com.ditchoom.buffer/PlatformBuffer.freeNativeMemory|freeNativeMemory(){}[0]
     open fun unwrap(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.unwrap|unwrap(){}[0]

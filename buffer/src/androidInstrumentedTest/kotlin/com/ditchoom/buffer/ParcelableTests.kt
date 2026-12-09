@@ -2,6 +2,7 @@ package com.ditchoom.buffer
 
 import android.os.Build
 import android.os.Parcel
+import android.os.Parcelable
 import android.os.SharedMemory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
