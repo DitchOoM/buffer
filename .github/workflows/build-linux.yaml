@@ -251,7 +251,7 @@ jobs:
         # provisioned by the com.ditchoom.boringssl.provision plugin (download + sha256-verify), not
         # built in-repo — this is also the pin-downgrade (API42 -> API21) validation gate.
         run: >-
-          ./gradlew :buffer:linuxX64Test :buffer-compression:linuxX64Test :buffer-flow:linuxX64Test :buffer-text:linuxX64Test :buffer-pool:linuxX64Test
+          ./gradlew :buffer:linuxX64Test :buffer-compression:linuxX64Test :buffer-flow:linuxX64Test :buffer-text:linuxX64Test :buffer-secure:linuxX64Test :buffer-pool:linuxX64Test
           :buffer-codec:linuxX64Test :buffer-codec-test:linuxX64Test :buffer-crypto:linuxX64Test
           ${{ inputs.gradle-args }}
 

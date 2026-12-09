@@ -107,16 +107,16 @@ jobs:
             tasks: >-
               macosArm64Test checkKotlinAbi
               :buffer:linkDebugTestMacosX64 :buffer-codec:linkDebugTestMacosX64 :buffer-compression:linkDebugTestMacosX64
-              :buffer-flow:linkDebugTestMacosX64 :buffer-text:linkDebugTestMacosX64 :buffer-pool:linkDebugTestMacosX64 :buffer-codec-test:linkDebugTestMacosX64
+              :buffer-flow:linkDebugTestMacosX64 :buffer-text:linkDebugTestMacosX64 :buffer-secure:linkDebugTestMacosX64 :buffer-pool:linkDebugTestMacosX64 :buffer-codec-test:linkDebugTestMacosX64
               :buffer-crypto:linkDebugTestMacosX64
           - name: ios
             tasks: >-
               iosSimulatorArm64Test
               :buffer:linkDebugTestIosArm64 :buffer-codec:linkDebugTestIosArm64 :buffer-compression:linkDebugTestIosArm64
-              :buffer-flow:linkDebugTestIosArm64 :buffer-text:linkDebugTestIosArm64 :buffer-pool:linkDebugTestIosArm64 :buffer-codec-test:linkDebugTestIosArm64
+              :buffer-flow:linkDebugTestIosArm64 :buffer-text:linkDebugTestIosArm64 :buffer-secure:linkDebugTestIosArm64 :buffer-pool:linkDebugTestIosArm64 :buffer-codec-test:linkDebugTestIosArm64
               :buffer-crypto:linkDebugTestIosArm64
               :buffer:linkDebugTestIosX64 :buffer-codec:linkDebugTestIosX64 :buffer-compression:linkDebugTestIosX64
-              :buffer-flow:linkDebugTestIosX64 :buffer-text:linkDebugTestIosX64 :buffer-pool:linkDebugTestIosX64 :buffer-codec-test:linkDebugTestIosX64
+              :buffer-flow:linkDebugTestIosX64 :buffer-text:linkDebugTestIosX64 :buffer-secure:linkDebugTestIosX64 :buffer-pool:linkDebugTestIosX64 :buffer-codec-test:linkDebugTestIosX64
               :buffer-crypto:linkDebugTestIosX64
           # watchosArm64 is arm64_32 — the only Apple target with 32-bit pointers and a
           # 32-bit size_t, which is exactly where an appleTest helper that assumes 64-bit
@@ -127,22 +127,22 @@ jobs:
           - name: watchos
             tasks: >-
               :buffer:linkDebugTestWatchosArm64 :buffer-codec:linkDebugTestWatchosArm64 :buffer-compression:linkDebugTestWatchosArm64
-              :buffer-flow:linkDebugTestWatchosArm64 :buffer-text:linkDebugTestWatchosArm64 :buffer-pool:linkDebugTestWatchosArm64 :buffer-codec-test:linkDebugTestWatchosArm64
+              :buffer-flow:linkDebugTestWatchosArm64 :buffer-text:linkDebugTestWatchosArm64 :buffer-secure:linkDebugTestWatchosArm64 :buffer-pool:linkDebugTestWatchosArm64 :buffer-codec-test:linkDebugTestWatchosArm64
               :buffer:linkDebugTestWatchosDeviceArm64 :buffer-codec:linkDebugTestWatchosDeviceArm64 :buffer-compression:linkDebugTestWatchosDeviceArm64
-              :buffer-flow:linkDebugTestWatchosDeviceArm64 :buffer-text:linkDebugTestWatchosDeviceArm64 :buffer-pool:linkDebugTestWatchosDeviceArm64 :buffer-codec-test:linkDebugTestWatchosDeviceArm64
+              :buffer-flow:linkDebugTestWatchosDeviceArm64 :buffer-text:linkDebugTestWatchosDeviceArm64 :buffer-secure:linkDebugTestWatchosDeviceArm64 :buffer-pool:linkDebugTestWatchosDeviceArm64 :buffer-codec-test:linkDebugTestWatchosDeviceArm64
               :buffer-crypto:linkDebugTestWatchosDeviceArm64
               watchosSimulatorArm64Test
               :buffer:linkDebugTestWatchosX64 :buffer-codec:linkDebugTestWatchosX64 :buffer-compression:linkDebugTestWatchosX64
-              :buffer-flow:linkDebugTestWatchosX64 :buffer-text:linkDebugTestWatchosX64 :buffer-pool:linkDebugTestWatchosX64 :buffer-codec-test:linkDebugTestWatchosX64
+              :buffer-flow:linkDebugTestWatchosX64 :buffer-text:linkDebugTestWatchosX64 :buffer-secure:linkDebugTestWatchosX64 :buffer-pool:linkDebugTestWatchosX64 :buffer-codec-test:linkDebugTestWatchosX64
               :buffer-crypto:linkDebugTestWatchosX64
           - name: tvos
             tasks: >-
               :buffer:linkDebugTestTvosArm64 :buffer-codec:linkDebugTestTvosArm64 :buffer-compression:linkDebugTestTvosArm64
-              :buffer-flow:linkDebugTestTvosArm64 :buffer-text:linkDebugTestTvosArm64 :buffer-pool:linkDebugTestTvosArm64 :buffer-codec-test:linkDebugTestTvosArm64
+              :buffer-flow:linkDebugTestTvosArm64 :buffer-text:linkDebugTestTvosArm64 :buffer-secure:linkDebugTestTvosArm64 :buffer-pool:linkDebugTestTvosArm64 :buffer-codec-test:linkDebugTestTvosArm64
               :buffer-crypto:linkDebugTestTvosArm64
               tvosSimulatorArm64Test
               :buffer:linkDebugTestTvosX64 :buffer-codec:linkDebugTestTvosX64 :buffer-compression:linkDebugTestTvosX64
-              :buffer-flow:linkDebugTestTvosX64 :buffer-text:linkDebugTestTvosX64 :buffer-pool:linkDebugTestTvosX64 :buffer-codec-test:linkDebugTestTvosX64
+              :buffer-flow:linkDebugTestTvosX64 :buffer-text:linkDebugTestTvosX64 :buffer-secure:linkDebugTestTvosX64 :buffer-pool:linkDebugTestTvosX64 :buffer-codec-test:linkDebugTestTvosX64
               :buffer-crypto:linkDebugTestTvosX64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

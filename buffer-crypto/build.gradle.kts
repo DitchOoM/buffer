@@ -370,6 +370,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":buffer"))
+            api(project(":buffer-secure"))
             // BufferPool.withSecureBuffer, secureFixedPool
             api(project(":buffer-pool"))
             // The suspend `*Async` wrappers (AEAD, signatures, key agreement) await WebCrypto
