@@ -43,8 +43,8 @@ dependencies {
     // Optional: Compression (gzip, deflate)
     implementation("com.ditchoom:buffer-compression:<latest-version>")
 
-    // Optional: Flow extensions (lines, mapBuffer, asStringFlow)
-    implementation("com.ditchoom:buffer-flow:<latest-version>")
+    // Optional: Buffer pools
+    implementation("com.ditchoom:buffer-pool:<latest-version>")
 }
 ```
 
@@ -54,15 +54,18 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 
 | Module | Description |
 |--------|-------------|
-| `buffer` | Core `ReadBuffer`/`WriteBuffer` interfaces, `BufferPool`, `StreamProcessor` |
+| `buffer` | Core `ReadBuffer`/`WriteBuffer` interfaces and factories; depends on the Kotlin standard library only |
+| `buffer-pool` | `BufferPool`, `withPooling()`, `ChainedWriteBuffer`, `BufferFactory.counting()` |
 | `buffer-text` | Text beyond UTF-8: other charsets (`readString(n, charset)`, `writeString(text, charset)`), `readLine()`, decimal parsing. UTF-8 `readString`/`writeString`/`readText`/`writeText` are in `buffer` |
-| `buffer-codec` | `Codec<T>` interface (operates directly on `ReadBuffer`/`WriteBuffer`), annotations for code generation |
+| `buffer-secure` | `SecureBuffer`, `BufferFactory.secure()`: buffers wiped when freed |
+| `buffer-codec` | `StreamProcessor`, `Codec<T>` interface (operates directly on `ReadBuffer`/`WriteBuffer`), annotations for code generation |
 | `buffer-codec-processor` | KSP processor — generates `Codec` implementations from `@ProtocolMessage` annotations |
 | `buffer-codec-schema` | Wire-format schema descriptor model, parser, and drift classifier (shared by the processor and the Gradle plugin) |
 | `buffer-codec-gradle-plugin` | Gradle plugin (`com.ditchoom.buffer.codec-schema`) — baselines the wire shape and fails the build on breaking drift |
 | `buffer-compression` | `compress()`/`decompress()` (gzip, deflate) on `ReadBuffer` |
-| `buffer-flow` | Kotlin Flow extensions: `mapBuffer()`, `asStringFlow()`, `lines()` |
-| `buffer-crypto` | Hashing (SHA family, HMAC, HKDF, CRC-32), AEAD, signatures, key agreement, `secureRandom`, `SecureBuffer`, persistent `KeyStore` |
+| `buffer-bom` | One version for all of the above and below |
+| `buffer-flow` | Retired at 7.0; 6.x stays on Maven Central |
+| `buffer-crypto` | Hashing (SHA family, HMAC, HKDF, CRC-32), AEAD, signatures, key agreement, `secureRandom`, persistent `KeyStore` |
 | `buffer-kotlinx-io` | Zero-/single-copy bridges to `kotlinx-io` `RawSource`/`RawSink`/`Buffer` |
 | `buffer-ktor` | Ktor IO/HTTP interop: channel bridges, `BufferCodecConverter`, WebSocket masking |
 | `buffer-okio` | Okio interop: `Source`/`Sink`/`BufferedSource` bridges |
@@ -275,7 +278,7 @@ Buffer is the foundation for the [Socket](https://github.com/DitchOoM/socket) li
 ├─────────────────────────────┤
 │  buffer-compression         │  ← com.ditchoom:buffer-compression
 ├─────────────────────────────┤
-│  buffer-flow                │  ← com.ditchoom:buffer-flow
+│  buffer-pool                │  ← com.ditchoom:buffer-pool
 ├─────────────────────────────┤
 │  buffer                     │  ← com.ditchoom:buffer
 └─────────────────────────────┘

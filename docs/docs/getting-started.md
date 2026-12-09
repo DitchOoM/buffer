@@ -16,14 +16,14 @@ dependencies {
     // Core buffer library
     implementation("com.ditchoom:buffer:<latest-version>")
 
-    // Optional: Protocol codecs (Codec<T> for ReadBuffer/WriteBuffer)
+    // Optional: Buffer pools
+    implementation("com.ditchoom:buffer-pool:<latest-version>")
+
+    // Optional: StreamProcessor and protocol codecs (Codec<T> for ReadBuffer/WriteBuffer)
     implementation("com.ditchoom:buffer-codec:<latest-version>")
 
     // Optional: Compression (gzip, deflate)
     implementation("com.ditchoom:buffer-compression:<latest-version>")
-
-    // Optional: Flow operators + transport abstractions (Connection, ByteStream)
-    implementation("com.ditchoom:buffer-flow:<latest-version>")
 
     // Optional: I/O library interop bridges
     implementation("com.ditchoom:buffer-kotlinx-io:<latest-version>")  // kotlinx-io RawSource/RawSink
