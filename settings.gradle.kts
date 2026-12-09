@@ -58,6 +58,7 @@ include(":buffer-kotlinx-io")
 include(":buffer-ktor")
 include(":buffer-okio")
 include(":buffer-sqldelight")
+include(":buffer-bom")
 
 // Gradle's `latest.release` picks the highest version whose status is "release", and Maven Central has no notion of a
 // prerelease, so the status in the published Gradle Module Metadata is what keeps an alpha from being anyone's

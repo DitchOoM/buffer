@@ -270,6 +270,12 @@ if (shouldSignAndPublish) {
     }
 }
 
+// Retired at 7.0: Central keeps the 6.x versions and gets no new one. The source stays while socket builds against
+// it; -PpublishBufferFlow puts one in the local Maven repository for that.
+if (!providers.gradleProperty("publishBufferFlow").isPresent) {
+    tasks.withType<AbstractPublishToMaven>().configureEach { enabled = false }
+}
+
 mavenPublishing {
     if (shouldSignAndPublish) {
         publishToMavenCentral()
