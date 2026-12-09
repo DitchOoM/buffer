@@ -240,9 +240,10 @@ fun WriteBuffer.writeDoubles(
 
 // ===== Fill =====
 
-// A chain has no remaining space to fill: fill(Byte), a member, throws there, and so do these.
+// A chain (buffer-pool) has no remaining space to fill: fill(Byte), a member, throws there, and so do these.
+@OptIn(InternalBufferApi::class)
 private fun WriteBuffer.checkFillable() {
-    if (this is com.ditchoom.buffer.pool.ChainedWriteBuffer) {
+    if (TextSinks.chain?.refusesFill(this) == true) {
         throw UnsupportedOperationException("a chain has no remaining space to fill")
     }
 }

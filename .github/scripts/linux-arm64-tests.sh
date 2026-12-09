@@ -25,6 +25,7 @@ buffer-compression
 buffer-crypto
 buffer-flow
 buffer-text
+buffer-pool
 buffer-kotlinx-io
 buffer-ktor
 buffer-okio

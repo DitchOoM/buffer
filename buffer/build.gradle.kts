@@ -351,6 +351,8 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+            // Test only: pools as one more kind of buffer in the suites that run every kind.
+            implementation(project(":buffer-pool"))
         }
 
         val androidInstrumentedTest by getting {
@@ -365,7 +367,6 @@ kotlin {
         }
 
         jvmTest.dependencies {
-            implementation(libs.lincheck)
             // Test only: StreamProcessor over FFM buffers.
             implementation(project(":buffer-codec"))
         }
@@ -374,18 +375,21 @@ kotlin {
             kotlin.srcDir("src/commonBenchmark/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
+                implementation(project(":buffer-pool"))
             }
         }
         val jsBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
+                implementation(project(":buffer-pool"))
             }
         }
         val wasmJsBenchmark by getting {
             kotlin.srcDir("src/commonBenchmark/kotlin")
             dependencies {
                 implementation(libs.kotlinx.benchmark.runtime)
+                implementation(project(":buffer-pool"))
             }
         }
         if (isArm64) {
@@ -393,6 +397,7 @@ kotlin {
                 kotlin.srcDir("src/commonBenchmark/kotlin")
                 dependencies {
                     implementation(libs.kotlinx.benchmark.runtime)
+                    implementation(project(":buffer-pool"))
                 }
             }
         }
@@ -401,6 +406,7 @@ kotlin {
                 kotlin.srcDir("src/commonBenchmark/kotlin")
                 dependencies {
                     implementation(libs.kotlinx.benchmark.runtime)
+                    implementation(project(":buffer-pool"))
                 }
             }
         }
@@ -825,6 +831,12 @@ afterEvaluate {
     }
 }
 
+// The chain benchmarks turn knobs that are internal to :buffer-pool.
+tasks
+    .withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
+    .matching { it.name == "compileBenchmarkKotlinJvm" || it.name == "compileBenchmarkAndroidTestKotlinAndroid" }
+    .configureEach { friendPaths.from(libraries.filter { "buffer-pool" in it.path }) }
+
 tasks.register("nextVersion") {
     println(getNextVersion(false))
 }
@@ -847,46 +859,6 @@ tasks.withType<Test>().configureEach {
     // Extra test-JVM flags, e.g. -PbufferTestJvmArgs=-XX:TieredStopAtLevel=1 to run the allocation
     // gates with C1 only (no escape analysis to hide an allocation).
     providers.gradleProperty("bufferTestJvmArgs").orNull?.let { jvmArgs(it.split(' ')) }
-}
-
-// Lincheck runs in its own test task because Kover's coverage agent and Lincheck's
-// instrumentation cannot both hook the same classes. With the agent attached, every class Lincheck
-// tries to transform fails with `IndexOutOfBoundsException` inside ASM's `AnalyzerAdapter`, and
-// Lincheck logs "proceeding without instrumentation" and then *passes* — a model-checking run that
-// reports success while exploring no interleavings at all.
-//
-// This is not a theoretical hazard: it is why [LincheckHarnessProbe] exists. A deliberately broken
-// non-atomic counter passes under `jvmTest` and fails here, so the probe pins the difference.
-tasks.register<Test>("lincheckTest") {
-    description = "Model checks concurrent data structures with Lincheck (runs without the coverage agent)"
-    group = "verification"
-    dependsOn("compileTestKotlinJvm")
-}
-
-afterEvaluate {
-    val jvmTestTask = tasks.named<Test>("jvmTest").get()
-    tasks.named<Test>("lincheckTest") {
-        testClassesDirs = jvmTestTask.testClassesDirs
-        classpath = jvmTestTask.classpath
-        filter { includeTestsMatching("*Lincheck*") }
-    }
-    // Kept out of jvmTest and jvmFfmTest so they are never run under the agent that silences them.
-    listOf("jvmTest", "jvmFfmTest").forEach { name ->
-        tasks.named<Test>(name) {
-            filter {
-                excludeTestsMatching("*Lincheck*")
-                isFailOnNoMatchingTests = false
-            }
-        }
-    }
-}
-
-kover {
-    currentProject {
-        instrumentation {
-            disabledForTestTasks.add("lincheckTest")
-        }
-    }
 }
 
 dokka {

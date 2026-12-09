@@ -146,6 +146,7 @@ kotlin {
         }
         commonMain.dependencies {
             api(project(":buffer"))
+            api(project(":buffer-pool"))
             api(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

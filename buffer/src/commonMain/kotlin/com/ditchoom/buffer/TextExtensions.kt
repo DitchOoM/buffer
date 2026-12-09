@@ -128,21 +128,27 @@ internal fun WriteBuffer.writeUtf8SubstitutingCommon(text: CharSequence): Int {
  * A writer or wrapper kind the text extensions reach only through [TextSinks]: its code is linked into a program
  * only when that program builds one, because only its own constructor names it.
  */
-internal fun interface ChainTextSink {
+@InternalBufferApi
+interface ChainTextSink {
     /** Writes [text] as lenient UTF-8 and returns the bytes, or -1 when [writer] is not this sink's kind of writer. */
     fun writeSubstituting(
         writer: WriteBuffer,
         text: CharSequence,
     ): Int
+
+    /** Whether [writer] is this sink's kind of writer and has no remaining space to fill. */
+    fun refusesFill(writer: WriteBuffer): Boolean = false
 }
 
 /** Each slot is set by the constructor of the kind it serves and is null until a program builds one. */
-internal object TextSinks {
+@InternalBufferApi
+object TextSinks {
     var chain: ChainTextSink? = null
-    var counting: ChainTextSink? = null
+    internal var counting: ChainTextSink? = null
 }
 
 /** The bytes a counter or a chain wrote for [text], or -1 when this writer is neither. */
+@OptIn(InternalBufferApi::class)
 internal fun WriteBuffer.writeUtf8Sinks(text: CharSequence): Int {
     var written = TextSinks.counting?.writeSubstituting(this, text) ?: -1
     if (written < 0) written = TextSinks.chain?.writeSubstituting(this, text) ?: -1

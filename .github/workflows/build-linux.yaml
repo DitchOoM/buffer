@@ -51,12 +51,12 @@ jobs:
           # The KSP processor's own compile-time validation suite plus the JVM buffer
           # tests. Pure JVM — no SDK, no browser, no cross-toolchain.
           - name: jvm
-            # lincheckTest is a SEPARATE task (Kover's agent silences Lincheck), so it must be
-            # named explicitly here — `check` does not depend on it and jvmTest excludes it.
+            # lincheckTest is a SEPARATE task, so it must be named explicitly here — `check` does
+            # not depend on it and jvmTest excludes it.
             # jvmFfmTest reruns the JVM suite against the JDK 21+ classes of the multi-release jar
             # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
             # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
-            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-codec:jvmJava8Test :buffer:lincheckTest"
+            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-pool:jvmFfmTest :buffer-codec:jvmJava8Test :buffer-pool:lincheckTest"
           # The allocation gates again with C1 only (no C2, so no escape analysis). An
           # allocation that C2 happens to scalar-replace passes under jvmTest and still costs
           # a consumer on Android, an interpreter, or a C1-tiered JVM; this leg makes it fail.
@@ -64,6 +64,7 @@ jobs:
           - name: jvm-c1-alloc
             tasks: >-
               :buffer:jvmTest --tests '*AllocationTest'
+              :buffer-pool:jvmTest --tests '*AllocationTest'
               :buffer-codec-test:jvmTest --tests '*AllocationTest'
               -PbufferTestJvmArgs=-XX:TieredStopAtLevel=1
               -PcodecTestJvmArgs=-XX:TieredStopAtLevel=1
@@ -250,7 +251,7 @@ jobs:
         # provisioned by the com.ditchoom.boringssl.provision plugin (download + sha256-verify), not
         # built in-repo — this is also the pin-downgrade (API42 -> API21) validation gate.
         run: >-
-          ./gradlew :buffer:linuxX64Test :buffer-compression:linuxX64Test :buffer-flow:linuxX64Test :buffer-text:linuxX64Test
+          ./gradlew :buffer:linuxX64Test :buffer-compression:linuxX64Test :buffer-flow:linuxX64Test :buffer-text:linuxX64Test :buffer-pool:linuxX64Test
           :buffer-codec:linuxX64Test :buffer-codec-test:linuxX64Test :buffer-crypto:linuxX64Test
           ${{ inputs.gradle-args }}
 

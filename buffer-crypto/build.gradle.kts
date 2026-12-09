@@ -370,6 +370,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":buffer"))
+            // BufferPool.withSecureBuffer, secureFixedPool
+            api(project(":buffer-pool"))
             // The suspend `*Async` wrappers (AEAD, signatures, key agreement) await WebCrypto
             // Promises on js/wasmJs via kotlinx.coroutines.await, so coroutines-core is part
             // of the public API surface.

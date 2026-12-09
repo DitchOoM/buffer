@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ChainTextSink
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextSinks
@@ -33,6 +34,7 @@ import kotlin.jvm.JvmInline
  *
  * One owner, one writer. Links lent by [forEachLink] are valid only during the call.
  */
+@OptIn(InternalBufferApi::class)
 @Suppress("TooManyFunctions", "LargeClass") // the member count is WriteBuffer's, not a design choice
 class ChainedWriteBuffer(
     private val pool: BufferPool,
@@ -1104,9 +1106,12 @@ sealed class ChainStateException(
 }
 
 /** The chain's end of [TextSinks]: lenient UTF-8 written straight into the chain's own links. */
+@OptIn(InternalBufferApi::class)
 internal object ChainText : ChainTextSink {
     override fun writeSubstituting(
         writer: WriteBuffer,
         text: CharSequence,
     ): Int = if (writer is ChainedWriteBuffer) writer.writeUtf8Substituting(text) else -1
+
+    override fun refusesFill(writer: WriteBuffer): Boolean = writer is ChainedWriteBuffer
 }

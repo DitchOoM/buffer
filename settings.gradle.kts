@@ -42,6 +42,7 @@ develocity {
 include(":buffer")
 include(":buffer-compression")
 include(":buffer-text")
+include(":buffer-pool")
 include(":buffer-flow")
 include(":buffer-codec")
 include(":buffer-codec-schema")
