@@ -366,6 +366,8 @@ kotlin {
 
         jvmTest.dependencies {
             implementation(libs.lincheck)
+            // Test only: StreamProcessor over FFM buffers.
+            implementation(project(":buffer-codec"))
         }
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {

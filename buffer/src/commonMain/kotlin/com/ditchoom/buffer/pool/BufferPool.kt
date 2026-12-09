@@ -3,7 +3,9 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 
 /**
@@ -302,3 +304,7 @@ internal fun BufferPool.acquireLink(minSize: Int): PlatformBuffer =
         is SingleThreadedBufferPool -> takeUnwrapped(minSize)
         is LockFreeBufferPool -> takeUnwrapped(minSize)
     }
+
+/** Whether this is a chunk handed out by [BufferPool.acquire] itself: its slices keep it alive, so it may be released first. */
+@InternalBufferApi
+fun ReadBuffer.isPooledChunk(): Boolean = this is PooledBuffer

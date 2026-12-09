@@ -1,24 +1,11 @@
 package com.ditchoom.buffer.stream
 
-import com.ditchoom.buffer.BufferConstants.BYTE_1_SHIFT
-import com.ditchoom.buffer.BufferConstants.BYTE_2_SHIFT
-import com.ditchoom.buffer.BufferConstants.BYTE_3_SHIFT
-import com.ditchoom.buffer.BufferConstants.BYTE_4_SHIFT
-import com.ditchoom.buffer.BufferConstants.BYTE_5_SHIFT
-import com.ditchoom.buffer.BufferConstants.BYTE_6_SHIFT
-import com.ditchoom.buffer.BufferConstants.BYTE_7_SHIFT
-import com.ditchoom.buffer.BufferConstants.BYTE_MASK
-import com.ditchoom.buffer.BufferConstants.SHORT_MASK
-import com.ditchoom.buffer.BufferConstants.WORD_BYTE_3
-import com.ditchoom.buffer.BufferConstants.WORD_BYTE_4
-import com.ditchoom.buffer.BufferConstants.WORD_BYTE_5
-import com.ditchoom.buffer.BufferConstants.WORD_BYTE_6
-import com.ditchoom.buffer.BufferConstants.WORD_BYTE_7
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.pool.BufferPool
-import com.ditchoom.buffer.pool.PooledBuffer
+import com.ditchoom.buffer.pool.isPooledChunk
 
 /**
  * Represents a stream of buffer chunks for protocol parsing.
@@ -277,9 +264,25 @@ interface StreamProcessor {
     }
 }
 
+private const val BYTE_MASK = 0xFF
+private const val SHORT_MASK = 0xFFFF
+private const val BYTE_1_SHIFT = 8
+private const val BYTE_2_SHIFT = 16
+private const val BYTE_3_SHIFT = 24
+private const val BYTE_4_SHIFT = 32
+private const val BYTE_5_SHIFT = 40
+private const val BYTE_6_SHIFT = 48
+private const val BYTE_7_SHIFT = 56
+private const val WORD_BYTE_3 = 3
+private const val WORD_BYTE_4 = 4
+private const val WORD_BYTE_5 = 5
+private const val WORD_BYTE_6 = 6
+private const val WORD_BYTE_7 = 7
+
 /**
  * Default implementation of StreamProcessor.
  */
+@OptIn(InternalBufferApi::class)
 internal class DefaultStreamProcessor(
     private val pool: BufferPool,
     private val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
@@ -668,7 +671,7 @@ internal class DefaultStreamProcessor(
             // aliases the parent's storage and is freed through the slice itself, so releasing
             // the parent there would free memory the slice still points at — only pooled
             // parents are released here.
-            if (chunk is PooledBuffer) freeConsumedChunk(chunk)
+            if (chunk.isPooledChunk()) freeConsumedChunk(chunk)
             return slice
         }
         if (chunk.remaining() > size) {

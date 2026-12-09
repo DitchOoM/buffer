@@ -2,6 +2,7 @@
 
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 import org.jetbrains.kotlin.konan.target.HostManager
 
@@ -57,6 +58,17 @@ repositories {
 kotlin {
     // Ensure consistent JDK version across all developer machines and CI
     jvmToolchain(21)
+
+    // As in :buffer: a parameter check is another call under C1, on paths that are one real call.
+    targets.matching { it.platformType == KotlinPlatformType.jvm || it.platformType == KotlinPlatformType.androidJvm }.all {
+        compilations.all {
+            compileTaskProvider.configure {
+                compilerOptions {
+                    freeCompilerArgs.addAll("-Xno-param-assertions", "-Xno-receiver-assertions", "-Xno-call-assertions")
+                }
+            }
+        }
+    }
 
     androidTarget {
         publishLibraryVariants("release")
@@ -254,6 +266,26 @@ mavenPublishing {
 // (rather than disabling it on macOS and hand-injecting Apple variants into the
 // Linux .module) is what lets the merged PSM carry the Apple source sets that
 // downstream `compileAppleMainKotlinMetadata` needs.
+
+// jvmTest runs on what :buffer's multi-release jar gives a JDK 21+ consumer (FFM buffers); this runs the stream
+// suites on its JDK 8 classes too.
+tasks.register<Test>("jvmJava8Test") {
+    description = "Runs the stream tests with the JDK 8 BufferFactory"
+    group = "verification"
+    dependsOn("compileTestKotlinJvm")
+    jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
+    filter {
+        includeTestsMatching("com.ditchoom.buffer.*Stream*")
+    }
+}
+
+afterEvaluate {
+    val jvmTestTask = tasks.named<Test>("jvmTest").get()
+    tasks.named<Test>("jvmJava8Test") {
+        testClassesDirs = jvmTestTask.testClassesDirs
+        classpath = jvmTestTask.classpath
+    }
+}
 
 ktlint {
     verbose.set(true)

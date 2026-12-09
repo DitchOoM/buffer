@@ -56,7 +56,7 @@ jobs:
             # jvmFfmTest reruns the JVM suite against the JDK 21+ classes of the multi-release jar
             # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
             # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
-            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer:lincheckTest"
+            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-codec:jvmJava8Test :buffer:lincheckTest"
           # The allocation gates again with C1 only (no C2, so no escape analysis). An
           # allocation that C2 happens to scalar-replace passes under jvmTest and still costs
           # a consumer on Android, an interpreter, or a C1-tiered JVM; this leg makes it fail.
