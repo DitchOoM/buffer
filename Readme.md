@@ -66,6 +66,7 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 | `buffer-bom` | One version for all of the above and below |
 | `buffer-flow` | Retired at 7.0; 6.x stays on Maven Central |
 | `buffer-crypto` | Hashing (SHA family, HMAC, HKDF, CRC-32), AEAD, signatures, key agreement, `secureRandom`, persistent `KeyStore` |
+| `buffer-codec-kotlinx-serialization` | `KotlinxCodec`: a `Codec<T>` that streams UTF-8 JSON through kotlinx-serialization, no whole-document `String` |
 | `buffer-kotlinx-io` | Zero-/single-copy bridges to `kotlinx-io` `RawSource`/`RawSink`/`Buffer` |
 | `buffer-ktor` | Ktor IO/HTTP interop: channel bridges, `BufferCodecConverter`, WebSocket masking |
 | `buffer-okio` | Okio interop: `Source`/`Sink`/`BufferedSource` bridges |
