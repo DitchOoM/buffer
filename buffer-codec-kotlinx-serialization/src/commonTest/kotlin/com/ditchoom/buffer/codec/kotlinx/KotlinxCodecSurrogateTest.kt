@@ -1,0 +1,248 @@
+package com.ditchoom.buffer.codec.kotlinx
+
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.FluentTextPolicy
+import com.ditchoom.buffer.MalformedTextException
+import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.codec.DecodeContext
+import com.ditchoom.buffer.codec.encodeToPlatformBuffer
+import com.ditchoom.buffer.codec.test.CodecTextPolicyContract
+import com.ditchoom.buffer.codec.test.RawDocument
+import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.modules.SerializersModule
+import kotlin.jvm.JvmInline
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertSame
+
+@Serializable
+data class Plain(
+    val s: String,
+)
+
+@Serializable
+data class Listed(
+    val l: List<String>,
+)
+
+@Serializable
+data class Keyed(
+    val m: Map<String, Int>,
+)
+
+@Serializable
+data class Initial(
+    val c: Char,
+)
+
+@JvmInline
+@Serializable
+value class Name(
+    val v: String,
+)
+
+@Serializable
+data class Wrapped(
+    val name: Name,
+)
+
+@Serializable
+sealed interface Shape
+
+@Serializable
+@SerialName("circle")
+data class Circle(
+    val label: String,
+) : Shape
+
+@Serializable
+data class Drawing(
+    val shape: Shape,
+    val shapes: List<Shape> = emptyList(),
+)
+
+@Serializable
+data class Holder(
+    val element: JsonElement,
+)
+
+@Serializable
+data class Tag(
+    val raw: String,
+)
+
+object TagSerializer : KSerializer<Tag> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("Tag", PrimitiveKind.STRING)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: Tag,
+    ) = encoder.encodeString(value.raw)
+
+    override fun deserialize(decoder: Decoder): Tag = Tag(decoder.decodeString())
+}
+
+@Serializable
+data class Tagged(
+    @Contextual val tag: Tag,
+)
+
+@Serializable
+data class Nested(
+    val inner: Plain,
+    val optional: Plain? = null,
+    val items: List<Plain> = emptyList(),
+)
+
+/**
+ * [CodecTextPolicyContract] over [KotlinxCodec], at every place a string can sit in a JSON value, plus
+ * what is specific to the adapter. An unpaired surrogate meets the codec's policy before kotlinx-io's
+ * own UTF-8 encoder can turn it into `?`.
+ */
+class KotlinxCodecSurrogateTest {
+    private val json = Json { serializersModule = SerializersModule { contextual(Tag::class, TagSerializer) } }
+    private val replacement = "\uFFFD"
+
+    private fun document(
+        before: String,
+        after: String,
+    ): (IntArray) -> RawDocument =
+        { content ->
+            val head = before.encodeToByteArray()
+            val tail = after.encodeToByteArray()
+            val buffer = BufferFactory.Default.allocate(head.size + content.size + tail.size)
+            head.forEach { buffer.writeByte(it) }
+            content.forEach { buffer.writeByte(it.toByte()) }
+            tail.forEach { buffer.writeByte(it) }
+            buffer.resetForRead()
+            RawDocument(buffer, head.size)
+        }
+
+    private inline fun <reified T> contract(
+        name: String,
+        noinline build: (String) -> T,
+        noinline textOf: (T) -> String,
+        before: String,
+        after: String,
+    ) = CodecTextPolicyContract(
+        name,
+        { policy: FluentTextPolicy -> json.codec<T>(policy) },
+        build,
+        textOf,
+        document(before, after),
+        segmentEdges = listOf(KOTLINX_IO_SEGMENT_BYTES),
+    )
+
+    @Test
+    fun everyPlaceAStringCanSitHonoursThePolicy() {
+        listOf(
+            contract<Plain>("field", { Plain(it) }, { it.s }, """{"s":"""", """"}"""),
+            contract<Keyed>(
+                "map key",
+                { Keyed(mapOf(it to 1, "other" to 2)) },
+                { it.m.keys.first() },
+                """{"m":{"""",
+                """":1,"other":2}}""",
+            ),
+            contract<Listed>("list element", { Listed(listOf("x", it, "y")) }, { it.l[1] }, """{"l":["x","""", """","y"]}"""),
+            contract<Wrapped>("inline value class", { Wrapped(Name(it)) }, { it.name.v }, """{"name":"""", """"}"""),
+            contract<Nested>(
+                "nested nullable",
+                { Nested(Plain("a"), Plain(it)) },
+                { it.optional!!.s },
+                """{"inner":{"s":"a"},"optional":{"s":"""",
+                """"}}""",
+            ),
+            contract<Drawing>(
+                "sealed subtype field",
+                { Drawing(Circle(it)) },
+                { (it.shape as Circle).label },
+                """{"shape":{"type":"circle","label":"""",
+                """"}}""",
+            ),
+            contract<Holder>(
+                "JsonElement value",
+                { Holder(JsonObject(mapOf("k" to JsonPrimitive(it)))) },
+                { ((it.element as JsonObject)["k"] as JsonPrimitive).content },
+                """{"element":{"k":"""",
+                """"}}""",
+            ),
+            contract<Holder>(
+                "JsonElement key",
+                { Holder(JsonObject(mapOf(it to JsonPrimitive(1)))) },
+                { (it.element as JsonObject).keys.first() },
+                """{"element":{"""",
+                """":1}}""",
+            ),
+            contract<Tagged>("contextual serializer", { Tagged(Tag(it)) }, { it.tag.raw }, """{"tag":"""", """"}"""),
+        ).forEach { it.verify() }
+    }
+
+    @Test
+    fun strictReportsTheIndexWithinTheString() {
+        val failure =
+            assertFailsWith<KotlinxEncodeException> { Json.codec<Plain>(Utf8.Strict).encodeToPlatformBuffer(Plain("ab\uD800cd")) }
+        assertEquals(2, assertIs<MalformedTextException.UnpairedSurrogate>(failure.cause).charIndex)
+    }
+
+    @Test
+    fun lenientWritesExactlyEfBfBd() {
+        val buffer = Json.codec<Plain>(Utf8.Lenient).encodeToPlatformBuffer(Plain("a\uD800b\uDC00"))
+        val bytes = List(buffer.remaining()) { buffer.readByte().toInt() and 0xFF }
+        val expected =
+            """{"s":"a""".encodeToByteArray().map { it.toInt() } + listOf(0xEF, 0xBF, 0xBD, 'b'.code, 0xEF, 0xBF, 0xBD) +
+                """"}""".encodeToByteArray().map { it.toInt() }
+        assertEquals(expected, bytes)
+    }
+
+    @Test
+    fun aLoneSurrogateCharacterIsJudgedLikeAStringOfOne() {
+        for (unpaired in listOf('\uD800', '\uDC00')) {
+            assertFailsWith<KotlinxEncodeException> { Json.codec<Initial>(Utf8.Strict).encodeToPlatformBuffer(Initial(unpaired)) }
+            val lenient = Json.codec<Initial>(Utf8.Lenient)
+            assertEquals(Initial('\uFFFD'), lenient.decode(lenient.encodeToPlatformBuffer(Initial(unpaired)), DecodeContext.Empty))
+        }
+    }
+
+    @Test
+    fun aPolymorphicDocumentIsWrittenTheSameOnEveryEncode() {
+        val codec = Json.codec<Drawing>(Utf8.Lenient)
+        val drawing = Drawing(Circle("x"), listOf(Circle("y")))
+        val first = codec.encodeToPlatformBuffer(drawing)
+        val second = codec.encodeToPlatformBuffer(drawing)
+        assertEquals(first.remaining(), second.remaining())
+        assertEquals(drawing, codec.decode(first, DecodeContext.Empty))
+        assertEquals("""{"shape":{"type":"circle","label":"x"},"shapes":[{"type":"circle","label":"y"}]}""".length, second.remaining())
+    }
+
+    @Test
+    fun aCleanJsonElementTreeIsNotRebuilt() {
+        val tree = JsonObject(mapOf("k" to JsonArray(listOf(JsonPrimitive("v"), JsonPrimitive(1)))))
+        assertSame(tree, Surrogates.Substitute.checked(tree))
+        assertSame(tree, Surrogates.Reject.checked(tree))
+        val dirty = JsonObject(mapOf("a" to JsonPrimitive("ok"), "b\uD800" to JsonPrimitive("x"), "c" to JsonPrimitive("y\uDC00")))
+        val repaired = Surrogates.Substitute.checked(dirty) as JsonObject
+        assertEquals(listOf("a", "b$replacement", "c"), repaired.keys.toList())
+        assertEquals(JsonPrimitive("y$replacement"), repaired["c"])
+    }
+
+    private companion object {
+        const val KOTLINX_IO_SEGMENT_BYTES = 8192
+    }
+}

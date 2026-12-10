@@ -126,8 +126,8 @@ class KotlinxCodecTextPolicyTest {
         for (unpaired in listOf(Char(0xD800), Char(0xDC00))) {
             val value = "ab$unpaired" + "cd"
             val failure = assertFailsWith<KotlinxEncodeException> { strict.encodeToPlatformBuffer(value) }
-            // The document is "ab?cd" with its quotes: the surrogate is at index 3.
-            assertEquals(3, assertIs<MalformedTextException.UnpairedSurrogate>(failure.cause).charIndex)
+            // The index is within the string being written: "ab?cd" holds it at 2.
+            assertEquals(2, assertIs<MalformedTextException.UnpairedSurrogate>(failure.cause).charIndex)
         }
     }
 

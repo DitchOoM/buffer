@@ -146,6 +146,8 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            // CodecTextPolicyContract: the text-policy conformance suite every format adapter runs.
+            implementation(project(":buffer-codec-test"))
         }
 
         val androidInstrumentedTest by getting {

@@ -27,7 +27,7 @@ public class KotlinxDecodeException(
  * A [serialName] value cannot be written as JSON: for example a non-finite double under strict
  * floats, or text the codec's [com.ditchoom.buffer.FluentTextPolicy] rejects
  * ([com.ditchoom.buffer.MalformedTextException.UnpairedSurrogate], with the UTF-16 index into the
- * document). [cause] is the underlying report.
+ * string). [cause] is the underlying report.
  */
 public class KotlinxEncodeException(
     public val serialName: String,

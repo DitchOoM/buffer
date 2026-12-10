@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  * Pins what [KotlinxCodec] allocates per call, so its KDoc stays true.
  *
  * Encode is compared with the `encodeToString` route (a whole-document String, then UTF-8 into the
- * buffer), which it is; decode with `decodeFromString` over a String already in hand, which is the floor: the
+ * buffer), which it must stay far below; decode with `decodeFromString` over a String already in hand, which is the floor: the
  * decoded value's own object graph.
  */
 class KotlinxCodecAllocationTest {
@@ -46,8 +46,9 @@ class KotlinxCodecAllocationTest {
     ) = println("KXS-ALLOC $what: document=$documentBytes B streamed=$streamed B/op baseline=$baseline B/op")
 
     @Test
-    fun encodeAllocatesTheDocumentStringAndNothingElseThatGrows() {
+    fun encodeAllocatesAFixedBridgeWhateverTheDocumentSize() {
         val destination = BufferFactory.Default.allocate(1 shl 20)
+        val streamedBytes = mutableListOf<Long>()
         for ((label, order) in listOf("small" to smallOrder, "large" to largeOrder)) {
             val text = json.encodeToString(Order.serializer(), order)
             val documentBytes = text.encodeToByteArray().size
@@ -64,8 +65,13 @@ class KotlinxCodecAllocationTest {
             report("encode $label", documentBytes, streamed, viaString)
             val toExactBuffer = bytesPerCall { codec.encodeToPlatformBuffer(order).freeNativeMemory() }
             println("KXS-ALLOC encode $label: encodeToPlatformBuffer (chain, exact copy)=$toExactBuffer B/op")
-            assertTrue(streamed <= viaString + ENCODE_BRIDGE_BUDGET_BYTES, "encode $label: $streamed B/op vs the String route $viaString")
+            assertTrue(streamed <= ENCODE_BRIDGE_BUDGET_BYTES, "encode $label: $streamed B/op, budget $ENCODE_BRIDGE_BUDGET_BYTES")
+            streamedBytes += streamed
+            if (documentBytes > LARGE_DOCUMENT_BYTES) {
+                assertTrue(streamed < viaString / 10, "encode $label: streaming $streamed B/op vs the String route $viaString")
+            }
         }
+        assertTrue(streamedBytes[1] - streamedBytes[0] <= GROWTH_BUDGET_BYTES, "encode grows with the document: $streamedBytes")
     }
 
     @Test
@@ -106,8 +112,11 @@ class KotlinxCodecAllocationTest {
         const val CALLS = 1_000
         const val LARGE_DOCUMENT_BYTES = 16 * 1024
 
-        /** What the codec adds to `encodeToString` plus `writeString`: nothing that grows with the document. */
-        const val ENCODE_BRIDGE_BUDGET_BYTES = 512L
+        /** The sink, the checking encoder wrappers and the cached serializer wrapper: about 530 B measured. */
+        const val ENCODE_BRIDGE_BUDGET_BYTES = 700L
+
+        /** What a 1 000-fold larger document may add: nothing that scales with it. */
+        const val GROWTH_BUDGET_BYTES = 128L
 
         /** A BufferedSource, its segment buffer and the bridge, over the decoded value's own graph. */
         const val DECODE_BRIDGE_BUDGET_BYTES = 1_024L
