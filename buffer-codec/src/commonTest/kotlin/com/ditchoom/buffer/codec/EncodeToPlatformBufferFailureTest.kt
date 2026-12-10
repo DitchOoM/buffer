@@ -9,7 +9,8 @@ import kotlin.test.assertFailsWith
  * `encodeToPlatformBuffer` grows and retries only on [com.ditchoom.buffer.BufferOverflowException].
  * An encoder's own [IllegalArgumentException] is the encoder's verdict and escapes on the first
  * attempt, as does a negative seek (a caller's arithmetic bug); a seek past the limit is an overflow
- * on every platform, so it still grows.
+ * on every platform, so an exact-sized encoder that does it grows. An unknown-size encoder is
+ * never re-encoded: it writes into pooled links once.
  */
 class EncodeToPlatformBufferFailureTest {
     @Test
@@ -35,7 +36,7 @@ class EncodeToPlatformBufferFailureTest {
     }
 
     @Test
-    fun aSeekPastTheLimitGrowsAndRetries() {
+    fun anExactSizedEncoderThatSeeksPastItsDeclaredSizeGrowsAndRetries() {
         val skipping =
             object : Encoder<Int> {
                 override fun encode(
@@ -47,10 +48,10 @@ class EncodeToPlatformBufferFailureTest {
                     buffer.writeByte(1)
                 }
 
-                override fun sizeHint(
+                override fun wireSize(
                     value: Int,
                     context: EncodeContext,
-                ): Int = 1
+                ): WireSize = WireSize.exact(1)
             }
         val encoded = skipping.encodeToPlatformBuffer(100)
         assertEquals(101, encoded.remaining())
@@ -74,5 +75,75 @@ class EncodeToPlatformBufferFailureTest {
             }
         assertFailsWith<IllegalArgumentException> { rewinding.encodeToPlatformBuffer(1) }
         assertEquals(1, attempts)
+    }
+
+    @Test
+    fun anUnknownSizeEncoderRunsOnceWhateverItsSize() {
+        for (size in listOf(1, 64, 8 * 1024, 65 * 1024, 1 shl 20)) {
+            var attempts = 0
+            val unknown =
+                object : Encoder<Int> {
+                    override fun encode(
+                        buffer: WriteBuffer,
+                        value: Int,
+                        context: EncodeContext,
+                    ) {
+                        attempts++
+                        repeat(value) { buffer.writeByte((it % 251).toByte()) }
+                    }
+                }
+            val encoded = unknown.encodeToPlatformBuffer(size)
+            assertEquals(1, attempts)
+            assertEquals(size, encoded.remaining())
+            assertEquals(size, encoded.capacity)
+            assertEquals(((size - 1) % 251).toByte(), encoded[size - 1])
+            encoded.freeNativeMemory()
+        }
+    }
+
+    @Test
+    fun anUnknownSizeEncodersFailureEscapesOnTheFirstAttempt() {
+        var attempts = 0
+        val failing =
+            object : Encoder<Int> {
+                override fun encode(
+                    buffer: WriteBuffer,
+                    value: Int,
+                    context: EncodeContext,
+                ) {
+                    attempts++
+                    repeat(20_000) { buffer.writeByte(1) }
+                    throw IllegalStateException("late failure")
+                }
+            }
+        assertFailsWith<IllegalStateException> { failing.encodeToPlatformBuffer(1) }
+        assertFailsWith<IllegalStateException> { failing.encodeToChain(1) }
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun anEncodedChainHoldsTheValueAcrossLinksAndRefusesUseAfterClose() {
+        val writing =
+            object : Encoder<Int> {
+                override fun encode(
+                    buffer: WriteBuffer,
+                    value: Int,
+                    context: EncodeContext,
+                ) {
+                    repeat(value) { buffer.writeByte((it % 251).toByte()) }
+                }
+            }
+        val chain = writing.encodeToChain(30_000)
+        assertEquals(30_000, chain.byteCount)
+        val links = chain.buffers()
+        assertEquals(30_000, links.sumOf { it.remaining() })
+        assertEquals(true, links.size > 1)
+        val flat = chain.toPlatformBuffer()
+        assertEquals(30_000, flat.remaining())
+        assertEquals((29_999 % 251).toByte(), flat[29_999])
+        flat.freeNativeMemory()
+        chain.close()
+        chain.close()
+        assertFailsWith<IllegalStateException> { chain.buffers() }
     }
 }

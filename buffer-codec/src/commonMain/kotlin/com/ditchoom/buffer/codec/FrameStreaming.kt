@@ -10,20 +10,18 @@ private const val MAX_ENCODE_CAPACITY = 1 shl 30 // 1 GiB safety ceiling
 
 /**
  * Encodes [value] with this [Encoder] into a fresh [PlatformBuffer] allocated by [factory],
- * positioned for reading (`position = 0`, `limit = encoded size`).
+ * positioned for reading (`position = 0`, `limit = encoded size`), always of exactly the encoded size.
  *
- * When the encoder reports a [WireSize.exact] size the buffer is allocated exactly once. For
- * [WireSize.Unknown] encoders the capacity starts from an estimate and doubles on
- * [BufferOverflowException] until the value fits (capped at 1 GiB). A seek past the limit is a
- * [BufferOverflowException] on every platform, so it grows too; any other exception, including a
- * negative seek's or an encoder's own [IllegalArgumentException], escapes on the first attempt.
+ * - An encoder reporting an exact [WireSize.exact] size gets one allocation of that size and one
+ *   encode; one that then writes past it misdeclared, and the capacity doubles and it encodes again.
+ * - A [WireSize.Unknown] encoder is encoded once into pooled links ([encodeToChain]), then those
+ *   are copied once into a buffer of the exact size: one encode, one copy, no guessed capacity and
+ *   no re-encode. A value over 1 GiB is a [BufferOverflowException].
  *
- * Frees the allocated buffer on any exception from [Encoder.encode] — not just the overflow-retry
- * path — so a failing encode never leaks native memory.
+ * Frees the allocated buffer, and returns any pooled links, on any exception from [Encoder.encode].
  *
- * This is the canonical home for codec→buffer encoding; the transport bridges (buffer-ktor,
- * buffer-flow) build their frame helpers on top of it so the overflow-retry policy lives in one
- * place.
+ * This is the canonical home for codec to buffer encoding; the transport bridges (buffer-ktor,
+ * buffer-flow) build their frame helpers on top of it.
  *
  * @param value the value to encode.
  * @param factory allocator for the destination buffer (default [BufferFactory.Default]).
@@ -33,15 +31,21 @@ public fun <T> Encoder<T>.encodeToPlatformBuffer(
     value: T,
     factory: BufferFactory = BufferFactory.Default,
     context: EncodeContext = EncodeContext.Empty,
+): PlatformBuffer =
+    wireSize(value, context).fold(
+        exact = { size -> encodeExactToPlatformBuffer(value, size, factory, context) },
+        unknown = { encodeUnknownSizeToPlatformBuffer(value, factory, context) },
+    )
+
+// One allocation of the declared size. An encoder that wrote past it misdeclared its size: the
+// capacity doubles and the value is encoded again (capped at 1 GiB).
+private fun <T> Encoder<T>.encodeExactToPlatformBuffer(
+    value: T,
+    declaredSize: Int,
+    factory: BufferFactory,
+    context: EncodeContext,
 ): PlatformBuffer {
-    var capacity =
-        wireSize(value, context).fold(
-            exact = { maxOf(it, 1) },
-            // The encoder's lower-bound guess (generated codecs sum fixed
-            // widths + String.length per string field); clamped ≥ 1 so a
-            // zero hint still allocates. Under-hints grow-and-retry.
-            unknown = { maxOf(sizeHint(value, context), 1) },
-        )
+    var capacity = maxOf(declaredSize, 1)
     while (true) {
         val buffer = factory.allocate(capacity)
         var freeOnExit = true

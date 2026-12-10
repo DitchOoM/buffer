@@ -739,6 +739,16 @@ final class com.ditchoom.buffer.codec.wire/WireEncodeException : kotlin/IllegalA
         final fun <get-refusal>(): com.ditchoom.buffer.codec.wire/WireRefusal // com.ditchoom.buffer.codec.wire/WireEncodeException.refusal.<get-refusal>|<get-refusal>(){}[0]
 }
 
+final class com.ditchoom.buffer.codec/EncodedChain : kotlin/AutoCloseable { // com.ditchoom.buffer.codec/EncodedChain|null[0]
+    final val byteCount // com.ditchoom.buffer.codec/EncodedChain.byteCount|{}byteCount[0]
+        final fun <get-byteCount>(): kotlin/Int // com.ditchoom.buffer.codec/EncodedChain.byteCount.<get-byteCount>|<get-byteCount>(){}[0]
+
+    final fun buffers(): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.codec/EncodedChain.buffers|buffers(){}[0]
+    final fun close() // com.ditchoom.buffer.codec/EncodedChain.close|close(){}[0]
+    final fun copyTo(com.ditchoom.buffer/WriteBuffer) // com.ditchoom.buffer.codec/EncodedChain.copyTo|copyTo(com.ditchoom.buffer.WriteBuffer){}[0]
+    final fun toPlatformBuffer(com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.codec/EncodedChain.toPlatformBuffer|toPlatformBuffer(com.ditchoom.buffer.BufferFactory){}[0]
+}
+
 final class com.ditchoom.buffer.codec/EncodedSizeMismatchException : com.ditchoom.buffer.codec/EncodeException { // com.ditchoom.buffer.codec/EncodedSizeMismatchException|null[0]
     constructor <init>(kotlin/String, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.codec/EncodedSizeMismatchException.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int){}[0]
 
@@ -1171,6 +1181,7 @@ final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec
 final fun (com.ditchoom.buffer.stream/BufferStream).com.ditchoom.buffer.stream/collectToBuffer(com.ditchoom.buffer.pool/BufferPool): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/collectToBuffer|collectToBuffer@com.ditchoom.buffer.stream.BufferStream(com.ditchoom.buffer.pool.BufferPool){}[0]
 final fun (com.ditchoom.buffer.stream/StreamProcessor.Companion).com.ditchoom.buffer.stream/builder(com.ditchoom.buffer.pool/BufferPool, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer.stream/StreamProcessorBuilder // com.ditchoom.buffer.stream/builder|builder@com.ditchoom.buffer.stream.StreamProcessor.Companion(com.ditchoom.buffer.pool.BufferPool;com.ditchoom.buffer.ByteOrder){}[0]
 final fun <#A: kotlin/Any?, #B: com.ditchoom.buffer.codec/Decoder<#A> & com.ditchoom.buffer.codec/FrameDetector> (#B).com.ditchoom.buffer.codec/readFrame(com.ditchoom.buffer.stream/StreamProcessor, com.ditchoom.buffer.codec/DecodeContext = ...): #A? // com.ditchoom.buffer.codec/readFrame|readFrame@0:1(com.ditchoom.buffer.stream.StreamProcessor;com.ditchoom.buffer.codec.DecodeContext){0§<kotlin.Any?>;1§<com.ditchoom.buffer.codec.Decoder<0:0>&com.ditchoom.buffer.codec.FrameDetector>}[0]
+final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Encoder<#A>).com.ditchoom.buffer.codec/encodeToChain(#A, com.ditchoom.buffer.codec/EncodeContext = ...): com.ditchoom.buffer.codec/EncodedChain // com.ditchoom.buffer.codec/encodeToChain|encodeToChain@com.ditchoom.buffer.codec.Encoder<0:0>(0:0;com.ditchoom.buffer.codec.EncodeContext){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Encoder<#A>).com.ditchoom.buffer.codec/encodeToPlatformBuffer(#A, com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer.codec/EncodeContext = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.codec/encodeToPlatformBuffer|encodeToPlatformBuffer@com.ditchoom.buffer.codec.Encoder<0:0>(0:0;com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.codec.EncodeContext){0§<kotlin.Any?>}[0]
 final fun com.ditchoom.buffer.codec/declaredFrameBytes(kotlin/Int, kotlin/Long): kotlin/Int // com.ditchoom.buffer.codec/declaredFrameBytes|declaredFrameBytes(kotlin.Int;kotlin.Long){}[0]
 final fun com.ditchoom.buffer.codec/declaredFrameBytes(kotlin/Int, kotlin/ULong): kotlin/Int // com.ditchoom.buffer.codec/declaredFrameBytes|declaredFrameBytes(kotlin.Int;kotlin.ULong){}[0]
