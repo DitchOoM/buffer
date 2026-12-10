@@ -4,43 +4,56 @@ package com.ditchoom.buffer.codec.kotlinx
 
 import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.BufferUnderflowException
+import com.ditchoom.buffer.FluentTextPolicy
+import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.Encoder
-import com.ditchoom.buffer.kotlinxio.asRawSink
-import com.ditchoom.buffer.kotlinxio.asRawSource
+import com.ditchoom.buffer.writeText
 import kotlinx.io.buffered
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.io.decodeFromSource
-import kotlinx.serialization.json.io.encodeToSink
 import kotlinx.serialization.serializer
 
 /**
- * A [Codec] that writes [T] as UTF-8 JSON with [json] and reads it back, through kotlinx-serialization.
+ * A [Codec] that writes [T] as UTF-8 JSON with [json] and reads it back, through kotlinx-serialization,
+ * with every byte of text judged by [text].
+ *
+ * ## Text
+ *
+ * [text] is the buffer library's own policy for both directions, the family codec-generated code
+ * accepts, so a document means the same on every platform:
+ * - [Utf8.Strict] (the default, as in generated codecs): ill-formed UTF-8 in a document fails the
+ *   decode, and an unpaired surrogate in a string fails the encode, each as a typed
+ *   [KotlinxDecodeException] / [KotlinxEncodeException] whose cause is the
+ *   [MalformedTextException].
+ * - [Utf8.Lenient]: ill-formed bytes decode as U+FFFD per the WHATWG maximal-subpart rule and an
+ *   unpaired surrogate encodes as U+FFFD, identically on every platform.
  *
  * ## Copies
  *
- * Neither direction builds the whole document as a `String` or `ByteArray`.
- * - **Encode** streams through a kotlinx-io `Sink` over the destination buffer: the serializer
- *   UTF-8-encodes into pooled kotlinx-io segments and each full segment is copied once into the
- *   [WriteBuffer]. One encode pass plus one segment-to-buffer copy; memory held at any moment is
- *   a few segments, not the document.
+ * Nothing here is zero-copy.
+ * - **Encode** builds the document as one `String` with [json], then writes it with
+ *   [WriteBuffer.writeText] under [text]: one document-sized `String` plus one UTF-8 encode into
+ *   the buffer. kotlinx-io's streaming sink would avoid the `String`, but it encodes UTF-8 itself
+ *   and turns an unpaired surrogate into `?`, which no [FluentTextPolicy] allows.
  * - **Decode** streams through a kotlinx-io `Source` over the [ReadBuffer]: bytes are copied once
- *   into pooled segments and decoded to characters as the parser asks for them. The document is
- *   never held contiguously on the heap, so the only allocation that grows with the payload is
- *   the decoded value itself.
+ *   into pooled segments, each segment is validated by the buffer library's UTF-8 decoder while it
+ *   is still in cache (a segment of well-formed bytes is used as it is; an ill-formed one is
+ *   rewritten under [Utf8.Lenient]), and the parser decodes characters from them as it asks. The
+ *   document is never held contiguously on the heap; only the decoded value grows with the payload.
  *
- * This is not zero-copy: the bytes cross a segment on the way in and on the way out. Measured on
- * the JVM (`KotlinxCodecAllocationTest`): encoding allocates about 390 B per call for a 56 B or a
- * 65 KB document alike, where `encodeToString` allocates the whole document again; decoding
- * allocates the decoded value plus about 140 B of bridge, where `readString` plus
- * `decodeFromString` adds a document-sized `String` (a few dozen bytes cheaper on a tiny document).
+ * Measured on the JVM (`KotlinxCodecAllocationTest`), heap bytes per call: encoding a 56 B document
+ * allocates about 430 B and a 65 KB one about 65 KB, the same as `encodeToString` plus `writeString`;
+ * through `encodeToPlatformBuffer` they are about 790 B and 65.6 KB, the pooled links and the exact
+ * copy being native memory. Decoding allocates the decoded value plus about 150 B of bridge for a
+ * small document, and for a 65 KB one about 65 KB less than `readString` plus `decodeFromString`.
  *
  * ## Contract
  *
@@ -48,48 +61,42 @@ import kotlinx.serialization.serializer
  *   to one document, and the parser reads to the end of it so trailing non-whitespace is a failure.
  *   The document must be fully buffered before [decode] is called; the [Decoder][com.ditchoom.buffer.codec.Decoder]
  *   contract is synchronous, so a body arriving in pieces is assembled by the caller first.
- * - [encode] may be retried by the caller on [com.ditchoom.buffer.BufferOverflowException] with a
- *   larger buffer, which restarts serialization from the value; pass a [sizeHint] near the
- *   typical document size to avoid retries.
+ * - The size is [com.ditchoom.buffer.codec.WireSize.Unknown]: [com.ditchoom.buffer.codec.encodeToPlatformBuffer]
+ *   encodes once into pooled links and copies once into a buffer of exactly the document's size;
+ *   [com.ditchoom.buffer.codec.encodeToChain] hands the links over without that copy.
  * - A malformed document, a value the format cannot represent or a serializer's own rejection is
  *   reported as [KotlinxDecodeException] / [KotlinxEncodeException], never as the library's
  *   exception.
  *
- * Built on `kotlinx-serialization-json-io`'s `encodeToSink` / `decodeFromSource`, which
- * kotlinx-serialization marks `@ExperimentalSerializationApi`.
+ * Built on `kotlinx-serialization-json-io`'s `decodeFromSource`, which kotlinx-serialization marks
+ * `@ExperimentalSerializationApi`.
  *
  * @param json the configured format: unknown keys, defaults, lenience and naming follow it.
  * @param serializer the serializer for [T].
- * @param sizeHint starting capacity [com.ditchoom.buffer.codec.encodeToPlatformBuffer] tries
- *   before it grows the buffer.
+ * @param text the UTF-8 policy for the document's bytes, both ways.
  */
 public class KotlinxCodec<T>(
     private val json: Json,
     private val serializer: KSerializer<T>,
-    private val sizeHint: Int = Encoder.DEFAULT_SIZE_HINT,
+    private val text: FluentTextPolicy = Utf8.Strict,
 ) : Codec<T> {
-    init {
-        require(sizeHint > 0) { "sizeHint must be positive: $sizeHint" }
-    }
-
     override fun encode(
         buffer: WriteBuffer,
         value: T,
         context: EncodeContext,
     ) {
-        val sink = buffer.asRawSink().buffered()
+        val document =
+            try {
+                json.encodeToString(serializer, value)
+            } catch (failure: SerializationException) {
+                throw KotlinxEncodeException(serializer.descriptor.serialName, failure)
+            }
         try {
-            json.encodeToSink(serializer, value, sink)
-        } catch (failure: SerializationException) {
-            throw failure.bufferFailure() ?: KotlinxEncodeException(serializer.descriptor.serialName, failure)
+            buffer.writeText(document, text)
+        } catch (failure: MalformedTextException) {
+            throw KotlinxEncodeException(serializer.descriptor.serialName, failure)
         }
-        sink.flush()
     }
-
-    override fun sizeHint(
-        value: T,
-        context: EncodeContext,
-    ): Int = sizeHint
 
     override fun decode(
         buffer: ReadBuffer,
@@ -97,31 +104,37 @@ public class KotlinxCodec<T>(
     ): T {
         val start = buffer.position()
         try {
-            return json.decodeFromSource(serializer, buffer.asRawSource().buffered())
-        } catch (failure: IllegalArgumentException) {
+            return json.decodeFromSource(serializer, PolicyRawSource(buffer, text).buffered())
+        } catch (failure: Exception) {
             // SerializationException extends IllegalArgumentException; so does a `require` in the
             // value's constructor rejecting what the document said.
-            throw failure.bufferFailure() ?: KotlinxDecodeException(serializer.descriptor.serialName, start, failure)
+            val malformed = failure.malformedText()
+            when {
+                malformed != null -> throw KotlinxDecodeException(serializer.descriptor.serialName, start, malformed)
+                failure is IllegalArgumentException -> {
+                    throw failure.bufferFailure() ?: KotlinxDecodeException(serializer.descriptor.serialName, start, failure)
+                }
+                else -> throw failure
+            }
         }
     }
 }
 
 /** A [KotlinxCodec] for [T], using [T]'s serializer from this [Json]'s `serializersModule`. */
-public inline fun <reified T> Json.codec(sizeHint: Int = Encoder.DEFAULT_SIZE_HINT): KotlinxCodec<T> =
-    KotlinxCodec(this, serializersModule.serializer<T>(), sizeHint)
+public inline fun <reified T> Json.codec(text: FluentTextPolicy = Utf8.Strict): KotlinxCodec<T> =
+    KotlinxCodec(this, serializersModule.serializer<T>(), text)
+
+/** The text policy's rejection underneath a serializer's report, or null when there is none. */
+private fun Throwable.malformedText(): MalformedTextException? = causeChain().filterIsInstance<MalformedTextException>().firstOrNull()
 
 /**
  * The buffer's own failure underneath a serializer's report, or null when there is none.
  *
- * kotlinx-serialization wraps whatever its sink throws in a [SerializationException]; a full
- * destination is the caller's to handle (`encodeToPlatformBuffer` grows and retries on it), so it
- * must surface as itself rather than as a failed document.
+ * kotlinx-serialization wraps whatever its source throws in a [SerializationException]; an
+ * exhausted source is the buffer's to report, so it must surface as itself rather than as a
+ * failed document.
  */
-private fun Throwable.bufferFailure(): Throwable? {
-    var link: Throwable? = this
-    while (link != null) {
-        if (link is BufferOverflowException || link is BufferUnderflowException) return link
-        link = link.cause
-    }
-    return null
-}
+private fun Throwable.bufferFailure(): Throwable? =
+    causeChain().firstOrNull { it is BufferOverflowException || it is BufferUnderflowException }
+
+private fun Throwable.causeChain(): Sequence<Throwable> = generateSequence(this) { it.cause }

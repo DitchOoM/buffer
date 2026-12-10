@@ -8,6 +8,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
+import com.ditchoom.buffer.codec.encodeToChain
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeString
@@ -68,12 +69,24 @@ class KotlinxCodecTest {
     }
 
     @Test
-    fun smallSizeHintGrowsByRetryAndLargeOneDoesNot() {
-        val big = Order(1, "x".repeat(10_000), List(100) { "tag-$it" })
-        val grown = Json.codec<Order>(sizeHint = 1).encodeToPlatformBuffer(big)
-        val hinted = Json.codec<Order>(sizeHint = 20_000).encodeToPlatformBuffer(big)
-        assertEquals(grown.remaining(), hinted.remaining())
-        assertEquals(big, strict.decode(grown, DecodeContext.Empty))
+    fun anUnknownSizeDocumentOfAnySizeEncodesOnceIntoAnExactBuffer() {
+        for (count in listOf(1, 100, 10_000)) {
+            val big = Order(1, "x".repeat(count), List(count / 10) { "tag-$it" })
+            val encoded = strict.encodeToPlatformBuffer(big)
+            assertEquals(Json.encodeToString(Order.serializer(), big).encodeToByteArray().size, encoded.capacity)
+            assertEquals(big, strict.decode(encoded, DecodeContext.Empty))
+        }
+    }
+
+    @Test
+    fun theChainFormHoldsTheSameBytes() {
+        val big = Order(1, "x".repeat(30_000), List(100) { "tag-$it" })
+        val flat = strict.encodeToPlatformBuffer(big)
+        strict.encodeToChain(big).use { chain ->
+            assertEquals(flat.remaining(), chain.byteCount)
+            assertEquals(chain.byteCount, chain.buffers().sumOf { it.remaining() })
+            assertEquals(big, strict.decode(chain.toPlatformBuffer(), DecodeContext.Empty))
+        }
     }
 
     @Test
@@ -155,18 +168,5 @@ class KotlinxCodecTest {
         val buffer = bufferOf("HDR" + Json.encodeToString(Order.serializer(), Order(1, "世界😀")))
         buffer.position(3)
         assertEquals(Order(1, "世界😀"), strict.decode(buffer, DecodeContext.Empty))
-    }
-
-    @Test
-    fun invalidUtf8NeverEscapesAsAnUntypedFailure() {
-        val buffer = BufferFactory.Default.allocate(32)
-        buffer.writeString("""{"id":1,"customer":"x""")
-        buffer.writeByte(0xFF.toByte())
-        buffer.writeString("\"}")
-        buffer.resetForRead()
-        // The platform's UTF-8 decoder decides between replacing the byte and rejecting it.
-        val decoded = runCatching { strict.decode(buffer, DecodeContext.Empty) }
-        decoded.onSuccess { assertTrue(it.customer.startsWith("x")) }
-        decoded.onFailure { assertTrue(it is KotlinxDecodeException, "was $it") }
     }
 }

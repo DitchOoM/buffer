@@ -905,6 +905,13 @@ public final class com/ditchoom/buffer/Utf8$Strict : com/ditchoom/buffer/FluentT
 	public fun size (Ljava/lang/CharSequence;)I
 }
 
+public final class com/ditchoom/buffer/Utf8Window {
+	public static final field INSTANCE Lcom/ditchoom/buffer/Utf8Window;
+	public static final field WELL_FORMED I
+	public final fun decodeSubstituting ([BII)Ljava/lang/String;
+	public final fun firstMalformedOffset ([BII)I
+}
+
 public final class com/ditchoom/buffer/VariableByteIntegerKt {
 	public static final field VARIABLE_BYTE_INT_MAX I
 	public static final fun readVariableByteInteger (Lcom/ditchoom/buffer/ReadBuffer;)I

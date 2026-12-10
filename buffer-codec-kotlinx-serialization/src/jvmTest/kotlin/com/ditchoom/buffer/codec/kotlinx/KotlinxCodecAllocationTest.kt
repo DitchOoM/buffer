@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeString
 import kotlinx.serialization.json.Json
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
  * Pins what [KotlinxCodec] allocates per call, so its KDoc stays true.
  *
  * Encode is compared with the `encodeToString` route (a whole-document String, then UTF-8 into the
- * buffer); decode with `decodeFromString` over a String already in hand, which is the floor: the
+ * buffer), which it is; decode with `decodeFromString` over a String already in hand, which is the floor: the
  * decoded value's own object graph.
  */
 class KotlinxCodecAllocationTest {
@@ -45,7 +46,7 @@ class KotlinxCodecAllocationTest {
     ) = println("KXS-ALLOC $what: document=$documentBytes B streamed=$streamed B/op baseline=$baseline B/op")
 
     @Test
-    fun encodeAllocationDoesNotGrowWithTheDocument() {
+    fun encodeAllocatesTheDocumentStringAndNothingElseThatGrows() {
         val destination = BufferFactory.Default.allocate(1 shl 20)
         for ((label, order) in listOf("small" to smallOrder, "large" to largeOrder)) {
             val text = json.encodeToString(Order.serializer(), order)
@@ -61,7 +62,9 @@ class KotlinxCodecAllocationTest {
                     destination.writeString(json.encodeToString(Order.serializer(), order))
                 }
             report("encode $label", documentBytes, streamed, viaString)
-            assertTrue(streamed <= ENCODE_BUDGET_BYTES, "encode $label allocated $streamed B/op")
+            val toExactBuffer = bytesPerCall { codec.encodeToPlatformBuffer(order).freeNativeMemory() }
+            println("KXS-ALLOC encode $label: encodeToPlatformBuffer (chain, exact copy)=$toExactBuffer B/op")
+            assertTrue(streamed <= viaString + ENCODE_BRIDGE_BUDGET_BYTES, "encode $label: $streamed B/op vs the String route $viaString")
         }
     }
 
@@ -103,8 +106,8 @@ class KotlinxCodecAllocationTest {
         const val CALLS = 1_000
         const val LARGE_DOCUMENT_BYTES = 16 * 1024
 
-        /** A BufferedSink, its segment buffer and the bridge, whatever the document size. */
-        const val ENCODE_BUDGET_BYTES = 1_024L
+        /** What the codec adds to `encodeToString` plus `writeString`: nothing that grows with the document. */
+        const val ENCODE_BRIDGE_BUDGET_BYTES = 512L
 
         /** A BufferedSource, its segment buffer and the bridge, over the decoded value's own graph. */
         const val DECODE_BRIDGE_BUDGET_BYTES = 1_024L
