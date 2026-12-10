@@ -46,6 +46,7 @@ kotlin {
                 implementation(project(":buffer-codec"))
                 implementation(project(":buffer-codec-test"))
                 implementation(project(":buffer-kotlinx-io"))
+                implementation(project(":buffer-codec-kotlinx-serialization"))
                 implementation(project(":buffer-okio"))
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:$kxSerVersion")
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kxSerVersion")

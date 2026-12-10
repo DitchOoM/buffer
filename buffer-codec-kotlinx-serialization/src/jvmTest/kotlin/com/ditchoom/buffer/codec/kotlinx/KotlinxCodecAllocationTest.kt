@@ -75,6 +75,32 @@ class KotlinxCodecAllocationTest {
     }
 
     @Test
+    fun encodeOfASealedValueIsStreamingLevelToo() {
+        val sealed = Json.codec<Drawing>()
+        val destination = BufferFactory.Default.allocate(1 shl 20)
+        val small = Drawing(Circle("alpha"), listOf(Circle("a"), Circle("b")))
+        val large = Drawing(Circle("x".repeat(65_000)), listOf(Circle("a"), Circle("b")))
+        val results = mutableListOf<Long>()
+        for ((label, drawing) in listOf("small" to small, "large" to large)) {
+            val documentBytes = json.encodeToString(Drawing.serializer(), drawing).encodeToByteArray().size
+            val streamed =
+                bytesPerCall {
+                    destination.resetForWrite()
+                    sealed.encode(destination, drawing, EncodeContext.Empty)
+                }
+            val viaString =
+                bytesPerCall {
+                    destination.resetForWrite()
+                    destination.writeString(json.encodeToString(Drawing.serializer(), drawing))
+                }
+            report("encode sealed $label", documentBytes, streamed, viaString)
+            results += streamed
+        }
+        assertTrue(results[1] - results[0] <= GROWTH_BUDGET_BYTES, "sealed encode grows with the document: $results")
+        assertTrue(results[1] < SEALED_ENCODE_BUDGET_BYTES, "sealed encode: $results")
+    }
+
+    @Test
     fun decodeAllocatesOnlyTheDecodedValueAndAFixedBridge() {
         for ((label, order) in listOf("small" to smallOrder, "large" to largeOrder)) {
             val text = json.encodeToString(Order.serializer(), order)
@@ -114,6 +140,9 @@ class KotlinxCodecAllocationTest {
 
         /** The sink, the checking encoder wrappers and the cached serializer wrapper: about 530 B measured. */
         const val ENCODE_BRIDGE_BUDGET_BYTES = 700L
+
+        /** Scan walk plus the streaming bridge, for a sealed value: measured, with room. */
+        const val SEALED_ENCODE_BUDGET_BYTES = 3_000L
 
         /** What a 1 000-fold larger document may add: nothing that scales with it. */
         const val GROWTH_BUDGET_BYTES = 128L

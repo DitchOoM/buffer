@@ -6,9 +6,11 @@ import com.ditchoom.buffer.FluentTextPolicy
 import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.codec.DecodeContext
+import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.test.CodecTextPolicyContract
 import com.ditchoom.buffer.codec.test.RawDocument
+import com.ditchoom.buffer.readString
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -75,6 +77,29 @@ data class Circle(
 data class Drawing(
     val shape: Shape,
     val shapes: List<Shape> = emptyList(),
+)
+
+/** Claims to be a primitive, writes a sealed value: a polymorphic value no descriptor walk finds. */
+@Serializable(with = HiddenSerializer::class)
+data class Hidden(
+    val v: Shape,
+)
+
+object HiddenSerializer : KSerializer<Hidden> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("Hidden", PrimitiveKind.STRING)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: Hidden,
+    ) = encoder.encodeSerializableValue(HiddenShape.serializer(), HiddenShape(value.v))
+
+    override fun deserialize(decoder: Decoder): Hidden = throw UnsupportedOperationException("encode only")
+}
+
+@Serializable
+@SerialName("Hidden")
+private class HiddenShape(
+    val v: Shape,
 )
 
 @Serializable
@@ -218,6 +243,36 @@ class KotlinxCodecSurrogateTest {
             val lenient = Json.codec<Initial>(Utf8.Lenient)
             assertEquals(Initial('\uFFFD'), lenient.decode(lenient.encodeToPlatformBuffer(Initial(unpaired)), DecodeContext.Empty))
         }
+    }
+
+    @Test
+    fun aBadStringInASubtypeFieldIsCaughtUnderStrictAndReplacedUnderLenient() {
+        val bad = Drawing(Circle("a\uD800b"), listOf(Circle("ok"), Circle("c\uDC00")))
+        val destination = BufferFactory.Default.allocate(256)
+        val failure =
+            assertFailsWith<KotlinxEncodeException> { Json.codec<Drawing>(Utf8.Strict).encode(destination, bad, EncodeContext.Empty) }
+        assertIs<MalformedTextException.UnpairedSurrogate>(failure.cause)
+        assertEquals(0, destination.position())
+        val lenient = Json.codec<Drawing>(Utf8.Lenient)
+        val buffer = lenient.encodeToPlatformBuffer(bad)
+        val text = buffer.readString(buffer.remaining())
+        assertEquals(
+            """{"shape":{"type":"circle","label":"a${replacement}b"},"shapes":[{"type":"circle","label":"ok"},{"type":"circle","label":"c$replacement"}]}""",
+            text,
+        )
+    }
+
+    @Test
+    fun aPolymorphicValueBehindAPrimitiveDescriptorIsStillChecked() {
+        val strict = Json.codec<Hidden>(Utf8.Strict)
+        val clean = strict.encodeToPlatformBuffer(Hidden(Circle("x")))
+        assertEquals("""{"v":{"type":"circle","label":"x"}}""", clean.readString(clean.remaining()))
+        repeat(2) {
+            assertFailsWith<KotlinxEncodeException> { strict.encodeToPlatformBuffer(Hidden(Circle("a\uD800"))) }
+        }
+        val lenient = Json.codec<Hidden>(Utf8.Lenient)
+        val replaced = lenient.encodeToPlatformBuffer(Hidden(Circle("a\uD800")))
+        assertEquals("""{"v":{"type":"circle","label":"a$replacement"}}""", replaced.readString(replaced.remaining()))
     }
 
     @Test
