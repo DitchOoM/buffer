@@ -87,11 +87,14 @@ kotlin {
     js {
         outputModuleName.set("buffer-codec-kt")
         browser()
-        nodejs()
+        // Mocha's default 2 s per test is a timing budget, not a check: WireSizeTest's composition laws walk
+        // 3000 random sizes (0.32 s on this Mac's node, past 2 s on a loaded CI runner, where Kotlin/JS
+        // emulates the Long under WireSize). Same 10 s as :buffer; the browser runner's comes from karma.config.d.
+        nodejs { testTask { useMocha { timeout = "10s" } } }
     }
     wasmJs {
         browser()
-        nodejs()
+        nodejs { testTask { useMocha { timeout = "10s" } } }
     }
     if (isRunningOnGithub) {
         // CI: register targets based on host OS (must match :buffer module)
