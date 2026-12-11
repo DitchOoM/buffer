@@ -3,9 +3,6 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.bytes
 import kotlin.jvm.JvmInline
-import kotlin.math.exp
-import kotlin.math.ln
-import kotlin.math.roundToLong
 
 /**
  * What an encoder knows about the encoded size of a value before writing it: exactly [exact], at least
@@ -33,8 +30,9 @@ import kotlin.math.roundToLong
  * Exact keeps its size in the `min` field. AtLeast keeps `likely - min` in the unused `max` field;
  * AtMost keeps `max - likely` in the unused `min` field (both linear, 0 meaning the default hint).
  * Between keeps its hint in 6 bits on a log scale between `min` and `max`: 0 is the default (`max`),
- * 1..62 step by a constant ratio from `min` upward (about 14% a step across 1 KiB to 4 MiB). Hints on
- * a Between are therefore approximate; those of AtLeast and AtMost are exact.
+ * 1..61 step by a constant ratio from `min` upward (about 15% a step across 1 KiB to 4 MiB), computed
+ * with integer arithmetic only so every platform packs and reads the same bits. Hints on a Between are
+ * therefore approximate; those of AtLeast and AtMost are exact.
  *
  * A field holds at most 2^28 - 1 bytes (256 MiB minus one). Anything larger never fails: a bound above
  * the limit is dropped (a `max` becomes "no maximum"), a `min` above it is lowered to it, which is
@@ -116,26 +114,26 @@ public value class WireSize private constructor(
         )
     }
 
-    /** This part repeated exactly [count] times. A negative [count] throws [IllegalArgumentException]. */
+    /** This part repeated exactly [count] times. A negative [count] throws [InvalidRepeatCountException]. */
     public operator fun times(count: Int): WireSize = repeated(count, count)
 
     /**
      * This part repeated from [minCount] to [maxCount] times. Minimum and maximum scale by the counts
      * (past 256 MiB the maximum is dropped); the [likely] size is the part's, times [maxCount]. A negative
-     * count, or [maxCount] below [minCount], throws [IllegalArgumentException]. The counts are two
+     * count, or [maxCount] below [minCount], throws [InvalidRepeatCountException]. The counts are two
      * `Int`s, not an `IntRange`, so that composing allocates nothing.
      */
     public fun repeated(
         minCount: Int,
         maxCount: Int,
     ): WireSize {
-        require(minCount >= 0 && maxCount >= minCount) { "an invalid repeat count: $minCount..$maxCount" }
+        if (minCount < 0 || maxCount < minCount) throw InvalidRepeatCountException(minCount, maxCount)
         return scaled(minCount.toLong(), maxCount.toLong())
     }
 
     /** This part repeated [minCount] or more times, with no maximum count; [likely] is the part's times [minCount]. */
     public fun repeatedAtLeast(minCount: Int): WireSize {
-        require(minCount >= 0) { "an invalid repeat count: $minCount" }
+        if (minCount < 0) throw InvalidRepeatCountException(minCount, Int.MAX_VALUE)
         return scaled(minCount.toLong(), UNBOUNDED)
     }
 
@@ -198,9 +196,9 @@ public value class WireSize private constructor(
         /** Nothing is known: at least 0 bytes, no maximum. What an encoder that cannot tell reports. */
         public val Unknown: WireSize = atLeast(ByteCount.ZERO)
 
-        /** Exactly [bytes] bytes. A negative count throws [IllegalArgumentException]. */
+        /** Exactly [bytes] bytes. A negative count throws [NegativeWireSizeException]. */
         public fun exact(bytes: Int): WireSize {
-            require(bytes >= 0) { "a wire size cannot be negative: $bytes" }
+            if (bytes < 0) throw NegativeWireSizeException(bytes)
             return build(bytes.toLong(), bytes.toLong(), bytes.toLong())
         }
 
@@ -225,7 +223,7 @@ public value class WireSize private constructor(
             likely: ByteCount,
         ): WireSize = build(0, max.inWholeBytes, likely.inWholeBytes)
 
-        /** From [min] to [max]; [likely] is [max]. [max] below [min] throws [IllegalArgumentException]. */
+        /** From [min] to [max]; [likely] is [max]. [max] below [min] throws [EmptyWireSizeRangeException]. */
         public fun between(
             min: ByteCount,
             max: ByteCount,
@@ -233,23 +231,23 @@ public value class WireSize private constructor(
 
         /**
          * From [min] to [max], most likely [likely] (moved into the range if outside it). The hint is
-         * approximate: about 14% steps across 1 KiB to 4 MiB. [max] below [min] throws [IllegalArgumentException].
+         * approximate: about 15% steps across 1 KiB to 4 MiB. [max] below [min] throws [EmptyWireSizeRangeException].
          */
         public fun between(
             min: ByteCount,
             max: ByteCount,
             likely: ByteCount,
         ): WireSize {
-            require(max >= min) { "a wire size range is empty: $min..$max" }
+            if (max < min) throw EmptyWireSizeRangeException(min, max)
             return build(min.inWholeBytes, max.inWholeBytes, likely.inWholeBytes)
         }
 
         /**
          * The UTF-8 size of [chars] UTF-16 code units: from [chars] (all ASCII) to 3 times that, most likely
-         * 1.1 times (the JDK's `averageBytesPerChar` for UTF-8). A negative count throws [IllegalArgumentException].
+         * 1.1 times (the JDK's `averageBytesPerChar` for UTF-8). A negative count throws [NegativeWireSizeException].
          */
         public fun utf8(chars: Int): WireSize {
-            require(chars >= 0) { "a char count cannot be negative: $chars" }
+            if (chars < 0) throw NegativeWireSizeException(chars)
             val n = chars.toLong()
             return build(n, n * 3, n + n / 10)
         }
@@ -265,8 +263,9 @@ public value class WireSize private constructor(
         private const val TAG_MASK = 3L
         private const val UNBOUNDED = -1L
 
-        /** Hint steps: 0 is "default", 1..HINT_TOP span min..max. */
-        private const val HINT_TOP = 62
+        /** Between hint steps: 0 is the default (max); 1..HINT_STEPS run from min up to just below max. */
+        private const val HINT_STEPS = 61
+        private const val LOG_FRACTION_BITS = 16
 
         @PublishedApi internal const val TAG_EXACT: Int = 0
 
@@ -303,33 +302,76 @@ public value class WireSize private constructor(
             }
         }
 
-        // 0 (the default, max) when the hint is max or rounds to the top step; else 1..HINT_TOP-1... via log scale over (x + 1).
+        /**
+         * The Between step for [likely]: 0 (the default, [max]) when it is at or past the top, else
+         * 1..[HINT_STEPS] placing it on the log scale over (x + 1) from [min] to [max]. Integer-only, so the
+         * same on every platform.
+         */
         private fun betweenStep(
             min: Long,
             max: Long,
             likely: Long,
         ): Int {
             if (likely >= max) return 0
-            val ratio = ln((likely + 1).toDouble() / (min + 1)) / ln((max + 1).toDouble() / (min + 1))
-            val step = 1 + (ratio * HINT_TOP).roundToLong().toInt()
-            return if (step > HINT_TOP) 0 else step
+            val low = log2Fixed(min + 1)
+            val span = log2Fixed(max + 1) - low
+            val offset = log2Fixed(likely + 1) - low
+            val step = 1 + ((offset * HINT_STEPS + span / 2) / span).toInt()
+            return if (step > HINT_STEPS) 0 else step
         }
 
+        /** The size at [step] (1..[HINT_STEPS]): the smallest value whose log is at least the step's, or the one below it if nearer. */
         private fun betweenLikely(
             min: Long,
             max: Long,
             step: Int,
         ): Long {
             if (step == 0) return max
-            val value = (min + 1) * exp(ln((max + 1).toDouble() / (min + 1)) * (step - 1) / HINT_TOP) - 1
-            val rounded = value.roundToLong()
-            return if (rounded < min) {
-                min
-            } else if (rounded > max) {
-                max
-            } else {
-                rounded
+            val low = log2Fixed(min + 1)
+            val target = low + (log2Fixed(max + 1) - low) * (step - 1) / HINT_STEPS
+            var lo = min
+            var hi = max
+            while (lo < hi) {
+                val mid = (lo + hi) ushr 1
+                if (log2Fixed(mid + 1) >= target) hi = mid else lo = mid + 1
             }
+            return if (lo > min && target - log2Fixed(lo) < log2Fixed(lo + 1) - target) lo - 1 else lo
+        }
+
+        /**
+         * log2 of [x] (at least 1) in fixed point: the integer part above [LOG_FRACTION_BITS], 16 fraction bits
+         * below, by repeated squaring of the mantissa. Integer arithmetic only; non-decreasing in [x].
+         */
+        private fun log2Fixed(x: Long): Long {
+            val exponent = 63 - x.countLeadingZeroBits()
+            var mantissa = if (exponent >= 30) x ushr (exponent - 30) else x shl (30 - exponent)
+            var fraction = 0L
+            repeat(LOG_FRACTION_BITS) {
+                mantissa = (mantissa * mantissa) ushr 30
+                fraction = fraction shl 1
+                if (mantissa >= (1L shl 31)) {
+                    mantissa = mantissa ushr 1
+                    fraction = fraction or 1L
+                }
+            }
+            return (exponent.toLong() shl LOG_FRACTION_BITS) or fraction
         }
     }
 }
+
+/** A [WireSize] built from a negative byte or character count. */
+public class NegativeWireSizeException(
+    public val count: Int,
+) : IllegalArgumentException("a wire size cannot be negative: $count")
+
+/** [WireSize.between] given a [max] below its [min]. */
+public class EmptyWireSizeRangeException(
+    public val min: ByteCount,
+    public val max: ByteCount,
+) : IllegalArgumentException("a wire size range is empty: $min..$max")
+
+/** [WireSize.repeated] or [WireSize.repeatedAtLeast] given a negative count, or a [maxCount] below [minCount]. */
+public class InvalidRepeatCountException(
+    public val minCount: Int,
+    public val maxCount: Int,
+) : IllegalArgumentException("an invalid repeat count: $minCount..$maxCount")

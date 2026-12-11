@@ -40,12 +40,18 @@ class ByteCountTest {
     }
 
     @Test
-    fun negativeCountsAreRejected() {
-        assertFailsWith<IllegalArgumentException> { (-1).bytes }
-        assertFailsWith<IllegalArgumentException> { (-1L).MiB }
-        assertFailsWith<IllegalArgumentException> { 1.bytes - 2.bytes }
-        assertFailsWith<IllegalArgumentException> { 1.bytes * -1 }
-        assertFailsWith<IllegalArgumentException> { 1.bytes / -1 }
+    fun invalidOperationsThrowTypedFailuresCarryingTheirOperands() {
+        assertEquals(-1L, assertFailsWith<NegativeByteCountException> { (-1).bytes }.count)
+        assertEquals(-1L, assertFailsWith<NegativeByteCountException> { (-1L).MiB }.count)
+        val underflow = assertFailsWith<ByteCountUnderflowException> { 1.bytes - 2.bytes }
+        assertEquals(1.bytes to 2.bytes, underflow.minuend to underflow.subtrahend)
+        val factor = assertFailsWith<ByteCountInvalidFactorException> { 5.bytes * -1 }
+        assertEquals(5.bytes to -1, factor.operand to factor.factor)
+        val negative = assertFailsWith<ByteCountInvalidDivisorException> { 5.bytes / -1 }
+        assertEquals(5.bytes to -1, negative.operand to negative.divisor)
+        val zero = assertFailsWith<ByteCountInvalidDivisorException> { 5.bytes / 0 }
+        assertEquals(0, zero.divisor)
+        assertTrue(zero is ByteCountException)
     }
 
     @Test

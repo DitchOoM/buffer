@@ -295,11 +295,38 @@ final class com.ditchoom.buffer/BufferUnderflowException : kotlin/RuntimeExcepti
     constructor <init>(kotlin/String) // com.ditchoom.buffer/BufferUnderflowException.<init>|<init>(kotlin.String){}[0]
 }
 
-final class com.ditchoom.buffer/ByteCountOutOfIntRangeException : kotlin/ArithmeticException { // com.ditchoom.buffer/ByteCountOutOfIntRangeException|null[0]
+final class com.ditchoom.buffer/ByteCountInvalidDivisorException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountInvalidDivisorException|null[0]
+    constructor <init>(com.ditchoom.buffer/ByteCount, kotlin/Int) // com.ditchoom.buffer/ByteCountInvalidDivisorException.<init>|<init>(com.ditchoom.buffer.ByteCount;kotlin.Int){}[0]
+
+    final val divisor // com.ditchoom.buffer/ByteCountInvalidDivisorException.divisor|{}divisor[0]
+        final fun <get-divisor>(): kotlin/Int // com.ditchoom.buffer/ByteCountInvalidDivisorException.divisor.<get-divisor>|<get-divisor>(){}[0]
+    final val operand // com.ditchoom.buffer/ByteCountInvalidDivisorException.operand|{}operand[0]
+        final fun <get-operand>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountInvalidDivisorException.operand.<get-operand>|<get-operand>(){}[0]
+}
+
+final class com.ditchoom.buffer/ByteCountInvalidFactorException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountInvalidFactorException|null[0]
+    constructor <init>(com.ditchoom.buffer/ByteCount, kotlin/Int) // com.ditchoom.buffer/ByteCountInvalidFactorException.<init>|<init>(com.ditchoom.buffer.ByteCount;kotlin.Int){}[0]
+
+    final val factor // com.ditchoom.buffer/ByteCountInvalidFactorException.factor|{}factor[0]
+        final fun <get-factor>(): kotlin/Int // com.ditchoom.buffer/ByteCountInvalidFactorException.factor.<get-factor>|<get-factor>(){}[0]
+    final val operand // com.ditchoom.buffer/ByteCountInvalidFactorException.operand|{}operand[0]
+        final fun <get-operand>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountInvalidFactorException.operand.<get-operand>|<get-operand>(){}[0]
+}
+
+final class com.ditchoom.buffer/ByteCountOutOfIntRangeException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountOutOfIntRangeException|null[0]
     constructor <init>(com.ditchoom.buffer/ByteCount) // com.ditchoom.buffer/ByteCountOutOfIntRangeException.<init>|<init>(com.ditchoom.buffer.ByteCount){}[0]
 
     final val bytes // com.ditchoom.buffer/ByteCountOutOfIntRangeException.bytes|{}bytes[0]
         final fun <get-bytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountOutOfIntRangeException.bytes.<get-bytes>|<get-bytes>(){}[0]
+}
+
+final class com.ditchoom.buffer/ByteCountUnderflowException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountUnderflowException|null[0]
+    constructor <init>(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount) // com.ditchoom.buffer/ByteCountUnderflowException.<init>|<init>(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount){}[0]
+
+    final val minuend // com.ditchoom.buffer/ByteCountUnderflowException.minuend|{}minuend[0]
+        final fun <get-minuend>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountUnderflowException.minuend.<get-minuend>|<get-minuend>(){}[0]
+    final val subtrahend // com.ditchoom.buffer/ByteCountUnderflowException.subtrahend|{}subtrahend[0]
+        final fun <get-subtrahend>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountUnderflowException.subtrahend.<get-subtrahend>|<get-subtrahend>(){}[0]
 }
 
 final class com.ditchoom.buffer/CharacterDecodingException : kotlin/Exception { // com.ditchoom.buffer/CharacterDecodingException|null[0]
@@ -353,6 +380,13 @@ final class com.ditchoom.buffer/NativeData { // com.ditchoom.buffer/NativeData|n
     // Targets: [wasmJs]
     final val linearBuffer // com.ditchoom.buffer/NativeData.linearBuffer|{}linearBuffer[0]
         final fun <get-linearBuffer>(): com.ditchoom.buffer/LinearBuffer // com.ditchoom.buffer/NativeData.linearBuffer.<get-linearBuffer>|<get-linearBuffer>(){}[0]
+}
+
+final class com.ditchoom.buffer/NegativeByteCountException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/NegativeByteCountException|null[0]
+    constructor <init>(kotlin/Long) // com.ditchoom.buffer/NegativeByteCountException.<init>|<init>(kotlin.Long){}[0]
+
+    final val count // com.ditchoom.buffer/NegativeByteCountException.count|{}count[0]
+        final fun <get-count>(): kotlin/Long // com.ditchoom.buffer/NegativeByteCountException.count.<get-count>|<get-count>(){}[0]
 }
 
 final class com.ditchoom.buffer/PreferringFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/PreferringFactory|null[0]
@@ -436,6 +470,8 @@ sealed class <#A: out kotlin/Any?, #B: out kotlin/Any?> com.ditchoom.buffer/Text
         final fun custom(com.ditchoom.buffer/TextEncoder, com.ditchoom.buffer/TextDecoder): com.ditchoom.buffer/FluentTextPolicy // com.ditchoom.buffer/TextPolicy.Companion.custom|custom(com.ditchoom.buffer.TextEncoder;com.ditchoom.buffer.TextDecoder){}[0]
     }
 }
+
+sealed class com.ditchoom.buffer/ByteCountException : kotlin/ArithmeticException // com.ditchoom.buffer/ByteCountException|null[0]
 
 sealed class com.ditchoom.buffer/FluentTextPolicy : com.ditchoom.buffer/TextPolicy<com.ditchoom.buffer/WriteBuffer, kotlin/String> { // com.ditchoom.buffer/FluentTextPolicy|null[0]
     final val decoder // com.ditchoom.buffer/FluentTextPolicy.decoder|{}decoder[0]

@@ -4,12 +4,13 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.MiB
 import com.ditchoom.buffer.bytes
-import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+
+private const val HINT_UTF8_100 = 109L
 
 class WireSizeTest {
     private val limit = (1L shl 28) - 1
@@ -107,7 +108,8 @@ class WireSizeTest {
         assertEquals(20.bytes, WireSize.between(10.bytes, 20.bytes, 99.bytes).likely)
         assertEquals(10.bytes, WireSize.between(10.bytes, 20.bytes, 1.bytes).likely)
         assertEquals(10.bytes, WireSize.between(10.bytes, 20.bytes).min)
-        assertFailsWith<IllegalArgumentException> { WireSize.between(20.bytes, 10.bytes) }
+        val empty = assertFailsWith<EmptyWireSizeRangeException> { WireSize.between(20.bytes, 10.bytes) }
+        assertEquals(20.bytes to 10.bytes, empty.min to empty.max)
     }
 
     @Test
@@ -118,41 +120,55 @@ class WireSizeTest {
     }
 
     @Test
-    fun openHintsAreExactAndBetweenHintsAreWithinOneStep() {
+    fun openHintsAreExactAndBetweenHintsAreTheSameOnEveryPlatform() {
         assertEquals(1234.bytes, WireSize.atLeast(1.bytes, 1234.bytes).likely)
         assertEquals(1234.bytes, WireSize.atMost(5000.bytes, 1234.bytes).likely)
+        // Integer-only hint math: these values are identical on every platform.
+        val table =
+            listOf(
+                Triple(1.KiB, 4.MiB, 2.KiB) to 2026L,
+                Triple(1.KiB, 4.MiB, 4.KiB) to 4006L,
+                Triple(1.KiB, 4.MiB, 64.KiB) to 61246L,
+                Triple(1.KiB, 4.MiB, 1.MiB) to 1072840L,
+                Triple(1.KiB, 4.MiB, 3.MiB) to 3193258L,
+                Triple(100.bytes, 300.bytes, 110.bytes) to 109L,
+                Triple(1.bytes, 1000.bytes, 10.bytes) to 10L,
+                Triple(1.KiB, 64.KiB, 8.KiB) to 7920L,
+                Triple(10.bytes, 20.bytes, 15.bytes) to 15L,
+            )
+        // The packed bits too: the same Long on every platform.
+        assertEquals(8939645260330438659L, WireSize.between(1.KiB, 4.MiB, 64.KiB).bits)
+        assertEquals(1729382579032818067L, WireSize.between(100.bytes, 300.bytes, 110.bytes).bits)
+        assertEquals(1.KiB, WireSize.between(1.KiB, 4.MiB, 1.KiB).likely)
+        assertEquals(4.MiB, WireSize.between(1.KiB, 4.MiB, 4.MiB).likely)
+        for ((range, expected) in table) {
+            val (min, max, want) = range
+            assertEquals(expected.bytes, WireSize.between(min, max, want).likely, "$min..$max hint $want")
+        }
+        // Across 1 KiB..4 MiB the nearest step is within ~7.3% of the request, one step (15%) at worst.
         val random = Random(42)
-        // 1 KiB..4 MiB: 62 steps of ratio (4096)^(1/61) ~ 1.146, so the nearest step is within ~7.3%.
         repeat(2000) {
             val min = random.nextLong(1024, 4 * 1024 * 1024 / 2)
             val max = random.nextLong(min + 1, 4L * 1024 * 1024)
             val want = random.nextLong(min, max + 1)
-            val got = WireSize.between(min.bytes, max.bytes, want.bytes).likely.inWholeBytes
+            val size = WireSize.between(min.bytes, max.bytes, want.bytes)
+            val got = size.likely.inWholeBytes
             assertTrue(got in min..max)
             val ratio = (got + 1).toDouble() / (want + 1)
-            val stepRatio = 1.0 + 0.15
-            assertTrue(ratio < stepRatio && ratio > 1 / stepRatio, "min=$min max=$max want=$want got=$got")
+            assertTrue(ratio < 1.15 && ratio > 1 / 1.15, "min=$min max=$max want=$want got=$got")
+            // Re-hinting with the value read back changes nothing: the stored step is a fixed point.
+            assertEquals(size, WireSize.between(min.bytes, max.bytes, size.likely))
         }
-        // a wide range: 1 KiB..4 MiB with the hint at 1 MiB lands within one step of it.
-        val wide =
-            WireSize
-                .between(1.KiB, 4.MiB, 1.MiB)
-                .likely.inWholeBytes
-                .toDouble()
-        assertTrue(abs(wide / (1 shl 20) - 1) < 0.15)
-        assertEquals(1.KiB, WireSize.between(1.KiB, 4.MiB, 1.KiB).likely)
     }
 
     @Test
     fun utf8SizesText() {
-        val hundred = parts(WireSize.utf8(100))
-        assertEquals(Parts("between", 100, 300, hundred.likely), hundred)
-        assertTrue(hundred.likely in 105L..115L, "about 1.1 times: ${hundred.likely}")
+        assertEquals(Parts("between", 100, 300, HINT_UTF8_100), parts(WireSize.utf8(100)))
         assertEquals(Parts("exact", 0, 0, 0), parts(WireSize.utf8(0)))
         assertEquals(Parts("between", 5, 15, 5), parts(WireSize.utf8(5)))
         // 3 * 100M passes 256 MiB: no maximum; the hint, 110M, is still held.
         assertEquals(Parts("atLeast", 100_000_000, -1, 110_000_000), parts(WireSize.utf8(100_000_000)))
-        assertFailsWith<IllegalArgumentException> { WireSize.utf8(-1) }
+        assertEquals(-1, assertFailsWith<NegativeWireSizeException> { WireSize.utf8(-1) }.count)
     }
 
     @Test
@@ -188,8 +204,9 @@ class WireSizeTest {
         assertEquals(WireSize.exact(0), WireSize.Unknown.repeated(0, 0))
         assertEquals(WireSize.exact(0), WireSize.exact(0).repeatedAtLeast(3))
         assertEquals(Parts("atLeast", limit, -1, limit), parts(WireSize.exact(1.MiB - 1.bytes) * 300))
-        assertFailsWith<IllegalArgumentException> { WireSize.exact(1) * -1 }
-        assertFailsWith<IllegalArgumentException> { WireSize.exact(1).repeated(3, 2) }
+        assertEquals(-1, assertFailsWith<InvalidRepeatCountException> { WireSize.exact(1) * -1 }.minCount)
+        val inverted = assertFailsWith<InvalidRepeatCountException> { WireSize.exact(1).repeated(3, 2) }
+        assertEquals(3 to 2, inverted.minCount to inverted.maxCount)
     }
 
     @Test
@@ -260,7 +277,7 @@ class WireSizeTest {
         assertEquals(8, WireSize.exact(8).fold(exact = { it }, unknown = { -1 }))
         assertEquals(-1, WireSize.atMost(8.bytes).fold(exact = { it }, unknown = { -1 }))
         assertEquals(-1, WireSize.Unknown.fold(exact = { it }) { -1 })
-        assertFailsWith<IllegalArgumentException> { WireSize.exact(-1) }
+        assertEquals(-1, assertFailsWith<NegativeWireSizeException> { WireSize.exact(-1) }.count)
     }
 
     @Test

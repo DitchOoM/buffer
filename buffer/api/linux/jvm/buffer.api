@@ -213,6 +213,22 @@ public final class com/ditchoom/buffer/ByteCount$Companion {
 	public final fun getZERO-6dmygjs ()J
 }
 
+public abstract class com/ditchoom/buffer/ByteCountException : java/lang/ArithmeticException {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class com/ditchoom/buffer/ByteCountInvalidDivisorException : com/ditchoom/buffer/ByteCountException {
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDivisor ()I
+	public final fun getOperand-6dmygjs ()J
+}
+
+public final class com/ditchoom/buffer/ByteCountInvalidFactorException : com/ditchoom/buffer/ByteCountException {
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFactor ()I
+	public final fun getOperand-6dmygjs ()J
+}
+
 public final class com/ditchoom/buffer/ByteCountKt {
 	public static final fun bytesOf (I)Lcom/ditchoom/buffer/ByteCount;
 	public static final fun bytesOf (J)Lcom/ditchoom/buffer/ByteCount;
@@ -232,9 +248,15 @@ public final class com/ditchoom/buffer/ByteCountKt {
 	public static final fun mibOf (J)Lcom/ditchoom/buffer/ByteCount;
 }
 
-public final class com/ditchoom/buffer/ByteCountOutOfIntRangeException : java/lang/ArithmeticException {
+public final class com/ditchoom/buffer/ByteCountOutOfIntRangeException : com/ditchoom/buffer/ByteCountException {
 	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBytes-6dmygjs ()J
+}
+
+public final class com/ditchoom/buffer/ByteCountUnderflowException : com/ditchoom/buffer/ByteCountException {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMinuend-6dmygjs ()J
+	public final fun getSubtrahend-6dmygjs ()J
 }
 
 public final class com/ditchoom/buffer/ByteOrder : java/lang/Enum {
@@ -497,6 +519,11 @@ public final class com/ditchoom/buffer/NativeMemoryAccessKt {
 	public static final fun getSharedMemoryAccess (Lcom/ditchoom/buffer/ReadBuffer;)Lcom/ditchoom/buffer/SharedMemoryAccess;
 	public static final fun wrapNativeAddress (Lcom/ditchoom/buffer/BufferFactory$Companion;JILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static synthetic fun wrapNativeAddress$default (Lcom/ditchoom/buffer/BufferFactory$Companion;JILcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
+}
+
+public final class com/ditchoom/buffer/NegativeByteCountException : com/ditchoom/buffer/ByteCountException {
+	public fun <init> (J)V
+	public final fun getCount ()J
 }
 
 public abstract interface class com/ditchoom/buffer/PlatformBuffer : com/ditchoom/buffer/ReadWriteBuffer {

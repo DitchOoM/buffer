@@ -22,7 +22,7 @@ import kotlin.jvm.JvmInline
  * ```
  *
  * A byte count is never negative: a negative count has no meaning as a size, so [bytes] and the unit
- * builders reject it with [IllegalArgumentException], and [minus] rejects a result below zero (use
+ * builders reject it with [NegativeByteCountException], and [minus] rejects a result below zero (use
  * [coerceAtLeast] or compare first when the difference may be negative). This is deliberately unlike
  * `Duration`, whose negative values express "before". Addition and multiplication saturate at
  * [MAX] rather than wrap, so a limit of "everything" stays "everything".
@@ -62,21 +62,21 @@ public value class ByteCount internal constructor(
         return ByteCount(if (sum < 0) Long.MAX_VALUE else sum)
     }
 
-    /** The difference. A result below zero throws [IllegalArgumentException]: a size is not negative. */
+    /** The difference. A result below zero throws [ByteCountUnderflowException]: a size is not negative. */
     public operator fun minus(other: ByteCount): ByteCount {
-        require(count >= other.count) { "a byte count cannot be negative: $this - $other" }
+        if (count < other.count) throw ByteCountUnderflowException(this, other)
         return ByteCount(count - other.count)
     }
 
-    /** This count repeated [factor] times, saturating at [MAX]. A negative [factor] throws [IllegalArgumentException]. */
+    /** This count repeated [factor] times, saturating at [MAX]. A negative [factor] throws [ByteCountInvalidFactorException]. */
     public operator fun times(factor: Int): ByteCount {
-        require(factor >= 0) { "a byte count cannot be multiplied by a negative factor: $factor" }
+        if (factor < 0) throw ByteCountInvalidFactorException(this, factor)
         return ByteCount(saturatingMultiply(count, factor.toLong()))
     }
 
-    /** This count divided by [divisor], rounded down. A zero [divisor] throws [ArithmeticException]. */
+    /** This count divided by [divisor], rounded down. A [divisor] of zero or less throws [ByteCountInvalidDivisorException]. */
     public operator fun div(divisor: Int): ByteCount {
-        require(divisor >= 0) { "a byte count cannot be divided by a negative divisor: $divisor" }
+        if (divisor <= 0) throw ByteCountInvalidDivisorException(this, divisor)
         return ByteCount(count / divisor)
     }
 
@@ -132,25 +132,53 @@ public value class ByteCount internal constructor(
     }
 }
 
+/** A [ByteCount] operation that has no byte count as its result; each subclass carries its operands. */
+public sealed class ByteCountException(
+    message: String,
+) : ArithmeticException(message)
+
 /** Thrown by [ByteCount.toIntOrThrow] when the count does not fit an `Int`; [bytes] is the offending count. */
 public class ByteCountOutOfIntRangeException(
     public val bytes: ByteCount,
-) : ArithmeticException("$bytes (${bytes.inWholeBytes} bytes) does not fit an Int")
+) : ByteCountException("$bytes (${bytes.inWholeBytes} bytes) does not fit an Int")
+
+/** Thrown by [ByteCount.minus] when [subtrahend] exceeds [minuend]. */
+public class ByteCountUnderflowException(
+    public val minuend: ByteCount,
+    public val subtrahend: ByteCount,
+) : ByteCountException("a byte count cannot be negative: $minuend - $subtrahend")
+
+/** Thrown by a builder (`n.bytes`, `n.KiB`, ...) given a negative [count]. */
+public class NegativeByteCountException(
+    public val count: Long,
+) : ByteCountException("a byte count cannot be negative: $count")
+
+/** Thrown by [ByteCount.times] when [factor] is negative. */
+public class ByteCountInvalidFactorException(
+    public val operand: ByteCount,
+    public val factor: Int,
+) : ByteCountException("a byte count cannot be multiplied by a negative factor: $operand * $factor")
+
+/** Thrown by [ByteCount.div] when [divisor] is zero or negative. */
+public class ByteCountInvalidDivisorException(
+    public val operand: ByteCount,
+    public val divisor: Int,
+) : ByteCountException("a byte count cannot be divided by $divisor: $operand / $divisor")
 
 private fun checked(
     count: Long,
     unit: Long,
 ): ByteCount {
-    require(count >= 0) { "a byte count cannot be negative: $count" }
+    if (count < 0) throw NegativeByteCountException(count)
     return ByteCount(ByteCount.saturatingMultiply(unit, count))
 }
 
-/** This many bytes. A negative count throws [IllegalArgumentException]. */
+/** This many bytes. A negative count throws [NegativeByteCountException]. */
 @get:OptIn(ExperimentalStdlibApi::class)
 @get:JvmExposeBoxed("bytesOf")
 public val Int.bytes: ByteCount get() = checked(toLong(), 1)
 
-/** This many bytes. A negative count throws [IllegalArgumentException]. */
+/** This many bytes. A negative count throws [NegativeByteCountException]. */
 @get:OptIn(ExperimentalStdlibApi::class)
 @get:JvmExposeBoxed("bytesOf")
 public val Long.bytes: ByteCount get() = checked(this, 1)
