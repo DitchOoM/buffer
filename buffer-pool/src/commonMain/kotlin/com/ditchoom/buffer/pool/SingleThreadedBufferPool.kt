@@ -58,7 +58,7 @@ internal class SingleThreadedBufferPool(
     private var generations = 0
 
     override fun acquire(minSize: ByteCount): ReadWriteBuffer {
-        val raw = takeUnwrapped(minSize.toIntOrThrow())
+        val raw = takeUnwrapped(minSize)
         return PooledBuffer(raw, this, ++generations)
     }
 
@@ -67,7 +67,7 @@ internal class SingleThreadedBufferPool(
 
     @RawPoolApi
     override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
-        val buffer = takeUnwrapped(minSize.toIntOrThrow())
+        val buffer = takeUnwrapped(minSize)
         if (rawPoolChecks) rawOut++
         return buffer
     }
@@ -85,10 +85,17 @@ internal class SingleThreadedBufferPool(
         release(buffer)
     }
 
-    /** A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. */
-    internal fun takeUnwrapped(minSize: Int): PlatformBuffer {
+    /**
+     * A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. The hit path compares the
+     * request as a `Long` against the default size; only a request above it is range-checked.
+     */
+    internal fun takeUnwrapped(minSize: ByteCount): PlatformBuffer =
+        takeSized(if (minSize.inWholeBytes <= defaultBufferSize) defaultBufferSize else minSize.toIntOrThrow())
+
+    internal fun takeUnwrapped(minSize: Int): PlatformBuffer = takeSized(maxOf(minSize, defaultBufferSize))
+
+    private inline fun takeSized(size: Int): PlatformBuffer {
         totalAllocations++
-        val size = maxOf(minSize, defaultBufferSize)
 
         val buffer = popAtLeast(size)
 

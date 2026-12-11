@@ -2,6 +2,7 @@ package com.ditchoom.buffer.benchmark
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
@@ -45,6 +46,8 @@ import kotlinx.benchmark.Warmup
 @Suppress("MagicNumber")
 open class PoolChurnBenchmark {
     private val kib = 1024
+    private val hotSize = 8.KiB
+    private val chopSize = 1.KiB
     private val mixedSizesKib = intArrayOf(3, 5, 9, 17)
 
     private lateinit var singleThreaded: BufferPool
@@ -88,7 +91,7 @@ open class PoolChurnBenchmark {
     fun interleavedChopAndLargeMultiThreaded(): Int = interleavedChopAndLarge(multiThreaded)
 
     private fun sameSizeHotLoop(pool: BufferPool): Int {
-        val buffer = pool.acquire((8 * kib).bytes)
+        val buffer = pool.acquire(hotSize)
         buffer.writeByte(1)
         val capacity = buffer.capacity
         pool.release(buffer)
@@ -112,7 +115,7 @@ open class PoolChurnBenchmark {
     private fun interleavedChopAndLarge(pool: BufferPool): Int {
         round = (round + 1) and 63
         val chops = ArrayList<ReadWriteBuffer>(4)
-        repeat(4) { chops += pool.acquire((1 * kib).bytes) }
+        repeat(4) { chops += pool.acquire(chopSize) }
         val big = pool.acquire((29 * kib + round * 13 + 29).bytes)
         big.writeByte(0)
         val capacity = big.capacity
