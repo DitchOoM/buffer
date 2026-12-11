@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.toReadBuffer
 import com.ditchoom.buffer.writeBytes
 
@@ -255,7 +256,7 @@ data class HpkeSuite(
 ) {
     /** `suite_id = "HPKE" || I2OSP(kem_id, 2) || I2OSP(kdf_id, 2) || I2OSP(aead_id, 2)` (RFC 9180 §5.1). */
     internal fun suiteId(): ReadBuffer {
-        val out = BufferFactory.Default.allocate(4 + 6)
+        val out = BufferFactory.Default.allocate((4 + 6).bytes)
         out.writeBytes(HPKE_ASCII)
         i2osp2(kem.id, out)
         i2osp2(kdf.id, out)
@@ -332,10 +333,10 @@ class HpkePsk private constructor(
             require(psk.remaining() >= MIN_PSK_BYTES) {
                 "PSK must be at least $MIN_PSK_BYTES bytes, was ${psk.remaining()}"
             }
-            val secure = secureScratch.allocate(psk.remaining())
+            val secure = secureScratch.allocate(psk.remaining().bytes)
             copyInto(psk, secure)
             secure.resetForRead()
-            val idCopy = BufferFactory.Default.allocate(pskId.remaining())
+            val idCopy = BufferFactory.Default.allocate(pskId.remaining().bytes)
             copyInto(pskId, idCopy)
             idCopy.resetForRead()
             return HpkePsk(secure, idCopy)
@@ -842,7 +843,7 @@ internal fun copyBuffer(
     source: ReadBuffer,
     factory: BufferFactory,
 ): PlatformBuffer {
-    val out = factory.allocate(source.remaining())
+    val out = factory.allocate(source.remaining().bytes)
     copyInto(source, out)
     out.resetForRead()
     return out

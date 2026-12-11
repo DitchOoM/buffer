@@ -25,7 +25,7 @@ class WriteSourceRangeTests {
         factory: BufferFactory,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        val source = factory.allocate(SOURCE_SIZE, byteOrder)
+        val source = factory.allocate(SOURCE_SIZE.bytes, byteOrder)
         for (i in 0 until SOURCE_SIZE) source.writeByte(i.toByte())
         // A cursor that is neither 0 nor the limit, so a write that consumed or rewound it shows.
         source.position(SOURCE_POSITION)
@@ -38,7 +38,7 @@ class WriteSourceRangeTests {
             for ((dstName, dstFactory) in factories) {
                 for (order in listOf(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)) {
                     val source = filledSource(srcFactory, order)
-                    val destination = dstFactory.allocate(SOURCE_SIZE, ByteOrder.BIG_ENDIAN)
+                    val destination = dstFactory.allocate(SOURCE_SIZE.bytes, ByteOrder.BIG_ENDIAN)
                     try {
                         block("$srcName($order) -> $dstName", source, destination)
                     } finally {
@@ -79,21 +79,21 @@ class WriteSourceRangeTests {
 
     @Test
     fun copiesFromSlicesAndPooledWrappers() {
-        val pool = BufferPool(defaultBufferSize = SOURCE_SIZE)
+        val pool = BufferPool(defaultBufferSize = SOURCE_SIZE.bytes)
         try {
-            pool.withBuffer(SOURCE_SIZE) { pooled ->
+            pool.withBuffer(SOURCE_SIZE.bytes) { pooled ->
                 for (i in 0 until SOURCE_SIZE) pooled.writeByte(i.toByte())
                 pooled.position(SOURCE_POSITION)
                 pooled.setLimit(SOURCE_LIMIT)
                 for ((name, factory) in factories) {
-                    val destination = factory.allocate(SOURCE_SIZE)
+                    val destination = factory.allocate(SOURCE_SIZE.bytes)
                     try {
                         assertCopied("pooled -> $name", pooled, destination, 3, 30)
                     } finally {
                         destination.freeNativeMemory()
                     }
                 }
-                pool.withBuffer(SOURCE_SIZE) { pooledDestination ->
+                pool.withBuffer(SOURCE_SIZE.bytes) { pooledDestination ->
                     assertCopied("pooled -> pooled", pooled, pooledDestination, 5, 40)
                 }
             }
@@ -101,8 +101,8 @@ class WriteSourceRangeTests {
             pool.clear()
         }
         for ((name, factory) in factories) {
-            val parent = factory.allocate(SOURCE_SIZE)
-            val destination = factory.allocate(SOURCE_SIZE)
+            val parent = factory.allocate(SOURCE_SIZE.bytes)
+            val destination = factory.allocate(SOURCE_SIZE.bytes)
             try {
                 for (i in 0 until SOURCE_SIZE) parent.writeByte((i - SLICE_START).toByte())
                 parent.position(SLICE_START)

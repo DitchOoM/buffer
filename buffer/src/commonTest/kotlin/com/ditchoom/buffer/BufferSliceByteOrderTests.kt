@@ -30,7 +30,7 @@ class BufferSliceByteOrderTests {
     @Test
     fun bareSlicePreservesParentByteOrderBigEndian() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(16, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
             assertEquals(ByteOrder.BIG_ENDIAN, parent.byteOrder, "$name parent")
 
             val slice = parent.slice()
@@ -41,7 +41,7 @@ class BufferSliceByteOrderTests {
     @Test
     fun bareSlicePreservesParentByteOrderLittleEndian() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(16, ByteOrder.LITTLE_ENDIAN)
+            val parent = factory.allocate(16.bytes, ByteOrder.LITTLE_ENDIAN)
             assertEquals(ByteOrder.LITTLE_ENDIAN, parent.byteOrder, "$name parent")
 
             val slice = parent.slice()
@@ -52,7 +52,7 @@ class BufferSliceByteOrderTests {
     @Test
     fun explicitByteOrderOverridesParentBeToLe() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(16, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
             val slice = parent.slice(ByteOrder.LITTLE_ENDIAN)
             assertEquals(ByteOrder.LITTLE_ENDIAN, slice.byteOrder, "$name BE→LE override")
             // Parent unchanged.
@@ -63,7 +63,7 @@ class BufferSliceByteOrderTests {
     @Test
     fun explicitByteOrderOverridesParentLeToBe() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(16, ByteOrder.LITTLE_ENDIAN)
+            val parent = factory.allocate(16.bytes, ByteOrder.LITTLE_ENDIAN)
             val slice = parent.slice(ByteOrder.BIG_ENDIAN)
             assertEquals(ByteOrder.BIG_ENDIAN, slice.byteOrder, "$name LE→BE override")
             assertEquals(ByteOrder.LITTLE_ENDIAN, parent.byteOrder, "$name parent unchanged")
@@ -73,7 +73,7 @@ class BufferSliceByteOrderTests {
     @Test
     fun sliceReadsRespectSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             // Write 0x12345678 in BE order on the parent.
             parent.writeInt(0x12345678)
             parent.resetForRead()
@@ -92,7 +92,7 @@ class BufferSliceByteOrderTests {
     @Test
     fun sliceReadsAfterPositionAdvance() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(16, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeInt(0xCAFEBABE.toInt()) // skip these 4 bytes
             parent.writeInt(0xDEADBEEF.toInt()) // slice should expose these
             parent.resetForRead()
@@ -109,7 +109,7 @@ class BufferSliceByteOrderTests {
     @Test
     fun sliceOfSlicePropagatesAcrossLevels() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(16, ByteOrder.LITTLE_ENDIAN)
+            val parent = factory.allocate(16.bytes, ByteOrder.LITTLE_ENDIAN)
             val firstSlice = parent.slice()
             assertEquals(ByteOrder.LITTLE_ENDIAN, firstSlice.byteOrder, "$name first slice")
             val secondSlice = firstSlice.slice()

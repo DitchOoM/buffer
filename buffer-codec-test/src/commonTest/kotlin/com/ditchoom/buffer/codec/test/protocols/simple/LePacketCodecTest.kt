@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.PeekOutcome
@@ -84,7 +85,7 @@ class LePacketCodecTest {
             // Drip in bytes one at a time. Need 2 (header) before peek can
             // resolve the length; then 1 more body byte to complete.
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -94,7 +95,7 @@ class LePacketCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -118,12 +119,12 @@ class LePacketCodecTest {
 
     private fun leBufferOf(wire: ByteArray) =
         BufferFactory.Default
-            .allocate(wire.size, ByteOrder.LITTLE_ENDIAN)
+            .allocate(wire.size.bytes, ByteOrder.LITTLE_ENDIAN)
             .also { it.writeBytes(wire) }
             .also { it.resetForRead() }
 
     private fun encode(value: LePacket) =
         BufferFactory.Default
-            .allocate(value.header.length + 8, ByteOrder.LITTLE_ENDIAN)
+            .allocate((value.header.length + 8).bytes, ByteOrder.LITTLE_ENDIAN)
             .also { LePacketCodec.encode(it, value, EncodeContext.Empty) }
 }

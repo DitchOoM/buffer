@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import java.math.BigInteger
 import java.security.AlgorithmParameters
@@ -247,7 +248,7 @@ private fun ecPublicKey(
     require(raw.isNotEmpty() && raw[0].toInt() == SEC1_UNCOMPRESSED_POINT) {
         "ECDH public point must be uncompressed (0x04)"
     }
-    val coord = curve.privateKeyBytes // coordinate width == scalar width for these curves
+    val coord = curve.privateKeyBytes.toIntOrThrow() // coordinate width == scalar width for these curves
     require(raw.size == 1 + 2 * coord) { "bad ${curve.curveName} point length" }
     val x = beInt(raw, 1, coord)
     val y = beInt(raw, 1 + coord, coord)
@@ -261,7 +262,7 @@ private fun rawEcPoint(
     pub: java.security.PublicKey,
 ): ByteArray {
     val w = (pub as ECPublicKey).w
-    val coord = curve.privateKeyBytes
+    val coord = curve.privateKeyBytes.toIntOrThrow()
     val out = ByteArray(1 + 2 * coord)
     out[0] = SEC1_UNCOMPRESSED_POINT.toByte()
     putFixedBe(w.affineX, out, 1, coord)
@@ -306,7 +307,7 @@ internal actual fun generateKeyPairPlatform(curve: KeyAgreementCurve): KeyAgreem
                 } finally {
                     pkcs8.fill(0)
                 }
-            val priv = secureBufferOf(curve.privateKeyBytes) { it.writeBytes(scalar) }
+            val priv = secureBufferOf(curve.privateKeyBytes.toIntOrThrow()) { it.writeBytes(scalar) }
             scalar.fill(0)
             keyAgreementKeyPairOf(curve, keyAgreementPrivateKeyOf(curve, priv), publicKeyOf(curve, rawPub))
         }
@@ -316,9 +317,9 @@ internal actual fun generateKeyPairPlatform(curve: KeyAgreementCurve): KeyAgreem
             val kp = kpg.generateKeyPair()
             val rawPub = rawEcPoint(curve, kp.public)
             val s = (kp.private as java.security.interfaces.ECPrivateKey).s
-            val scalar = ByteArray(curve.privateKeyBytes)
-            putFixedBe(s, scalar, 0, curve.privateKeyBytes)
-            val priv = secureBufferOf(curve.privateKeyBytes) { it.writeBytes(scalar) }
+            val scalar = ByteArray(curve.privateKeyBytes.toIntOrThrow())
+            putFixedBe(s, scalar, 0, curve.privateKeyBytes.toIntOrThrow())
+            val priv = secureBufferOf(curve.privateKeyBytes.toIntOrThrow()) { it.writeBytes(scalar) }
             scalar.fill(0)
             keyAgreementKeyPairOf(curve, keyAgreementPrivateKeyOf(curve, priv), publicKeyOf(curve, rawPub))
         }
@@ -387,7 +388,7 @@ private fun publicKeyOf(
     curve: KeyAgreementCurve,
     raw: ByteArray,
 ): KeyAgreementPublicKey {
-    val buf = BufferFactory.Default.allocate(raw.size)
+    val buf = BufferFactory.Default.allocate(raw.size.bytes)
     buf.writeBytes(raw)
     buf.resetForRead()
     return KeyAgreementPublicKey.of(curve, buf)
@@ -397,7 +398,7 @@ private inline fun secureBufferOf(
     size: Int,
     fill: (PlatformBuffer) -> Unit,
 ): PlatformBuffer {
-    val buf = secureScratch.allocate(size)
+    val buf = secureScratch.allocate(size.bytes)
     fill(buf)
     buf.resetForRead()
     return buf

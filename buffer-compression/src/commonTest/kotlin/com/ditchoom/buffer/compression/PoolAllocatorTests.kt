@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.readString
@@ -23,9 +24,9 @@ class PoolAllocatorTests {
 
     @Test
     fun fromPoolAllocatesFromPool() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
             val factory: BufferFactory = pool
-            val buffer = factory.allocate(512)
+            val buffer = factory.allocate(512.bytes)
             assertTrue(buffer.capacity >= 512)
             assertEquals(1, pool.stats().totalAllocations)
             pool.release(buffer)
@@ -33,11 +34,11 @@ class PoolAllocatorTests {
 
     @Test
     fun fromPoolReusesBuffers() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
             val factory: BufferFactory = pool
-            val buffer1 = factory.allocate(512)
+            val buffer1 = factory.allocate(512.bytes)
             pool.release(buffer1)
-            val buffer2 = factory.allocate(512)
+            val buffer2 = factory.allocate(512.bytes)
             pool.release(buffer2)
 
             val stats = pool.stats()
@@ -53,7 +54,7 @@ class PoolAllocatorTests {
     fun streamingCompressionWithPoolAllocator() {
         if (!supportsSyncCompression) return
 
-        withPool(defaultBufferSize = 32768, maxPoolSize = 8) { pool ->
+        withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
             val factory: BufferFactory = pool
             val text = "Hello from pool-allocated compression!"
             val compressedChunks = mutableListOf<ReadBuffer>()
@@ -85,7 +86,7 @@ class PoolAllocatorTests {
     fun streamingCompressionMultipleChunksWithPoolAllocator() {
         if (!supportsSyncCompression) return
 
-        withPool(defaultBufferSize = 32768, maxPoolSize = 8) { pool ->
+        withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
             val factory: BufferFactory = pool
             val chunks =
                 listOf(
@@ -123,7 +124,7 @@ class PoolAllocatorTests {
     fun streamingCompressionWithPoolAllocatorGzip() {
         if (!supportsSyncCompression) return
 
-        withPool(defaultBufferSize = 32768, maxPoolSize = 8) { pool ->
+        withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
             val factory: BufferFactory = pool
             val text = "Gzip with pool allocation test data"
             val compressedChunks = mutableListOf<ReadBuffer>()
@@ -200,7 +201,7 @@ class PoolAllocatorTests {
     fun poolAllocatorWithCompressorReset() {
         if (!supportsSyncCompression) return
 
-        withPool(defaultBufferSize = 32768, maxPoolSize = 8) { pool ->
+        withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
             val factory: BufferFactory = pool
             val compressor = StreamingCompressor.create(bufferFactory = factory)
             val decompressor = StreamingDecompressor.create(bufferFactory = factory)
@@ -245,7 +246,7 @@ class PoolAllocatorTests {
     fun poolAllocatorLargeData() {
         if (!supportsSyncCompression) return
 
-        withPool(defaultBufferSize = 32768, maxPoolSize = 8) { pool ->
+        withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
             val factory: BufferFactory = pool
 
             // Generate 100KB of compressible data
@@ -265,7 +266,7 @@ class PoolAllocatorTests {
                 var offset = 0
                 while (offset < bytes.size) {
                     val chunkSize = minOf(4096, bytes.size - offset)
-                    val chunk = BufferFactory.Default.allocate(chunkSize)
+                    val chunk = BufferFactory.Default.allocate(chunkSize.bytes)
                     chunk.writeBytes(bytes, offset, chunkSize)
                     chunk.resetForRead()
                     compress(chunk)
@@ -297,9 +298,9 @@ class PoolAllocatorTests {
     // =========================================================================
 
     private fun combineBuffers(buffers: List<ReadBuffer>): PlatformBuffer {
-        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0)
+        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0.bytes)
         val totalSize = buffers.sumOf { it.remaining() }
-        val combined = BufferFactory.Default.allocate(totalSize)
+        val combined = BufferFactory.Default.allocate(totalSize.bytes)
         for (buffer in buffers) {
             combined.write(buffer)
         }

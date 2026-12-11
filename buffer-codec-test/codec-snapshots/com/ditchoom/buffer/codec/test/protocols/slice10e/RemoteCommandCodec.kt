@@ -19,9 +19,9 @@ import kotlin.String
 
 public object RemoteCommandCodec : Codec<RemoteCommand> {
   override val wireSize: WireSize =
-      WireSize.exact(2) + WireSize.atMost(65_535.bytes) + RemoteCommandPayloadCodec.wireSize
+      WireSize.exact(2.bytes) + WireSize.atMost(65_535.bytes) + RemoteCommandPayloadCodec.wireSize
 
-  override fun wireSize(`value`: RemoteCommand, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.id.length, Utf8.Strict) + RemoteCommandPayloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: RemoteCommand, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + WireSize.text(value.id.length, Utf8.Strict) + RemoteCommandPayloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteCommand {
     val idPrefixRaw = buffer.readShort()

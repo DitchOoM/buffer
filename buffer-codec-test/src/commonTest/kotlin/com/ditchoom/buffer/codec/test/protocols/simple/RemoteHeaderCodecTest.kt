@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -89,7 +90,7 @@ class RemoteHeaderCodecTest {
 
     @Test
     fun decodeReadsPayloadLengthBytesIntoString() {
-        val buf = BufferFactory.Default.allocate(16)
+        val buf = BufferFactory.Default.allocate(16.bytes)
         buf.writeShort(3.toShort())
         buf.writeByte(0x00.toByte())
         buf.writeInt(0)
@@ -104,7 +105,7 @@ class RemoteHeaderCodecTest {
     fun wireSizeIsExactBasedOnPayloadLength() {
         // WireSize.Exact = headerBytes + value.payloadLength.toInt.
         val msg = RemoteHeader(payloadLength = 5u, flags = 0u, correlationId = 0u, payload = "12345")
-        assertEquals(WireSize.exact(2 + 1 + 4 + 5), RemoteHeaderCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact((2 + 1 + 4 + 5).bytes), RemoteHeaderCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test
@@ -138,7 +139,7 @@ class RemoteHeaderCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, RemoteHeaderCodec.peekOutcome(stream))
 
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -148,7 +149,7 @@ class RemoteHeaderCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -179,6 +180,6 @@ class RemoteHeaderCodecTest {
 
     private fun encode(value: RemoteHeader) =
         BufferFactory.Default
-            .allocate(256)
+            .allocate(256.bytes)
             .also { RemoteHeaderCodec.encode(it, value, EncodeContext.Empty) }
 }

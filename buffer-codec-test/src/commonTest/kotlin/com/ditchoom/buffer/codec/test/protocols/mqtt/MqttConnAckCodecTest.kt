@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -81,7 +82,7 @@ class MqttConnAckCodecTest {
 
     @Test
     fun decodeRestoresBufferLimitAfterCompletion() {
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x20)
         buf.writeByte(0x02)
         buf.writeByte(0x00)
@@ -134,7 +135,7 @@ class MqttConnAckCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -144,7 +145,7 @@ class MqttConnAckCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -167,7 +168,7 @@ class MqttConnAckCodecTest {
 
     private fun bigEndianBufferOf(wire: ByteArray) =
         BufferFactory.Default
-            .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+            .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
             .also { it.writeBytes(wire) }
             .also { it.resetForRead() }
 

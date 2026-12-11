@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class WasmPlatformInteropDocTests {
     @Test
     fun toNativeDataReturnsLinearBuffer() {
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         val data = byteArrayOf(1, 2, 3, 4, 5)
         buffer.writeBytes(data)
         buffer.resetForRead()
@@ -26,7 +26,7 @@ class WasmPlatformInteropDocTests {
 
     @Test
     fun toMutableNativeDataReturnsLinearBuffer() {
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         val data = byteArrayOf(1, 2, 3, 4, 5)
         buffer.writeBytes(data)
         buffer.resetForRead()
@@ -41,7 +41,7 @@ class WasmPlatformInteropDocTests {
 
     @Test
     fun linearBufferBaseOffset() {
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE) as LinearBuffer
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes) as LinearBuffer
         buffer.writeInt(SENTINEL_VALUE)
         buffer.writeString("Hello from WASM")
         buffer.resetForRead()
@@ -55,7 +55,7 @@ class WasmPlatformInteropDocTests {
 
     @Test
     fun zeroCopyForLinearBuffer() {
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE) as LinearBuffer
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes) as LinearBuffer
         buffer.writeBytes(sequentialBytes)
         buffer.resetForRead()
 
@@ -69,7 +69,7 @@ class WasmPlatformInteropDocTests {
     @Test
     fun byteArrayBufferConversion() {
         // ByteArrayBuffer (Heap) must copy to LinearBuffer
-        val buffer = BufferFactory.managed().allocate(LEN_8)
+        val buffer = BufferFactory.managed().allocate(LEN_8.bytes)
         buffer.writeBytes(sequentialBytes)
         buffer.resetForRead()
 
@@ -79,7 +79,7 @@ class WasmPlatformInteropDocTests {
 
     @Test
     fun positionInvarianceForLinearBuffer() {
-        val buffer = BufferFactory.Default.allocate(LARGE_BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(LARGE_BUFFER_SIZE.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(THREE)
@@ -99,7 +99,7 @@ class WasmPlatformInteropDocTests {
 
     @Test
     fun positionInvarianceForMutableLinearBuffer() {
-        val buffer = BufferFactory.Default.allocate(LARGE_BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(LARGE_BUFFER_SIZE.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(THREE)
@@ -119,7 +119,7 @@ class WasmPlatformInteropDocTests {
 
     @Test
     fun partialBufferConversion() {
-        val buffer = BufferFactory.Default.allocate(LARGE_BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(LARGE_BUFFER_SIZE.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(THREE)

@@ -28,12 +28,12 @@ class WrapperTransparencyTests {
     @Test
     fun writeFromPooledBufferIntoPlatformBuffer() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeInt(0x12345678)
         pooled.writeInt(0xDEADBEEF.toInt())
         pooled.resetForRead()
 
-        val dest = BufferFactory.managed().allocate(8)
+        val dest = BufferFactory.managed().allocate(8.bytes)
         dest.write(pooled)
         dest.resetForRead()
 
@@ -46,13 +46,13 @@ class WrapperTransparencyTests {
     @Test
     fun writeFromTrackedSliceIntoPlatformBuffer() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeInt(0xCAFEBABE.toInt())
         pooled.writeLong(0x0102030405060708L)
         pooled.resetForRead()
 
         val slice = pooled.slice()
-        val dest = BufferFactory.managed().allocate(12)
+        val dest = BufferFactory.managed().allocate(12.bytes)
         dest.write(slice)
         dest.resetForRead()
 
@@ -71,12 +71,12 @@ class WrapperTransparencyTests {
     @Test
     fun contentEqualsBetweenPlatformBufferAndPooledBuffer() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeInt(0x11223344)
         pooled.writeInt(0x55667788)
         pooled.resetForRead()
 
-        val plain = BufferFactory.managed().allocate(8)
+        val plain = BufferFactory.managed().allocate(8.bytes)
         plain.writeInt(0x11223344)
         plain.writeInt(0x55667788)
         plain.resetForRead()
@@ -91,14 +91,14 @@ class WrapperTransparencyTests {
     @Test
     fun contentEqualsBetweenPlatformBufferAndTrackedSlice() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeShort(0x1234.toShort())
         pooled.writeShort(0x5678.toShort())
         pooled.resetForRead()
 
         val slice = pooled.slice()
 
-        val plain = BufferFactory.managed().allocate(4)
+        val plain = BufferFactory.managed().allocate(4.bytes)
         plain.writeShort(0x1234.toShort())
         plain.writeShort(0x5678.toShort())
         plain.resetForRead()
@@ -114,11 +114,11 @@ class WrapperTransparencyTests {
     @Test
     fun contentEqualsReturnsFalseWhenDifferent() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeInt(0xAAAAAAAA.toInt())
         pooled.resetForRead()
 
-        val plain = BufferFactory.managed().allocate(4)
+        val plain = BufferFactory.managed().allocate(4.bytes)
         plain.writeInt(0xBBBBBBBB.toInt())
         plain.resetForRead()
 
@@ -136,11 +136,11 @@ class WrapperTransparencyTests {
     @Test
     fun mismatchReturnsNegativeOneWhenPooledBufferMatchesPlatformBuffer() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         pooled.resetForRead()
 
-        val plain = BufferFactory.managed().allocate(8)
+        val plain = BufferFactory.managed().allocate(8.bytes)
         plain.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         plain.resetForRead()
 
@@ -154,11 +154,11 @@ class WrapperTransparencyTests {
     @Test
     fun mismatchReturnsCorrectIndexWhenPooledBufferDiffers() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 99, 5, 6, 7, 8))
         pooled.resetForRead()
 
-        val plain = BufferFactory.managed().allocate(8)
+        val plain = BufferFactory.managed().allocate(8.bytes)
         plain.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         plain.resetForRead()
 
@@ -172,13 +172,13 @@ class WrapperTransparencyTests {
     @Test
     fun mismatchWithTrackedSliceMatchingContent() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(10, 20, 30, 40))
         pooled.resetForRead()
 
         val slice = pooled.slice()
 
-        val plain = BufferFactory.managed().allocate(4)
+        val plain = BufferFactory.managed().allocate(4.bytes)
         plain.writeBytes(byteArrayOf(10, 20, 30, 40))
         plain.resetForRead()
 
@@ -193,13 +193,13 @@ class WrapperTransparencyTests {
     @Test
     fun mismatchWithTrackedSliceDifferingContent() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(10, 20, 99, 40))
         pooled.resetForRead()
 
         val slice = pooled.slice()
 
-        val plain = BufferFactory.managed().allocate(4)
+        val plain = BufferFactory.managed().allocate(4.bytes)
         plain.writeBytes(byteArrayOf(10, 20, 30, 40))
         plain.resetForRead()
 
@@ -219,16 +219,16 @@ class WrapperTransparencyTests {
     fun xorMaskCopyFromPooledBufferSource() {
         val mask = 0xCAFEBABE.toInt()
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0))
         pooled.resetForRead()
 
-        val dest = BufferFactory.managed().allocate(8)
+        val dest = BufferFactory.managed().allocate(8.bytes)
         dest.xorMaskCopy(pooled, mask)
         dest.resetForRead()
 
         // XOR of 0x00 with mask bytes should produce the mask bytes themselves
-        val expected = BufferFactory.managed().allocate(8)
+        val expected = BufferFactory.managed().allocate(8.bytes)
         expected.writeBytes(byteArrayOf(0, 0, 0, 0, 0, 0, 0, 0))
         expected.resetForRead()
         expected.xorMask(mask)
@@ -248,13 +248,13 @@ class WrapperTransparencyTests {
     fun xorMaskCopyFromTrackedSliceSource() {
         val mask = 0x12345678
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0x11, 0x22, 0x33, 0x44))
         pooled.resetForRead()
 
         val slice = pooled.slice()
 
-        val dest = BufferFactory.managed().allocate(4)
+        val dest = BufferFactory.managed().allocate(4.bytes)
         dest.xorMaskCopy(slice, mask)
         dest.resetForRead()
 
@@ -280,7 +280,7 @@ class WrapperTransparencyTests {
     @Test
     fun toByteArrayOnPooledBuffer() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
         pooled.resetForRead()
 
@@ -294,7 +294,7 @@ class WrapperTransparencyTests {
     @Test
     fun toByteArrayOnTrackedSlice() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(10, 20, 30, 40, 50))
         pooled.resetForRead()
 
@@ -310,7 +310,7 @@ class WrapperTransparencyTests {
     @Test
     fun toByteArrayOnPooledBufferWithAdvancedPosition() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
         pooled.resetForRead()
         pooled.readByte() // advance position to 1
@@ -330,7 +330,7 @@ class WrapperTransparencyTests {
     @Test
     fun toNativeDataOnPooledBuffer() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4))
         pooled.resetForRead()
 
@@ -347,7 +347,7 @@ class WrapperTransparencyTests {
     @Test
     fun toNativeDataOnTrackedSlice() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(5, 6, 7, 8))
         pooled.resetForRead()
 
@@ -368,8 +368,8 @@ class WrapperTransparencyTests {
 
     @Test
     fun nativeMemoryAccessThroughPooledBufferDirect() {
-        val pool = BufferPool(defaultBufferSize = 16)
-        val pooled = pool.acquire(16)
+        val pool = BufferPool(defaultBufferSize = 16.bytes)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeInt(42)
         pooled.resetForRead()
 
@@ -387,8 +387,8 @@ class WrapperTransparencyTests {
 
     @Test
     fun nativeMemoryAccessThroughTrackedSliceDirect() {
-        val pool = BufferPool(defaultBufferSize = 16)
-        val pooled = pool.acquire(16)
+        val pool = BufferPool(defaultBufferSize = 16.bytes)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeInt(42)
         pooled.resetForRead()
 
@@ -406,8 +406,8 @@ class WrapperTransparencyTests {
 
     @Test
     fun managedMemoryAccessThroughPooledBufferHeap() {
-        val pool = BufferPool(defaultBufferSize = 16, factory = BufferFactory.managed())
-        val pooled = pool.acquire(16)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = BufferFactory.managed())
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3))
         pooled.resetForRead()
 
@@ -421,8 +421,8 @@ class WrapperTransparencyTests {
 
     @Test
     fun managedMemoryAccessThroughTrackedSliceHeap() {
-        val pool = BufferPool(defaultBufferSize = 16, factory = BufferFactory.managed())
-        val pooled = pool.acquire(16)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = BufferFactory.managed())
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3))
         pooled.resetForRead()
 
@@ -442,7 +442,7 @@ class WrapperTransparencyTests {
     @Test
     fun partialSliceContentEqualsWithOffset() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 1, 2, 3, 4))
         pooled.resetForRead()
         pooled.readByte() // position = 1
@@ -451,7 +451,7 @@ class WrapperTransparencyTests {
         // slice() captures [position, limit) = bytes {1, 2, 3, 4}
         val slice = pooled.slice()
 
-        val plain = BufferFactory.managed().allocate(4)
+        val plain = BufferFactory.managed().allocate(4.bytes)
         plain.writeBytes(byteArrayOf(1, 2, 3, 4))
         plain.resetForRead()
 
@@ -466,7 +466,7 @@ class WrapperTransparencyTests {
     @Test
     fun partialSliceMismatchWithOffset() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0xFF.toByte(), 10, 20, 99, 40))
         pooled.resetForRead()
         pooled.readByte() // skip first byte, position = 1
@@ -474,7 +474,7 @@ class WrapperTransparencyTests {
         // slice() captures [position, limit) = bytes {10, 20, 99, 40}
         val slice = pooled.slice()
 
-        val plain = BufferFactory.managed().allocate(4)
+        val plain = BufferFactory.managed().allocate(4.bytes)
         plain.writeBytes(byteArrayOf(10, 20, 30, 40))
         plain.resetForRead()
 
@@ -489,7 +489,7 @@ class WrapperTransparencyTests {
     @Test
     fun partialSliceWriteIntoDestBuffer() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0x00, 0x00, 0x11, 0x22, 0x33))
         pooled.resetForRead()
         pooled.readByte() // position = 1
@@ -498,7 +498,7 @@ class WrapperTransparencyTests {
         // slice() captures bytes {0x11, 0x22, 0x33}
         val slice = pooled.slice()
 
-        val dest = BufferFactory.managed().allocate(3)
+        val dest = BufferFactory.managed().allocate(3.bytes)
         dest.write(slice)
         dest.resetForRead()
 
@@ -514,7 +514,7 @@ class WrapperTransparencyTests {
     @Test
     fun partialSliceToByteArrayWithOffset() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0, 0, 0, 7, 8, 9))
         pooled.resetForRead()
         pooled.readByte() // skip
@@ -534,7 +534,7 @@ class WrapperTransparencyTests {
     fun partialSliceXorMaskCopyWithOffset() {
         val mask = 0xAABBCCDD.toInt()
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0x11, 0x22, 0x33, 0x44))
         pooled.resetForRead()
         pooled.readByte() // skip
@@ -543,7 +543,7 @@ class WrapperTransparencyTests {
         // slice() captures bytes {0x11, 0x22, 0x33, 0x44}
         val slice = pooled.slice()
 
-        val dest = BufferFactory.managed().allocate(4)
+        val dest = BufferFactory.managed().allocate(4.bytes)
         dest.xorMaskCopy(slice, mask)
         dest.resetForRead()
 
@@ -572,12 +572,12 @@ class WrapperTransparencyTests {
 
     @Test
     fun writeFromPooledBufferUsingWithPool() =
-        withPool(defaultBufferSize = 32) { pool ->
-            val pooled = pool.acquire(8)
+        withPool(defaultBufferSize = 32.bytes) { pool ->
+            val pooled = pool.acquire(8.bytes)
             pooled.writeLong(0x0102030405060708L)
             pooled.resetForRead()
 
-            val dest = BufferFactory.managed().allocate(8)
+            val dest = BufferFactory.managed().allocate(8.bytes)
             dest.write(pooled)
             dest.resetForRead()
 
@@ -588,11 +588,11 @@ class WrapperTransparencyTests {
     @Test
     fun contentEqualsBetweenTwoPooledBuffers() {
         val pool = createPool()
-        val pooled1 = pool.acquire(16)
+        val pooled1 = pool.acquire(16.bytes)
         pooled1.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
         pooled1.resetForRead()
 
-        val pooled2 = pool.acquire(16)
+        val pooled2 = pool.acquire(16.bytes)
         pooled2.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
         pooled2.resetForRead()
 
@@ -606,11 +606,11 @@ class WrapperTransparencyTests {
     @Test
     fun mismatchBetweenTwoPooledBuffers() {
         val pool = createPool()
-        val pooled1 = pool.acquire(16)
+        val pooled1 = pool.acquire(16.bytes)
         pooled1.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
         pooled1.resetForRead()
 
-        val pooled2 = pool.acquire(16)
+        val pooled2 = pool.acquire(16.bytes)
         pooled2.writeBytes(byteArrayOf(1, 2, 99, 4, 5))
         pooled2.resetForRead()
 
@@ -630,8 +630,8 @@ class WrapperTransparencyTests {
         // Use deterministic() which guarantees NativeMemoryAccess on platforms with native memory
         if (!isDeterministicAllocateSupported) return
         val factory = BufferFactory.deterministic()
-        val pool = BufferPool(defaultBufferSize = 32, factory = factory)
-        val pooled = pool.acquire(32)
+        val pool = BufferPool(defaultBufferSize = 32.bytes, factory = factory)
+        val pooled = pool.acquire(32.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         pooled.resetForRead()
 
@@ -656,8 +656,8 @@ class WrapperTransparencyTests {
 
     @Test
     fun deeplyNestedSlicePreservesManagedMemoryAccess() {
-        val pool = BufferPool(defaultBufferSize = 32, factory = BufferFactory.managed())
-        val pooled = pool.acquire(32)
+        val pool = BufferPool(defaultBufferSize = 32.bytes, factory = BufferFactory.managed())
+        val pooled = pool.acquire(32.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         pooled.resetForRead()
 
@@ -680,7 +680,7 @@ class WrapperTransparencyTests {
     @Test
     fun deeplyNestedSliceContentEquals() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88.toByte()))
         pooled.resetForRead()
 
@@ -688,7 +688,7 @@ class WrapperTransparencyTests {
         val slice2 = slice1.slice()
         val slice3 = slice2.slice()
 
-        val plain = BufferFactory.managed().allocate(8)
+        val plain = BufferFactory.managed().allocate(8.bytes)
         plain.writeBytes(byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88.toByte()))
         plain.resetForRead()
 
@@ -705,7 +705,7 @@ class WrapperTransparencyTests {
     @Test
     fun deeplyNestedSliceMismatch() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4, 99, 6, 7, 8))
         pooled.resetForRead()
 
@@ -713,7 +713,7 @@ class WrapperTransparencyTests {
         val slice2 = slice1.slice()
         val slice3 = slice2.slice()
 
-        val plain = BufferFactory.managed().allocate(8)
+        val plain = BufferFactory.managed().allocate(8.bytes)
         plain.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         plain.resetForRead()
 
@@ -730,7 +730,7 @@ class WrapperTransparencyTests {
     @Test
     fun deeplyNestedSliceWrite() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte()))
         pooled.resetForRead()
 
@@ -738,7 +738,7 @@ class WrapperTransparencyTests {
         val slice2 = slice1.slice()
         val slice3 = slice2.slice()
 
-        val dest = BufferFactory.managed().allocate(4)
+        val dest = BufferFactory.managed().allocate(4.bytes)
         dest.write(slice3)
         dest.resetForRead()
 
@@ -757,7 +757,7 @@ class WrapperTransparencyTests {
     @Test
     fun deeplyNestedSliceToByteArray() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(10, 20, 30, 40, 50))
         pooled.resetForRead()
 
@@ -782,7 +782,7 @@ class WrapperTransparencyTests {
     fun deeplyNestedSliceXorMaskCopy() {
         val mask = 0xDEADBEEF.toInt()
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         val sourceBytes = byteArrayOf(0x11, 0x22, 0x33, 0x44)
         pooled.writeBytes(sourceBytes)
         pooled.resetForRead()
@@ -791,7 +791,7 @@ class WrapperTransparencyTests {
         val slice2 = slice1.slice()
         val slice3 = slice2.slice()
 
-        val dest = BufferFactory.managed().allocate(4)
+        val dest = BufferFactory.managed().allocate(4.bytes)
         dest.xorMaskCopy(slice3, mask)
         dest.resetForRead()
 
@@ -816,7 +816,7 @@ class WrapperTransparencyTests {
     @Test
     fun deeplyNestedSliceUnwrapFully() {
         val pool = createPool()
-        val pooled = pool.acquire(16)
+        val pooled = pool.acquire(16.bytes)
         pooled.writeBytes(byteArrayOf(1, 2, 3, 4))
         pooled.resetForRead()
 
@@ -847,11 +847,11 @@ class WrapperTransparencyTests {
         val mask = 0x11223344
         val pool = createPool()
 
-        val src = pool.acquire(16)
+        val src = pool.acquire(16.bytes)
         src.writeBytes(byteArrayOf(0, 0, 0, 0))
         src.resetForRead()
 
-        val dst = pool.acquire(16)
+        val dst = pool.acquire(16.bytes)
         dst.xorMaskCopy(src, mask)
         dst.resetForRead()
 

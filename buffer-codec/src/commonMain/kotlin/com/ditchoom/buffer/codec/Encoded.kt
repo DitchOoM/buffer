@@ -196,7 +196,7 @@ internal fun <T> Codec<T>.encodeOwnedInto(
         encode(chain, value, context)
         chain.endValue()
         val written = chain.position()
-        if (written > chain.maxBytes) throw EncodeTooLargeException(written.bytes, budget)
+        if (written.bytes > chain.maxBytes) throw EncodeTooLargeException(written.bytes, budget)
         return Encoded.issue(chain, written, chain.runCount(), giveBack)
     } catch (
         @Suppress("TooGenericExceptionCaught") failure: Throwable,

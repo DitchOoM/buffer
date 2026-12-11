@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import kotlinx.coroutines.test.runTest
@@ -79,7 +80,7 @@ class AeadTamperTest {
             val ops = aesGcmAsyncOps()
             val key = AesGcmKey.of(hexBuffer(keyHex))
             // Empty plaintext, empty/no AAD — the length off-by-one edge.
-            val empty = BufferFactory.Default.allocate(0).also { it.resetForRead() }
+            val empty = BufferFactory.Default.allocate(0.bytes).also { it.resetForRead() }
             val sealed = ops.seal(key, empty, Aad.None, BufferFactory.Default)
             assertEquals(AEAD_NONCE_BYTES + AEAD_TAG_BYTES, sealed.remaining())
             val opened = ops.open(sealed, key, Aad.None, BufferFactory.Default)
@@ -198,7 +199,7 @@ class AeadTamperTest {
         val nonce = hexBuffer("000102030405060708090a0b")
         // ciphertext+tag with only 15 bytes — fewer than AEAD_TAG_BYTES — must reject on the sync open primitive.
         val shortCtAndTag = hexBuffer("000102030405060708090a0b0c0d0e")
-        val dest = BufferFactory.Default.allocate(0)
+        val dest = BufferFactory.Default.allocate(0.bytes)
         assertFailsWith<IllegalArgumentException>("ciphertext+tag shorter than tag must reject") {
             aesGcmOpen(key, nonce, ascii(aad), shortCtAndTag, dest)
         }
@@ -213,7 +214,7 @@ class AeadTamperTest {
     ): ReadBuffer {
         val start = source.position()
         val n = source.remaining()
-        val out = BufferFactory.Default.allocate(n)
+        val out = BufferFactory.Default.allocate(n.bytes)
         for (k in 0 until n) {
             val b = source.get(start + k)
             out.writeByte(if (k == i) (b.toInt() xor 0x01).toByte() else b)
@@ -229,7 +230,7 @@ class AeadTamperTest {
         length: Int,
     ): ReadBuffer {
         val start = source.position() + from
-        val out = BufferFactory.Default.allocate(length)
+        val out = BufferFactory.Default.allocate(length.bytes)
         for (k in 0 until length) out.writeByte(source.get(start + k))
         out.resetForRead()
         return out

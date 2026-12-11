@@ -52,12 +52,12 @@ class PooledBufferLincheckTest {
         BufferPool(
             threadingMode = ThreadingMode.MultiThreaded,
             maxPoolSize = 0,
-            defaultBufferSize = 64,
+            defaultBufferSize = 64.bytes,
             factory = factory,
         )
 
     /** Starts at refCount = 1, the chunk's own reference. */
-    private val chunk = pool.acquire(64) as PooledBuffer
+    private val chunk = pool.acquire(64.bytes) as PooledBuffer
 
     @Operation
     fun addRef(): String =
@@ -136,7 +136,7 @@ class PooledBufferLincheckTest {
         fun releaseCount(): Int = lastAllocated?.releases?.get() ?: 0
 
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             val wrapped = ReleaseCountingBuffer(delegate.allocate(size, byteOrder))

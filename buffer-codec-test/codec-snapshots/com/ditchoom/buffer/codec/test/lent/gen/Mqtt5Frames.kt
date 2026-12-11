@@ -5,6 +5,7 @@ package com.ditchoom.buffer.codec.test.lent.gen
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.test.lent.mqtt.PacketType
 import com.ditchoom.buffer.codec.test.lent.mqtt.WireField
 import com.ditchoom.buffer.codec.wire.FixedHeader
@@ -85,7 +86,7 @@ public object Mqtt5Frames {
             remaining = read.value
         }
         val header = FixedHeader.of(first, remaining)
-        if (header.totalBytes > maxPacketBytes) MqttFailures.tooLarge(message(first ushr 4), header.totalBytes.toLong(), maxPacketBytes)
+        if (header.totalBytes > maxPacketBytes) MqttFailures.tooLarge(message(first ushr 4), (header.totalBytes).bytes, (maxPacketBytes).bytes)
         return FramePeek.ready(header)
     }
 
@@ -164,7 +165,7 @@ public object Mqtt5Frames {
         field: WireField,
     ): Int {
         val size = data.remaining()
-        if (size > 0xFFFF) MqttEncodeFailures.bytesTooLong(field, size)
+        if (size > 0xFFFF) MqttEncodeFailures.bytesTooLong(field, (size).bytes)
         return size
     }
 
@@ -211,12 +212,12 @@ public object Mqtt5Frames {
         // takes the full check.
         if (WireText.isPlain(text, 0x1L)) {
             val n = text.length
-            if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, n)
+            if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, (n).bytes)
             return n
         }
         val size = WireText.size(text, 0x1L, 0x0L)
         if (!size.passed) MqttEncodeFailures.invalidText(field, size.fault)
-        if (size.bytes > 0xFFFF) MqttEncodeFailures.textTooLong(field, size.bytes)
+        if (size.bytes > 0xFFFF) MqttEncodeFailures.textTooLong(field, (size.bytes).bytes)
         return size.bytes
     }
 
@@ -265,12 +266,12 @@ public object Mqtt5Frames {
         // takes the full check.
         if (WireText.isPlain(text, 0x80800000001L)) {
             val n = text.length
-            if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, n)
+            if (n > 0xFFFF) MqttEncodeFailures.textTooLong(field, (n).bytes)
             return n
         }
         val size = WireText.size(text, 0x1L, 0x80800000000L)
         if (!size.passed) MqttEncodeFailures.invalidText(field, size.fault)
-        if (size.bytes > 0xFFFF) MqttEncodeFailures.textTooLong(field, size.bytes)
+        if (size.bytes > 0xFFFF) MqttEncodeFailures.textTooLong(field, (size.bytes).bytes)
         return size.bytes
     }
 }

@@ -18,5 +18,5 @@ internal fun deterministicAllocateOrSkip(
     byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
 ): PlatformBuffer? {
     if (!isDeterministicAllocateSupported) return null
-    return BufferFactory.deterministic().allocate(size, byteOrder)
+    return BufferFactory.deterministic().allocate(size.bytes, byteOrder)
 }

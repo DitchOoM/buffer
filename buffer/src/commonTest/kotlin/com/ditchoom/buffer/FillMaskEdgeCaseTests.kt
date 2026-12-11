@@ -15,7 +15,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillByteZeroLength() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.position(8) // position = limit, remaining = 0
         buf.fill(0xFF.toByte()) // Should be no-op
         assertEquals(8, buf.position())
@@ -23,7 +23,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillByteSingleByte() {
-        val buf = BufferFactory.Default.allocate(1)
+        val buf = BufferFactory.Default.allocate(1.bytes)
         buf.fill(0x42.toByte())
         buf.resetForRead()
         assertEquals(0x42.toByte(), buf.readByte())
@@ -32,7 +32,7 @@ class FillMaskEdgeCaseTests {
     @Test
     fun fillByteNonAlignedToLong() {
         // 5 bytes — not a multiple of 8, tests the tail-byte logic
-        val buf = BufferFactory.Default.allocate(5)
+        val buf = BufferFactory.Default.allocate(5.bytes)
         buf.fill(0xAB.toByte())
         buf.resetForRead()
         for (i in 0 until 5) {
@@ -42,7 +42,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillByteExactlyEightBytes() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.fill(0xCD.toByte())
         buf.resetForRead()
         for (i in 0 until 8) {
@@ -52,7 +52,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillByteAdvancesPositionToLimit() {
-        val buf = BufferFactory.Default.allocate(16)
+        val buf = BufferFactory.Default.allocate(16.bytes)
         buf.fill(0x00.toByte())
         assertEquals(16, buf.position())
         assertEquals(16, buf.limit())
@@ -60,7 +60,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillByteFromMidPosition() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeByte(0x11)
         buf.writeByte(0x22)
         // position = 2, remaining = 6
@@ -79,7 +79,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillShortZeroLength() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.position(8)
         buf.fill(0x1234.toShort()) // no-op
         assertEquals(8, buf.position())
@@ -87,7 +87,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillShortExactlyTwoBytes() {
-        val buf = BufferFactory.Default.allocate(2)
+        val buf = BufferFactory.Default.allocate(2.bytes)
         buf.fill(0x1234.toShort())
         buf.resetForRead()
         assertEquals(0x1234.toShort(), buf.readShort())
@@ -95,7 +95,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillShortOddRemainingThrows() {
-        val buf = BufferFactory.Default.allocate(3)
+        val buf = BufferFactory.Default.allocate(3.bytes)
         assertFailsWith<IllegalArgumentException> {
             buf.fill(0x1234.toShort())
         }
@@ -103,7 +103,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillShortMultipleValues() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.fill(0xABCD.toShort())
         buf.resetForRead()
         for (i in 0 until 4) {
@@ -117,7 +117,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillIntZeroLength() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.position(8)
         buf.fill(0x12345678) // no-op
         assertEquals(8, buf.position())
@@ -125,7 +125,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillIntExactlyFourBytes() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         buf.fill(0xDEADBEEF.toInt())
         buf.resetForRead()
         assertEquals(0xDEADBEEF.toInt(), buf.readInt())
@@ -133,7 +133,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillIntNonMultipleOf4Throws() {
-        val buf = BufferFactory.Default.allocate(5)
+        val buf = BufferFactory.Default.allocate(5.bytes)
         assertFailsWith<IllegalArgumentException> {
             buf.fill(0x12345678)
         }
@@ -141,7 +141,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillIntEightBytes() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.fill(0xCAFEBABE.toInt())
         buf.resetForRead()
         assertEquals(0xCAFEBABE.toInt(), buf.readInt())
@@ -154,7 +154,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillLongZeroLength() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.position(8)
         buf.fill(0x123456789ABCDEF0L) // no-op
         assertEquals(8, buf.position())
@@ -162,7 +162,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillLongExactlyEightBytes() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.fill(0x123456789ABCDEF0L)
         buf.resetForRead()
         assertEquals(0x123456789ABCDEF0L, buf.readLong())
@@ -170,7 +170,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillLongNonMultipleOf8Throws() {
-        val buf = BufferFactory.Default.allocate(12)
+        val buf = BufferFactory.Default.allocate(12.bytes)
         assertFailsWith<IllegalArgumentException> {
             buf.fill(0x123456789ABCDEF0L)
         }
@@ -178,7 +178,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillLongMultipleValues() {
-        val buf = BufferFactory.Default.allocate(24)
+        val buf = BufferFactory.Default.allocate(24.bytes)
         val pattern = -0x123456789ABCDF0L // 0xFEDCBA9876543210
         buf.fill(pattern)
         buf.resetForRead()
@@ -193,7 +193,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun xorMaskSingleByte() {
-        val buf = BufferFactory.Default.allocate(1) as ReadWriteBuffer
+        val buf = BufferFactory.Default.allocate(1.bytes) as ReadWriteBuffer
         buf.writeByte(0x00)
         buf.resetForRead()
         buf.xorMask(0x12345678)
@@ -203,7 +203,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun xorMaskEmptyBuffer() {
-        val buf = BufferFactory.Default.allocate(4) as ReadWriteBuffer
+        val buf = BufferFactory.Default.allocate(4.bytes) as ReadWriteBuffer
         buf.writeInt(0)
         buf.resetForRead()
         buf.position(buf.limit()) // remaining = 0
@@ -214,7 +214,7 @@ class FillMaskEdgeCaseTests {
     @Test
     fun xorMaskNotDivisibleBy4() {
         // 5 bytes — mask cycles: 0,1,2,3,0
-        val buf = BufferFactory.Default.allocate(5) as ReadWriteBuffer
+        val buf = BufferFactory.Default.allocate(5.bytes) as ReadWriteBuffer
         for (i in 0 until 5) buf.writeByte(0x00)
         buf.resetForRead()
         buf.xorMask(0x12345678)
@@ -227,7 +227,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun xorMaskZeroIsNoOp() {
-        val buf = BufferFactory.Default.allocate(4) as ReadWriteBuffer
+        val buf = BufferFactory.Default.allocate(4.bytes) as ReadWriteBuffer
         buf.writeBytes(byteArrayOf(1, 2, 3, 4))
         buf.resetForRead()
         buf.xorMask(0)
@@ -240,7 +240,7 @@ class FillMaskEdgeCaseTests {
     @Test
     fun xorMaskDoubleApplyRestoresOriginal() {
         val original = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55)
-        val buf = BufferFactory.Default.allocate(5) as ReadWriteBuffer
+        val buf = BufferFactory.Default.allocate(5.bytes) as ReadWriteBuffer
         buf.writeBytes(original)
         buf.resetForRead()
         val mask = 0xAABBCCDD.toInt()
@@ -253,7 +253,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun xorMaskPreservesPositionAndLimit() {
-        val buf = BufferFactory.Default.allocate(8) as ReadWriteBuffer
+        val buf = BufferFactory.Default.allocate(8.bytes) as ReadWriteBuffer
         for (i in 0 until 8) buf.writeByte(0)
         buf.resetForRead()
         buf.position(2)
@@ -271,9 +271,9 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun xorMaskCopyEmptySource() {
-        val src = BufferFactory.Default.allocate(0)
+        val src = BufferFactory.Default.allocate(0.bytes)
         src.resetForRead()
-        val dst = BufferFactory.Default.allocate(4) as ReadWriteBuffer
+        val dst = BufferFactory.Default.allocate(4.bytes) as ReadWriteBuffer
         val posBefore = dst.position()
         dst.xorMaskCopy(src, 0x12345678)
         assertEquals(posBefore, dst.position()) // No change
@@ -283,7 +283,7 @@ class FillMaskEdgeCaseTests {
     fun xorMaskCopyWithZeroMaskIsCopy() {
         val data = byteArrayOf(1, 2, 3, 4)
         val src = BufferFactory.Default.wrap(data)
-        val dst = BufferFactory.Default.allocate(4) as ReadWriteBuffer
+        val dst = BufferFactory.Default.allocate(4.bytes) as ReadWriteBuffer
         dst.xorMaskCopy(src, 0)
         dst.resetForRead()
         for (i in data.indices) {
@@ -297,7 +297,7 @@ class FillMaskEdgeCaseTests {
 
     @Test
     fun fillByteWorksOnManagedBuffer() {
-        val buf = BufferFactory.managed().allocate(7)
+        val buf = BufferFactory.managed().allocate(7.bytes)
         buf.fill(0x42.toByte())
         buf.resetForRead()
         for (i in 0 until 7) {
@@ -308,7 +308,7 @@ class FillMaskEdgeCaseTests {
     @Test
     fun xorMaskWorksOnManagedBuffer() {
         val mask = 0xAABBCCDD.toInt()
-        val buf = BufferFactory.managed().allocate(4) as ReadWriteBuffer
+        val buf = BufferFactory.managed().allocate(4.bytes) as ReadWriteBuffer
         buf.writeBytes(byteArrayOf(0, 0, 0, 0))
         buf.resetForRead()
         buf.xorMask(mask)

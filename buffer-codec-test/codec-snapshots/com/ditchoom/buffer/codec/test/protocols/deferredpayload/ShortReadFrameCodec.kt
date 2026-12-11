@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -18,15 +19,15 @@ import kotlin.Int
 import kotlin.UShort
 
 public object ShortReadFrameCodec : Codec<ShortReadFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(2) + ShortReadPayloadCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(2.bytes) + ShortReadPayloadCodec.wireSize
 
-  override fun wireSize(`value`: ShortReadFrame, context: EncodeContext): WireSize = WireSize.exact(2) + ShortReadPayloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: ShortReadFrame, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + ShortReadPayloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ShortReadFrame {
     val payloadLength = buffer.readUShort()
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw RegionPastLimitException("ShortReadFrame.payload", buffer.position(), payloadBytes, buffer.remaining())
+      throw RegionPastLimitException("ShortReadFrame.payload", buffer.position(), (payloadBytes).bytes, (buffer.remaining()).bytes)
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -67,7 +68,7 @@ public object ShortReadFrameCodec : Codec<ShortReadFrame>, FrameDetector {
     __offset += 2
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
-      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += payloadBytes
     return FrameSize.declared(0, __offset.toLong())
@@ -77,7 +78,7 @@ public object ShortReadFrameCodec : Codec<ShortReadFrame>, FrameDetector {
     val payloadLength = buffer.readUShort()
     val __payloadStart = buffer.position()
     if (payloadLength.toInt() > buffer.remaining()) {
-      throw RegionPastLimitException("ShortReadFrame.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
+      throw RegionPastLimitException("ShortReadFrame.payload", buffer.position(), (payloadLength.toInt()).bytes, (buffer.remaining()).bytes)
     }
     val __payloadEnd = __payloadStart + payloadLength.toInt()
     buffer.position(__payloadEnd)

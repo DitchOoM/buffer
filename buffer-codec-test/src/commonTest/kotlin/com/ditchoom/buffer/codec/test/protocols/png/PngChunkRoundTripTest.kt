@@ -93,14 +93,14 @@ class PngChunkRoundTripTest {
                 data = BinaryData(byteArrayOf(0, 1, 2, 3)),
                 crc = 0xCAFEBABEu,
             )
-        assertEquals(WireSize.exact(16), PngChunkCodec.wireSize(chunk, EncodeContext.Empty))
+        assertEquals(WireSize.exact(16.bytes), PngChunkCodec.wireSize(chunk, EncodeContext.Empty))
     }
 
     private fun roundTripPngChunk(
         sample: PngChunk,
         totalBytes: Int,
     ): PngChunk {
-        val buf = BufferFactory.Default.allocate(totalBytes + 16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate((totalBytes + 16).bytes, ByteOrder.BIG_ENDIAN)
         PngChunkCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(totalBytes, buf.position(), "encoded byte count")
         // Bound the buffer to the chunk's extent — outer protocol would

@@ -7,6 +7,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextForwarding
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * A [WriteBuffer] wrapper that automatically grows when writes exceed capacity.
@@ -42,7 +43,7 @@ internal class GrowableWriteBuffer :
     ) {
         check(inner == null) { "GrowableWriteBuffer already attached; detach() before reuse" }
         this.factory = factory
-        this.inner = factory.allocate(initialSize, byteOrder)
+        this.inner = factory.allocate(initialSize.bytes, byteOrder)
     }
 
     /**
@@ -106,7 +107,7 @@ internal class GrowableWriteBuffer :
         old.resetForRead()
         val newBuffer =
             checkNotNull(factory) { "factory cleared before grow" }
-                .allocate(newCapacity, buf.byteOrder)
+                .allocate(newCapacity.bytes, buf.byteOrder)
         newBuffer.write(old)
         old.freeNativeMemory()
         inner = newBuffer

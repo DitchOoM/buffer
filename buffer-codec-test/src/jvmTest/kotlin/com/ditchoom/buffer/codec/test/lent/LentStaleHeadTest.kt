@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.lent
 
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Frames
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Publish
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5PublishHead
@@ -45,15 +46,15 @@ class LentStaleHeadTest {
 
     @Test
     fun aHeadKeptPastItsChunksRecyclingFailsAsStale() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 256)
-        val first = pool.acquire(256) as PlatformBuffer
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 256.bytes)
+        val first = pool.acquire(256.bytes) as PlatformBuffer
         first.writeBytes(frame("kept/topic"))
         first.resetForRead()
         val kept = head(first)
         kept.withTopic(first) { assertEquals(10, it.remaining()) }
         first.freeNativeMemory()
 
-        val next = pool.acquire(256) as PlatformBuffer
+        val next = pool.acquire(256.bytes) as PlatformBuffer
         next.writeBytes(frame("next/topic/longer"))
         next.resetForRead()
         assertStale { kept.withTopic(next) { fail("lent another frame's topic") } }
@@ -72,8 +73,8 @@ class LentStaleHeadTest {
 
     @Test
     fun aHeadFromAPooledChunkIsStaleAgainstAnotherBuffer() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 256)
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 256.bytes)
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         chunk.writeBytes(frame("a/b"))
         chunk.resetForRead()
         val pooled = head(chunk)
@@ -83,8 +84,8 @@ class LentStaleHeadTest {
 
     @Test
     fun aSliceReadsWithItsChunksHead() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 256)
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 256.bytes)
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         chunk.writeBytes(frame("s/t"))
         chunk.resetForRead()
         val slice = chunk.slice() as PlatformBuffer

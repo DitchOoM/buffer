@@ -3,6 +3,7 @@ package com.ditchoom.buffer.flow
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readBytes
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -93,7 +94,7 @@ class BufferedByteSource(
      * the positions of the buffered chunks are untouched.
      */
     private fun stageSpanningPeek(length: Int): ReadBuffer {
-        val staging = factory.allocate(length)
+        val staging = factory.allocate(length.bytes)
         var copied = 0
         for (chunk in lookAhead) {
             var index = chunk.position()

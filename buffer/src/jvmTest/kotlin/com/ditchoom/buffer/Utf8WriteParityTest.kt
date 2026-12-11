@@ -24,8 +24,8 @@ class Utf8WriteParityTest {
 
     private val kinds =
         listOf<Pair<String, (Int) -> PlatformBuffer>>(
-            "managed" to { n -> BufferFactory.managed().allocate(n) },
-            "default" to { n -> BufferFactory.Default.allocate(n) },
+            "managed" to { n -> BufferFactory.managed().allocate(n.bytes) },
+            "default" to { n -> BufferFactory.Default.allocate(n.bytes) },
             "addressless direct" to { n -> AddresslessDirectBuffer(ByteBuffer.allocateDirect(n)) },
         )
 

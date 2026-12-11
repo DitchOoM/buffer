@@ -115,7 +115,7 @@ class NonMovableOomRegressionTest {
             // pinned) so every hole between live pins is <= 8 KiB.
             try {
                 repeat(5000) { i ->
-                    val b = BufferFactory.Default.allocate(8 * KIB)
+                    val b = BufferFactory.Default.allocate((8 * KIB).bytes)
                     if (i % 2 == 0) nmPins += b
                 }
             } catch (expected: OutOfMemoryError) {
@@ -125,8 +125,8 @@ class NonMovableOomRegressionTest {
             // contiguous run in the freelist region can serve an 8 MiB request.
             try {
                 repeat(480) {
-                    bigs += BufferFactory.Default.allocate(1 * MIB + 61)
-                    losPins += BufferFactory.Default.allocate(16 * KIB)
+                    bigs += BufferFactory.Default.allocate((1 * MIB + 61).bytes)
+                    losPins += BufferFactory.Default.allocate((16 * KIB).bytes)
                 }
             } catch (expected: OutOfMemoryError) {
             }
@@ -136,7 +136,7 @@ class NonMovableOomRegressionTest {
 
             result =
                 try {
-                    BufferFactory.Default.allocate(FAILING_SIZE)
+                    BufferFactory.Default.allocate(FAILING_SIZE.bytes)
                 } catch (e: OutOfMemoryError) {
                     fail(
                         "large direct allocation failed with fragmented LOS + non-moving space " +

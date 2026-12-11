@@ -1,8 +1,10 @@
 package com.ditchoom.buffer.flow
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.counting
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.runTest
@@ -33,7 +35,7 @@ class BufferedByteSourceTest {
     }
 
     private fun bufferOf(vararg bytes: Int): ReadBuffer {
-        val buffer = BufferFactory.Default.allocate(bytes.size)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         for (b in bytes) buffer.writeByte(b.toByte())
         buffer.resetForRead()
         return buffer
@@ -43,7 +45,7 @@ class BufferedByteSourceTest {
     private val streamType = 0x54L
 
     private fun prefixedPayload(payloadSize: Int): ReadBuffer {
-        val buffer = BufferFactory.Default.allocate(2 + payloadSize)
+        val buffer = BufferFactory.Default.allocate((2 + payloadSize).bytes)
         buffer.writeByte(0x40)
         buffer.writeByte(0x54)
         repeat(payloadSize) { buffer.writeByte((it % 251).toByte()) }
@@ -111,7 +113,7 @@ class BufferedByteSourceTest {
             channel.send(bufferOf(0x40))
             channel.send(bufferOf(0x54))
             val payloadSize = 4096
-            val payload = BufferFactory.Default.allocate(payloadSize)
+            val payload = BufferFactory.Default.allocate(payloadSize.bytes)
             repeat(payloadSize) { payload.writeByte((it % 251).toByte()) }
             payload.resetForRead()
             channel.send(payload)
@@ -122,7 +124,7 @@ class BufferedByteSourceTest {
             assertIs<ReadResult.Data>(peeked)
             assertEquals(streamType, decodeQuicVarInt(peeked.buffer))
             assertEquals(1L, counting.allocationCount, "spanning peek stages exactly once")
-            assertEquals(2, counting.largestAllocationSize, "staging is header-sized, never payload-sized")
+            assertEquals(2.bytes, counting.largestAllocationSize, "staging is header-sized, never payload-sized")
 
             // Reads re-deliver every buffered chunk, in order, uncopied.
             assertEquals(0x40, (source.read() as ReadResult.Data).buffer.readByte().toInt())
@@ -216,7 +218,7 @@ class BufferedByteSourceTest {
 
             assertEquals(0L, counting.allocationCount, "classification must not allocate")
             assertEquals(0L, counting.wrapCount, "classification must not wrap")
-            assertTrue(counting.allocatedBytes == 0L)
+            assertTrue(counting.allocatedBytes == ByteCount.ZERO)
             assertEquals(ReadResult.End, accepted.read())
         }
 }

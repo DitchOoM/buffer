@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 class ApplePlatformInteropDocTests {
     @Test
     fun toNativeDataReturnsNSData() {
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         val data = byteArrayOf(1, 2, 3, 4, 5)
         buffer.writeBytes(data)
         buffer.resetForRead()
@@ -36,7 +36,7 @@ class ApplePlatformInteropDocTests {
 
     @Test
     fun toMutableNativeDataReturnsNSMutableData() {
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         val data = byteArrayOf(1, 2, 3, 4, 5)
         buffer.writeBytes(data)
         buffer.resetForRead()
@@ -111,7 +111,7 @@ class ApplePlatformInteropDocTests {
     @Test
     fun byteArrayBufferConversion() {
         // ByteArrayBuffer must copy to NSData
-        val buffer = BufferFactory.managed().allocate(LEN_8)
+        val buffer = BufferFactory.managed().allocate(LEN_8.bytes)
         buffer.writeBytes(sequentialBytes)
         buffer.resetForRead()
 
@@ -121,7 +121,7 @@ class ApplePlatformInteropDocTests {
 
     @Test
     fun positionInvarianceForNSData() {
-        val buffer = BufferFactory.managed().allocate(LARGE_BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(LARGE_BUFFER_SIZE.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(THREE)
@@ -141,7 +141,7 @@ class ApplePlatformInteropDocTests {
 
     @Test
     fun positionInvarianceForNSMutableData() {
-        val buffer = BufferFactory.managed().allocate(LARGE_BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(LARGE_BUFFER_SIZE.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(THREE)

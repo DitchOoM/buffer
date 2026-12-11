@@ -27,7 +27,7 @@ class WireSizeAllocationTest {
     fun wireSizeOperationsAllocateNothing() {
         val a = WireSize.between(10.bytes, 200.bytes, 40.bytes)
         val b = WireSize.atLeast(4.bytes, 9.bytes)
-        val c = WireSize.exact(8)
+        val c = WireSize.exact(8.bytes)
         val results =
             mapOf(
                 "construct" to bytesPerCall { WireSize.between(it.bytes, (it + 100).bytes, (it + 50).bytes).min.inWholeBytes },
@@ -54,7 +54,7 @@ class WireSizeAllocationTest {
         assertTrue(
             bytesPerCall {
                 WireSize
-                    .exact(it)
+                    .exact(it.bytes)
                     .toString()
                     .length
                     .toLong()

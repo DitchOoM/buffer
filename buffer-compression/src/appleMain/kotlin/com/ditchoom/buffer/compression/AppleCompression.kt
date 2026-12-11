@@ -6,6 +6,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.MutableDataBuffer
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.writeBytes
@@ -68,7 +69,7 @@ actual val supportsPresetDictionary: Boolean = true
  */
 internal fun BufferFactory.materializeDictionary(dictionary: ReadBuffer?): PlatformBuffer? {
     if (dictionary == null) return null
-    val owned = allocate(dictionary.remaining())
+    val owned = allocate(dictionary.remaining().bytes)
     owned.write(dictionary)
     owned.resetForRead()
     return owned
@@ -165,7 +166,7 @@ actual fun decompress(
         requireDictionarySupport(algorithm, dictionary)
         val remaining = buffer.remaining()
         if (remaining == 0) {
-            CompressionResult.Success(BufferFactory.Default.allocate(0))
+            CompressionResult.Success(BufferFactory.Default.allocate(0.bytes))
         } else {
             val result = decompressWithZStream(buffer, algorithm, dictionary)
             CompressionResult.Success(result)
@@ -192,7 +193,7 @@ private fun compressWithZStream(
 
     // Allocate output buffer sized for worst case
     val maxOutputSize = getCompressBound(inputSize) + 32
-    val output = BufferFactory.Default.allocate(maxOutputSize) as MutableDataBuffer
+    val output = BufferFactory.Default.allocate(maxOutputSize.bytes) as MutableDataBuffer
 
     @Suppress("UNCHECKED_CAST")
     val outputPtr = output.data.mutableBytes as CPointer<ByteVar>
@@ -268,7 +269,7 @@ private fun decompressWithZStream(
 
         // Start with estimate, grow if needed
         var outputSize = maxOf(inputSize * 4, 1024)
-        var output = BufferFactory.Default.allocate(outputSize) as MutableDataBuffer
+        var output = BufferFactory.Default.allocate(outputSize.bytes) as MutableDataBuffer
 
         @Suppress("UNCHECKED_CAST")
         var outputPtr = output.data.mutableBytes as CPointer<ByteVar>
@@ -299,7 +300,7 @@ private fun decompressWithZStream(
                         if (s.avail_out == 0u) {
                             // Need more output space - grow buffer
                             val newSize = outputSize * 2
-                            val newOutput = BufferFactory.Default.allocate(newSize) as MutableDataBuffer
+                            val newOutput = BufferFactory.Default.allocate(newSize.bytes) as MutableDataBuffer
 
                             @Suppress("UNCHECKED_CAST")
                             val newPtr = newOutput.data.mutableBytes as CPointer<ByteVar>
@@ -395,7 +396,7 @@ private fun createEmptyCompressed(algorithm: CompressionAlgorithm): PlatformBuff
                 )
             }
         }
-    val buffer = BufferFactory.Default.allocate(bytes.size, ByteOrder.BIG_ENDIAN)
+    val buffer = BufferFactory.Default.allocate(bytes.size.bytes, ByteOrder.BIG_ENDIAN)
     buffer.writeBytes(bytes)
     buffer.resetForRead()
     return buffer

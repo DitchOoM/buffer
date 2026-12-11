@@ -48,7 +48,7 @@ class DeterministicFreeHandOffTest {
     }
 
     private fun filledDeterministic(): PlatformBuffer {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         repeat(16) { buffer.writeInt(0x11223344) }
         buffer.resetForRead()
         return buffer

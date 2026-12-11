@@ -24,8 +24,8 @@ class ExtensionAllocationTest {
         return best
     }
 
-    private val direct = BufferFactory.Default.allocate(2048)
-    private val heap = BufferFactory.managed().allocate(2048)
+    private val direct = BufferFactory.Default.allocate(2048.bytes)
+    private val heap = BufferFactory.managed().allocate(2048.bytes)
     private var sink = 0L
 
     private fun unsignedRoundTrip(b: PlatformBuffer) {

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.toHexString
 import com.ditchoom.buffer.toReadBuffer
@@ -17,7 +18,7 @@ object CryptoTestVectors {
         value: Int,
         count: Int,
     ): ReadBuffer {
-        val b = BufferFactory.Default.allocate(count)
+        val b = BufferFactory.Default.allocate(count.bytes)
         repeat(count) { b.writeByte(value.toByte()) }
         b.resetForRead()
         return b

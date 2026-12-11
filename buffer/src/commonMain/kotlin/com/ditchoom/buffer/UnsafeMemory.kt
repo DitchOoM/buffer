@@ -17,7 +17,7 @@ package com.ditchoom.buffer
  *
  * Example usage:
  * ```kotlin
- * val buffer = BufferFactory.Default.allocate(1024)
+ * val buffer = BufferFactory.Default.allocate(1024.bytes)
  * val address = buffer.nativeMemoryAccess!!.nativeAddress
  *
  * // Fast header parsing without ByteBuffer overhead

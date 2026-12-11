@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http2
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -231,7 +232,7 @@ class Http2SettingsFrameCodecTest {
                     ),
             )
         // 9 (fixed header bytes) + 12 (length value) = 21
-        assertEquals(WireSize.exact(21), Http2SettingsFrameCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(21.bytes), Http2SettingsFrameCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test
@@ -254,7 +255,7 @@ class Http2SettingsFrameCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -264,7 +265,7 @@ class Http2SettingsFrameCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -288,12 +289,12 @@ class Http2SettingsFrameCodecTest {
 
     private fun bigEndianBufferOf(wire: ByteArray) =
         BufferFactory.Default
-            .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+            .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
             .also { it.writeBytes(wire) }
             .also { it.resetForRead() }
 
     private fun encode(value: Http2SettingsFrame) =
         BufferFactory.Default
-            .allocate(256, ByteOrder.BIG_ENDIAN)
+            .allocate(256.bytes, ByteOrder.BIG_ENDIAN)
             .also { Http2SettingsFrameCodec.encode(it, value, EncodeContext.Empty) }
 }

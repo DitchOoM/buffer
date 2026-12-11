@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * Internal seam exposing the **raw** Diffie–Hellman shared secret, for the one consumer that
@@ -61,8 +62,8 @@ internal fun validateRawSecret(
     curve: KeyAgreementCurve,
     rawSecret: PlatformBuffer,
 ): PlatformBuffer {
-    require(rawSecret.remaining() == curve.sharedSecretBytes) {
-        "${curve.curveName} raw secret must be ${curve.sharedSecretBytes} bytes, was ${rawSecret.remaining()}"
+    require(rawSecret.remaining().bytes == curve.sharedSecretBytes) {
+        "${curve.curveName} raw secret must be ${curve.sharedSecretBytes.inWholeBytes} bytes, was ${rawSecret.remaining()}"
     }
     // X25519-specific: an all-zero output is the unambiguous low-order / small-subgroup signal.
     // On the NIST P-curves a zero X-coordinate can be a valid on-curve point, and the provider has

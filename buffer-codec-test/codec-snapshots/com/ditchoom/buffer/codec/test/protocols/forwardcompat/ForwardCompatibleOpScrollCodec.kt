@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.forwardcompat
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodedSizeMismatchException
@@ -23,8 +24,8 @@ public object ForwardCompatibleOpScrollCodec : FrameDetector {
     val header = OpCode(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Scroll.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Scroll.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -32,7 +33,7 @@ public object ForwardCompatibleOpScrollCodec : FrameDetector {
     return try {
       val delta = buffer.readShort()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Scroll.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Scroll.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       ForwardCompatibleOp.Scroll(header = header, delta = delta)
     } finally {
@@ -47,8 +48,8 @@ public object ForwardCompatibleOpScrollCodec : FrameDetector {
   ): ForwardCompatibleOp.Scroll {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Scroll.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Scroll.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -56,7 +57,7 @@ public object ForwardCompatibleOpScrollCodec : FrameDetector {
     return try {
       val delta = buffer.readShort()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Scroll.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Scroll.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       ForwardCompatibleOp.Scroll(header = header, delta = delta)
     } finally {
@@ -94,7 +95,7 @@ public object ForwardCompatibleOpScrollCodec : FrameDetector {
     val __bodyStart = buffer.position()
     buffer.writeShort(value.delta)
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Scroll.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Scroll.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = MqttRemainingLengthCodec.peekLength(stream, baseOffset + 1).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(1 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })

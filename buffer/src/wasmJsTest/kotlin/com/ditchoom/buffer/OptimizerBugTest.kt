@@ -83,7 +83,7 @@ class OptimizerBugTest {
     @Test
     fun testFullCycle() {
         repeat(REPEAT_1K) { i ->
-            val buffer = BufferFactory.Default.allocate(BUFFER_1K)
+            val buffer = BufferFactory.Default.allocate(BUFFER_1K.bytes)
             buffer.writeInt(i)
             buffer.resetForRead()
             assertEquals(i, buffer.readInt())
@@ -95,7 +95,7 @@ class OptimizerBugTest {
     fun testWhenExpression() {
         repeat(REPEAT_10K) {
             val factory: BufferFactory = if (it % 2 == 0) BufferFactory.Default else BufferFactory.managed()
-            val buffer = factory.allocate(BUFFER_64)
+            val buffer = factory.allocate(BUFFER_64.bytes)
             buffer.writeByte(1)
         }
     }

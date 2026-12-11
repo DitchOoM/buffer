@@ -1,18 +1,20 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * The pseudo-random function PBKDF2 iterates (RFC 8018 §5.2). [blockBytes] is the PRF output length
  * `hLen`: one derived block per `hLen` bytes of requested output.
  */
 enum class Pbkdf2Prf(
-    val blockBytes: Int,
+    val blockBytes: ByteCount,
 ) {
-    HmacSha256(HMAC_SHA256_BYTES),
-    HmacSha512(HMAC_SHA512_BYTES),
+    HmacSha256(HMAC_SHA256_BYTES.bytes),
+    HmacSha512(HMAC_SHA512_BYTES.bytes),
 }
 
 /**
@@ -169,7 +171,7 @@ internal class BlockingPbkdf2Ops(
         factory: BufferFactory,
     ): ReadBuffer {
         requirePbkdf2Args(iterations, length)
-        val out = factory.allocate(length)
+        val out = factory.allocate(length.bytes)
         primitive.deriveInto(prf, password, salt, iterations, length, out)
         out.resetForRead()
         return out
@@ -216,7 +218,7 @@ internal class AsyncPbkdf2Ops(
         factory: BufferFactory,
     ): ReadBuffer {
         requirePbkdf2Args(iterations, length)
-        val out = factory.allocate(length)
+        val out = factory.allocate(length.bytes)
         primitive.deriveInto(prf, password, salt, iterations, length, out)
         out.resetForRead()
         return out

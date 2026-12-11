@@ -7,6 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.utf8Size
@@ -75,9 +76,9 @@ open class Utf8TextMatrixBenchmark {
         val size = MAX_BYTES_PER_CHAR * chars + Long.SIZE_BYTES
         val allocate: (Int) -> PlatformBuffer =
             when (buffer) {
-                "heap" -> { n -> BufferFactory.managed().allocate(n) }
+                "heap" -> { n -> BufferFactory.managed().allocate(n.bytes) }
                 "addressless" -> { n -> AddresslessDirectBuffer(ByteBuffer.allocateDirect(n)) }
-                else -> { n -> BufferFactory.Default.allocate(n) }
+                else -> { n -> BufferFactory.Default.allocate(n.bytes) }
             }
         target = allocate(size)
         encoded = allocate(size)

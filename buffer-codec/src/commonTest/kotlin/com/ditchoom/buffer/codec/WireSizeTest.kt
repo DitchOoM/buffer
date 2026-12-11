@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.MiB
+import com.ditchoom.buffer.NegativeByteCountException
 import com.ditchoom.buffer.bytes
 import kotlin.random.Random
 import kotlin.test.Test
@@ -50,10 +51,10 @@ class WireSizeTest {
     // size; `WireSize.exact(1).likely(2)` does not compile because `likely` is a property, not a function.
     @Test
     fun exactHasNoHintOfItsOwn() {
-        val exact = parts(WireSize.exact(100))
+        val exact = parts(WireSize.exact(100.bytes))
         assertEquals(Parts("exact", 100, 100, 100), exact)
-        assertEquals(100.bytes, WireSize.exact(100).likely)
-        assertEquals(WireSize.exact(100), WireSize.between(100.bytes, 100.bytes, 100.bytes))
+        assertEquals(100.bytes, WireSize.exact(100.bytes).likely)
+        assertEquals(WireSize.exact(100.bytes), WireSize.between(100.bytes, 100.bytes, 100.bytes))
     }
 
     @Test
@@ -174,14 +175,14 @@ class WireSizeTest {
 
     @Test
     fun sequenceRules() {
-        assertEquals(WireSize.exact(7), WireSize.exact(3) + WireSize.exact(4))
+        assertEquals(WireSize.exact(7.bytes), WireSize.exact(3.bytes) + WireSize.exact(4.bytes))
         assertEquals(
             Parts("between", 4, 12, 10),
             parts(WireSize.between(1.bytes, 5.bytes, 3.bytes) + WireSize.between(3.bytes, 7.bytes, 7.bytes)),
         )
-        assertEquals(Parts("atLeast", 5, -1, 5), parts(WireSize.exact(2) + WireSize.atLeast(3.bytes)))
+        assertEquals(Parts("atLeast", 5, -1, 5), parts(WireSize.exact(2.bytes) + WireSize.atLeast(3.bytes)))
         assertEquals(Parts("atMost", 0, 9, 9), parts(WireSize.atMost(4.bytes) + WireSize.atMost(5.bytes)))
-        assertEquals(Parts("atLeast", 0, -1, 0), parts(WireSize.exact(0) + WireSize.atLeast(0.bytes)))
+        assertEquals(Parts("atLeast", 0, -1, 0), parts(WireSize.exact(0.bytes) + WireSize.atLeast(0.bytes)))
         // 200 MiB is held exactly; two of them pass 256 MiB: the maximum goes, the minimum is lowered to the limit.
         val big = WireSize.exact(200.MiB)
         assertEquals(Parts("exact", 200L * 1024 * 1024, 200L * 1024 * 1024, 200L * 1024 * 1024), parts(big))
@@ -190,23 +191,23 @@ class WireSizeTest {
 
     @Test
     fun choiceRules() {
-        assertEquals(Parts("atMost", 0, 8, 8), parts(WireSize.exact(0) or WireSize.exact(8)))
-        assertEquals(Parts("atLeast", 2, -1, 9), parts(WireSize.exact(5) or WireSize.atLeast(2.bytes, 9.bytes)))
-        assertEquals(Parts("between", 2, 9, 9), parts(WireSize.exact(2) or WireSize.exact(9)).copy(form = "between"))
+        assertEquals(Parts("atMost", 0, 8, 8), parts(WireSize.exact(0.bytes) or WireSize.exact(8.bytes)))
+        assertEquals(Parts("atLeast", 2, -1, 9), parts(WireSize.exact(5.bytes) or WireSize.atLeast(2.bytes, 9.bytes)))
+        assertEquals(Parts("between", 2, 9, 9), parts(WireSize.exact(2.bytes) or WireSize.exact(9.bytes)).copy(form = "between"))
     }
 
     @Test
     fun repetitionRules() {
-        assertEquals(WireSize.exact(12), WireSize.exact(4) * 3)
-        assertEquals(WireSize.exact(0), WireSize.exact(4) * 0)
-        assertEquals(Parts("between", 4, 20, 20), parts(WireSize.exact(4).repeated(1, 5)))
-        assertEquals(Parts("atLeast", 8, -1, 8), parts(WireSize.exact(4).repeatedAtLeast(2)))
-        assertEquals(Parts("atMost", 0, 20, 20), parts(WireSize.exact(4).repeated(0, 5)))
-        assertEquals(WireSize.exact(0), WireSize.atLeast(0.bytes).repeated(0, 0))
-        assertEquals(WireSize.exact(0), WireSize.exact(0).repeatedAtLeast(3))
+        assertEquals(WireSize.exact(12.bytes), WireSize.exact(4.bytes) * 3)
+        assertEquals(WireSize.exact(0.bytes), WireSize.exact(4.bytes) * 0)
+        assertEquals(Parts("between", 4, 20, 20), parts(WireSize.exact(4.bytes).repeated(1, 5)))
+        assertEquals(Parts("atLeast", 8, -1, 8), parts(WireSize.exact(4.bytes).repeatedAtLeast(2)))
+        assertEquals(Parts("atMost", 0, 20, 20), parts(WireSize.exact(4.bytes).repeated(0, 5)))
+        assertEquals(WireSize.exact(0.bytes), WireSize.atLeast(0.bytes).repeated(0, 0))
+        assertEquals(WireSize.exact(0.bytes), WireSize.exact(0.bytes).repeatedAtLeast(3))
         assertEquals(Parts("atLeast", limit, -1, limit), parts(WireSize.exact(1.MiB - 1.bytes) * 300))
-        assertEquals(-1, assertFailsWith<InvalidRepeatCountException> { WireSize.exact(1) * -1 }.minCount)
-        val inverted = assertFailsWith<InvalidRepeatCountException> { WireSize.exact(1).repeated(3, 2) }
+        assertEquals(-1, assertFailsWith<InvalidRepeatCountException> { WireSize.exact(1.bytes) * -1 }.minCount)
+        val inverted = assertFailsWith<InvalidRepeatCountException> { WireSize.exact(1.bytes).repeated(3, 2) }
         assertEquals(3 to 2, inverted.minCount to inverted.maxCount)
     }
 
@@ -276,17 +277,17 @@ class WireSizeTest {
 
     @Test
     fun isExactIsTrueOnlyForTheExactForm() {
-        assertEquals(true, WireSize.exact(8).isExact)
+        assertEquals(true, WireSize.exact(8.bytes).isExact)
         assertEquals(false, WireSize.atMost(8.bytes).isExact)
         assertEquals(false, WireSize.atLeast(0.bytes).isExact)
         assertEquals(false, WireSize.between(1.bytes, 8.bytes).isExact)
         assertEquals(true, WireSize.between(8.bytes, 8.bytes).isExact)
-        assertEquals(-1, assertFailsWith<NegativeWireSizeException> { WireSize.exact(-1) }.count)
+        assertEquals(-1L, assertFailsWith<NegativeByteCountException> { WireSize.exact((-1).bytes) }.count)
     }
 
     @Test
     fun toStringNamesTheForm() {
-        assertEquals("WireSize.exact(312 B)", WireSize.exact(312).toString())
+        assertEquals("WireSize.exact(312 B)", WireSize.exact(312.bytes).toString())
         assertEquals("WireSize.atLeast(1 KiB, likely=1 KiB)", WireSize.atLeast(1.KiB).toString())
         assertEquals("WireSize.atMost(1 KiB, likely=1 KiB)", WireSize.atMost(1.KiB).toString())
         assertEquals("WireSize.between(1 KiB, 2 KiB, likely=2 KiB)", WireSize.between(1.KiB, 2.KiB).toString())

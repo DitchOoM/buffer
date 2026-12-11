@@ -1,10 +1,12 @@
 package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * Compression algorithm types.
@@ -287,8 +289,8 @@ suspend fun compressAsync(
  * @param algorithm The compression algorithm to use
  * @param factory The buffer factory for the output buffer
  * @param expectedOutputSize Hint for pre-allocating the output buffer. If the actual
- *   decompressed size exceeds this, the buffer grows automatically. Use 0 (default)
- *   if unknown. Providing a good estimate reduces memory allocations.
+ *   decompressed size exceeds this, the buffer grows automatically. Leave it at
+ *   [ByteCount.ZERO] (the default) when unknown; a good estimate reduces allocations.
  * @param dictionary The same preset dictionary passed to [compressAsync], consumed fully
  *   if provided. See [CompressionAlgorithm.supportsDictionary].
  * @return The decompressed data as a single buffer (position=0, limit=decompressed size)
@@ -297,14 +299,14 @@ suspend fun decompressAsync(
     buffer: ReadBuffer,
     algorithm: CompressionAlgorithm = CompressionAlgorithm.Gzip,
     factory: BufferFactory = BufferFactory.Default,
-    expectedOutputSize: Int = 0,
+    expectedOutputSize: ByteCount = ByteCount.ZERO,
     dictionary: ReadBuffer? = null,
 ): PlatformBuffer {
     val decompressor = SuspendingStreamingDecompressor.create(algorithm, dictionary = dictionary)
     return try {
-        if (expectedOutputSize > 0) {
+        if (expectedOutputSize > ByteCount.ZERO) {
             // Optimized path: write directly to pre-allocated buffer
-            decompressToBuffer(decompressor, buffer, factory, expectedOutputSize)
+            decompressToBuffer(decompressor, buffer, factory, expectedOutputSize.toIntOrThrow())
         } else {
             // Default path: collect chunks then combine
             val output = mutableListOf<ReadBuffer>()
@@ -327,7 +329,7 @@ private suspend fun decompressToBuffer(
     factory: BufferFactory,
     expectedSize: Int,
 ): PlatformBuffer {
-    var output = factory.allocate(expectedSize)
+    var output = factory.allocate(expectedSize.bytes)
     var capacity = expectedSize // Track capacity since it's not exposed in API
 
     // Process decompression chunks
@@ -353,7 +355,7 @@ private suspend fun decompressToBuffer(
         // Return a right-sized buffer to avoid memory waste
         output.position(0)
         output.setLimit(actualSize)
-        val result = factory.allocate(actualSize)
+        val result = factory.allocate(actualSize.bytes)
         result.write(output)
         result.resetForRead()
         result
@@ -379,7 +381,7 @@ private fun ensureCapacityAndWrite(
     } else {
         // Grow buffer: double size or add needed space, whichever is larger
         val newCapacity = maxOf(capacity * 2, capacity + needed)
-        val newOutput = factory.allocate(newCapacity)
+        val newOutput = factory.allocate(newCapacity.bytes)
 
         // Copy existing data
         val written = output.position()
@@ -401,7 +403,7 @@ internal fun combineBuffers(
     factory: BufferFactory = BufferFactory.Default,
 ): PlatformBuffer {
     val totalSize = buffers.sumOf { it.remaining() }
-    val result = factory.allocate(totalSize)
+    val result = factory.allocate(totalSize.bytes)
     for (buf in buffers) {
         result.write(buf)
     }
@@ -513,7 +515,7 @@ suspend fun decompressWithSyncFlush(
         val output = mutableListOf<ReadBuffer>()
         output += decompressor.decompress(buffer)
         // Write just the 4-byte marker without copying the input buffer
-        val marker = factory.allocate(4)
+        val marker = factory.allocate(4.bytes)
         marker.writeInt(DeflateFormat.SYNC_FLUSH_MARKER)
         marker.resetForRead()
         output += decompressor.decompress(marker)

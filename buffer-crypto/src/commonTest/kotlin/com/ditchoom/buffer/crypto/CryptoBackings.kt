@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 
@@ -43,9 +44,9 @@ object CryptoBackings {
         val start = source.position()
         val backing: ReadWriteBuffer =
             when (kind) {
-                Backing.HEAP, Backing.SLICE -> BufferFactory.managed().allocate(n)
-                Backing.DIRECT -> BufferFactory.Default.allocate(n)
-                Backing.POOLED -> pool.acquire(n)
+                Backing.HEAP, Backing.SLICE -> BufferFactory.managed().allocate(n.bytes)
+                Backing.DIRECT -> BufferFactory.Default.allocate(n.bytes)
+                Backing.POOLED -> pool.acquire(n.bytes)
             }
         for (i in 0 until n) backing.writeByte(source.get(start + i))
         backing.resetForRead()
@@ -59,9 +60,9 @@ object CryptoBackings {
         pool: BufferPool,
     ): ReadWriteBuffer =
         when (kind) {
-            Backing.HEAP -> BufferFactory.managed().allocate(size)
-            Backing.DIRECT -> BufferFactory.Default.allocate(size)
-            Backing.POOLED -> pool.acquire(size)
+            Backing.HEAP -> BufferFactory.managed().allocate(size.bytes)
+            Backing.DIRECT -> BufferFactory.Default.allocate(size.bytes)
+            Backing.POOLED -> pool.acquire(size.bytes)
             Backing.SLICE -> error("slice is read-only; not a valid destination")
         }
 }

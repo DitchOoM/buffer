@@ -22,9 +22,9 @@ import kotlin.Int
 
 public object TextPolicyMessageCodec : BoundedCodec<TextPolicyMessage>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(6) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
+      WireSize.exact(6.bytes) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: TextPolicyMessage, context: EncodeContext): WireSize = WireSize.exact(6) + WireSize.text(value.topic.length, Utf8.Strict) + WireSize.text(value.note.length, LenientHolder.policy) + WireSize.text(value.payload.length, Utf8.Strict)
+  override fun wireSize(`value`: TextPolicyMessage, context: EncodeContext): WireSize = WireSize.exact(6.bytes) + WireSize.text(value.topic.length, Utf8.Strict) + WireSize.text(value.note.length, LenientHolder.policy) + WireSize.text(value.payload.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TextPolicyMessage {
     val topicPrefixRaw = buffer.readShort()
@@ -97,7 +97,7 @@ public object TextPolicyMessageCodec : BoundedCodec<TextPolicyMessage>, FrameDet
     val topicPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val topicPrefix = ((topicPrefixB0 shl 8) or topicPrefixB1).toUInt()
     if (topicPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + topicPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + topicPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + topicPrefix.toInt()
     if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
@@ -105,7 +105,7 @@ public object TextPolicyMessageCodec : BoundedCodec<TextPolicyMessage>, FrameDet
     val notePrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val notePrefix = ((notePrefixB0 shl 8) or notePrefixB1).toUInt()
     if (notePrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + notePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + notePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + notePrefix.toInt()
     if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
@@ -113,7 +113,7 @@ public object TextPolicyMessageCodec : BoundedCodec<TextPolicyMessage>, FrameDet
     val payloadPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val payloadPrefix = ((payloadPrefixB0 shl 8) or payloadPrefixB1).toUInt()
     if (payloadPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + payloadPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + payloadPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + payloadPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

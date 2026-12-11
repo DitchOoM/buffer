@@ -3,6 +3,7 @@ package com.ditchoom.buffer.flow
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -12,7 +13,7 @@ import kotlin.test.assertIs
 class ByteStreamMuxTest {
     private fun textBuffer(text: String): ReadBuffer {
         val bytes = text.encodeToByteArray()
-        val buffer = BufferFactory.Default.allocate(bytes.size)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer

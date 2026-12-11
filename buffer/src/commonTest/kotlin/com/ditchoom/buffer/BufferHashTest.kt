@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  */
 class BufferHashTest {
     private fun bufferOf(text: String): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(text.length)
+        val buffer = BufferFactory.Default.allocate(text.length.bytes)
         buffer.writeString(text)
         buffer.resetForRead()
         return buffer
@@ -144,8 +144,8 @@ class BufferHashTest {
     @Test
     fun bufferHashCodeIndependentOfByteOrder() {
         // get(i) is byte-order-independent, so the content hash must match regardless of byteOrder.
-        val big = BufferFactory.Default.allocate(16, byteOrder = ByteOrder.BIG_ENDIAN)
-        val little = BufferFactory.Default.allocate(16, byteOrder = ByteOrder.LITTLE_ENDIAN)
+        val big = BufferFactory.Default.allocate(16.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
+        val little = BufferFactory.Default.allocate(16.bytes, byteOrder = ByteOrder.LITTLE_ENDIAN)
         for (buf in listOf(big, little)) {
             buf.writeString("HamburgBulawayo") // 15 bytes: one bulk word + 7-byte tail
             buf.resetForRead()

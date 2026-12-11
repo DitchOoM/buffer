@@ -22,9 +22,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object V5SubscriptionCodec : BoundedCodec<V5Subscription>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(3) + WireSize.atMost(65_535.bytes)
+  override val wireSize: WireSize = WireSize.exact(3.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: V5Subscription, context: EncodeContext): WireSize = WireSize.exact(3) + WireSize.text(value.topicFilter.length, Utf8.Strict)
+  override fun wireSize(`value`: V5Subscription, context: EncodeContext): WireSize = WireSize.exact(3.bytes) + WireSize.text(value.topicFilter.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5Subscription {
     val topicFilterPrefixRaw = buffer.readShort()
@@ -65,7 +65,7 @@ public object V5SubscriptionCodec : BoundedCodec<V5Subscription>, FrameDetector 
     val topicFilterPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val topicFilterPrefix = ((topicFilterPrefixB0 shl 8) or topicFilterPrefixB1).toUInt()
     if (topicFilterPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + topicFilterPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + topicFilterPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + topicFilterPrefix.toInt()
     if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData

@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,18 +25,18 @@ class AeadAppleCryptoKitTest {
     @Test
     fun aFlippedTagBitIsRejectedAndDestIsLeftAtItsPositionHoldingNoPlaintext() {
         val plaintextSize = plaintext().remaining()
-        val sealed = BufferFactory.Default.allocate(plaintextSize + AEAD_TAG_BYTES)
+        val sealed = BufferFactory.Default.allocate((plaintextSize + AEAD_TAG_BYTES).bytes)
         aesGcmSeal(key, nonce(), aad(), plaintext(), sealed)
         sealed.resetForRead()
         val sealedSize = sealed.remaining()
         assertEquals(plaintextSize + AEAD_TAG_BYTES, sealedSize)
 
-        val tampered = BufferFactory.Default.allocate(sealedSize)
+        val tampered = BufferFactory.Default.allocate(sealedSize.bytes)
         for (i in 0 until sealedSize - 1) tampered.writeByte(sealed.get(i))
         tampered.writeByte((sealed.get(sealedSize - 1).toInt() xor 0x01).toByte())
         tampered.resetForRead()
 
-        val dest = BufferFactory.Default.allocate(1 + plaintextSize)
+        val dest = BufferFactory.Default.allocate((1 + plaintextSize).bytes)
         dest.writeByte(MARKER)
         val positionBefore = dest.position()
 
@@ -51,11 +52,11 @@ class AeadAppleCryptoKitTest {
     @Test
     fun openReturnsWhatSealWasGiven() {
         val expected = plaintext()
-        val sealed = BufferFactory.Default.allocate(expected.remaining() + AEAD_TAG_BYTES)
+        val sealed = BufferFactory.Default.allocate((expected.remaining() + AEAD_TAG_BYTES).bytes)
         aesGcmSeal(key, nonce(), aad(), plaintext(), sealed)
         sealed.resetForRead()
 
-        val opened = BufferFactory.Default.allocate(expected.remaining())
+        val opened = BufferFactory.Default.allocate(expected.remaining().bytes)
         aesGcmOpen(key, nonce(), aad(), sealed, opened)
         opened.resetForRead()
 

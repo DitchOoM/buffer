@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlinx.coroutines.test.runTest
@@ -418,7 +419,7 @@ class EcInteropTest {
 
                     // #3 + #4: compress then decompress recovers the exact original point (both parities).
                     val compressed = ecPublicKeyCompress(curve, uncompressed)
-                    assertEquals(1 + curve.privateKeyBytes, compressed.remaining(), "${curve.curveName} compressed width")
+                    assertEquals(1 + curve.privateKeyBytes.toIntOrThrow(), compressed.remaining(), "${curve.curveName} compressed width")
                     assertEquals(
                         uncompressedHex,
                         ecPublicKeyDecompress(curve, compressed).toHex(),
@@ -449,7 +450,7 @@ class EcInteropTest {
         b: ByteArray,
         factory: BufferFactory,
     ): ReadBuffer {
-        val out = factory.allocate(b.size)
+        val out = factory.allocate(b.size.bytes)
         for (x in b) out.writeByte(x)
         out.resetForRead()
         return out

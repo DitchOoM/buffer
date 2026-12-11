@@ -30,8 +30,8 @@ class BufferPoolTests {
     @Test
     fun createPoolWithDefaultParameters() =
         withPool { pool ->
-            pool.withBuffer(100) { buffer ->
-                assertTrue(buffer.capacity >= DEFAULT_FILE_BUFFER_SIZE)
+            pool.withBuffer(100.bytes) { buffer ->
+                assertTrue(buffer.capacity >= DEFAULT_FILE_BUFFER_SIZE.toIntOrThrow())
             }
         }
 
@@ -50,7 +50,7 @@ class BufferPoolTests {
     @Test
     fun acquiredBuffersDefaultToBigEndian() =
         withPool { pool ->
-            pool.withBuffer(8) { buffer ->
+            pool.withBuffer(8.bytes) { buffer ->
                 assertEquals(ByteOrder.BIG_ENDIAN, buffer.byteOrder)
                 buffer.writeShort(0x0102)
                 buffer.resetForRead()
@@ -62,7 +62,7 @@ class BufferPoolTests {
     @Test
     fun sliceToLittleEndianWritesLittleEndianBytes() =
         withPool { pool ->
-            pool.withBuffer(8) { buffer ->
+            pool.withBuffer(8.bytes) { buffer ->
                 // Slice right after acquire (covers the full buffer) with the
                 // desired order, then write through the writable slice.
                 val le = buffer.slice(ByteOrder.LITTLE_ENDIAN)
@@ -78,7 +78,7 @@ class BufferPoolTests {
     @Test
     fun sliceToLittleEndianRoundTripsShort() =
         withPool { pool ->
-            pool.withBuffer(8) { buffer ->
+            pool.withBuffer(8.bytes) { buffer ->
                 val le = buffer.slice(ByteOrder.LITTLE_ENDIAN)
                 le.writeShort(0x0102)
                 le.resetForRead()
@@ -89,7 +89,7 @@ class BufferPoolTests {
     @Test
     fun sliceByteOrderIsAZeroCopyViewOfParent() =
         withPool { pool ->
-            pool.withBuffer(8) { buffer ->
+            pool.withBuffer(8.bytes) { buffer ->
                 // Write in little-endian (wire bytes: 02 01)...
                 val le = buffer.slice(ByteOrder.LITTLE_ENDIAN)
                 le.writeShort(0x0102)
@@ -103,8 +103,8 @@ class BufferPoolTests {
 
     @Test
     fun createPoolWithCustomMaxSize() =
-        withPool(maxPoolSize = 2, defaultBufferSize = 1024) { pool ->
-            val buffers = (1..5).map { pool.acquire(512) }
+        withPool(maxPoolSize = 2, defaultBufferSize = 1024.bytes) { pool ->
+            val buffers = (1..5).map { pool.acquire(512.bytes) }
             buffers.forEach { pool.release(it) }
             // Only maxPoolSize buffers should be kept
             assertTrue(pool.stats().currentPoolSize <= 2)
@@ -112,8 +112,8 @@ class BufferPoolTests {
 
     @Test
     fun createPoolWithCustomDefaultBufferSize() =
-        withPool(defaultBufferSize = 2048) { pool ->
-            pool.withBuffer(100) { buffer ->
+        withPool(defaultBufferSize = 2048.bytes) { pool ->
+            pool.withBuffer(100.bytes) { buffer ->
                 assertTrue(buffer.capacity >= 2048)
             }
         }
@@ -123,7 +123,7 @@ class BufferPoolTests {
         val factory =
             object : BufferFactory {
                 override fun allocate(
-                    size: Int,
+                    size: ByteCount,
                     byteOrder: ByteOrder,
                 ) = BufferFactory.Default.allocate(size, ByteOrder.BIG_ENDIAN)
 
@@ -133,7 +133,7 @@ class BufferPoolTests {
                 ) = BufferFactory.Default.wrap(array, ByteOrder.BIG_ENDIAN)
             }
         withPool(factory = factory) { pool ->
-            pool.withBuffer(256) { buffer ->
+            pool.withBuffer(256.bytes) { buffer ->
                 assertEquals(ByteOrder.BIG_ENDIAN, buffer.byteOrder)
                 buffer.writeInt(0x12345678)
                 buffer.resetForRead()
@@ -147,7 +147,7 @@ class BufferPoolTests {
         val factory =
             object : BufferFactory {
                 override fun allocate(
-                    size: Int,
+                    size: ByteCount,
                     byteOrder: ByteOrder,
                 ) = BufferFactory.Default.allocate(size, ByteOrder.LITTLE_ENDIAN)
 
@@ -157,7 +157,7 @@ class BufferPoolTests {
                 ) = BufferFactory.Default.wrap(array, ByteOrder.LITTLE_ENDIAN)
             }
         withPool(factory = factory) { pool ->
-            pool.withBuffer(256) { buffer ->
+            pool.withBuffer(256.bytes) { buffer ->
                 assertEquals(ByteOrder.LITTLE_ENDIAN, buffer.byteOrder)
                 buffer.writeInt(0x12345678)
                 buffer.resetForRead()
@@ -172,33 +172,33 @@ class BufferPoolTests {
 
     @Test
     fun acquireReturnsBufferOfAtLeastRequestedSize() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(512) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(512.bytes) { buffer ->
                 assertTrue(buffer.capacity >= 512)
             }
         }
 
     @Test
     fun acquireReturnsBufferOfAtLeastDefaultSize() =
-        withPool(defaultBufferSize = 4096) { pool ->
-            pool.withBuffer(100) { buffer ->
+        withPool(defaultBufferSize = 4096.bytes) { pool ->
+            pool.withBuffer(100.bytes) { buffer ->
                 assertTrue(buffer.capacity >= 4096)
             }
         }
 
     @Test
     fun acquireLargerThanDefaultSizeReturnsLargerBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(8192) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(8192.bytes) { buffer ->
                 assertTrue(buffer.capacity >= 8192)
             }
         }
 
     @Test
     fun acquireMultipleBuffersReturnsDistinctInstances() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val buffer1 = pool.acquire(512)
-            val buffer2 = pool.acquire(512)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val buffer1 = pool.acquire(512.bytes)
+            val buffer2 = pool.acquire(512.bytes)
             // They should be different instances
             buffer1.writeByte(0x11)
             buffer2.writeByte(0x22)
@@ -215,16 +215,16 @@ class BufferPoolTests {
 
     @Test
     fun acquireReturnsPlatformBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val buffer = pool.acquire(512)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val buffer = pool.acquire(512.bytes)
             assertIs<PlatformBuffer>(buffer)
             pool.release(buffer)
         }
 
     @Test
     fun acquiredBufferWorksWithXorMask() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 for (i in 0 until 16) buffer.writeByte(i.toByte())
                 buffer.resetForRead()
                 val mask = 0xDEADBEEF.toInt()
@@ -239,8 +239,8 @@ class BufferPoolTests {
 
     @Test
     fun acquiredBufferHasNativeMemoryAccess() {
-        val pool = BufferPool(defaultBufferSize = 1024)
-        val buffer = pool.acquire(512)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
+        val buffer = pool.acquire(512.bytes)
         val nma = (buffer as? NativeMemoryAccess)
         // On JVM Direct / Linux native, should have native memory access
         // On platforms using Heap, may be null — just verify no crash
@@ -254,8 +254,8 @@ class BufferPoolTests {
 
     @Test
     fun poolBufferSlicePreservesNativeMemoryAccess() {
-        val pool = BufferPool(defaultBufferSize = 1024)
-        val buffer = pool.acquire(64)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
+        val buffer = pool.acquire(64.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
 
@@ -277,8 +277,8 @@ class BufferPoolTests {
 
     @Test
     fun poolBufferSlicePreservesManagedMemoryAccess() {
-        val pool = BufferPool(defaultBufferSize = 1024, factory = BufferFactory.managed())
-        val buffer = pool.acquire(64)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, factory = BufferFactory.managed())
+        val buffer = pool.acquire(64.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
 
@@ -300,7 +300,7 @@ class BufferPoolTests {
 
     @Test
     fun directBufferSlicePreservesNativeMemoryAccess() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
 
@@ -315,7 +315,7 @@ class BufferPoolTests {
 
     @Test
     fun heapBufferSlicePreservesManagedMemoryAccess() {
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
 
@@ -330,7 +330,7 @@ class BufferPoolTests {
 
     @Test
     fun directBufferDoubleSlicePreservesNativeMemoryAccess() {
-        val buffer = BufferFactory.Default.allocate(128)
+        val buffer = BufferFactory.Default.allocate(128.bytes)
         for (i in 0 until 32) buffer.writeInt(i)
         buffer.resetForRead()
         buffer.readInt() // skip first
@@ -347,7 +347,7 @@ class BufferPoolTests {
 
     @Test
     fun heapBufferDoubleSlicePreservesManagedMemoryAccess() {
-        val buffer = BufferFactory.managed().allocate(128)
+        val buffer = BufferFactory.managed().allocate(128.bytes)
         for (i in 0 until 32) buffer.writeInt(i)
         buffer.resetForRead()
         buffer.readInt() // skip first
@@ -364,7 +364,7 @@ class BufferPoolTests {
 
     @Test
     fun directBufferSliceDataIntegrity() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -377,7 +377,7 @@ class BufferPoolTests {
 
     @Test
     fun heapBufferSliceDataIntegrity() {
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -390,13 +390,13 @@ class BufferPoolTests {
 
     @Test
     fun acquiredBufferWorksWithWriteSource() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { src ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { src ->
                 src.writeInt(0x11223344)
                 src.writeInt(0x55667788)
                 src.resetForRead()
 
-                pool.withBuffer(256) { dst ->
+                pool.withBuffer(256.bytes) { dst ->
                     dst.write(src)
                     dst.resetForRead()
                     assertEquals(0x11223344, dst.readInt())
@@ -407,8 +407,8 @@ class BufferPoolTests {
 
     @Test
     fun acquiredBufferWorksWithReadString() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 val text = "Hello 世界 🌍"
                 buffer.writeString(text)
                 val len = buffer.position()
@@ -419,8 +419,8 @@ class BufferPoolTests {
 
     @Test
     fun acquiredBufferWorksWithSlice() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeInt(0x11223344)
                 buffer.writeInt(0x55667788)
                 buffer.resetForRead()
@@ -437,23 +437,23 @@ class BufferPoolTests {
 
     @Test
     fun releaseBufferAddsToPool() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
             assertEquals(0, pool.stats().currentPoolSize)
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(1, pool.stats().currentPoolSize)
         }
 
     @Test
     fun releaseAndReacquireReusesBuffer() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
-            pool.withBuffer(512) { }
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
+            pool.withBuffer(512.bytes) { }
             val stats1 = pool.stats()
             assertEquals(1, stats1.totalAllocations)
             assertEquals(0, stats1.poolHits)
             assertEquals(1, stats1.poolMisses)
             assertEquals(1, pool.stats().currentPoolSize)
 
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             val stats2 = pool.stats()
             assertEquals(2, stats2.totalAllocations)
             assertEquals(1, stats2.poolHits)
@@ -462,23 +462,23 @@ class BufferPoolTests {
 
     @Test
     fun releasedBufferIsResetForWrite() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
-            pool.withBuffer(512) { buffer1 ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
+            pool.withBuffer(512.bytes) { buffer1 ->
                 buffer1.writeByte(0x42)
                 buffer1.writeByte(0x43)
                 assertEquals(2, buffer1.position())
             }
 
             // Reacquire should be reset for write
-            pool.withBuffer(512) { buffer2 ->
+            pool.withBuffer(512.bytes) { buffer2 ->
                 assertEquals(0, buffer2.position())
             }
         }
 
     @Test
     fun releaseWhenPoolFullDiscardsBuffer() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 2) { pool ->
-            val buffers = (1..5).map { pool.acquire(512) }
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 2) { pool ->
+            val buffers = (1..5).map { pool.acquire(512.bytes) }
             buffers.forEach { pool.release(it) }
             // Pool should only hold maxPoolSize buffers
             assertTrue(pool.stats().currentPoolSize <= 2)
@@ -490,40 +490,40 @@ class BufferPoolTests {
 
     @Test
     fun statsTracksTotalAllocations() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             assertEquals(0, pool.stats().totalAllocations)
 
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(1, pool.stats().totalAllocations)
 
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(2, pool.stats().totalAllocations)
 
             // Reacquiring from pool still counts as allocation
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(3, pool.stats().totalAllocations)
         }
 
     @Test
     fun statsTracksPoolHitsAndMisses() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
             // First acquisition is a miss
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(0, pool.stats().poolHits)
             assertEquals(1, pool.stats().poolMisses)
 
             // Second acquisition is a hit (reuse from pool)
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(1, pool.stats().poolHits)
             assertEquals(1, pool.stats().poolMisses)
         }
 
     @Test
     fun statsTracksCurrentPoolSize() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
             assertEquals(0, pool.stats().currentPoolSize)
 
-            val buffers = (1..5).map { pool.acquire(512) }
+            val buffers = (1..5).map { pool.acquire(512.bytes) }
             assertEquals(0, pool.stats().currentPoolSize) // All in use
 
             pool.release(buffers[0])
@@ -540,8 +540,8 @@ class BufferPoolTests {
 
     @Test
     fun statsTracksPeakPoolSize() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
-            val buffers = (1..5).map { pool.acquire(512) }
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
+            val buffers = (1..5).map { pool.acquire(512.bytes) }
             buffers.forEach { pool.release(it) }
 
             val stats = pool.stats()
@@ -551,16 +551,16 @@ class BufferPoolTests {
 
     @Test
     fun poolStatsAccurate() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
-            repeat(10) { pool.withBuffer(512) { } }
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
+            repeat(10) { pool.withBuffer(512.bytes) { } }
             val stats = pool.stats()
             assertEquals(stats.totalAllocations, stats.poolHits + stats.poolMisses)
         }
 
     @Test
     fun maxPoolSizeRespected() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 3) { pool ->
-            val buffers = (1..10).map { pool.acquire(512) }
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 3) { pool ->
+            val buffers = (1..10).map { pool.acquire(512.bytes) }
             buffers.forEach { pool.release(it) }
             assertTrue(pool.stats().currentPoolSize <= 3)
         }
@@ -571,9 +571,9 @@ class BufferPoolTests {
 
     @Test
     fun clearEmptiesPool() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
 
-        pool.withBuffer(512) { }
+        pool.withBuffer(512.bytes) { }
         assertEquals(1, pool.stats().currentPoolSize)
 
         pool.clear()
@@ -582,9 +582,9 @@ class BufferPoolTests {
 
     @Test
     fun clearDoesNotResetStats() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
 
-        pool.withBuffer(512) { }
+        pool.withBuffer(512.bytes) { }
         pool.clear()
 
         // Stats should still reflect history
@@ -593,10 +593,10 @@ class BufferPoolTests {
 
     @Test
     fun acquireAfterClearIsMiss() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
-        pool.withBuffer(512) { }
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
+        pool.withBuffer(512.bytes) { }
         pool.clear()
-        pool.withBuffer(512) { }
+        pool.withBuffer(512.bytes) { }
         val stats = pool.stats()
         assertEquals(2, stats.totalAllocations)
         assertEquals(2, stats.poolMisses)
@@ -609,8 +609,8 @@ class BufferPoolTests {
         // Regression: clear() must drain via removeFirst(), not iterate.
         // An iterator-based loop can corrupt the ArrayDeque if freeNativeMemory()
         // re-enters release() and modifies the deque during iteration.
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 64)
-        val buffers = (1..32).map { pool.acquire(512) }
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 64)
+        val buffers = (1..32).map { pool.acquire(512.bytes) }
         buffers.forEach { pool.release(it) }
         assertEquals(32, pool.stats().currentPoolSize)
 
@@ -621,11 +621,11 @@ class BufferPoolTests {
     @Test
     fun clearThenAcquireReleaseCycleStable() {
         // Verify pool is not corrupted after clear by doing acquire/release cycles
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 8)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 8)
 
         repeat(5) { cycle ->
             // Fill the pool
-            val buffers = (1..8).map { pool.acquire(512) }
+            val buffers = (1..8).map { pool.acquire(512.bytes) }
             buffers.forEach { pool.release(it) }
             assertTrue(pool.stats().currentPoolSize > 0, "Cycle $cycle: pool should have buffers")
 
@@ -634,7 +634,7 @@ class BufferPoolTests {
             assertEquals(0, pool.stats().currentPoolSize, "Cycle $cycle: pool should be empty after clear")
 
             // Acquire and release again — must not crash
-            pool.withBuffer(512) { buffer ->
+            pool.withBuffer(512.bytes) { buffer ->
                 buffer.writeInt(cycle)
                 buffer.resetForRead()
                 assertEquals(cycle, buffer.readInt())
@@ -645,7 +645,7 @@ class BufferPoolTests {
 
     @Test
     fun clearOnEmptyPoolIsNoOp() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         // Clear on empty pool should not throw
         pool.clear()
         pool.clear()
@@ -657,11 +657,11 @@ class BufferPoolTests {
         // Simulate the re-entry scenario: acquire a PooledBuffer, DON'T release it,
         // then call freeNativeMemory() which calls releaseRef() -> pool.release(inner).
         // If clear() runs after this, the pool should be in a consistent state.
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 8)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 8)
 
         // Acquire buffers and free them via freeNativeMemory (the PooledBuffer path)
         // This triggers releaseRef() -> pool.release(inner), adding buffers back to pool
-        val buffers = (1..4).map { pool.acquire(512) }
+        val buffers = (1..4).map { pool.acquire(512.bytes) }
         buffers.forEach { (it as PlatformBuffer).freeNativeMemory() }
 
         // Pool should have received the buffers back via releaseRef
@@ -675,12 +675,12 @@ class BufferPoolTests {
     @Test
     fun clearAfterMixedAcquireAndFreeNativeMemory() {
         // Mix of release() and freeNativeMemory() paths followed by clear()
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 16)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 16)
 
-        val buf1 = pool.acquire(512)
-        val buf2 = pool.acquire(512)
-        val buf3 = pool.acquire(512)
-        val buf4 = pool.acquire(512)
+        val buf1 = pool.acquire(512.bytes)
+        val buf2 = pool.acquire(512.bytes)
+        val buf3 = pool.acquire(512.bytes)
+        val buf4 = pool.acquire(512.bytes)
 
         // Release some via pool.release(), others via freeNativeMemory()
         pool.release(buf1)
@@ -696,7 +696,7 @@ class BufferPoolTests {
         assertEquals(0, pool.stats().currentPoolSize)
 
         // Pool must still be usable
-        pool.withBuffer(512) { buffer ->
+        pool.withBuffer(512.bytes) { buffer ->
             buffer.writeInt(0xDEADBEEF.toInt())
             buffer.resetForRead()
             assertEquals(0xDEADBEEF.toInt(), buffer.readInt())
@@ -706,8 +706,8 @@ class BufferPoolTests {
 
     @Test
     fun doubleReleaseNoException() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 10)
-        val buffer = pool.acquire(512)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10)
+        val buffer = pool.acquire(512.bytes)
         pool.release(buffer)
         pool.release(buffer) // second release should not crash
         pool.clear()
@@ -719,8 +719,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferByteReadWrite() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeByte(0x42)
                 buffer.writeByte(-128)
                 buffer.writeByte(127)
@@ -735,8 +735,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferShortReadWrite() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeShort(0x1234)
                 buffer.writeShort(Short.MIN_VALUE)
                 buffer.writeShort(Short.MAX_VALUE)
@@ -751,8 +751,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferIntReadWrite() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeInt(0x12345678)
                 buffer.writeInt(Int.MIN_VALUE)
                 buffer.writeInt(Int.MAX_VALUE)
@@ -767,8 +767,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferLongReadWrite() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeLong(0x123456789ABCDEF0L)
                 buffer.writeLong(Long.MIN_VALUE)
                 buffer.writeLong(Long.MAX_VALUE)
@@ -783,8 +783,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferFloatReadWrite() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeFloat(1.5f)
                 buffer.writeFloat(-1.5f)
                 buffer.writeFloat(0.0f)
@@ -803,8 +803,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferDoubleReadWrite() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeDouble(3.141592653589793)
                 buffer.writeDouble(Double.MIN_VALUE)
                 buffer.writeDouble(Double.MAX_VALUE)
@@ -823,8 +823,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferIndexedByteOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer[0] = 0x11.toByte()
                 buffer[1] = 0x22.toByte()
                 buffer[2] = 0x33.toByte()
@@ -837,8 +837,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferIndexedShortOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer[0] = 0x1122.toShort()
                 buffer[2] = 0x3344.toShort()
 
@@ -849,8 +849,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferIndexedIntOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer[0] = 0x11223344
                 buffer[4] = 0x55667788
 
@@ -861,8 +861,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferIndexedLongOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer[0] = 0x1122334455667788L
                 buffer[8] = -0x6655443322110100L
 
@@ -873,8 +873,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferIndexedFloatOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer[0] = 1.5f
                 buffer[4] = 2.5f
 
@@ -885,8 +885,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferIndexedDoubleOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer[0] = 1.5
                 buffer[8] = 2.5
 
@@ -901,8 +901,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferWriteBytesFullArray() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 val testData = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
                 buffer.writeBytes(testData)
                 buffer.resetForRead()
@@ -914,8 +914,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferWriteBytesWithOffset() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 val testData = byteArrayOf(0, 0, 1, 2, 3, 4, 0, 0)
                 buffer.writeBytes(testData, offset = 2, length = 4)
                 buffer.resetForRead()
@@ -927,8 +927,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferWriteBytesZeroLength() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 val testData = byteArrayOf(1, 2, 3)
                 buffer.writeBytes(testData, offset = 0, length = 0)
                 assertEquals(0, buffer.position())
@@ -941,8 +941,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferStringReadWriteUtf8() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 val testString = "Hello, World!"
                 buffer.writeString(testString)
                 val bytesWritten = buffer.position()
@@ -955,8 +955,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferStringWithUnicode() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 val testString = "Hello 世界 🌍"
                 buffer.writeString(testString)
                 val bytesWritten = buffer.position()
@@ -969,8 +969,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferEmptyString() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeString("")
                 assertEquals(0, buffer.position())
             }
@@ -982,9 +982,9 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferWriteFromOtherBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer1 ->
-                pool.withBuffer(256) { buffer2 ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer1 ->
+                pool.withBuffer(256.bytes) { buffer2 ->
                     buffer1.writeInt(0x11223344)
                     buffer1.writeInt(0x55667788)
                     buffer1.resetForRead()
@@ -1004,8 +1004,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferPositionOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 assertEquals(0, buffer.position())
 
                 buffer.writeByte(0x11)
@@ -1022,8 +1022,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferLimitOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeByte(0x11)
                 buffer.writeByte(0x22)
                 buffer.writeByte(0x33)
@@ -1040,8 +1040,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferResetForRead() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeByte(0x11)
                 buffer.writeByte(0x22)
                 assertEquals(2, buffer.position())
@@ -1054,8 +1054,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferResetForWrite() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeByte(0x11)
                 buffer.writeByte(0x22)
                 buffer.resetForRead()
@@ -1071,8 +1071,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferSliceCreatesView() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeInt(0x11223344)
                 buffer.writeInt(0x55667788)
                 buffer.resetForRead()
@@ -1091,7 +1091,7 @@ class BufferPoolTests {
 
     @Test
     fun defaultFileSizeConstantIs64KB() {
-        assertEquals(64 * 1024, DEFAULT_FILE_BUFFER_SIZE)
+        assertEquals(64.KiB, DEFAULT_FILE_BUFFER_SIZE)
     }
 
     @Test
@@ -1105,25 +1105,25 @@ class BufferPoolTests {
 
     @Test
     fun acquireZeroSizeUsesDefaultSize() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(0) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(0.bytes) { buffer ->
                 assertTrue(buffer.capacity >= 1024)
             }
         }
 
     @Test
     fun multipleReleasesOfSameBuffer() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
-            val buffer = pool.acquire(512)
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
+            val buffer = pool.acquire(512.bytes)
             pool.release(buffer)
             // Second release should be safe (no-op or handled gracefully)
         }
 
     @Test
     fun poolWorksWithVerySmallMaxSize() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 1) { pool ->
-            val buffer1 = pool.acquire(512)
-            val buffer2 = pool.acquire(512)
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 1) { pool ->
+            val buffer1 = pool.acquire(512.bytes)
+            val buffer2 = pool.acquire(512.bytes)
             pool.release(buffer1)
             pool.release(buffer2)
             assertTrue(pool.stats().currentPoolSize <= 1)
@@ -1131,30 +1131,30 @@ class BufferPoolTests {
 
     @Test
     fun acquireLargeSize() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(10 * 1024 * 1024) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer((10 * 1024 * 1024).bytes) { buffer ->
                 assertTrue(buffer.capacity >= 10 * 1024 * 1024)
             }
         }
 
     @Test
     fun releaseLargeAcquireSmall() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
             // Acquire a large buffer and release it
-            pool.withBuffer(1024 * 1024) { }
+            pool.withBuffer((1024 * 1024).bytes) { }
             // Pool has the large buffer. Now acquire small — should hit (large >= small)
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             val stats = pool.stats()
             assertEquals(1, stats.poolHits)
         }
 
     @Test
     fun releaseSmallAcquireLarge() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
             // Acquire a default-size buffer and release it
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             // Pool has default-size buffer. Now acquire much larger — should be a miss
-            pool.withBuffer(1024 * 1024) { }
+            pool.withBuffer((1024 * 1024).bytes) { }
             val stats = pool.stats()
             assertEquals(2, stats.poolMisses)
         }
@@ -1165,10 +1165,10 @@ class BufferPoolTests {
 
     @Test
     fun withBufferAutoReleasesOnSuccess() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
             assertEquals(0, pool.stats().currentPoolSize)
 
-            pool.withBuffer(512) { buffer ->
+            pool.withBuffer(512.bytes) { buffer ->
                 buffer.writeByte(0x42)
                 buffer.resetForRead()
                 assertEquals(0x42.toByte(), buffer.readByte())
@@ -1180,10 +1180,10 @@ class BufferPoolTests {
 
     @Test
     fun withBufferAutoReleasesOnException() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10)
 
         try {
-            pool.withBuffer(512) { buffer ->
+            pool.withBuffer(512.bytes) { buffer ->
                 buffer.writeByte(0x42)
                 error("Test exception")
             }
@@ -1198,9 +1198,9 @@ class BufferPoolTests {
 
     @Test
     fun withBufferReturnsBlockResult() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             val result =
-                pool.withBuffer(256) { buffer ->
+                pool.withBuffer(256.bytes) { buffer ->
                     buffer.writeInt(0x12345678)
                     buffer.resetForRead()
                     buffer.readInt()
@@ -1211,7 +1211,7 @@ class BufferPoolTests {
 
     @Test
     fun withBufferWithDefaultSize() =
-        withPool(defaultBufferSize = 2048) { pool ->
+        withPool(defaultBufferSize = 2048.bytes) { pool ->
             pool.withBuffer { buffer ->
                 assertTrue(buffer.capacity >= 2048)
             }
@@ -1219,11 +1219,11 @@ class BufferPoolTests {
 
     @Test
     fun nestedWithBufferWorks() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
-            pool.withBuffer(256) { outer ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
+            pool.withBuffer(256.bytes) { outer ->
                 outer.writeInt(0x11111111)
 
-                pool.withBuffer(256) { inner ->
+                pool.withBuffer(256.bytes) { inner ->
                     inner.writeInt(0x22222222)
                     inner.resetForRead()
                     assertEquals(0x22222222, inner.readInt())
@@ -1239,9 +1239,9 @@ class BufferPoolTests {
 
     @Test
     fun withBufferReleasesOnException() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10)
         try {
-            pool.withBuffer(512) { error("test") }
+            pool.withBuffer(512.bytes) { error("test") }
         } catch (_: IllegalStateException) {
             // Expected: exception propagates after the buffer is released back to the pool.
         }
@@ -1252,8 +1252,8 @@ class BufferPoolTests {
     @Test
     fun withPoolAutoClears() {
         val poolStats =
-            withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
-                pool.withBuffer(512) { }
+            withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
+                pool.withBuffer(512.bytes) { }
                 pool.stats()
             }
         assertEquals(1, poolStats.currentPoolSize)
@@ -1266,8 +1266,8 @@ class BufferPoolTests {
     @Test
     fun withPoolCreatesAndClearsPool() {
         val poolStats =
-            withPool(defaultBufferSize = 1024, maxPoolSize = 10) { pool ->
-                pool.withBuffer(512) { buffer ->
+            withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10) { pool ->
+                pool.withBuffer(512.bytes) { buffer ->
                     buffer.writeInt(0x12345678)
                 }
                 pool.stats()
@@ -1280,8 +1280,8 @@ class BufferPoolTests {
     @Test
     fun withPoolAutoCleanupOnException() {
         try {
-            withPool(defaultBufferSize = 1024) { pool ->
-                pool.acquire(512)
+            withPool(defaultBufferSize = 1024.bytes) { pool ->
+                pool.acquire(512.bytes)
                 error("Test exception")
             }
         } catch (_: IllegalStateException) {
@@ -1296,8 +1296,8 @@ class BufferPoolTests {
 
     @Test
     fun withBufferByteReadWriteExample() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeByte(0x42)
                 buffer.writeByte(-128)
                 buffer.writeByte(127)
@@ -1311,9 +1311,9 @@ class BufferPoolTests {
 
     @Test
     fun withBufferIntReadWriteExample() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             val readValue =
-                pool.withBuffer(256) { buffer ->
+                pool.withBuffer(256.bytes) { buffer ->
                     buffer.writeInt(0x12345678)
                     buffer.resetForRead()
                     buffer.readInt()
@@ -1324,13 +1324,13 @@ class BufferPoolTests {
 
     @Test
     fun withBufferBufferCopyExample() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { source ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { source ->
                 source.writeInt(0x11223344)
                 source.writeInt(0x55667788)
                 source.resetForRead()
 
-                pool.withBuffer(256) { dest ->
+                pool.withBuffer(256.bytes) { dest ->
                     dest.write(source)
                     dest.resetForRead()
 
@@ -1347,8 +1347,8 @@ class BufferPoolTests {
     @Test
     fun createMultiThreadedPool() =
         withPool(threadingMode = ThreadingMode.MultiThreaded) { pool ->
-            pool.withBuffer(512) { buffer ->
-                assertTrue(buffer.capacity >= DEFAULT_FILE_BUFFER_SIZE)
+            pool.withBuffer(512.bytes) { buffer ->
+                assertTrue(buffer.capacity >= DEFAULT_FILE_BUFFER_SIZE.toIntOrThrow())
             }
         }
 
@@ -1356,11 +1356,11 @@ class BufferPoolTests {
     fun multiThreadedPoolAcquireRelease() =
         withPool(
             threadingMode = ThreadingMode.MultiThreaded,
-            defaultBufferSize = 1024,
+            defaultBufferSize = 1024.bytes,
             maxPoolSize = 4,
         ) { pool ->
-            val buffer1 = pool.acquire(512)
-            val buffer2 = pool.acquire(512)
+            val buffer1 = pool.acquire(512.bytes)
+            val buffer2 = pool.acquire(512.bytes)
 
             buffer1.writeLong(0x1122334455667788L)
             buffer2.writeLong(-0x1122334455667788L)
@@ -1381,16 +1381,16 @@ class BufferPoolTests {
     fun multiThreadedPoolReuseAfterRelease() =
         withPool(
             threadingMode = ThreadingMode.MultiThreaded,
-            defaultBufferSize = 1024,
+            defaultBufferSize = 1024.bytes,
             maxPoolSize = 4,
         ) { pool ->
             // First acquire - miss
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(1, pool.stats().poolMisses)
             assertEquals(0, pool.stats().poolHits)
 
             // Second acquire - should hit
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
             assertEquals(1, pool.stats().poolMisses)
             assertEquals(1, pool.stats().poolHits)
         }
@@ -1399,11 +1399,11 @@ class BufferPoolTests {
     fun multiThreadedPoolMaxSizeEnforced() =
         withPool(
             threadingMode = ThreadingMode.MultiThreaded,
-            defaultBufferSize = 1024,
+            defaultBufferSize = 1024.bytes,
             maxPoolSize = 2,
         ) { pool ->
             // Acquire 5 buffers
-            val buffers = (1..5).map { pool.acquire(512) }
+            val buffers = (1..5).map { pool.acquire(512.bytes) }
 
             // Release all
             buffers.forEach { pool.release(it) }
@@ -1417,10 +1417,10 @@ class BufferPoolTests {
         val pool =
             BufferPool(
                 threadingMode = ThreadingMode.MultiThreaded,
-                defaultBufferSize = 1024,
+                defaultBufferSize = 1024.bytes,
             )
 
-        val buffers = (1..5).map { pool.acquire(512) }
+        val buffers = (1..5).map { pool.acquire(512.bytes) }
         buffers.forEach { pool.release(it) }
 
         assertTrue(pool.stats().currentPoolSize > 0)
@@ -1432,10 +1432,10 @@ class BufferPoolTests {
     fun multiThreadedPoolWithBuffer() =
         withPool(
             threadingMode = ThreadingMode.MultiThreaded,
-            defaultBufferSize = 1024,
+            defaultBufferSize = 1024.bytes,
         ) { pool ->
             val result =
-                pool.withBuffer(256) { buffer ->
+                pool.withBuffer(256.bytes) { buffer ->
                     buffer.writeLong(0x0102030405060708L)
                     buffer.resetForRead()
                     buffer.readLong()
@@ -1449,7 +1449,7 @@ class BufferPoolTests {
     fun multiThreadedPoolStatsTracking() =
         withPool(
             threadingMode = ThreadingMode.MultiThreaded,
-            defaultBufferSize = 1024,
+            defaultBufferSize = 1024.bytes,
             maxPoolSize = 10,
         ) { pool ->
             // Initial state
@@ -1460,7 +1460,7 @@ class BufferPoolTests {
 
             // Acquire and release
             repeat(5) {
-                pool.withBuffer(512) { }
+                pool.withBuffer(512.bytes) { }
             }
 
             val stats = pool.stats()
@@ -1474,7 +1474,7 @@ class BufferPoolTests {
     @Test
     fun withPoolSingleThreadedMode() =
         withPool(threadingMode = ThreadingMode.SingleThreaded) { pool ->
-            pool.withBuffer(256) { buffer ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeLong(0x123456789ABCDEF0L)
                 buffer.resetForRead()
                 assertEquals(0x123456789ABCDEF0L, buffer.readLong())
@@ -1484,7 +1484,7 @@ class BufferPoolTests {
     @Test
     fun withPoolMultiThreadedMode() =
         withPool(threadingMode = ThreadingMode.MultiThreaded) { pool ->
-            pool.withBuffer(256) { buffer ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeLong(0x123456789ABCDEF0L)
                 buffer.resetForRead()
                 assertEquals(0x123456789ABCDEF0L, buffer.readLong())
@@ -1501,8 +1501,8 @@ class BufferPoolTests {
         // If it did, any code that frees a buffer while downstream still reads from it
         // (e.g., freeIfNeeded after socket.write) would see corrupted data.
         // The reset should only happen at acquire() time.
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
-        val buffer = pool.acquire(256)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
+        val buffer = pool.acquire(256.bytes)
 
         // Write data and switch to read mode
         buffer.writeInt(0x12345678)
@@ -1525,8 +1525,8 @@ class BufferPoolTests {
     @Test
     fun freeNativeMemoryPreventsUseAfterFree() {
         // After freeNativeMemory(), all read/write operations should throw
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
-        val buffer = pool.acquire(256)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
+        val buffer = pool.acquire(256.bytes)
 
         buffer.writeInt(0xCAFEBABE.toInt())
         buffer.resetForRead()
@@ -1551,10 +1551,10 @@ class BufferPoolTests {
         val pool =
             BufferPool(
                 threadingMode = ThreadingMode.MultiThreaded,
-                defaultBufferSize = 1024,
+                defaultBufferSize = 1024.bytes,
                 maxPoolSize = 4,
             )
-        val buffer = pool.acquire(256)
+        val buffer = pool.acquire(256.bytes)
 
         buffer.writeLong(0x0102030405060708L)
         buffer.resetForRead()
@@ -1575,15 +1575,15 @@ class BufferPoolTests {
     @Test
     fun acquireAfterReleaseGetsResetBuffer() {
         // Complement to above: verify that acquire() DOES reset the buffer
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
 
         // First acquire, write data, release
-        val buffer1 = pool.acquire(256)
+        val buffer1 = pool.acquire(256.bytes)
         buffer1.writeInt(0x12345678)
         pool.release(buffer1)
 
         // Re-acquire from pool - should be reset for writing
-        val buffer2 = pool.acquire(256)
+        val buffer2 = pool.acquire(256.bytes)
         assertEquals(0, buffer2.position())
         assertTrue(buffer2.capacity >= 256)
 
@@ -1597,12 +1597,12 @@ class BufferPoolTests {
 
     @Test
     fun acquireLargerBufferWhenPoolHasSmallerBuffer() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool ->
             // First acquire a buffer with default size
-            pool.withBuffer(512) { } // Gets 1024 byte buffer
+            pool.withBuffer(512.bytes) { } // Gets 1024 byte buffer
 
             // Now request a larger buffer than what's in the pool
-            pool.withBuffer(2048) { buffer ->
+            pool.withBuffer(2048.bytes) { buffer ->
                 assertTrue(buffer.capacity >= 2048)
             }
 
@@ -1616,13 +1616,13 @@ class BufferPoolTests {
     fun multiThreadedPoolAcquireLargerBufferDiscardsSmaller() =
         withPool(
             threadingMode = ThreadingMode.MultiThreaded,
-            defaultBufferSize = 1024,
+            defaultBufferSize = 1024.bytes,
             maxPoolSize = 4,
         ) { pool ->
-            pool.withBuffer(512) { }
+            pool.withBuffer(512.bytes) { }
 
             // Request larger buffer
-            pool.withBuffer(4096) { buffer ->
+            pool.withBuffer(4096.bytes) { buffer ->
                 assertTrue(buffer.capacity >= 4096)
             }
 
@@ -1633,8 +1633,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferRemainingAfterWrites() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeInt(0x12345678)
                 buffer.writeInt(0x56789ABC)
                 buffer.resetForRead()
@@ -1651,8 +1651,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferFluentWriteChaining() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer
                     .writeByte(0x11)
                     .writeShort(0x2233)
@@ -1669,8 +1669,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferFluentSetChaining() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer[0] = 0x11.toByte()
                 buffer[1] = 0x22.toShort()
                 buffer[3] = 0x33445566
@@ -1688,12 +1688,12 @@ class BufferPoolTests {
         val pool =
             BufferPool(
                 threadingMode = ThreadingMode.SingleThreaded,
-                defaultBufferSize = 1024,
+                defaultBufferSize = 1024.bytes,
                 maxPoolSize = 4,
             )
 
         for (i in 0 until 10) {
-            pool.withBuffer(512) { buffer ->
+            pool.withBuffer(512.bytes) { buffer ->
                 buffer.writeInt(i)
                 buffer.resetForRead()
                 assertEquals(i, buffer.readInt())
@@ -1714,12 +1714,12 @@ class BufferPoolTests {
         val pool =
             BufferPool(
                 threadingMode = ThreadingMode.MultiThreaded,
-                defaultBufferSize = 1024,
+                defaultBufferSize = 1024.bytes,
                 maxPoolSize = 4,
             )
 
         for (i in 0 until 10) {
-            pool.withBuffer(512) { buffer ->
+            pool.withBuffer(512.bytes) { buffer ->
                 buffer.writeInt(i)
                 buffer.resetForRead()
                 assertEquals(i, buffer.readInt())
@@ -1736,8 +1736,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferSliceReturnsReadBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 buffer.writeInt(0x11223344)
                 buffer.writeInt(0x55667788)
                 buffer.writeInt(0x11223344)
@@ -1754,9 +1754,9 @@ class BufferPoolTests {
 
     @Test
     fun poolClearDoesNotAffectInUseBuffers() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
 
-        val buffer = pool.acquire(512)
+        val buffer = pool.acquire(512.bytes)
         buffer.writeInt(0x12345678)
 
         pool.clear()
@@ -1775,8 +1775,8 @@ class BufferPoolTests {
         val singlePool = BufferPool(threadingMode = ThreadingMode.SingleThreaded)
         val multiPool = BufferPool(threadingMode = ThreadingMode.MultiThreaded)
 
-        val singleBuffer = singlePool.acquire(256)
-        val multiBuffer = multiPool.acquire(256)
+        val singleBuffer = singlePool.acquire(256.bytes)
+        val multiBuffer = multiPool.acquire(256.bytes)
 
         // Cross-pool release is now rejected
         assertFailsWith<IllegalArgumentException> {
@@ -1824,10 +1824,10 @@ class BufferPoolTests {
             createBufferPool(
                 threadingMode = ThreadingMode.SingleThreaded,
                 maxPoolSize = 16,
-                defaultBufferSize = 2048,
+                defaultBufferSize = 2048.bytes,
             )
 
-        pool.withBuffer(100) { buffer ->
+        pool.withBuffer(100.bytes) { buffer ->
             assertTrue(buffer.capacity >= 2048)
         }
 
@@ -1836,13 +1836,13 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferWriteFromReadBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { source ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { source ->
                 source.writeInt(0x11223344)
                 source.writeInt(0x55667788)
                 source.resetForRead()
 
-                pool.withBuffer(256) { dest ->
+                pool.withBuffer(256.bytes) { dest ->
                     dest.write(source)
                     dest.resetForRead()
 
@@ -1854,10 +1854,10 @@ class BufferPoolTests {
 
     @Test
     fun multiplePoolsIndependent() {
-        withPool(defaultBufferSize = 1024, maxPoolSize = 4) { pool1 ->
-            withPool(defaultBufferSize = 2048, maxPoolSize = 4) { pool2 ->
-                pool1.withBuffer(100) { buffer1 ->
-                    pool2.withBuffer(100) { buffer2 ->
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4) { pool1 ->
+            withPool(defaultBufferSize = 2048.bytes, maxPoolSize = 4) { pool2 ->
+                pool1.withBuffer(100.bytes) { buffer1 ->
+                    pool2.withBuffer(100.bytes) { buffer2 ->
                         assertTrue(buffer1.capacity >= 1024)
                         assertTrue(buffer2.capacity >= 2048)
                     }
@@ -1871,8 +1871,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferCapacityConsistent() =
-        withPool(defaultBufferSize = 4096) { pool ->
-            pool.withBuffer(100) { buffer ->
+        withPool(defaultBufferSize = 4096.bytes) { pool ->
+            pool.withBuffer(100.bytes) { buffer ->
                 val originalCapacity = buffer.capacity
                 assertTrue(originalCapacity >= 4096)
 
@@ -1889,8 +1889,8 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferByteArrayOperations() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { buffer ->
                 val testData = ByteArray(100) { it.toByte() }
                 buffer.writeBytes(testData)
                 buffer.resetForRead()
@@ -1906,12 +1906,12 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferWriteToPooledBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { src ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { src ->
                 for (i in 0 until 64) src.writeByte((i and 0xFF).toByte())
                 src.resetForRead()
 
-                pool.withBuffer(256) { dst ->
+                pool.withBuffer(256.bytes) { dst ->
                     dst.write(src)
                     dst.resetForRead()
                     for (i in 0 until 64) {
@@ -1924,13 +1924,13 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferXorMaskCopyToPooledBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             val mask = 0xDEADBEEF.toInt()
-            pool.withBuffer(256) { src ->
+            pool.withBuffer(256.bytes) { src ->
                 for (i in 0 until 32) src.writeByte((i and 0xFF).toByte())
                 src.resetForRead()
 
-                pool.withBuffer(256) { dst ->
+                pool.withBuffer(256.bytes) { dst ->
                     dst.xorMaskCopy(src, mask)
                     dst.resetForRead()
 
@@ -1948,19 +1948,19 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferXorMaskCopyRoundTrip() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             val mask = 0xCAFEBABE.toInt()
             val original = ByteArray(100) { (it * 7 + 13).toByte() }
 
-            pool.withBuffer(256) { src ->
+            pool.withBuffer(256.bytes) { src ->
                 src.writeBytes(original)
                 src.resetForRead()
 
-                pool.withBuffer(256) { masked ->
+                pool.withBuffer(256.bytes) { masked ->
                     masked.xorMaskCopy(src, mask)
                     masked.resetForRead()
 
-                    pool.withBuffer(256) { unmasked ->
+                    pool.withBuffer(256.bytes) { unmasked ->
                         unmasked.write(masked)
                         unmasked.resetForRead()
                         unmasked.xorMask(mask)
@@ -1975,14 +1975,14 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferWriteFromNonPooled() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             // Create a non-pooled buffer
-            val src = BufferFactory.managed().allocate(256)
+            val src = BufferFactory.managed().allocate(256.bytes)
             src.writeInt(0xAABBCCDD.toInt())
             src.writeInt(0x11223344)
             src.resetForRead()
 
-            pool.withBuffer(256) { dst ->
+            pool.withBuffer(256.bytes) { dst ->
                 dst.write(src)
                 dst.resetForRead()
                 assertEquals(0xAABBCCDD.toInt(), dst.readInt())
@@ -1993,8 +1993,8 @@ class BufferPoolTests {
     @Suppress("DEPRECATION")
     @Test
     fun unwrapReturnsInnerPlatformBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val buffer = pool.acquire(512)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val buffer = pool.acquire(512.bytes)
             assertIs<PooledBuffer>(buffer, "Pool should return PooledBuffer")
             val unwrapped = buffer.unwrap()
             assertFalse(unwrapped is PooledBuffer, "unwrap() should not return a PooledBuffer")
@@ -2004,9 +2004,9 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferContentEqualsPooledBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { a ->
-                pool.withBuffer(256) { b ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { a ->
+                pool.withBuffer(256.bytes) { b ->
                     val data = ByteArray(64) { (it * 3 + 7).toByte() }
                     a.writeBytes(data)
                     b.writeBytes(data)
@@ -2019,9 +2019,9 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferContentEqualsNonPooled() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { pooled ->
-                val direct = BufferFactory.managed().allocate(256)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { pooled ->
+                val direct = BufferFactory.managed().allocate(256.bytes)
                 val data = ByteArray(64) { (it * 3 + 7).toByte() }
                 pooled.writeBytes(data)
                 direct.writeBytes(data)
@@ -2034,9 +2034,9 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferContentEqualsDetectsDifference() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { a ->
-                pool.withBuffer(256) { b ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { a ->
+                pool.withBuffer(256.bytes) { b ->
                     a.writeBytes(ByteArray(32) { 0x11 })
                     b.writeBytes(ByteArray(32) { 0x22 })
                     a.resetForRead()
@@ -2048,9 +2048,9 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferMismatchPooledBuffer() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { a ->
-                pool.withBuffer(256) { b ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { a ->
+                pool.withBuffer(256.bytes) { b ->
                     val data = ByteArray(64) { it.toByte() }
                     a.writeBytes(data)
                     b.writeBytes(data.copyOf().also { it[42] = 0xFF.toByte() })
@@ -2063,9 +2063,9 @@ class BufferPoolTests {
 
     @Test
     fun pooledBufferMismatchIdentical() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(256) { a ->
-                pool.withBuffer(256) { b ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(256.bytes) { a ->
+                pool.withBuffer(256.bytes) { b ->
                     val data = ByteArray(64) { it.toByte() }
                     a.writeBytes(data)
                     b.writeBytes(data)

@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -45,7 +46,7 @@ class AeadWycheproofTest {
                     val aadHex = case.testHexOrNull("aad")
                     val ctAndTag = concat(case.testHex("ct"), case.testHex("tag"))
                     val expectedPt = case.testHex("msg").toHex()
-                    val out = BufferFactory.Default.allocate(maxOf(0, ctAndTag.remaining() - AEAD_TAG_BYTES))
+                    val out = BufferFactory.Default.allocate(maxOf(0, ctAndTag.remaining() - AEAD_TAG_BYTES).bytes)
                     chaChaPolyOpen(key, iv, aadHex, ctAndTag, out)
                     out.resetForRead()
                     out.toHex() == expectedPt
@@ -58,7 +59,7 @@ class AeadWycheproofTest {
         a: com.ditchoom.buffer.ReadBuffer,
         b: com.ditchoom.buffer.ReadBuffer,
     ): com.ditchoom.buffer.ReadBuffer {
-        val out = BufferFactory.Default.allocate(a.remaining() + b.remaining())
+        val out = BufferFactory.Default.allocate((a.remaining() + b.remaining()).bytes)
         val aStart = a.position()
         val bStart = b.position()
         for (i in 0 until a.remaining()) out.writeByte(a.get(aStart + i))

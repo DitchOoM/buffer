@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -33,7 +34,7 @@ import kotlin.test.assertTrue
 class WideLengthFramePeekTest {
     private fun streamOf(bytes: ByteArray): StreamProcessor {
         val stream = StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN)
-        val buf: PlatformBuffer = BufferFactory.Default.allocate(bytes.size, ByteOrder.BIG_ENDIAN)
+        val buf: PlatformBuffer = BufferFactory.Default.allocate(bytes.size.bytes, ByteOrder.BIG_ENDIAN)
         for (b in bytes) buf.writeByte(b)
         buf.resetForRead()
         stream.append(buf)
@@ -106,21 +107,21 @@ class WideLengthFramePeekTest {
     fun maxFrameBytesKeyOverridesTheDefaultCeiling() {
         val payload = "hi".encodeToByteArray()
         val frame = frameBytes(payload.size.toUInt(), payload)
-        val lowered = DecodeContext.Empty.with(MaxFrameBytesKey, 4)
+        val lowered = DecodeContext.Empty.with(MaxFrameBytesKey, 4.bytes)
         val tooSmall = streamOf(frame)
         try {
             val thrown =
                 assertFailsWith<FrameTooLargeException> {
                     WideLengthFrameCodec.readFrame(tooSmall, lowered)
                 }
-            assertEquals(4, thrown.maxBytes)
+            assertEquals(4.bytes, thrown.maxBytes)
         } finally {
             tooSmall.release()
         }
         // The same frame decodes once the ceiling admits it.
         val raised = streamOf(frame)
         try {
-            val decoded = WideLengthFrameCodec.readFrame(raised, DecodeContext.Empty.with(MaxFrameBytesKey, 64))
+            val decoded = WideLengthFrameCodec.readFrame(raised, DecodeContext.Empty.with(MaxFrameBytesKey, 64.bytes))
             assertEquals("hi", decoded?.payload)
         } finally {
             raised.release()
@@ -142,7 +143,7 @@ class WideLengthFramePeekTest {
     @Test
     fun roundTripsThroughTheStreamingLoop() {
         val value = WideLengthFrame(length = 2u, flags = 0x07u, payload = "hi")
-        val encoded = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val encoded = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         WideLengthFrameCodec.encode(encoded, value, EncodeContext.Empty)
         encoded.resetForRead()
         val stream = StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN)
@@ -150,7 +151,7 @@ class WideLengthFramePeekTest {
             // Byte at a time: every prefix must wait, only the last byte completes.
             val total = encoded.remaining()
             for (i in 0 until total) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)

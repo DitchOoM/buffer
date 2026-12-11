@@ -125,7 +125,7 @@ public abstract interface class com/ditchoom/buffer/crypto/AesEcbKey : java/lang
 	public abstract fun getCustody ()Lcom/ditchoom/buffer/crypto/KeyCustody;
 	public fun getProvenance ()Lcom/ditchoom/buffer/crypto/KeyProvenance;
 	public abstract fun getSizeBits ()I
-	public fun getSizeBytes ()I
+	public fun getSizeBytes-6dmygjs ()J
 }
 
 public final class com/ditchoom/buffer/crypto/AesEcbKey$Companion {
@@ -135,7 +135,7 @@ public final class com/ditchoom/buffer/crypto/AesEcbKey$Companion {
 
 public final class com/ditchoom/buffer/crypto/AesEcbKey$DefaultImpls {
 	public static fun getProvenance (Lcom/ditchoom/buffer/crypto/AesEcbKey;)Lcom/ditchoom/buffer/crypto/KeyProvenance;
-	public static fun getSizeBytes (Lcom/ditchoom/buffer/crypto/AesEcbKey;)I
+	public static fun getSizeBytes-6dmygjs (Lcom/ditchoom/buffer/crypto/AesEcbKey;)J
 }
 
 public final class com/ditchoom/buffer/crypto/AesEcbKt {
@@ -167,7 +167,7 @@ public abstract interface class com/ditchoom/buffer/crypto/AesGcmKey : com/ditch
 	public abstract fun getCustody ()Lcom/ditchoom/buffer/crypto/KeyCustody;
 	public fun getProvenance ()Lcom/ditchoom/buffer/crypto/KeyProvenance;
 	public abstract fun getSizeBits ()I
-	public fun getSizeBytes ()I
+	public fun getSizeBytes-6dmygjs ()J
 }
 
 public final class com/ditchoom/buffer/crypto/AesGcmKey$Companion {
@@ -177,7 +177,7 @@ public final class com/ditchoom/buffer/crypto/AesGcmKey$Companion {
 
 public final class com/ditchoom/buffer/crypto/AesGcmKey$DefaultImpls {
 	public static fun getProvenance (Lcom/ditchoom/buffer/crypto/AesGcmKey;)Lcom/ditchoom/buffer/crypto/KeyProvenance;
-	public static fun getSizeBytes (Lcom/ditchoom/buffer/crypto/AesGcmKey;)I
+	public static fun getSizeBytes-6dmygjs (Lcom/ditchoom/buffer/crypto/AesGcmKey;)J
 }
 
 public final class com/ditchoom/buffer/crypto/AuthorizationFailed : com/ditchoom/buffer/crypto/CryptoMisuseException {
@@ -533,8 +533,8 @@ public abstract class com/ditchoom/buffer/crypto/CryptoMisuseException : com/dit
 }
 
 public final class com/ditchoom/buffer/crypto/CryptoRandomKt {
-	public static final fun cryptoRandom (ILcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public static synthetic fun cryptoRandom$default (ILcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static final fun cryptoRandom-pBctZPI (JLcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static synthetic fun cryptoRandom-pBctZPI$default (JLcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static final fun getSecureRandom ()Lkotlin/random/Random;
 }
 
@@ -1175,18 +1175,18 @@ public final class com/ditchoom/buffer/crypto/KeyAgreementBlockingOps$DefaultImp
 
 public abstract interface class com/ditchoom/buffer/crypto/KeyAgreementCurve {
 	public abstract fun getCurveName ()Ljava/lang/String;
-	public abstract fun getPrivateKeyBytes ()I
-	public abstract fun getPublicKeyBytes ()I
-	public abstract fun getSharedSecretBytes ()I
+	public abstract fun getPrivateKeyBytes-6dmygjs ()J
+	public abstract fun getPublicKeyBytes-6dmygjs ()J
+	public abstract fun getSharedSecretBytes-6dmygjs ()J
 }
 
 public final class com/ditchoom/buffer/crypto/KeyAgreementCurve$P256 : com/ditchoom/buffer/crypto/KeyAgreementCurve {
 	public static final field INSTANCE Lcom/ditchoom/buffer/crypto/KeyAgreementCurve$P256;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCurveName ()Ljava/lang/String;
-	public fun getPrivateKeyBytes ()I
-	public fun getPublicKeyBytes ()I
-	public fun getSharedSecretBytes ()I
+	public fun getPrivateKeyBytes-6dmygjs ()J
+	public fun getPublicKeyBytes-6dmygjs ()J
+	public fun getSharedSecretBytes-6dmygjs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1195,9 +1195,9 @@ public final class com/ditchoom/buffer/crypto/KeyAgreementCurve$P384 : com/ditch
 	public static final field INSTANCE Lcom/ditchoom/buffer/crypto/KeyAgreementCurve$P384;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCurveName ()Ljava/lang/String;
-	public fun getPrivateKeyBytes ()I
-	public fun getPublicKeyBytes ()I
-	public fun getSharedSecretBytes ()I
+	public fun getPrivateKeyBytes-6dmygjs ()J
+	public fun getPublicKeyBytes-6dmygjs ()J
+	public fun getSharedSecretBytes-6dmygjs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1206,9 +1206,9 @@ public final class com/ditchoom/buffer/crypto/KeyAgreementCurve$P521 : com/ditch
 	public static final field INSTANCE Lcom/ditchoom/buffer/crypto/KeyAgreementCurve$P521;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCurveName ()Ljava/lang/String;
-	public fun getPrivateKeyBytes ()I
-	public fun getPublicKeyBytes ()I
-	public fun getSharedSecretBytes ()I
+	public fun getPrivateKeyBytes-6dmygjs ()J
+	public fun getPublicKeyBytes-6dmygjs ()J
+	public fun getSharedSecretBytes-6dmygjs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1217,9 +1217,9 @@ public final class com/ditchoom/buffer/crypto/KeyAgreementCurve$X25519 : com/dit
 	public static final field INSTANCE Lcom/ditchoom/buffer/crypto/KeyAgreementCurve$X25519;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getCurveName ()Ljava/lang/String;
-	public fun getPrivateKeyBytes ()I
-	public fun getPublicKeyBytes ()I
-	public fun getSharedSecretBytes ()I
+	public fun getPrivateKeyBytes-6dmygjs ()J
+	public fun getPublicKeyBytes-6dmygjs ()J
+	public fun getSharedSecretBytes-6dmygjs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1495,7 +1495,7 @@ public final class com/ditchoom/buffer/crypto/Pbkdf2Kt {
 public final class com/ditchoom/buffer/crypto/Pbkdf2Prf : java/lang/Enum {
 	public static final field HmacSha256 Lcom/ditchoom/buffer/crypto/Pbkdf2Prf;
 	public static final field HmacSha512 Lcom/ditchoom/buffer/crypto/Pbkdf2Prf;
-	public final fun getBlockBytes ()I
+	public final fun getBlockBytes-6dmygjs ()J
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/crypto/Pbkdf2Prf;
 	public static fun values ()[Lcom/ditchoom/buffer/crypto/Pbkdf2Prf;
@@ -1694,10 +1694,10 @@ public final class com/ditchoom/buffer/crypto/Salt$Of : com/ditchoom/buffer/cryp
 }
 
 public final class com/ditchoom/buffer/crypto/SecurePoolKt {
-	public static final fun secureFixedPool (IILcom/ditchoom/buffer/pool/ThreadingMode;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/BufferFactory;
-	public static synthetic fun secureFixedPool$default (IILcom/ditchoom/buffer/pool/ThreadingMode;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/BufferFactory;
-	public static final fun withSecureBuffer (Lcom/ditchoom/buffer/pool/BufferPool;ILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static synthetic fun withSecureBuffer$default (Lcom/ditchoom/buffer/pool/BufferPool;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun secureFixedPool-dWe3-2Y (JILcom/ditchoom/buffer/pool/ThreadingMode;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/BufferFactory;
+	public static synthetic fun secureFixedPool-dWe3-2Y$default (JILcom/ditchoom/buffer/pool/ThreadingMode;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/BufferFactory;
+	public static final fun withSecureBuffer-0iHfmTE (Lcom/ditchoom/buffer/pool/BufferPool;JLkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static synthetic fun withSecureBuffer-0iHfmTE$default (Lcom/ditchoom/buffer/pool/BufferPool;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/ditchoom/buffer/crypto/Sha256Digest : java/lang/AutoCloseable {
@@ -1880,7 +1880,7 @@ public abstract interface class com/ditchoom/buffer/crypto/SyncCapableAesGcmKey 
 
 public final class com/ditchoom/buffer/crypto/SyncCapableAesGcmKey$DefaultImpls {
 	public static fun getProvenance (Lcom/ditchoom/buffer/crypto/SyncCapableAesGcmKey;)Lcom/ditchoom/buffer/crypto/KeyProvenance;
-	public static fun getSizeBytes (Lcom/ditchoom/buffer/crypto/SyncCapableAesGcmKey;)I
+	public static fun getSizeBytes-6dmygjs (Lcom/ditchoom/buffer/crypto/SyncCapableAesGcmKey;)J
 }
 
 public abstract interface class com/ditchoom/buffer/crypto/SyncCapableSigningKey : com/ditchoom/buffer/crypto/SigningKey {

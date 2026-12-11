@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlin.test.Test
@@ -143,7 +144,7 @@ class AesEcbTest {
                 ops.encryptBlock(key, hexBuffer(fips197Aes128.pt + fips197Aes128.pt), BufferFactory.Default)
             }
             assertFailsWith<IllegalArgumentException> {
-                val dst = BufferFactory.Default.allocate(8)
+                val dst = BufferFactory.Default.allocate(8.bytes)
                 ops.encryptBlock(key, hexBuffer(fips197Aes128.pt), dst)
             }
         }

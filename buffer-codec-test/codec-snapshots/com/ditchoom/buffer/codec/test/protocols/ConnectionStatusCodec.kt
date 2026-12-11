@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -16,13 +17,13 @@ import kotlin.Int
 
 public object ConnectionStatusCodec : BoundedCodec<ConnectionStatus>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(1) + ConnectionStatusDisconnectedCodec.wireSize.or(ConnectionStatusConnectingCodec.wireSize).or(ConnectionStatusConnectedCodec.wireSize).or(ConnectionStatusFailedCodec.wireSize)
+      WireSize.exact(1.bytes) + ConnectionStatusDisconnectedCodec.wireSize.or(ConnectionStatusConnectingCodec.wireSize).or(ConnectionStatusConnectedCodec.wireSize).or(ConnectionStatusFailedCodec.wireSize)
 
   override fun wireSize(`value`: ConnectionStatus, context: EncodeContext): WireSize = when (value) {
-    is ConnectionStatus.Disconnected -> WireSize.exact(1) + ConnectionStatusDisconnectedCodec.wireSize(value, context)
-    is ConnectionStatus.Connecting -> WireSize.exact(1) + ConnectionStatusConnectingCodec.wireSize(value, context)
-    is ConnectionStatus.Connected -> WireSize.exact(1) + ConnectionStatusConnectedCodec.wireSize(value, context)
-    is ConnectionStatus.Failed -> WireSize.exact(1) + ConnectionStatusFailedCodec.wireSize(value, context)
+    is ConnectionStatus.Disconnected -> WireSize.exact(1.bytes) + ConnectionStatusDisconnectedCodec.wireSize(value, context)
+    is ConnectionStatus.Connecting -> WireSize.exact(1.bytes) + ConnectionStatusConnectingCodec.wireSize(value, context)
+    is ConnectionStatus.Connected -> WireSize.exact(1.bytes) + ConnectionStatusConnectedCodec.wireSize(value, context)
+    is ConnectionStatus.Failed -> WireSize.exact(1.bytes) + ConnectionStatusFailedCodec.wireSize(value, context)
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConnectionStatus {

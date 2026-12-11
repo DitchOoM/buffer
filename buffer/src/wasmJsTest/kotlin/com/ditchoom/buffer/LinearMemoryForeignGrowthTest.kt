@@ -44,7 +44,7 @@ class LinearMemoryForeignGrowthTest {
         if (headroom() <= FOREIGN_PAGES * PAGE_SIZE + SLACK_BYTES) return // no room to demonstrate it
 
         // A buffer taken before the gap opens must survive the re-base intact.
-        val beforeGap = BufferFactory.Default.allocate(PROBE_SIZE)
+        val beforeGap = BufferFactory.Default.allocate(PROBE_SIZE.bytes)
         beforeGap.writeInt(SENTINEL)
 
         // Open a gap the allocator knows nothing about.
@@ -53,7 +53,7 @@ class LinearMemoryForeignGrowthTest {
         // Force the pool to grow; the grant now lands past the foreign pages.
         val poolBefore = stats().poolBytes
         val heapBaseBefore = stats().heapBase
-        val acrossTheGap = BufferFactory.Default.allocate(freeInPool() + SLACK_BYTES)
+        val acrossTheGap = BufferFactory.Default.allocate((freeInPool() + SLACK_BYTES).bytes)
         assertTrue(stats().poolBytes > poolBefore, "the pool should have grown across the gap")
         // Proves the non-contiguous branch actually ran: re-basing is the only thing that moves
         // heapBase, so without this the test could pass having taken the ordinary contiguous path.
@@ -77,8 +77,8 @@ class LinearMemoryForeignGrowthTest {
         beforeGap.freeNativeMemory()
 
         // The allocator must still hand out usable, non-overlapping memory afterwards.
-        val a = BufferFactory.Default.allocate(PROBE_SIZE) as LinearBuffer
-        val b = BufferFactory.Default.allocate(PROBE_SIZE) as LinearBuffer
+        val a = BufferFactory.Default.allocate(PROBE_SIZE.bytes) as LinearBuffer
+        val b = BufferFactory.Default.allocate(PROBE_SIZE.bytes) as LinearBuffer
         a.writeInt(SENTINEL)
         b.writeInt(OTHER_SENTINEL)
         a.resetForRead()

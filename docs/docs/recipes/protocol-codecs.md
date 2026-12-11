@@ -61,7 +61,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 
-val buffer = BufferFactory.Default.allocate(128)
+val buffer = BufferFactory.Default.allocate(128.bytes)
 DeviceReportCodec.encode(buffer, report, EncodeContext.Empty)
 buffer.resetForRead()
 val decoded = DeviceReportCodec.decode(buffer, DecodeContext.Empty)
@@ -149,7 +149,7 @@ fun deviceReportRoundTrip() {
         deviceName = "sensor-north-1",
     )
 
-    val buffer = BufferFactory.Default.allocate(128)
+    val buffer = BufferFactory.Default.allocate(128.bytes)
     DeviceReportCodec.encode(buffer, report, EncodeContext.Empty)
     buffer.resetForRead()
     val decoded = DeviceReportCodec.decode(buffer, DecodeContext.Empty)
@@ -1574,7 +1574,7 @@ front. Encode the metadata into a scratch buffer first and measure its
 ```kotlin
 fun encodeRiffImage(metadata: ImageMetadata, pixels: ReadBuffer): PlatformBuffer {
     // Encode the variable-length metadata once to learn its byte count.
-    val metaScratch = BufferFactory.Default.allocate(256)
+    val metaScratch = BufferFactory.Default.allocate(256.bytes)
     ImageMetadataCodec.encode(metaScratch, metadata, EncodeContext.Empty)
     val metadataSize = metaScratch.position()
     metaScratch.resetForRead()

@@ -38,7 +38,7 @@ interface IntScalarCodec : ScalarCodec<Int> {
 
     override fun sizeOf(value: Int): ByteCount = intSize(value).bytes
 
-    override fun wireSize(value: Int): WireSize = WireSize.exact(intSize(value))
+    override fun wireSize(value: Int): WireSize = WireSize.exact(intSize(value).bytes)
 
     override fun decode(
         buffer: ReadBuffer,
@@ -68,7 +68,7 @@ interface LongScalarCodec : ScalarCodec<Long> {
 
     override fun sizeOf(value: Long): ByteCount = longSize(value).bytes
 
-    override fun wireSize(value: Long): WireSize = WireSize.exact(longSize(value))
+    override fun wireSize(value: Long): WireSize = WireSize.exact(longSize(value).bytes)
 
     override fun decode(
         buffer: ReadBuffer,

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeBytes
@@ -45,7 +46,7 @@ class ContextTakeoverTests {
         }
 
         // Step 2: decompress the sync flush marker (re-appended per RFC 7692)
-        val marker = BufferFactory.Default.allocate(4)
+        val marker = BufferFactory.Default.allocate(4.bytes)
         marker.writeInt(SYNC_FLUSH_MARKER)
         marker.resetForRead()
         decompressor.decompress(marker) { chunk ->
@@ -66,7 +67,7 @@ class ContextTakeoverTests {
 
         var totalSize = 0
         for (chunk in chunks) totalSize += chunk.remaining()
-        val combined = BufferFactory.managed().allocate(totalSize)
+        val combined = BufferFactory.managed().allocate(totalSize.bytes)
         for (chunk in chunks) {
             chunk.position(0)
             combined.write(chunk)
@@ -83,7 +84,7 @@ class ContextTakeoverTests {
         compressor: StreamingCompressor,
     ): ReadBuffer {
         val bytes = text.encodeToByteArray()
-        val input = BufferFactory.Default.allocate(bytes.size)
+        val input = BufferFactory.Default.allocate(bytes.size.bytes)
         input.writeBytes(bytes)
         input.resetForRead()
 
@@ -91,7 +92,7 @@ class ContextTakeoverTests {
         compressor.compress(input) { chunks.add(it) }
         compressor.flush { chunks.add(it) }
 
-        if (chunks.isEmpty()) return BufferFactory.Default.allocate(0)
+        if (chunks.isEmpty()) return BufferFactory.Default.allocate(0.bytes)
 
         // Strip sync flush marker from end (same logic as websocket's compressSync)
         val lastChunk = chunks.last()
@@ -114,7 +115,7 @@ class ContextTakeoverTests {
         // Combine into single buffer
         var totalSize = 0
         for (chunk in chunks) totalSize += chunk.remaining()
-        val combined = BufferFactory.Default.allocate(totalSize)
+        val combined = BufferFactory.Default.allocate(totalSize.bytes)
         for (chunk in chunks) {
             chunk.position(0)
             combined.write(chunk)
@@ -241,7 +242,7 @@ class ContextTakeoverTests {
      * SYNC_FLUSH_MARKER_BUFFER. Reused across all decompress calls.
      */
     private val sharedMarkerBuffer: ReadBuffer by lazy {
-        val buffer = BufferFactory.Default.allocate(4)
+        val buffer = BufferFactory.Default.allocate(4.bytes)
         // Write individual bytes to avoid byte order issues.
         // BufferFactory.Default.allocate() defaults to ByteOrder.NATIVE (LITTLE_ENDIAN on x86).
         // writeInt(0x0000FFFF) on little-endian produces FF FF 00 00 — wrong marker.
@@ -282,7 +283,7 @@ class ContextTakeoverTests {
         }
         var totalSize = 0
         for (chunk in chunks) totalSize += chunk.remaining()
-        val combined = BufferFactory.managed().allocate(totalSize)
+        val combined = BufferFactory.managed().allocate(totalSize.bytes)
         for (chunk in chunks) {
             chunk.position(0)
             combined.write(chunk)
@@ -332,7 +333,7 @@ class ContextTakeoverTests {
             decompressor.decompress(buffer) { collectChunk(it) }
 
             // Fresh marker buffer each time — write bytes to avoid byte order issues
-            val marker = BufferFactory.Default.allocate(4)
+            val marker = BufferFactory.Default.allocate(4.bytes)
             marker.writeByte(0x00)
             marker.writeByte(0x00)
             marker.writeByte(0xFF.toByte())
@@ -348,7 +349,7 @@ class ContextTakeoverTests {
             }
             var totalSize = 0
             for (chunk in chunks) totalSize += chunk.remaining()
-            val combined = BufferFactory.managed().allocate(totalSize)
+            val combined = BufferFactory.managed().allocate(totalSize.bytes)
             for (chunk in chunks) {
                 chunk.position(0)
                 combined.write(chunk)

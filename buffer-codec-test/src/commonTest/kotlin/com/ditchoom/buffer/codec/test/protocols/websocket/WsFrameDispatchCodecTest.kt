@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.websocket
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
@@ -195,7 +196,7 @@ class WsFrameDispatchCodecTest {
             )
 
         val totalSize = 4 + 256
-        val encoded = BufferFactory.Default.allocate(totalSize)
+        val encoded = BufferFactory.Default.allocate(totalSize.bytes)
         codec.encode(encoded, frame, EncodeContext.Empty)
         assertEquals(totalSize, encoded.position())
         encoded.resetForRead()
@@ -352,7 +353,7 @@ class WsFrameDispatchCodecTest {
         frame: WsFrame<P>,
         expectedWire: ByteArray,
     ) {
-        val buf = BufferFactory.Default.allocate(expectedWire.size)
+        val buf = BufferFactory.Default.allocate(expectedWire.size.bytes)
         codec.encode(buf, frame, EncodeContext.Empty)
         assertEquals(expectedWire.size, buf.position(), "encoded size")
         buf.resetForRead()

@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * Fast buffer pool implementation optimized for single-threaded access.
@@ -35,14 +37,15 @@ internal class SingleThreadedBufferPool(
     private var peakPoolSize = 0
 
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
+        val requested = size.toIntOrThrow()
         val buffer = acquire(size)
         if (buffer is PlatformBuffer && buffer.byteOrder == byteOrder) return buffer
         release(buffer)
         return allocateOrReclaim {
-            factory.allocate(BufferSizeClass.roundUp(maxOf(size, defaultBufferSize)), byteOrder)
+            factory.allocate(BufferSizeClass.roundUp(maxOf(requested, defaultBufferSize)).bytes, byteOrder)
         }
     }
 
@@ -54,13 +57,16 @@ internal class SingleThreadedBufferPool(
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private var generations = 0
 
-    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(takeUnwrapped(minSize), this, ++generations)
+    override fun acquire(minSize: ByteCount): ReadWriteBuffer {
+        val raw = takeUnwrapped(minSize)
+        return PooledBuffer(raw, this, ++generations)
+    }
 
     // Raw buffers out of this pool, counted only while the raw-release checks are on.
     private var rawOut = 0
 
     @RawPoolApi
-    override fun acquireRaw(minSize: Int): PlatformBuffer {
+    override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
         val buffer = takeUnwrapped(minSize)
         if (rawPoolChecks) rawOut++
         return buffer
@@ -79,10 +85,17 @@ internal class SingleThreadedBufferPool(
         release(buffer)
     }
 
-    /** A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. */
-    internal fun takeUnwrapped(minSize: Int): PlatformBuffer {
+    /**
+     * A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. The hit path compares the
+     * request as a `Long` against the default size; only a request above it is range-checked.
+     */
+    internal fun takeUnwrapped(minSize: ByteCount): PlatformBuffer =
+        takeSized(if (minSize.inWholeBytes <= defaultBufferSize) defaultBufferSize else minSize.toIntOrThrow())
+
+    internal fun takeUnwrapped(minSize: Int): PlatformBuffer = takeSized(maxOf(minSize, defaultBufferSize))
+
+    private inline fun takeSized(size: Int): PlatformBuffer {
         totalAllocations++
-        val size = maxOf(minSize, defaultBufferSize)
 
         val buffer = popAtLeast(size)
 
@@ -97,7 +110,7 @@ internal class SingleThreadedBufferPool(
                 // buffer's native memory before allocating fresh, otherwise it leaks
                 // (Arena.ofShared never closes, FfmAutoBuffer waits on GC).
                 buffer?.freeNativeMemory()
-                allocateOrReclaim { factory.allocate(BufferSizeClass.roundUp(size)) }
+                allocateOrReclaim { factory.allocate(BufferSizeClass.roundUp(size).bytes) }
             }
         return raw
     }

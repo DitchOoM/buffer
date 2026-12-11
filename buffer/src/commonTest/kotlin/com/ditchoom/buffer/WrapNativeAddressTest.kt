@@ -28,7 +28,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrapNativeAddressReadsThroughOriginal() {
-        val original = BufferFactory.Default.allocate(64)
+        val original = BufferFactory.Default.allocate(64.bytes)
         original.writeInt(0x12345678)
         original.writeInt(0xABCDEF00.toInt())
         original.resetForRead()
@@ -40,7 +40,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrapNativeAddressWritesThroughToOriginal() {
-        val original = BufferFactory.Default.allocate(64)
+        val original = BufferFactory.Default.allocate(64.bytes)
         val wrapped = tryWrap(original) ?: return
 
         wrapped.writeInt(42)
@@ -52,7 +52,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrappedBufferHasNativeMemoryAccess() {
-        val original = BufferFactory.Default.allocate(32)
+        val original = BufferFactory.Default.allocate(32.bytes)
         val nma = original.nativeMemoryAccess ?: return
         val wrapped = tryWrap(original) ?: return
 
@@ -65,7 +65,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrappedBufferRespectsSize() {
-        val original = BufferFactory.Default.allocate(128)
+        val original = BufferFactory.Default.allocate(128.bytes)
         val wrapped = tryWrap(original, size = 16) ?: return
         assertEquals(16, wrapped.capacity)
         assertEquals(16, wrapped.remaining())
@@ -73,7 +73,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrappedBufferRespectsOffset() {
-        val original = BufferFactory.Default.allocate(64)
+        val original = BufferFactory.Default.allocate(64.bytes)
         original.writeInt(0x11111111)
         original.writeInt(0x22222222)
         original.writeInt(0x33333333)
@@ -86,7 +86,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun bufferFactoryConvenienceWorks() {
-        val original = BufferFactory.Default.allocate(32)
+        val original = BufferFactory.Default.allocate(32.bytes)
         val nma = original.nativeMemoryAccess ?: return
         val wrapped =
             try {
@@ -102,7 +102,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrappedBufferRespectsBigEndianByteOrder() {
-        val original = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val original = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         val wrapped = tryWrap(original, byteOrder = ByteOrder.BIG_ENDIAN) ?: return
 
         wrapped.writeShort(0x0102.toShort())
@@ -112,7 +112,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrappedBufferRespectsLittleEndianByteOrder() {
-        val original = BufferFactory.Default.allocate(64, ByteOrder.LITTLE_ENDIAN)
+        val original = BufferFactory.Default.allocate(64.bytes, ByteOrder.LITTLE_ENDIAN)
         val wrapped = tryWrap(original, byteOrder = ByteOrder.LITTLE_ENDIAN) ?: return
 
         wrapped.writeShort(0x0102.toShort())
@@ -177,7 +177,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrappedBufferCanFillEntireCapacity() {
-        val original = BufferFactory.Default.allocate(1024)
+        val original = BufferFactory.Default.allocate(1024.bytes)
         val wrapped = tryWrap(original) ?: return
 
         for (i in 0 until 256) {
@@ -194,7 +194,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun wrappedBufferSupportsStringReadWrite() {
-        val original = BufferFactory.Default.allocate(256)
+        val original = BufferFactory.Default.allocate(256.bytes)
         val wrapped = tryWrap(original) ?: return
 
         val testString = "Hello, wrapNativeAddress!"
@@ -207,7 +207,7 @@ class WrapNativeAddressTest {
 
     @Test
     fun multipleWrapsOfSameMemoryAreSafe() {
-        val original = BufferFactory.Default.allocate(64)
+        val original = BufferFactory.Default.allocate(64.bytes)
         val wrap1 = tryWrap(original) ?: return
         val wrap2 = tryWrap(original) ?: return
 

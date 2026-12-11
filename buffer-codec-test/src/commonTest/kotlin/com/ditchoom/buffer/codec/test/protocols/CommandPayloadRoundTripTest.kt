@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -55,11 +56,11 @@ class CommandPayloadRoundTripTest {
     fun singletonVariantWireSizeIsDiscriminatorOnly() {
         // 1-byte discriminator, zero body bytes.
         assertEquals(
-            WireSize.exact(1),
+            WireSize.exact(1.bytes),
             CommandPayloadCodec.wireSize(CommandPayload.GetRgbState, EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.exact(1),
+            WireSize.exact(1.bytes),
             CommandPayloadCodec.wireSize(CommandPayload.ResetDevice, EncodeContext.Empty),
         )
     }
@@ -100,7 +101,7 @@ class CommandPayloadRoundTripTest {
         sample: CommandPayload,
         expectedBytes: ByteArray,
     ): CommandPayload {
-        val buf = BufferFactory.Default.allocate(expectedBytes.size + 16)
+        val buf = BufferFactory.Default.allocate((expectedBytes.size + 16).bytes)
         CommandPayloadCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(expectedBytes.size, buf.position(), "encoded byte count")
         buf.resetForRead()
@@ -115,7 +116,7 @@ class CommandPayloadRoundTripTest {
         sample: DeviceState,
         expectedBytes: ByteArray,
     ): DeviceState {
-        val buf = BufferFactory.Default.allocate(expectedBytes.size + 16)
+        val buf = BufferFactory.Default.allocate((expectedBytes.size + 16).bytes)
         DeviceStateCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(expectedBytes.size, buf.position(), "encoded byte count")
         buf.resetForRead()

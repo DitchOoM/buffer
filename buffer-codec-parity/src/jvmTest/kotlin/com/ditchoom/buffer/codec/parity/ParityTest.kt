@@ -1,8 +1,10 @@
 package com.ditchoom.buffer.codec.parity
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.wire.WireDecodeException
@@ -99,7 +101,7 @@ class ParityTest {
     ) {
         val body = owned(case, value)
         val size = case.lentWireSize(value)
-        val out = factory.allocate(size)
+        val out = factory.allocate(size.bytes)
         case.lentEncode(out, value)
         out.resetForRead()
         val lent = ByteArray(out.remaining()) { out[it] }
@@ -143,7 +145,7 @@ class ParityTest {
     ): Outcome {
         val input = wrap(headerOf(bytes.size) + bytes)
         return try {
-            val frame = case.lentPeek(input, Int.MAX_VALUE).fold({ it }, { error("needs $it") })
+            val frame = case.lentPeek(input, ByteCount.MAX).fold({ it }, { error("needs $it") })
             Outcome.Decodes(case.lentDecode(input, frame))
         } catch (e: WireDecodeException) {
             Outcome.Fails(lentKind(e.failure))
@@ -154,7 +156,7 @@ class ParityTest {
     }
 
     private fun wrap(bytes: ByteArray): ReadBuffer {
-        val buffer = factory.allocate(maxOf(bytes.size, 1))
+        val buffer = factory.allocate(maxOf(bytes.size, 1).bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer

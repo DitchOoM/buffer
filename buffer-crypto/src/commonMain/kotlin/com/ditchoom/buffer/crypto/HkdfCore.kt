@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.use
 
@@ -60,7 +61,7 @@ internal class HkdfEngine(
             // Empty salt → a block of zero bytes (RFC 5869). The secure [scratch] factory
             // zero-initializes on allocate (see SecureBufferFactory), so this is guaranteed
             // zero on every platform — not a reliance on the underlying allocator.
-            scratch.allocate(hashLen).use { zeroSalt ->
+            scratch.allocate(hashLen.bytes).use { zeroSalt ->
                 newMac(zeroSalt).also { it.update(ikm) }.doFinalInto(dest)
             }
         }
@@ -95,8 +96,8 @@ internal class HkdfEngine(
         // `prev` fed from that cycle recurses forever → StackOverflowError in body lowering on
         // iOS (independent of -Xss). Indexed `val`s have no reassignment and no nullable, so
         // the predicate builder terminates.
-        val t = arrayOf(scratch.allocate(hashLen), scratch.allocate(hashLen))
-        val counter = scratch.allocate(1)
+        val t = arrayOf(scratch.allocate(hashLen.bytes), scratch.allocate(hashLen.bytes))
+        val counter = scratch.allocate(1.bytes)
         try {
             var written = 0
             for (i in 1..blocks) {
@@ -142,7 +143,7 @@ internal class HkdfEngine(
         length: Int,
         dest: WriteBuffer,
     ) {
-        scratch.allocate(hashLen).use { prk ->
+        scratch.allocate(hashLen.bytes).use { prk ->
             extractInto(salt, ikm, prk)
             prk.resetForRead()
             expandInto(prk, info, length, dest)
@@ -157,7 +158,7 @@ internal class HkdfEngine(
         length: Int,
         factory: BufferFactory,
     ): ReadBuffer {
-        val out = factory.allocate(length)
+        val out = factory.allocate(length.bytes)
         deriveInto(salt, ikm, info, length, out)
         out.resetForRead()
         return out

@@ -77,7 +77,7 @@ object ExactBlobCodec : Codec<Blob> {
     override fun wireSize(
         value: Blob,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(value.bytes.remaining())
+    ): WireSize = WireSize.exact(value.bytes.remaining().bytes)
 }
 
 /** Reports [WireSize.atLeast(0.bytes)]: the part is staged through a chain. Records where it was encoded. */
@@ -114,7 +114,7 @@ class EncodeIntoAgreementTest {
     private val unsizedMqtt = MqttPacketCodec(UnsizedBlobCodec)
 
     private fun blob(size: Int): Blob {
-        val b = heap.allocate(size)
+        val b = heap.allocate(size.bytes)
         for (i in 0 until size) b.writeByte((i * 31 + 7).toByte())
         b.resetForRead()
         return Blob(b)
@@ -139,7 +139,7 @@ class EncodeIntoAgreementTest {
         write: (WriteBuffer) -> Unit,
     ) {
         // Exact capacity: no slack is needed.
-        val exact = heap.allocate(expected.size)
+        val exact = heap.allocate(expected.size.bytes)
         write(exact)
         assertEquals(expected.size, exact.position(), "$label: position after encodeInto")
         exact.resetForRead()
@@ -148,7 +148,7 @@ class EncodeIntoAgreementTest {
 
         // One byte short: the frame does not fit.
         if (expected.isNotEmpty()) {
-            assertFailsWith<BufferOverflowException>("$label: one byte short") { write(heap.allocate(expected.size - 1)) }
+            assertFailsWith<BufferOverflowException>("$label: one byte short") { write(heap.allocate((expected.size - 1).bytes)) }
         }
     }
 
@@ -158,7 +158,7 @@ class EncodeIntoAgreementTest {
         write: (WriteBuffer) -> Unit,
     ) {
         // At an offset, twice in a row: the frame starts at position() and leaves it past the end.
-        val offset = heap.allocate(3 + 2 * expected.size)
+        val offset = heap.allocate((3 + 2 * expected.size).bytes)
         offset.writeByte(1)
         offset.writeByte(2)
         offset.writeByte(3)
@@ -170,12 +170,12 @@ class EncodeIntoAgreementTest {
 
         // Into a chain: encodeInto takes any WriteBuffer. Small links put boundaries inside every
         // part; capped at ~64 links so a multi-MiB body stays cheap on the JS runtimes.
-        val pool = BufferPool(defaultBufferSize = maxOf(CHAIN_LINK_BYTES, expected.size / CHAIN_MAX_LINKS))
+        val pool = BufferPool(defaultBufferSize = maxOf(CHAIN_LINK_BYTES, expected.size / CHAIN_MAX_LINKS).bytes)
         val chain = ChainedWriteBuffer(pool)
         try {
             write(chain)
             chain.seal()
-            val out = heap.allocate(expected.size)
+            val out = heap.allocate(expected.size.bytes)
             chain.copyTo(out)
             out.resetForRead()
             assertContentEquals(expected, out.bytes(), "$label: chained destination")
@@ -290,10 +290,10 @@ class EncodeIntoAgreementTest {
         assertFailsWith<EncodeException> { exactMqtt.encode(over, EncodeContext.Empty, heap) }
         val e =
             assertFailsWith<LengthPrefixOverflowException> {
-                exactMqtt.encodeInto(heap.allocate(70_000), over, EncodeContext.Empty)
+                exactMqtt.encodeInto(heap.allocate(70_000.bytes), over, EncodeContext.Empty)
             }
-        assertEquals(65_536, e.byteCount)
-        assertEquals(65_535L, e.maxBytes)
+        assertEquals(65_536.bytes, e.byteCount)
+        assertEquals(65_535L.bytes, e.maxBytes)
     }
 
     @Test
@@ -301,16 +301,16 @@ class EncodeIntoAgreementTest {
         val packet = MqttPacket.Publish(topic = "a" + Char(0xD800) + "b", payload = blob(2))
         // Strict, fixed at compile time, rejects it on both paths.
         assertFailsWith<MalformedTextException> { exactMqtt.encode(packet, EncodeContext.Empty, heap) }
-        assertFailsWith<MalformedTextException> { exactMqtt.encodeInto(heap.allocate(64), packet, EncodeContext.Empty) }
+        assertFailsWith<MalformedTextException> { exactMqtt.encodeInto(heap.allocate(64.bytes), packet, EncodeContext.Empty) }
     }
 
     @Test
     fun anUnsizedPartIsStagedThroughAChain() {
         UnsizedBlobCodec.encodedInto = emptyList()
-        unsizedMqtt.encodeInto(heap.allocate(64), MqttPacket.Publish(topic = "t", payload = blob(5)), EncodeContext.Empty)
+        unsizedMqtt.encodeInto(heap.allocate(64.bytes), MqttPacket.Publish(topic = "t", payload = blob(5)), EncodeContext.Empty)
         assertEquals(listOf("ChainedWriteBuffer"), UnsizedBlobCodec.encodedInto)
         UnsizedBlobCodec.encodedInto = emptyList()
-        exactMqtt.encodeInto(heap.allocate(64), MqttPacket.Publish(topic = "t", payload = blob(5)), EncodeContext.Empty)
+        exactMqtt.encodeInto(heap.allocate(64.bytes), MqttPacket.Publish(topic = "t", payload = blob(5)), EncodeContext.Empty)
         assertEquals(emptyList(), UnsizedBlobCodec.encodedInto)
     }
 
@@ -319,9 +319,9 @@ class EncodeIntoAgreementTest {
         // A Default-order field staged through a chain must land in the destination's order.
         val packet = MqttPacket.Publish(MqttFixedHeader(0x32u), "t", PacketId(0x0102u), blob(3))
         for (order in listOf(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)) {
-            val direct = heap.allocate(32, order)
+            val direct = heap.allocate(32.bytes, order)
             exactMqtt.encodeInto(direct, packet, EncodeContext.Empty)
-            val staged = heap.allocate(32, order)
+            val staged = heap.allocate(32.bytes, order)
             unsizedMqtt.encodeInto(staged, packet, EncodeContext.Empty)
             direct.resetForRead()
             staged.resetForRead()
@@ -351,7 +351,7 @@ class EncodeIntoAgreementTest {
                 ),
             )
         for (packet in packets) {
-            val out = heap.allocate(1024, ByteOrder.LITTLE_ENDIAN)
+            val out = heap.allocate(1024.bytes, ByteOrder.LITTLE_ENDIAN)
             exactMqtt.encodeInto(out, packet, EncodeContext.Empty)
             out.resetForRead()
             if (packet is MqttPacket.Publish) {
@@ -421,7 +421,7 @@ class EncodeIntoAgreementTest {
         }
         val unknownRaw =
             heap
-                .allocate(3)
+                .allocate(3.bytes)
                 .also { it.writeByte(9) }
                 .also { it.writeByte(8) }
                 .also { it.writeByte(7) }
@@ -436,7 +436,7 @@ class EncodeIntoAgreementTest {
             check("fc $op", ForwardCompatibleOpCodec.encode(op, ctx, heap)) { ForwardCompatibleOpCodec.encodeInto(it, op, ctx) }
         }
         assertEquals(3, unknownRaw.remaining(), "the preserved payload is copied, not consumed")
-        val raw = { n: Int -> heap.allocate(n).also { b -> repeat(n) { b.writeByte(it.toByte()) } }.also { it.resetForRead() } }
+        val raw = { n: Int -> heap.allocate(n.bytes).also { b -> repeat(n) { b.writeByte(it.toByte()) } }.also { it.resetForRead() } }
         val frames =
             listOf(
                 Http3FcFrame.Data(payload = raw(5)),
@@ -474,13 +474,15 @@ class EncodeIntoAgreementTest {
                 override fun wireSize(
                     value: Blob,
                     context: EncodeContext,
-                ): WireSize = WireSize.exact(value.bytes.remaining() + 1)
+                ): WireSize = WireSize.exact((value.bytes.remaining() + 1).bytes)
             }
         val e =
             assertFailsWith<com.ditchoom.buffer.codec.EncodedSizeMismatchException> {
-                MqttPacketCodec(liar).encodeInto(heap.allocate(64), MqttPacket.Publish(topic = "t", payload = blob(4)), EncodeContext.Empty)
+                MqttPacketCodec(
+                    liar,
+                ).encodeInto(heap.allocate(64.bytes), MqttPacket.Publish(topic = "t", payload = blob(4)), EncodeContext.Empty)
             }
-        assertEquals(e.declaredBytes, e.writtenBytes + 1)
+        assertEquals(e.declaredBytes, e.writtenBytes + 1.bytes)
         assertIs<EncodeException>(e)
     }
 }
@@ -506,7 +508,7 @@ private object HandMqtt {
         }
 
         fun text(s: String) {
-            val b = BufferFactory.managed().allocate(policy.size(s) + 1)
+            val b = BufferFactory.managed().allocate((policy.size(s) + 1).bytes)
             b.writeText(s, policy)
             b.resetForRead()
             short(b.remaining())

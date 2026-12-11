@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 
 /*
  * Bridges the HPKE per-message AEAD ops onto the landed AEAD primitive family, keyed by the
@@ -54,7 +55,7 @@ internal suspend fun hpkeAeadSeal(
             if (!chaChaPolyReachable) {
                 throw UnsupportedOperationException("ChaCha20-Poly1305 is not supported on this platform")
             }
-            val dest = factory.allocate(plaintext.remaining() + AEAD_TAG_BYTES)
+            val dest = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
             chaChaPolySeal(key, nonce, aad, plaintext, dest)
             dest.resetForRead()
             dest
@@ -78,7 +79,7 @@ internal suspend fun hpkeAeadOpen(
             require(ciphertextAndTag.remaining() >= AEAD_TAG_BYTES) {
                 "ciphertext too short: need at least $AEAD_TAG_BYTES bytes"
             }
-            val dest = factory.allocate(ciphertextAndTag.remaining() - AEAD_TAG_BYTES)
+            val dest = factory.allocate((ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
             chaChaPolyOpen(key, nonce, aad, ciphertextAndTag, dest)
             dest.resetForRead()
             dest

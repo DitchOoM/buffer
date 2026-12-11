@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.count
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -88,7 +89,7 @@ class CountBackPatchGapsCodecTest {
         // element to BackPatch even though CountInnerFixed is all-fixed; the
         // list must inherit BackPatch instead of CCEing on the Exact cast.
         val msg = CountNestedEntryList(entries = listOf(CountNestedEntry(CountInnerFixed(5))))
-        assertEquals(WireSize.exact(3), CountNestedEntryListCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(3.bytes), CountNestedEntryListCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test

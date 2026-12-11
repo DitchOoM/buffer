@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.payload
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.assertNotAFrameDetector
@@ -42,7 +43,7 @@ class MqttPublishV3ConcreteCodecTest {
                         data = byteArrayOf(0xDE.toByte(), 0xAD.toByte(), 0xBE.toByte(), 0xEF.toByte()),
                     ),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3ConcreteCodec.encode(buf, msg, EncodeContext.Empty)
         val written = buf.position()
         // 1 (header) + 2 (topic prefix) + 3 (topic body) + 2 (packetId) +
@@ -86,7 +87,7 @@ class MqttPublishV3ConcreteCodecTest {
                         data = ByteArray(64) { (it * 7).toByte() },
                     ),
             )
-        val buf = BufferFactory.Default.allocate(256, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(256.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3ConcreteCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = MqttPublishV3ConcreteCodec.decode(buf, DecodeContext.Empty)
@@ -106,7 +107,7 @@ class MqttPublishV3ConcreteCodecTest {
                 packetId = PacketId(1u),
                 payload = JpegImage(2u, 3u, byteArrayOf(0x11, 0x22, 0x33)),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3ConcreteCodec.encode(buf, original, EncodeContext.Empty)
         val publishBytes = buf.position()
         // Append trailing bytes that the publish decode must NOT read.
@@ -170,7 +171,7 @@ class MqttPublishV3ConcreteCodecTest {
                 packetId = PacketId(7u),
                 payload = JpegImage(1u, 1u, byteArrayOf(0x42)),
             )
-        val buf = BufferFactory.Default.allocate(32, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(32.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3ConcreteCodec.encode(buf, msg, EncodeContext.Empty)
         assertTrue(buf.position() > 0, "generated encode delegated to JpegImageCodec without throwing")
     }

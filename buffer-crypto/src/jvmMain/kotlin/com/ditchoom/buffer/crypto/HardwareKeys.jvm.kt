@@ -3,6 +3,7 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -191,7 +192,7 @@ internal class Tpm2Pkcs11HardwareKeyProvider(
                     val signer = Signature.getInstance(ECDSA_SHA256, p11).apply { initSign(privateKey) }
                     signer.update(message.slice().remainingBytes())
                     val der = signer.sign()
-                    val out: PlatformBuffer = factory.allocate(der.size)
+                    val out: PlatformBuffer = factory.allocate(der.size.bytes)
                     out.writeBytes(der)
                     out.resetForRead()
                     out

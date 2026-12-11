@@ -15,7 +15,7 @@ class JsNativeDataContentTests {
     @Test
     fun toNativeDataPreservesContent() {
         val data = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55)
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -33,7 +33,7 @@ class JsNativeDataContentTests {
     @Test
     fun toMutableNativeDataPreservesContent() {
         val data = byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte())
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -48,7 +48,7 @@ class JsNativeDataContentTests {
 
     @Test
     fun toNativeDataPartialBufferPreservesContent() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeInt(0x01020304)
         buf.writeInt(0x05060708)
         buf.resetForRead()
@@ -65,7 +65,7 @@ class JsNativeDataContentTests {
 
     @Test
     fun toMutableNativeDataMutationReflectsInJsBuffer() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         buf.writeBytes(byteArrayOf(1, 2, 3, 4))
         buf.resetForRead()
 
@@ -85,7 +85,7 @@ class JsNativeDataContentTests {
     @Test
     fun toNativeDataFromManagedBufferPreservesContent() {
         val data = byteArrayOf(10, 20, 30, 40, 50)
-        val buf = BufferFactory.managed().allocate(data.size)
+        val buf = BufferFactory.managed().allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -97,7 +97,7 @@ class JsNativeDataContentTests {
 
     @Test
     fun zeroLengthToNativeData() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.resetForRead()
         val nativeData = buf.toNativeData()
         assertEquals(0, nativeData.arrayBuffer.byteLength)
@@ -105,7 +105,7 @@ class JsNativeDataContentTests {
 
     @Test
     fun intRoundTripViaNativeData() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         buf.writeInt(0xDEADBEEF.toInt())
         buf.resetForRead()
 

@@ -21,7 +21,7 @@ All `JvmBuffer` instances are `Parcelable`:
 
 ```kotlin
 // In your Service
-val buffer = BufferFactory.shared().allocate(1024)
+val buffer = BufferFactory.shared().allocate(1024.bytes)
 buffer.writeBytes(imageData)
 buffer.resetForRead()
 
@@ -57,7 +57,7 @@ On older devices, uses `ParcelFileDescriptor` pipes:
 
 ```kotlin
 // Same API, but data is piped through file descriptors
-val buffer = BufferFactory.shared().allocate(1024)
+val buffer = BufferFactory.shared().allocate(1024.bytes)
 // Works on all Android versions, but with copy overhead on old devices
 ```
 

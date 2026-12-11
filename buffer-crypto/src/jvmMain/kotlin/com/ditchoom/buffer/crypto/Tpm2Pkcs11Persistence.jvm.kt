@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.toByteArray
 import java.io.ByteArrayInputStream
 import java.security.PublicKey
@@ -116,9 +117,9 @@ private fun rdnSequence(cn: String): ReadBuffer =
  * `0x40..0x7F`, so the encoding is positive and minimal without a sign-padding octet.
  */
 private fun positiveSerial(): ReadBuffer {
-    val bytes = cryptoRandom(SERIAL_BYTES, BufferFactory.Default)
+    val bytes = cryptoRandom(SERIAL_BYTES.bytes, BufferFactory.Default)
     val lead = bytes.readByte().toInt() and LEAD_CLAMP_MASK or LEAD_SET_BIT
-    val out = BufferFactory.Default.allocate(SERIAL_BYTES)
+    val out = BufferFactory.Default.allocate(SERIAL_BYTES.bytes)
     out.writeByte(lead.toByte())
     out.write(bytes)
     out.resetForRead()
@@ -137,7 +138,7 @@ private fun der(
             contentLength < ONE_BYTE_LENGTH_MAX -> 2
             else -> 3
         }
-    val out = BufferFactory.Default.allocate(1 + lengthBytes + contentLength)
+    val out = BufferFactory.Default.allocate((1 + lengthBytes + contentLength).bytes)
     out.writeByte(tag.toByte())
     when (lengthBytes) {
         1 -> out.writeByte(contentLength.toByte())

@@ -61,7 +61,7 @@ class TextWidthTest {
         assertEquals(2, policy.charWidth.min)
         assertEquals(4, policy.charWidth.max)
         assertEquals(WireSize.between(20.bytes, 40.bytes, 20.bytes), WireSize.text(10, policy))
-        assertEquals(WireSize.exact(0), WireSize.text(0, policy))
+        assertEquals(WireSize.exact(0.bytes), WireSize.text(0, policy))
     }
 
     @Test
@@ -77,7 +77,7 @@ class TextWidthTest {
                 NoDecoder,
             )
         assertEquals(WireSize.atLeast(0.bytes, 10.bytes), WireSize.text(10, silent))
-        assertEquals(WireSize.exact(0), WireSize.text(0, silent))
+        assertEquals(WireSize.exact(0.bytes), WireSize.text(0, silent))
     }
 
     @Test
@@ -119,9 +119,9 @@ class TextWidthTest {
     @Test
     fun offThreadIsDecidedByTheRangeAlone() {
         val link = 8 * 1024
-        assertEquals(false, WireSize.exact(100).shouldEncodeOffThread())
-        assertEquals(false, WireSize.exact(link).shouldEncodeOffThread())
-        assertEquals(true, WireSize.exact(link + 1).shouldEncodeOffThread())
+        assertEquals(false, WireSize.exact(100.bytes).shouldEncodeOffThread())
+        assertEquals(false, WireSize.exact(link.bytes).shouldEncodeOffThread())
+        assertEquals(true, WireSize.exact((link + 1).bytes).shouldEncodeOffThread())
         assertEquals(false, WireSize.between(1.bytes, 4.bytes).shouldEncodeOffThread())
         assertEquals(true, WireSize.between(1.bytes, (link + 1).bytes).shouldEncodeOffThread())
         assertEquals(false, WireSize.atMost(link.bytes).shouldEncodeOffThread())

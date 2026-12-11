@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.use
 
@@ -35,8 +36,8 @@ internal fun deriveFromRawSecret(
     // Contract: [rawSecret] is handed in read-ready (position 0 .. limit = secret length). We must
     // NOT resetForRead here — on an already-read-ready buffer that would collapse the limit to 0.
     return try {
-        require(rawSecret.remaining() == curve.sharedSecretBytes) {
-            "${curve.curveName} raw secret must be ${curve.sharedSecretBytes} bytes, was ${rawSecret.remaining()}"
+        require(rawSecret.remaining().bytes == curve.sharedSecretBytes) {
+            "${curve.curveName} raw secret must be ${curve.sharedSecretBytes.inWholeBytes} bytes, was ${rawSecret.remaining()}"
         }
         // The all-zero-secret rejection is the RFC 7748 §6.1 contributory-behaviour check and is
         // **X25519-specific**: on Curve25519 an all-zero output is the unambiguous signal of a
@@ -74,4 +75,4 @@ internal val secureScratch: BufferFactory get() = BufferFactory.deterministic().
 internal inline fun <R> withSecureScratch(
     size: Int,
     block: (PlatformBuffer) -> R,
-): R = secureScratch.allocate(size).use(block)
+): R = secureScratch.allocate(size.bytes).use(block)

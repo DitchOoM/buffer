@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.PeekOutcome
@@ -221,7 +222,7 @@ class MqttFullPacketSetCodecTest {
         try {
             val dripSource = encodeViaDispatcher(original)
             for (i in 0 until expectedTotalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(dripSource.readByte())
                 one.resetForRead()
                 dripStream.append(one)
@@ -231,7 +232,7 @@ class MqttFullPacketSetCodecTest {
                     "${original::class.simpleName} after ${i + 1} of $expectedTotalBytes bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(dripSource.readByte())
             last.resetForRead()
             dripStream.append(last)

@@ -21,9 +21,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object WrappedLabelCodec : BoundedCodec<WrappedLabel>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atMost(65_535.bytes)
+  override val wireSize: WireSize = WireSize.exact(2.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: WrappedLabel, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.label.length, Utf8.Strict)
+  override fun wireSize(`value`: WrappedLabel, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + WireSize.text(value.label.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WrappedLabel {
     val labelPrefixRaw = buffer.readShort()
@@ -62,7 +62,7 @@ public object WrappedLabelCodec : BoundedCodec<WrappedLabel>, FrameDetector {
     val labelPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val labelPrefix = ((labelPrefixB0 shl 8) or labelPrefixB1).toUInt()
     if (labelPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + labelPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + labelPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + labelPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

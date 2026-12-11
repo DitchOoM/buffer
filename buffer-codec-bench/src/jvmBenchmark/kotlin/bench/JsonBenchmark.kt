@@ -13,6 +13,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import org.openjdk.jmh.annotations.Benchmark
 import org.openjdk.jmh.annotations.BenchmarkMode
 import org.openjdk.jmh.annotations.Fork
@@ -48,11 +49,11 @@ open class JsonBenchmark {
     fun setup() {
         val t = Text.valueOf(text)
         values = Array(N) { customer(it, t) }
-        output = BufferFactory.Default.allocate(N * 1024)
+        output = BufferFactory.Default.allocate((N * 1024).bytes)
         encodeString(values, output)
         len = output.position()
         output.resetForRead()
-        input = BufferFactory.Default.allocate(len).apply { write(output); resetForRead() }
+        input = BufferFactory.Default.allocate(len.bytes).apply { write(output); resetForRead() }
         System.err.println("JsonBenchmark $text: ${len / N} B/msg")
     }
 

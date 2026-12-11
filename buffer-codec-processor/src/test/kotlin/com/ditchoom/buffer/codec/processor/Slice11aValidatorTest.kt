@@ -47,6 +47,7 @@ class Slice11aValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
                 import com.ditchoom.buffer.codec.annotations.UseCodec
                 import com.ditchoom.buffer.codec.annotations.When
+                import com.ditchoom.buffer.bytes
 
                 object IntPassthroughCodec : Codec<Int> {
                     override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
@@ -54,7 +55,7 @@ class Slice11aValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Int, context: EncodeContext) {
                         buffer.writeInt(value)
                     }
-                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact(4)
+                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact(4.bytes)
                 }
 
                 @ProtocolMessage

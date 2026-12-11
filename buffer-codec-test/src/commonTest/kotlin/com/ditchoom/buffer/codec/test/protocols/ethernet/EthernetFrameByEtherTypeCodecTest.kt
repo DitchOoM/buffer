@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.ethernet
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -44,7 +45,7 @@ class EthernetFrameByEtherTypeCodecTest {
 
     @Test
     fun decodeRoutesByExactEtherTypeBytes() {
-        val buf = BufferFactory.Default.allocate(2, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(2.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x86.toByte())
         buf.writeByte(0xDD.toByte())
         buf.resetForRead()
@@ -57,7 +58,7 @@ class EthernetFrameByEtherTypeCodecTest {
     fun decodeUnmatchedEtherTypeThrows() {
         // 0x0000 is in UShort range but isn't a named variant — dispatcher
         // else branch fires with a DecodeException.
-        val buf = BufferFactory.Default.allocate(2, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(2.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x00)
         buf.writeByte(0x00)
         buf.resetForRead()
@@ -76,7 +77,7 @@ class EthernetFrameByEtherTypeCodecTest {
             EthernetFrameByEtherType.VlanTag(),
             EthernetFrameByEtherType.Ipv6(),
         )) {
-            assertEquals(WireSize.exact(2), EthernetFrameByEtherTypeCodec.wireSize(v, EncodeContext.Empty))
+            assertEquals(WireSize.exact(2.bytes), EthernetFrameByEtherTypeCodec.wireSize(v, EncodeContext.Empty))
         }
     }
 
@@ -84,7 +85,7 @@ class EthernetFrameByEtherTypeCodecTest {
         original: EthernetFrameByEtherType,
         expectedBytes: ByteArray,
     ) {
-        val buf = BufferFactory.Default.allocate(2, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(2.bytes, ByteOrder.BIG_ENDIAN)
         EthernetFrameByEtherTypeCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(2, buf.remaining())

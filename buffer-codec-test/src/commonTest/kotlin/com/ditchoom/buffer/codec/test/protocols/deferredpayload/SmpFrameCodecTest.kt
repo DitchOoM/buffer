@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -159,7 +160,7 @@ class SmpFrameCodecTest {
      */
     @Test
     fun underReadingPayloadCodecIsRejected() {
-        val buf = BufferFactory.Default.allocate(32)
+        val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeUShort(4u)
         buf.writeString("abcd")
         buf.resetForRead()
@@ -389,7 +390,7 @@ class SmpFrameCodecTest {
     /** `complete()` enforces the same consumption contract as `decode()`. */
     @Test
     fun completeRejectsAnUnderReadingPayloadCodec() {
-        val buf = BufferFactory.Default.allocate(32)
+        val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeUShort(4u)
         buf.writeString("abcd")
         buf.resetForRead()
@@ -488,12 +489,12 @@ class SmpFrameCodecTest {
         )
 
     private fun singleByte(b: Byte) =
-        BufferFactory.Default.allocate(1).also {
+        BufferFactory.Default.allocate(1.bytes).also {
             it.writeByte(b)
             it.resetForRead()
         }
 
     private fun encode(value: SmpFrame) = buildBuffer { SmpFrameCodec.encode(it, value, EncodeContext.Empty) }
 
-    private fun buildBuffer(write: (PlatformBuffer) -> Unit) = BufferFactory.Default.allocate(256).also(write)
+    private fun buildBuffer(write: (PlatformBuffer) -> Unit) = BufferFactory.Default.allocate(256.bytes).also(write)
 }

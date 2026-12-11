@@ -44,7 +44,7 @@ For FFI/JNI interop or zero-copy I/O where you want native memory freed immediat
 waiting on GC), use `BufferFactory.deterministic()` with `.use { }`:
 
 ```kotlin
-BufferFactory.deterministic().allocate(8192).use { buffer ->
+BufferFactory.deterministic().allocate(8192.bytes).use { buffer ->
     buffer.writeInt(42)
     buffer.resetForRead()
     val value = buffer.readInt()
@@ -269,10 +269,10 @@ destBuffer.write(sourceBuffer)
 
 ```kotlin
 // JS interop: use Default (LinearBuffer)
-val interopBuffer = BufferFactory.Default.allocate(1024)
+val interopBuffer = BufferFactory.Default.allocate(1024.bytes)
 
 // Compute workloads: use managed (ByteArrayBuffer)
-val computeBuffer = BufferFactory.managed().allocate(1024)
+val computeBuffer = BufferFactory.managed().allocate(1024.bytes)
 ```
 
 WASM benchmark results:
@@ -346,12 +346,12 @@ val slice = buffer.readBytes(length)
 ```kotlin
 // Anti-pattern
 repeat(1000) {
-    val buffer = BufferFactory.Default.allocate(1024)
+    val buffer = BufferFactory.Default.allocate(1024.bytes)
     // ...
 }
 
 // Better: pool or reuse
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 repeat(1000) {
     buffer.resetForWrite()
     // ...

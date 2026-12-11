@@ -49,7 +49,7 @@ class EncodedOwnershipTest {
     fun theBytesAreTheValueWhereverTheLinksSplit() {
         val count = 5_000 // 40_001 bytes: five links of 8 KB, the longs falling at every alignment against a link end
         LongRunCodec.encodeOwned(count).use { encoded ->
-            val copy: PlatformBuffer = BufferFactory.managed().allocate(encoded.size.toIntOrThrow())
+            val copy: PlatformBuffer = BufferFactory.managed().allocate(encoded.size.toIntOrThrow().bytes)
             encoded.copyTo(copy)
             copy.resetForRead()
             assertEquals(0x5A, copy.readByte().toInt())
@@ -66,7 +66,7 @@ class EncodedOwnershipTest {
         val body = 30_000
         BackfilledPrefixCodec.encodeOwned(body).use { encoded ->
             encoded.fold(single = { fail("a 30 KB body is several links") }, chain = { })
-            val copy = BufferFactory.managed().allocate(encoded.size.toIntOrThrow())
+            val copy = BufferFactory.managed().allocate(encoded.size.toIntOrThrow().bytes)
             encoded.copyTo(copy)
             copy.resetForRead()
             assertEquals(body, copy.readInt())
@@ -167,7 +167,7 @@ class EncodedOwnershipTest {
         val encoded = LongRunCodec.encodeOwned(10)
         encoded.close()
         assertFailsWith<EncodedReleasedException> { encoded.forEachLink { } }
-        assertFailsWith<EncodedReleasedException> { encoded.copyTo(BufferFactory.managed().allocate(64)) }
+        assertFailsWith<EncodedReleasedException> { encoded.copyTo(BufferFactory.managed().allocate(64.bytes)) }
     }
 
     // ===== Forced interleavings: the producer and the consumer are stopped at named points =====
@@ -253,8 +253,8 @@ class EncodedOwnershipTest {
         val idle = idleLinks()
         val prepared = LongRunCodec.prepare(5_000)
         assertEquals((1 + 8 * 5_000).bytes, prepared.size)
-        val first = BufferFactory.managed().allocate(prepared.size.toIntOrThrow())
-        val second = BufferFactory.managed().allocate(prepared.size.toIntOrThrow())
+        val first = BufferFactory.managed().allocate(prepared.size.toIntOrThrow().bytes)
+        val second = BufferFactory.managed().allocate(prepared.size.toIntOrThrow().bytes)
         prepared.writeTo(first)
         prepared.writeTo(second)
         first.resetForRead()

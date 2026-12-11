@@ -14,9 +14,9 @@ import java.nio.ByteBuffer
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size).order(byteOrder.toJava()))
+        ): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size.toIntOrThrow()).order(byteOrder.toJava()))
 
         override fun wrap(
             array: ByteArray,
@@ -27,9 +27,9 @@ internal actual val defaultBufferFactory: BufferFactory =
 internal actual val managedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = HeapJvmBuffer(ByteBuffer.allocate(size).order(byteOrder.toJava()))
+        ): PlatformBuffer = HeapJvmBuffer(ByteBuffer.allocate(size.toIntOrThrow()).order(byteOrder.toJava()))
 
         override fun wrap(
             array: ByteArray,
@@ -40,7 +40,7 @@ internal actual val managedBufferFactory: BufferFactory =
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             // Tier 1 — `Unsafe.invokeCleaner` (host JVM 9+). The Android
@@ -62,12 +62,12 @@ private val deterministicFactoryInstance: BufferFactory =
             // reflection lookup.
             if (invokeCleanerFn != null) {
                 return AndroidDeterministicDirectJvmBuffer(
-                    ByteBuffer.allocateDirect(size).order(byteOrder.toJava()),
+                    ByteBuffer.allocateDirect(size.toIntOrThrow()).order(byteOrder.toJava()),
                 )
             }
             // Tier 2 — Unsafe.allocateMemory + DirectByteBuffer ctor
             // reflection. The path real Android devices take.
-            return AndroidDeterministicUnsafeJvmBuffer.allocate(size, byteOrder)
+            return AndroidDeterministicUnsafeJvmBuffer.allocate(size.toIntOrThrow(), byteOrder)
         }
 
         override fun wrap(
@@ -82,12 +82,13 @@ internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferF
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && size > 0) {
+            val sizeBytes = size.toIntOrThrow()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && size > ByteCount.ZERO) {
                 try {
-                    val sharedMemory = SharedMemory.create(null, size)
+                    val sharedMemory = SharedMemory.create(null, sizeBytes)
                     return ParcelableSharedMemoryBuffer(
                         sharedMemory.mapReadWrite().order(byteOrder.toJava()),
                         sharedMemory,
@@ -96,7 +97,7 @@ internal actual val sharedBufferFactory: BufferFactory =
                     // Fall back to direct allocation if SharedMemory fails
                 }
             }
-            return DirectJvmBuffer(ByteBuffer.allocateDirect(size).order(byteOrder.toJava()))
+            return DirectJvmBuffer(ByteBuffer.allocateDirect(sizeBytes).order(byteOrder.toJava()))
         }
 
         override fun wrap(

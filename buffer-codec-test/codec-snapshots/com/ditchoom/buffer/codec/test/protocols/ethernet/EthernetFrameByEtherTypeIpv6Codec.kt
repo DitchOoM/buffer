@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.ethernet
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -15,7 +16,7 @@ import kotlin.Int
 
 public object EthernetFrameByEtherTypeIpv6Codec : BoundedCodec<EthernetFrameByEtherType.Ipv6>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(2)
+  override val wireSize: WireSize = WireSize.exact(2.bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EthernetFrameByEtherType.Ipv6 {
     val etherType = EtherType(buffer.readUShort())

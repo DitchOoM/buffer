@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice10e
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttCodec
@@ -58,7 +59,7 @@ class RemoteCommandCodecTest {
                         data = byteArrayOf(0x01, 0x02, 0x03, 0x04),
                     ),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         RemoteCommandCodec.encode(buf, original, EncodeContext.Empty)
         val written = buf.position()
         // 2 (id LP) + 11 (id "cmd/restart") + 4 (opcode) + 4 (data) = 21
@@ -84,7 +85,7 @@ class RemoteCommandCodecTest {
                 id = "x",
                 payload = RemoteCommandPayload(opcode = 0x12345678u, data = byteArrayOf()),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         RemoteCommandCodec.encode(buf, msg, EncodeContext.Empty)
         buf.resetForRead()
         val actual = buf.readByteArray(buf.remaining())

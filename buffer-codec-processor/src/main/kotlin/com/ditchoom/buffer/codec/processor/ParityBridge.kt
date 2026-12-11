@@ -257,6 +257,7 @@ internal class ParityBridge {
                 .joinToString(",\n            ") { (f, r) -> "${f.name} = $r" }
         return buildString {
             append(HEADER)
+            append("import com.ditchoom.buffer.ByteCount\n")
             append("import com.ditchoom.buffer.ReadBuffer\n")
             append("import com.ditchoom.buffer.WriteBuffer\n")
             append("import com.ditchoom.buffer.codec.Codec\n")
@@ -273,7 +274,7 @@ internal class ParityBridge {
             append("    override fun lentEncode(\n        out: WriteBuffer,\n        value: $type,\n    ) {\n")
             append("        $lent.encodeInto(out, $args)\n    }\n\n")
             append(
-                "    override fun lentPeek(\n        input: ReadBuffer,\n        maxPacketBytes: Int,\n    ): FramePeek = ${b.packet.root.framesName}.peek(input, maxPacketBytes)\n\n",
+                "    override fun lentPeek(\n        input: ReadBuffer,\n        maxPacketBytes: ByteCount,\n    ): FramePeek = ${b.packet.root.framesName}.peek(input, maxPacketBytes.toIntClamped())\n\n",
             )
             append("    override fun lentDecode(\n        input: ReadBuffer,\n        frame: FixedHeader,\n    ): $type {\n")
             append("        val head = $lent.head(input, frame)\n")

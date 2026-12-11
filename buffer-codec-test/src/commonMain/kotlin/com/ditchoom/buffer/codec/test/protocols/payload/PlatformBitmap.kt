@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.payload
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 
 /**
@@ -72,7 +73,7 @@ fun platformBitmapOf(
     height: Int,
     pixels: ByteArray,
 ): PlatformBitmap {
-    val buf = testFixtureFactory.allocate(pixels.size)
+    val buf = testFixtureFactory.allocate(pixels.size.bytes)
     buf.writeBytes(pixels)
     buf.resetForRead()
     return bitmapFrom(width, height, buf)

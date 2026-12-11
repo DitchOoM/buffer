@@ -29,12 +29,12 @@ import kotlin.test.assertTrue
  * Apple, Int8Array on JS.
  */
 class PooledSliceLifecycleTests {
-    private fun newPool(size: Int = 1024): BufferPool = BufferPool(maxPoolSize = 4, defaultBufferSize = size)
+    private fun newPool(size: Int = 1024): BufferPool = BufferPool(maxPoolSize = 4, defaultBufferSize = size.bytes)
 
     @Test
     fun sliceFreeNativeMemoryReleasesParentReference() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         val slice = chunk.slice()
         assertTrue(slice is PoolReleasable, "PooledBuffer.slice() must return a PoolReleasable wrapper")
 
@@ -60,7 +60,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun chunkFreeAloneDoesNotReturnBufferWhileSliceOutstanding() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         val slice = chunk.slice()
 
         chunk.freeNativeMemory()
@@ -75,7 +75,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun sliceFreeAloneDoesNotReturnBufferWhileChunkOutstanding() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         val slice = chunk.slice()
 
         slice.freeNativeMemory()
@@ -89,7 +89,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun multipleOutstandingSlicesAllMustBeFreedBeforeRecycle() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         val s1 = chunk.slice()
         val s2 = chunk.slice()
         val s3 = chunk.slice()
@@ -107,7 +107,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun nestedSliceOfSliceParticipatesInRefcounting() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         val outerSlice = chunk.slice()
         val innerSlice = outerSlice.slice()
 
@@ -123,7 +123,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun releasedSliceIsIdempotent() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         val slice = chunk.slice()
         chunk.freeNativeMemory()
         slice.freeNativeMemory()
@@ -138,7 +138,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun recycledChunkSurvivesAcquireReleaseCycles() {
         val pool = newPool()
-        val firstChunk = pool.acquire(256) as PlatformBuffer
+        val firstChunk = pool.acquire(256.bytes) as PlatformBuffer
         val firstSlice = firstChunk.slice()
         firstChunk.freeNativeMemory()
         firstSlice.freeNativeMemory()
@@ -146,7 +146,7 @@ class PooledSliceLifecycleTests {
         val statsAfter1 = pool.stats()
         assertEquals(1, statsAfter1.currentPoolSize)
 
-        val secondChunk = pool.acquire(256) as PlatformBuffer
+        val secondChunk = pool.acquire(256.bytes) as PlatformBuffer
         val statsAfter2 = pool.stats()
         assertEquals(0, statsAfter2.currentPoolSize, "Re-acquire must pull from pool, leaving it empty")
         assertTrue(statsAfter2.poolHits >= 1, "Second acquire must be a pool hit, not a miss")
@@ -164,7 +164,7 @@ class PooledSliceLifecycleTests {
         val iterations = 200
 
         repeat(iterations) {
-            val chunk = pool.acquire(256) as PlatformBuffer
+            val chunk = pool.acquire(256.bytes) as PlatformBuffer
             chunk.writeInt(0xCAFEBABE.toInt())
             val slice = chunk.slice()
             chunk.freeNativeMemory()
@@ -190,7 +190,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun useReturnsPooledChunkToPool() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
 
         chunk.use { it.writeInt(0xCAFEBABE.toInt()) }
 
@@ -202,7 +202,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun useOnPooledSliceReleasesParentReference() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
         val slice = chunk.slice()
 
         chunk.freeNativeMemory()
@@ -217,7 +217,7 @@ class PooledSliceLifecycleTests {
     @Test
     fun useReleasesPooledChunkOnException() {
         val pool = newPool()
-        val chunk = pool.acquire(256) as PlatformBuffer
+        val chunk = pool.acquire(256.bytes) as PlatformBuffer
 
         val marker = RuntimeException("boom")
         val thrown =

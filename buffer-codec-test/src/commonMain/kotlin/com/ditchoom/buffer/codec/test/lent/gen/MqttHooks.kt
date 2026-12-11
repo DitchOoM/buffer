@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.lent.gen
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.codec.test.lent.mqtt.DecodeFailure
 import com.ditchoom.buffer.codec.test.lent.mqtt.EncodeRefusal
@@ -26,9 +27,9 @@ internal object MqttFailures : DecodeFailures<PacketType, WireField> {
 
     override fun tooLarge(
         message: PacketType,
-        totalBytes: Long,
-        limit: Int,
-    ): Nothing = fail(DecodeFailure.TooLarge(message, totalBytes, limit))
+        totalBytes: ByteCount,
+        limit: ByteCount,
+    ): Nothing = fail(DecodeFailure.TooLarge(message, totalBytes.inWholeBytes, limit.toIntOrThrow()))
 
     override fun incompleteFrame(
         message: PacketType,
@@ -103,13 +104,13 @@ internal object MqttEncodeFailures : EncodeFailures<PacketType, WireField> {
 
     override fun textTooLong(
         field: WireField,
-        bytes: Int,
-    ): Nothing = refuse(EncodeRefusal.TextTooLong(field, bytes))
+        bytes: ByteCount,
+    ): Nothing = refuse(EncodeRefusal.TextTooLong(field, bytes.toIntOrThrow()))
 
     override fun bytesTooLong(
         field: WireField,
-        bytes: Int,
-    ): Nothing = refuse(EncodeRefusal.BinaryTooLong(field, bytes))
+        bytes: ByteCount,
+    ): Nothing = refuse(EncodeRefusal.BinaryTooLong(field, bytes.toIntOrThrow()))
 
     override fun zeroNotAllowed(
         message: PacketType,

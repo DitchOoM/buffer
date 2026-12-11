@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -49,7 +50,7 @@ import kotlin.test.assertIs
  */
 class Http3FcFrameCodecTest {
     private fun buffer(bytes: ByteArray): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(bytes.size.coerceAtLeast(1))
+        val buf = BufferFactory.Default.allocate(bytes.size.coerceAtLeast(1).bytes)
         for (b in bytes) buf.writeByte(b)
         buf.resetForRead()
         return buf
@@ -69,7 +70,7 @@ class Http3FcFrameCodecTest {
     private fun decode(bytes: ByteArray): Http3FcFrame = Http3FcFrameCodec.decode(buffer(bytes), DecodeContext.Empty)
 
     private fun varint(value: ULong): ByteArray {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         QuicVarintCodec.encode(buf, value, EncodeContext.Empty)
         buf.resetForRead()
         return buf.toBytes()
@@ -247,7 +248,7 @@ class Http3FcFrameCodecTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

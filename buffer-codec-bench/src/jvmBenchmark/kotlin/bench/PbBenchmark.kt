@@ -1,6 +1,5 @@
 package bench
 
-import com.ditchoom.buffer.writeBytes
 import bench.mqtt.Text
 import bench.pb.BcOrder
 import bench.pb.BcOrderCodec
@@ -15,10 +14,12 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.toMutableNativeData
 import com.ditchoom.buffer.toNativeData
+import com.ditchoom.buffer.writeBytes
 import com.google.protobuf.CodedInputStream
 import com.google.protobuf.CodedOutputStream
 import com.google.protobuf.ExtensionRegistryLite
@@ -80,12 +81,12 @@ open class PbBenchmark {
         for (m in full) m.writeDelimitedTo(bos)
         val pb = bos.toByteArray()
         pbLen = pb.size
-        pbIn = BufferFactory.Default.allocate(pbLen).apply { writeBytes(pb); resetForRead() }
-        output = BufferFactory.Default.allocate(N * 400)
+        pbIn = BufferFactory.Default.allocate(pbLen.bytes).apply { writeBytes(pb); resetForRead() }
+        output = BufferFactory.Default.allocate((N * 400).bytes)
         for (m in bc) BcOrderCodec.encode(output, m, EncodeContext.Empty)
         bcLen = output.position()
         output.resetForRead()
-        bcIn = BufferFactory.Default.allocate(bcLen).apply { write(output); resetForRead() }
+        bcIn = BufferFactory.Default.allocate(bcLen.bytes).apply { write(output); resetForRead() }
         System.err.println("PbBenchmark $text: protobuf ${pbLen / N} B/msg, buffer-codec ${bcLen / N} B/msg")
     }
 

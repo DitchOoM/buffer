@@ -18,9 +18,9 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun emptyBuffersAreEqual() {
-        val a = BufferFactory.Default.allocate(0)
+        val a = BufferFactory.Default.allocate(0.bytes)
         a.resetForRead()
-        val b = BufferFactory.Default.allocate(0)
+        val b = BufferFactory.Default.allocate(0.bytes)
         b.resetForRead()
         assertEquals(a, b)
         assertEquals(a.hashCode(), b.hashCode())
@@ -29,7 +29,7 @@ class BufferComparisonEdgeCaseTests {
     @Test
     fun emptyBufferEqualsEmptyBuffer() {
         val a = ReadBuffer.EMPTY_BUFFER
-        val b = BufferFactory.Default.allocate(0)
+        val b = BufferFactory.Default.allocate(0.bytes)
         b.resetForRead()
         assertEquals(a, b)
         assertEquals(a.hashCode(), b.hashCode())
@@ -43,9 +43,9 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun emptyBufferNotEqualToNonEmpty() {
-        val empty = BufferFactory.Default.allocate(0)
+        val empty = BufferFactory.Default.allocate(0.bytes)
         empty.resetForRead()
-        val nonEmpty = BufferFactory.Default.allocate(1)
+        val nonEmpty = BufferFactory.Default.allocate(1.bytes)
         nonEmpty.writeByte(0x42)
         nonEmpty.resetForRead()
         assertNotEquals(empty, nonEmpty)
@@ -57,8 +57,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun singleByteMismatchAtPosition0() {
-        val a = BufferFactory.Default.allocate(8)
-        val b = BufferFactory.Default.allocate(8)
+        val a = BufferFactory.Default.allocate(8.bytes)
+        val b = BufferFactory.Default.allocate(8.bytes)
         for (i in 0 until 8) {
             a.writeByte(i.toByte())
             b.writeByte(i.toByte())
@@ -78,8 +78,8 @@ class BufferComparisonEdgeCaseTests {
     @Test
     fun singleByteMismatchAtLastPosition() {
         val size = 16
-        val a = BufferFactory.Default.allocate(size)
-        val b = BufferFactory.Default.allocate(size)
+        val a = BufferFactory.Default.allocate(size.bytes)
+        val b = BufferFactory.Default.allocate(size.bytes)
         for (i in 0 until size) {
             a.writeByte(i.toByte())
             b.writeByte(i.toByte())
@@ -96,8 +96,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun identicalBuffersMismatchReturnsNegativeOne() {
-        val a = BufferFactory.Default.allocate(32)
-        val b = BufferFactory.Default.allocate(32)
+        val a = BufferFactory.Default.allocate(32.bytes)
+        val b = BufferFactory.Default.allocate(32.bytes)
         for (i in 0 until 32) {
             a.writeByte(i.toByte())
             b.writeByte(i.toByte())
@@ -114,7 +114,7 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun sliceEqualsOriginalContent() {
-        val buf = BufferFactory.Default.allocate(10)
+        val buf = BufferFactory.Default.allocate(10.bytes)
         for (i in 0 until 10) buf.writeByte((i + 1).toByte())
         buf.resetForRead()
 
@@ -126,7 +126,7 @@ class BufferComparisonEdgeCaseTests {
         buf.setLimit(oldLimit)
 
         // Create equivalent buffer
-        val expected = BufferFactory.Default.allocate(4)
+        val expected = BufferFactory.Default.allocate(4.bytes)
         expected.writeByte(4)
         expected.writeByte(5)
         expected.writeByte(6)
@@ -143,7 +143,7 @@ class BufferComparisonEdgeCaseTests {
         val heap = BufferFactory.Default.wrap(heapData)
         // wrap() already returns buffer in read mode (position=0, limit=size)
 
-        val direct = BufferFactory.Default.allocate(5)
+        val direct = BufferFactory.Default.allocate(5.bytes)
         direct.writeBytes(heapData)
         direct.resetForRead()
 
@@ -158,8 +158,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun pooledBufferEqualsUnwrappedBuffer() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val pooled = pool.acquire(8)
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val pooled = pool.acquire(8.bytes)
             // Write raw bytes to avoid byte order differences
             pooled.writeBytes(byteArrayOf(0x11, 0x22, 0x33, 0x44))
             pooled.resetForRead()
@@ -175,8 +175,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun trackedSliceEqualsPlainBuffer() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val pooled = pool.acquire(16)
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val pooled = pool.acquire(16.bytes)
             // Write raw bytes to avoid byte order differences
             pooled.writeBytes(byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88.toByte()))
             pooled.resetForRead()
@@ -198,8 +198,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun hashCodeConsistentForSameContent() {
-        val a = BufferFactory.Default.allocate(8)
-        val b = BufferFactory.Default.allocate(8)
+        val a = BufferFactory.Default.allocate(8.bytes)
+        val b = BufferFactory.Default.allocate(8.bytes)
         a.writeLong(0x0102030405060708L)
         b.writeLong(0x0102030405060708L)
         a.resetForRead()
@@ -209,8 +209,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun hashCodeDiffersForDifferentContent() {
-        val a = BufferFactory.Default.allocate(4)
-        val b = BufferFactory.Default.allocate(4)
+        val a = BufferFactory.Default.allocate(4.bytes)
+        val b = BufferFactory.Default.allocate(4.bytes)
         a.writeInt(1)
         b.writeInt(2)
         a.resetForRead()
@@ -221,7 +221,7 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun hashCodeStableAcrossReads() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         buf.writeInt(42)
         buf.resetForRead()
         val hash1 = buf.hashCode()
@@ -238,14 +238,14 @@ class BufferComparisonEdgeCaseTests {
         // Buffer a: [1,2,3,4] at position 0
         // Buffer b: [0,0,1,2,3,4] at position 2
         // remaining bytes should be equal
-        val a = BufferFactory.Default.allocate(4)
+        val a = BufferFactory.Default.allocate(4.bytes)
         a.writeByte(1)
         a.writeByte(2)
         a.writeByte(3)
         a.writeByte(4)
         a.resetForRead()
 
-        val b = BufferFactory.Default.allocate(6)
+        val b = BufferFactory.Default.allocate(6.bytes)
         b.writeByte(0)
         b.writeByte(0)
         b.writeByte(1)
@@ -260,11 +260,11 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun contentEqualsWithDifferentCapacitySameRemaining() {
-        val small = BufferFactory.Default.allocate(4)
+        val small = BufferFactory.Default.allocate(4.bytes)
         small.writeInt(0xDEADBEEF.toInt())
         small.resetForRead()
 
-        val large = BufferFactory.Default.allocate(1024)
+        val large = BufferFactory.Default.allocate(1024.bytes)
         large.writeInt(0xDEADBEEF.toInt())
         large.resetForRead()
         large.setLimit(4)
@@ -274,7 +274,7 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun bufferNotEqualToNonBuffer() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         buf.writeInt(42)
         buf.resetForRead()
         assertFalse(bufferEquals(buf, "not a buffer"))
@@ -288,18 +288,18 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun mismatchBothEmpty() {
-        val a = BufferFactory.Default.allocate(0)
+        val a = BufferFactory.Default.allocate(0.bytes)
         a.resetForRead()
-        val b = BufferFactory.Default.allocate(0)
+        val b = BufferFactory.Default.allocate(0.bytes)
         b.resetForRead()
         assertEquals(-1, a.mismatch(b))
     }
 
     @Test
     fun mismatchOneEmptyOneNot() {
-        val empty = BufferFactory.Default.allocate(0)
+        val empty = BufferFactory.Default.allocate(0.bytes)
         empty.resetForRead()
-        val nonEmpty = BufferFactory.Default.allocate(4)
+        val nonEmpty = BufferFactory.Default.allocate(4.bytes)
         nonEmpty.writeInt(1)
         nonEmpty.resetForRead()
         assertEquals(0, empty.mismatch(nonEmpty))
@@ -308,11 +308,11 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun mismatchDifferentLengthsSamePrefix() {
-        val short = BufferFactory.Default.allocate(4)
+        val short = BufferFactory.Default.allocate(4.bytes)
         short.writeInt(0x01020304)
         short.resetForRead()
 
-        val long = BufferFactory.Default.allocate(8)
+        val long = BufferFactory.Default.allocate(8.bytes)
         long.writeInt(0x01020304)
         long.writeInt(0x05060708)
         long.resetForRead()

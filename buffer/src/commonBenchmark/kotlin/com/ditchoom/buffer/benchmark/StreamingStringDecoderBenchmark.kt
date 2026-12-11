@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.StreamingStringDecoder
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeString
@@ -63,14 +64,14 @@ open class StreamingStringDecoderBenchmark {
         decoder = StreamingStringDecoder()
 
         // ASCII buffer — repeating printable ASCII written directly
-        asciiBuffer = BufferFactory.Default.allocate(size64k)
+        asciiBuffer = BufferFactory.Default.allocate(size64k.bytes)
         for (i in 0 until size64k) {
             asciiBuffer.writeByte((PRINTABLE_ASCII_START + (i % PRINTABLE_ASCII_RANGE)).toByte())
         }
         asciiBuffer.resetForRead()
 
         // ASCII Heap buffer — bulk copy from Direct buffer
-        asciiHeapBuffer = BufferFactory.managed().allocate(size64k)
+        asciiHeapBuffer = BufferFactory.managed().allocate(size64k.bytes)
         asciiBuffer.position(0)
         asciiHeapBuffer.write(asciiBuffer)
         asciiHeapBuffer.resetForRead()
@@ -223,7 +224,7 @@ open class StreamingStringDecoderBenchmark {
                     val len = minOf(chunkSize, total - offset)
                     source.position(offset)
                     source.setLimit(offset + len)
-                    val chunk = BufferFactory.Default.allocate(len)
+                    val chunk = BufferFactory.Default.allocate(len.bytes)
                     chunk.write(source)
                     chunk.resetForRead()
                     chunk
@@ -238,12 +239,12 @@ open class StreamingStringDecoderBenchmark {
             targetSize: Int,
         ): PlatformBuffer {
             // Encode pattern once into a temporary buffer to get exact byte length
-            val patternBuffer = BufferFactory.Default.allocate(pattern.length * 4)
+            val patternBuffer = BufferFactory.Default.allocate((pattern.length * 4).bytes)
             patternBuffer.writeString(pattern)
             val patternByteLen = patternBuffer.position()
             patternBuffer.resetForRead()
 
-            val buffer = BufferFactory.Default.allocate(targetSize)
+            val buffer = BufferFactory.Default.allocate(targetSize.bytes)
             var written = 0
             while (written + patternByteLen <= targetSize) {
                 patternBuffer.position(0)

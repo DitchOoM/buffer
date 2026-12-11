@@ -195,12 +195,6 @@ public value class WireSize private constructor(
         }
 
     public companion object {
-        /** Exactly [bytes] bytes. A negative count throws [NegativeWireSizeException]. */
-        public fun exact(bytes: Int): WireSize {
-            if (bytes < 0) throw NegativeWireSizeException(bytes)
-            return build(bytes.toLong(), bytes.toLong(), bytes.toLong())
-        }
-
         /** Exactly [size]. */
         public fun exact(size: ByteCount): WireSize = build(size.inWholeBytes, size.inWholeBytes, size.inWholeBytes)
 

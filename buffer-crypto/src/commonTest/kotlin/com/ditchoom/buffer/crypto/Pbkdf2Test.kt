@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.repeatedByte
@@ -249,7 +250,7 @@ class Pbkdf2Test {
             val ops = CryptoCapabilities.pbkdf2(Pbkdf2Prf.HmacSha512).ops
             val password = ascii("password")
             val salt = ascii("salt")
-            val dest = BufferFactory.Default.allocate(3 + 64 + 5)
+            val dest = BufferFactory.Default.allocate((3 + 64 + 5).bytes)
             dest.writeByte(1)
             dest.writeByte(2)
             dest.writeByte(3)
@@ -310,7 +311,7 @@ class Pbkdf2Test {
                 assertFailsWith<IllegalArgumentException> {
                     ops.derive(ascii("p"), ascii("s"), 1, PBKDF2_MAX_OUTPUT_BYTES + 1, BufferFactory.Default)
                 }
-                val shortDest = BufferFactory.Default.allocate(31)
+                val shortDest = BufferFactory.Default.allocate(31.bytes)
                 assertFailsWith<IllegalArgumentException> {
                     ops.deriveInto(ascii("p"), ascii("s"), 1, 32, shortDest)
                 }

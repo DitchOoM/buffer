@@ -8,9 +8,10 @@ import bench.json.noteTexts
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
-import com.ditchoom.buffer.kotlinxio.asRawSink
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.kotlinx.codec
+import com.ditchoom.buffer.kotlinxio.asRawSink
 import kotlinx.io.buffered
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.io.encodeToSink
@@ -55,7 +56,7 @@ open class TextPolicyEncodeBenchmark {
         val notes = noteTexts(65_000 / per, text == "CJK")
         sealed = SealedBatch(notes.map { Note(it.first, it.second) })
         plain = PlainBatch(notes.map { PlainNote(it.first, it.second) })
-        output = BufferFactory.Default.allocate(1 shl 20)
+        output = BufferFactory.Default.allocate((1 shl 20).bytes)
         System.err.println("TextPolicyEncodeBenchmark $text: ${json.encodeToString(SealedBatch.serializer(), sealed).encodeToByteArray().size} B")
     }
 

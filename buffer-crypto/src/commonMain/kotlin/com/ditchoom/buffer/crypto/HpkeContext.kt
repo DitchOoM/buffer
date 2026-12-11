@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -65,7 +66,7 @@ sealed class HpkeContext protected constructor(
         // fail inside the KDF.
         val maxLength = HKDF_MAX_BLOCKS * suite.kdf.nh
         require(length <= maxLength) { "export length must be <= $maxLength bytes for this KDF, was $length" }
-        val out = factory.allocate(length)
+        val out = factory.allocate(length.bytes)
         labeledExpand(suite.kdf, suite.suiteId(), exporterSecret, LABEL_SEC, exporterContext.bytesOrNull, length, out)
         out.resetForRead()
         return out
@@ -86,7 +87,7 @@ sealed class HpkeContext protected constructor(
         // nonce = base_nonce XOR I2OSP(seq, Nn). Default allocation is big-endian, so copy the base
         // nonce in bulk and XOR the sequence number straight into the trailing 8 bytes as one Long:
         // I2OSP(seq, Nn) is right-aligned and Nn (12) >= 8, so the leading Nn-8 bytes XOR with zero.
-        val nonce = BufferFactory.Default.allocate(nn)
+        val nonce = BufferFactory.Default.allocate(nn.bytes)
         copyInto(baseNonce, nonce)
         val tailOffset = nn - 8
         nonce.position(tailOffset)
@@ -548,11 +549,11 @@ internal fun keySchedule(
     val pskIdValue: ReadBuffer = psk?.pskId ?: EMPTY
 
     // psk_id_hash = LabeledExtract("", "psk_id_hash", psk_id)
-    val pskIdHash = secureScratch.allocate(nh)
+    val pskIdHash = secureScratch.allocate(nh.bytes)
     // info_hash = LabeledExtract("", "info_hash", info)
-    val infoHash = secureScratch.allocate(nh)
+    val infoHash = secureScratch.allocate(nh.bytes)
     // secret = LabeledExtract(shared_secret, "secret", psk)
-    val secret = secureScratch.allocate(nh)
+    val secret = secureScratch.allocate(nh.bytes)
     try {
         labeledExtract(kdf, suiteId, null, LABEL_PSK_ID_HASH, pskIdValue, pskIdHash)
         pskIdHash.resetForRead()
@@ -561,7 +562,7 @@ internal fun keySchedule(
 
         // key_schedule_context = mode || psk_id_hash || info_hash
         val kscLen = 1 + nh + nh
-        val ksc = BufferFactory.Default.allocate(kscLen)
+        val ksc = BufferFactory.Default.allocate(kscLen.bytes)
         ksc.writeByte(mode.value.toByte())
         copyInto(pskIdHash, ksc)
         copyInto(infoHash, ksc)
@@ -572,15 +573,15 @@ internal fun keySchedule(
 
         // `secret` is read non-destructively by the HMAC (absolute position+remaining), so the same
         // read-ready buffer is reused for all three expands without re-resetting.
-        val key = outputFactory.allocate(suite.aead.nk)
+        val key = outputFactory.allocate(suite.aead.nk.bytes)
         labeledExpand(kdf, suiteId, secret, LABEL_KEY, ksc, suite.aead.nk, key)
         key.resetForRead()
 
-        val baseNonce = outputFactory.allocate(suite.aead.nn)
+        val baseNonce = outputFactory.allocate(suite.aead.nn.bytes)
         labeledExpand(kdf, suiteId, secret, LABEL_BASE_NONCE, ksc, suite.aead.nn, baseNonce)
         baseNonce.resetForRead()
 
-        val exporterSecret = outputFactory.allocate(nh)
+        val exporterSecret = outputFactory.allocate(nh.bytes)
         labeledExpand(kdf, suiteId, secret, LABEL_EXP, ksc, nh, exporterSecret)
         exporterSecret.resetForRead()
 
@@ -592,7 +593,7 @@ internal fun keySchedule(
     }
 }
 
-internal val EMPTY: ReadBuffer = BufferFactory.Default.allocate(0).also { it.resetForRead() }
+internal val EMPTY: ReadBuffer = BufferFactory.Default.allocate(0.bytes).also { it.resetForRead() }
 
 internal val LABEL_EAE_PRK: ByteArray = "eae_prk".encodeToByteArray()
 internal val LABEL_SHARED_SECRET: ByteArray = "shared_secret".encodeToByteArray()
@@ -623,7 +624,7 @@ internal fun labeledExtract(
 ) {
     val suiteIdLen = suiteId.remaining()
     val len = HPKE_V1.size + suiteIdLen + label.size + ikm.remaining()
-    val labeled = secureScratch.allocate(len)
+    val labeled = secureScratch.allocate(len.bytes)
     try {
         labeled.writeBytes(HPKE_V1)
         copyInto(suiteId, labeled)
@@ -653,7 +654,7 @@ internal fun labeledExpand(
     val suiteIdLen = suiteId.remaining()
     val infoLen = info?.remaining() ?: 0
     val len = 2 + HPKE_V1.size + suiteIdLen + label.size + infoLen
-    val labeled = secureScratch.allocate(len)
+    val labeled = secureScratch.allocate(len.bytes)
     try {
         i2osp2(length, labeled)
         labeled.writeBytes(HPKE_V1)

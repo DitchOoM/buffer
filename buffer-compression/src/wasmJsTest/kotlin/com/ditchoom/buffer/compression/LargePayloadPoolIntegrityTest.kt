@@ -5,6 +5,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.LinearMemoryAllocator
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -42,7 +43,7 @@ class LargePayloadPoolIntegrityTest {
 
             // Allocated from the pool *before* the round-trip, so it sits in the low pool offsets a
             // scratch bump from address 0 would reach first.
-            val live = BufferFactory.Default.allocate(liveSize)
+            val live = BufferFactory.Default.allocate(liveSize.bytes)
             try {
                 repeat(liveSize) { live.writeByte(sentinel) }
                 live.resetForRead()

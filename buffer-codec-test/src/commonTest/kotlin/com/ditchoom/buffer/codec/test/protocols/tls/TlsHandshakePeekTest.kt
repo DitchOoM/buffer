@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ownedBytesFrom
@@ -28,7 +29,7 @@ import kotlin.test.assertEquals
  */
 class TlsHandshakePeekTest {
     private fun payload(size: Int): BinaryData {
-        val buf = BufferFactory.Default.allocate(size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(size.bytes, ByteOrder.BIG_ENDIAN)
         for (i in 0 until size) buf.writeByte((i and 0x7F).toByte())
         buf.resetForRead()
         return BinaryData(ownedBytesFrom(buf))
@@ -54,7 +55,7 @@ class TlsHandshakePeekTest {
         expectedTotal: Int,
     ) {
         val pool = BufferPool()
-        val source = BufferFactory.Default.allocate(expectedTotal + 16, ByteOrder.BIG_ENDIAN)
+        val source = BufferFactory.Default.allocate((expectedTotal + 16).bytes, ByteOrder.BIG_ENDIAN)
         TlsHandshakeCodec.encode(source, frame, EncodeContext.Empty)
         source.resetForRead()
         val total = source.remaining()
@@ -76,7 +77,7 @@ class TlsHandshakePeekTest {
                 "fully buffered",
             )
             // The peeked frame size must equal what decode actually consumes.
-            val decodeBuffer = BufferFactory.Default.allocate(total + 16, ByteOrder.BIG_ENDIAN)
+            val decodeBuffer = BufferFactory.Default.allocate((total + 16).bytes, ByteOrder.BIG_ENDIAN)
             TlsHandshakeCodec.encode(decodeBuffer, frame, EncodeContext.Empty)
             decodeBuffer.resetForRead()
             TlsHandshakeCodec.decode(decodeBuffer, DecodeContext.Empty)
@@ -91,7 +92,7 @@ class TlsHandshakePeekTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

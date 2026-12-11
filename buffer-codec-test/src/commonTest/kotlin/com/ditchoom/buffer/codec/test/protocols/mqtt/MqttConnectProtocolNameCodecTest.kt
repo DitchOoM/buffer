@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.assertRange
@@ -29,7 +30,7 @@ class MqttConnectProtocolNameCodecTest {
     @Test
     fun roundTripsCanonicalSpecBytes() {
         val original = MqttConnectProtocolName("MQTT")
-        val buf = BufferFactory.Default.allocate(canonicalWire.size)
+        val buf = BufferFactory.Default.allocate(canonicalWire.size.bytes)
         MqttConnectProtocolNameCodec.encode(buf, original, EncodeContext.Empty)
         assertEquals(canonicalWire.size, buf.position(), "encode wrote 6 bytes")
 
@@ -47,7 +48,7 @@ class MqttConnectProtocolNameCodecTest {
     @Test
     fun roundTripsEmptyName() {
         val original = MqttConnectProtocolName("")
-        val buf = BufferFactory.Default.allocate(2)
+        val buf = BufferFactory.Default.allocate(2.bytes)
         MqttConnectProtocolNameCodec.encode(buf, original, EncodeContext.Empty)
         assertEquals(2, buf.position(), "encode wrote prefix-only for empty name")
         buf.resetForRead()

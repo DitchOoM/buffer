@@ -412,7 +412,7 @@ import com.ditchoom.buffer.crypto.secure
 
 val secure = BufferFactory.deterministic().secure()
 
-secure.allocate(32).use { keyBuffer ->
+secure.allocate(32.bytes).use { keyBuffer ->
     cryptoRandomInto(keyBuffer)
     keyBuffer.resetForRead()
     val key = AesGcmKey.of(keyBuffer, factory = secure)
@@ -457,7 +457,7 @@ pool.withBuffer(32) { buffer ->
 }
 
 // CORRECT — secure factory zero-inits and wipes on free
-BufferFactory.deterministic().secure().allocate(32).use { buffer ->
+BufferFactory.deterministic().secure().allocate(32.bytes).use { buffer ->
     cryptoRandomInto(buffer)
     // ... buffer is zeroed at end of block ...
 }

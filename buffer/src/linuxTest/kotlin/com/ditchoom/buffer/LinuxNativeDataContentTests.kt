@@ -14,7 +14,7 @@ class LinuxNativeDataContentTests {
     @Test
     fun toNativeDataPreservesContent() {
         val data = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55)
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -30,7 +30,7 @@ class LinuxNativeDataContentTests {
     @Test
     fun toMutableNativeDataPreservesContent() {
         val data = byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte())
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -45,7 +45,7 @@ class LinuxNativeDataContentTests {
 
     @Test
     fun toNativeDataPartialBufferPreservesContent() {
-        val buf = BufferFactory.Default.allocate(LEN_8)
+        val buf = BufferFactory.Default.allocate(LEN_8.bytes)
         buf.writeInt(INT_FIRST)
         buf.writeInt(INT_SECOND)
         buf.resetForRead()
@@ -60,7 +60,7 @@ class LinuxNativeDataContentTests {
     @Test
     fun toNativeDataFromManagedBufferPreservesContent() {
         val data = byteArrayOf(10, 20, 30, 40, 50)
-        val buf = BufferFactory.managed().allocate(data.size)
+        val buf = BufferFactory.managed().allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -71,7 +71,7 @@ class LinuxNativeDataContentTests {
 
     @Test
     fun toNativeDataHasValidNativeAddress() {
-        val buf = BufferFactory.Default.allocate(LEN_16)
+        val buf = BufferFactory.Default.allocate(LEN_16.bytes)
         buf.writeInt(INT_42)
         buf.resetForRead()
 
@@ -82,7 +82,7 @@ class LinuxNativeDataContentTests {
 
     @Test
     fun zeroLengthToNativeData() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.resetForRead()
         val nativeData = buf.toNativeData()
         assertEquals(0, nativeData.nativeBuffer.remaining())
@@ -90,7 +90,7 @@ class LinuxNativeDataContentTests {
 
     @Test
     fun intRoundTripViaNativeData() {
-        val buf = BufferFactory.Default.allocate(INT_SIZE)
+        val buf = BufferFactory.Default.allocate(INT_SIZE.bytes)
         buf.writeInt(INT_DEAD_BEEF)
         buf.resetForRead()
 
@@ -100,7 +100,7 @@ class LinuxNativeDataContentTests {
 
     @Test
     fun longRoundTripViaNativeData() {
-        val buf = BufferFactory.Default.allocate(LEN_8)
+        val buf = BufferFactory.Default.allocate(LEN_8.bytes)
         buf.writeLong(LONG_SEQ)
         buf.resetForRead()
 
@@ -110,7 +110,7 @@ class LinuxNativeDataContentTests {
 
     @Test
     fun mixedTypesRoundTripViaNativeData() {
-        val buf = BufferFactory.Default.allocate(MIXED_TYPES_SIZE)
+        val buf = BufferFactory.Default.allocate(MIXED_TYPES_SIZE.bytes)
         buf.writeByte(BYTE_42.toByte())
         buf.writeShort(SHORT_1234)
         buf.writeInt(INT_DEAD_BEEF)

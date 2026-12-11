@@ -68,14 +68,14 @@ class PooledBufferConcurrencyStressTest {
             BufferPool(
                 threadingMode = ThreadingMode.MultiThreaded,
                 maxPoolSize = 0,
-                defaultBufferSize = 64,
+                defaultBufferSize = 64.bytes,
                 factory = factory,
             )
 
         // refCount starts at 1 for this chunk reference; every worker below takes and drops its
         // own slice reference in a tight loop, netting zero if (and only if) addRef/releaseRef are
         // race-free. The chunk's own reference is held until every worker finishes.
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         val tracked = factory.lastAllocated ?: error("factory.allocate() was never called")
 
         val startBarrier = CyclicBarrier(workerCount)
@@ -142,7 +142,7 @@ class PooledBufferConcurrencyStressTest {
             private set
 
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             val wrapped = FreeCountingBuffer(delegate.allocate(size, byteOrder))

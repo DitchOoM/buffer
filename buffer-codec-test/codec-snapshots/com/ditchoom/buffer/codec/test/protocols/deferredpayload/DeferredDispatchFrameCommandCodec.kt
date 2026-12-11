@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -24,9 +25,9 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<DeferredDispatchFrame.Command<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(6) + payloadCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(6.bytes) + payloadCodec.wireSize
 
-  override fun wireSize(`value`: DeferredDispatchFrame.Command<P>, context: EncodeContext): WireSize = WireSize.exact(6) + payloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: DeferredDispatchFrame.Command<P>, context: EncodeContext): WireSize = WireSize.exact(6.bytes) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DeferredDispatchFrame.Command<P> {
     val __batch1 = buffer.readInt()
@@ -41,7 +42,7 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
     }
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw RegionPastLimitException("Command.payload", buffer.position(), payloadBytes, buffer.remaining())
+      throw RegionPastLimitException("Command.payload", buffer.position(), (payloadBytes).bytes, (buffer.remaining()).bytes)
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -123,7 +124,7 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
       __offset += 2
       val payloadBytes = payloadLength.toInt()
       if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
-        throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
+        throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = (Int.MAX_VALUE).bytes)
       }
       if (stream.available() - baseOffset < __offset + payloadBytes) return FrameSize.NeedsMoreData
       __offset += payloadBytes
@@ -145,7 +146,7 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
       }
       val __payloadStart = buffer.position()
       if (payloadLength.toInt() > buffer.remaining()) {
-        throw RegionPastLimitException("Command.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
+        throw RegionPastLimitException("Command.payload", buffer.position(), (payloadLength.toInt()).bytes, (buffer.remaining()).bytes)
       }
       val __payloadEnd = __payloadStart + payloadLength.toInt()
       buffer.position(__payloadEnd)

@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.FluentTextPolicy
 import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
@@ -150,7 +151,7 @@ class KotlinxCodecSurrogateTest {
         { content ->
             val head = before.encodeToByteArray()
             val tail = after.encodeToByteArray()
-            val buffer = BufferFactory.Default.allocate(head.size + content.size + tail.size)
+            val buffer = BufferFactory.Default.allocate((head.size + content.size + tail.size).bytes)
             head.forEach { buffer.writeByte(it) }
             content.forEach { buffer.writeByte(it.toByte()) }
             tail.forEach { buffer.writeByte(it) }
@@ -256,7 +257,7 @@ class KotlinxCodecSurrogateTest {
     @Test
     fun aBadStringInASubtypeFieldIsCaughtUnderStrictAndReplacedUnderLenient() {
         val bad = Drawing(Circle(("a" + Char(0xD800) + "b")), listOf(Circle("ok"), Circle(("c" + Char(0xDC00)))))
-        val destination = BufferFactory.Default.allocate(256)
+        val destination = BufferFactory.Default.allocate(256.bytes)
         val failure =
             assertFailsWith<KotlinxEncodeException> { Json.codec<Drawing>(Utf8.Strict).encode(destination, bad, EncodeContext.Empty) }
         assertIs<MalformedTextException.UnpairedSurrogate>(failure.cause)

@@ -1,8 +1,11 @@
 package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * Stateful streaming compressor that processes data incrementally.
@@ -211,7 +214,7 @@ suspend inline fun <R> StreamingDecompressor.useSuspending(
  * @param algorithm The compression algorithm to use.
  * @param level The compression level.
  * @param bufferFactory Factory for allocating output buffers.
- * @param outputBufferSize Size of output buffers (default 32KB).
+ * @param outputBufferSize Size of output buffers (default 32 KiB).
  * @param windowBits Log2 size of the LZ77 sliding window. [WindowBits.Default] selects the
  *   algorithm default (15-bit / 32 KB window). The platform applies the algorithm-appropriate
  *   sign/offset to zlib's `deflateInit2` (see [resolveWindowBits]).
@@ -225,7 +228,7 @@ expect fun StreamingCompressor.Companion.create(
     algorithm: CompressionAlgorithm = CompressionAlgorithm.Deflate,
     level: CompressionLevel = CompressionLevel.Default,
     bufferFactory: BufferFactory = BufferFactory.Default,
-    outputBufferSize: Int = 32768,
+    outputBufferSize: ByteCount = 32.KiB,
     windowBits: WindowBits = WindowBits.Default,
     dictionary: ReadBuffer? = null,
 ): StreamingCompressor
@@ -235,16 +238,16 @@ expect fun StreamingCompressor.Companion.create(
  *
  * @param algorithm The compression algorithm to use.
  * @param bufferFactory Factory for allocating output buffers.
- * @param outputBufferSize Size of output buffers (default 32KB).
- * @param expectedSize Optional hint for expected decompressed size. Used to pre-allocate buffers.
+ * @param outputBufferSize Size of output buffers (default 32 KiB).
+ * @param expectedSize Hint for the expected decompressed size, used to pre-allocate output buffers.
  * @param dictionary The same preset dictionary passed to the matching [StreamingCompressor],
  *   consumed once and reapplied automatically after every [StreamingDecompressor.reset].
  */
 expect fun StreamingDecompressor.Companion.create(
     algorithm: CompressionAlgorithm = CompressionAlgorithm.Deflate,
     bufferFactory: BufferFactory = BufferFactory.Default,
-    outputBufferSize: Int = 32768,
-    expectedSize: Int = 0,
+    outputBufferSize: ByteCount = 32.KiB,
+    expectedSize: ByteCount = ByteCount.ZERO,
     dictionary: ReadBuffer? = null,
 ): StreamingDecompressor
 
@@ -500,7 +503,7 @@ internal object GzipFormat {
  * Allocates a 10-byte gzip header buffer.
  */
 internal fun BufferFactory.allocateGzipHeader(): ReadBuffer {
-    val header = allocate(10)
+    val header = allocate(10.bytes)
     header.writeLong(GzipFormat.HEADER_LONG)
     header.writeShort(GzipFormat.HEADER_SHORT)
     header.resetForRead()

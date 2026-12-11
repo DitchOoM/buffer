@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /** HMAC-SHA384 output length in bytes (equals the SHA-384 digest length). */
 const val HMAC_SHA384_BYTES = SHA384_DIGEST_BYTES
@@ -68,7 +69,7 @@ fun hmacSha384(
     message: ReadBuffer,
     factory: BufferFactory = BufferFactory.Default,
 ): ReadBuffer {
-    val out: PlatformBuffer = factory.allocate(HMAC_SHA384_BYTES)
+    val out: PlatformBuffer = factory.allocate(HMAC_SHA384_BYTES.bytes)
     HmacSha384Mac(key).update(message).doFinalInto(out)
     out.resetForRead()
     return out

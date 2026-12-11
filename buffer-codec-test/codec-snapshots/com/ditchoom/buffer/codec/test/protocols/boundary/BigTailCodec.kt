@@ -23,9 +23,9 @@ import kotlin.Int
 
 public object BigTailCodec : Codec<BigTail>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(6) + WireSize.atMost(65_535.bytes) + WireSize.atLeast(ByteCount.ZERO)
+      WireSize.exact(6.bytes) + WireSize.atMost(65_535.bytes) + WireSize.atLeast(ByteCount.ZERO)
 
-  override fun wireSize(`value`: BigTail, context: EncodeContext): WireSize = WireSize.exact(6) + WireSize.text(value.a.length, Utf8.Strict) + WireSize.text(value.b.length, Utf8.Strict)
+  override fun wireSize(`value`: BigTail, context: EncodeContext): WireSize = WireSize.exact(6.bytes) + WireSize.text(value.a.length, Utf8.Strict) + WireSize.text(value.b.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigTail {
     val aPrefixRaw = buffer.readShort()
@@ -35,7 +35,7 @@ public object BigTailCodec : Codec<BigTail>, FrameDetector {
     val bPrefixRaw = buffer.readInt()
     val bPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bPrefixRaw else swapBytes(bPrefixRaw)).toUInt()
     if (bPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = bPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = bPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val bLength = bPrefix.toInt()
     val b = buffer.readText(bLength, Utf8.Strict)
@@ -81,7 +81,7 @@ public object BigTailCodec : Codec<BigTail>, FrameDetector {
     val aPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val aPrefix = ((aPrefixB0 shl 8) or aPrefixB1).toUInt()
     if (aPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + aPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + aPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + aPrefix.toInt()
     if (stream.available() - baseOffset < __offset + 4) return FrameSize.NeedsMoreData
@@ -91,7 +91,7 @@ public object BigTailCodec : Codec<BigTail>, FrameDetector {
     val bPrefixB3 = stream.peekByte(baseOffset + __offset + 3).toInt() and 0xFF
     val bPrefix = ((bPrefixB0 shl 24) or (bPrefixB1 shl 16) or (bPrefixB2 shl 8) or bPrefixB3).toUInt()
     if (bPrefix > (Int.MAX_VALUE - __offset - 4).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + bPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + bPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 4 + bPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

@@ -6,6 +6,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.copyToByteArray
 import com.ditchoom.buffer.managedMemoryAccess
 import okio.Buffer
@@ -102,7 +103,7 @@ public fun Buffer.copyToPlatformBuffer(
 ): PlatformBuffer {
     val n = size
     require(n <= Int.MAX_VALUE.toLong()) { "Buffer size ($n) exceeds Int.MAX_VALUE" }
-    val out = factory.allocate(n.toInt(), byteOrder)
+    val out = factory.allocate(n.bytes, byteOrder)
     if (n > 0L) {
         peek().readAll(out.asOkioSink())
     }

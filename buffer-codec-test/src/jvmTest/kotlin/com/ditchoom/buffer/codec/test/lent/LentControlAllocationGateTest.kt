@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.lent
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.test.lent.gen.AckProperties
 import com.ditchoom.buffer.codec.test.lent.gen.ConnectFlags
 import com.ditchoom.buffer.codec.test.lent.gen.ConnectProperties
@@ -52,7 +53,7 @@ import com.ditchoom.buffer.codec.test.lent.mqtt.Mqtt5Subscription as OracleSubsc
 class LentControlAllocationGateTest {
     private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
     private var sink = 0L
-    private val out = BufferFactory.Default.allocate(1024)
+    private val out = BufferFactory.Default.allocate(1024.bytes)
 
     private fun gate(
         name: String,

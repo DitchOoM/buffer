@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -18,16 +19,16 @@ import kotlin.Short
 
 public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(2) + SignedBe32LengthCodec.wireSize + BinaryDataCodec.wireSize
+      WireSize.exact(2.bytes) + SignedBe32LengthCodec.wireSize + BinaryDataCodec.wireSize
 
-  override fun wireSize(`value`: SignedBoundedFrame, context: EncodeContext): WireSize = WireSize.exact(2) + SignedBe32LengthCodec.wireSize(value.length, context) + BinaryDataCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: SignedBoundedFrame, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + SignedBe32LengthCodec.wireSize(value.length, context) + BinaryDataCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedBoundedFrame {
     val tag = buffer.readShort()
     val __lengthOuterLimit = buffer.limit()
     val length = SignedBe32LengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, length.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("SignedBoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, length.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("SignedBoundedFrame.length", buffer.position(), (length.toLong()).bytes, (buffer.remaining()).bytes)
     }
     SignedBe32LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {
@@ -66,8 +67,8 @@ public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame>, FrameDetector
     val tag = buffer.readShort()
     val __lengthOuterLimit = buffer.limit()
     val length = SignedBe32LengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, length.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("SignedBoundedFrame.length", buffer.position(), length.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, length.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("SignedBoundedFrame.length", buffer.position(), (length.toLong()).bytes, (buffer.remaining()).bytes)
     }
     SignedBe32LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {

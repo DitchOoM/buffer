@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.count
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,10 +15,10 @@ public object CountVariableListCodec : Codec<CountVariableList> {
   override val wireSize: WireSize =
       UnsignedVarIntCodec.wireSize + CountNamedCodec.wireSize.repeatedAtLeast(0)
 
-  override fun wireSize(`value`: CountVariableList, context: EncodeContext): WireSize = WireSize.exact(UnsignedVarIntCodec.encodedLength(value.names.size.toUInt())) + CountNamedCodec.wireSize.repeated(value.names.size, value.names.size)
+  override fun wireSize(`value`: CountVariableList, context: EncodeContext): WireSize = WireSize.exact(UnsignedVarIntCodec.encodedLength(value.names.size.toUInt()).bytes) + CountNamedCodec.wireSize.repeated(value.names.size, value.names.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountVariableList {
-    val __namesCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
+    val __namesCount = declaredFrameBytes((0).bytes, UnsignedVarIntCodec.decode(buffer, context).toLong())
     val names = ArrayList<CountNamed>(__namesCount.coerceIn(0, 1_024))
     repeat(__namesCount) {
       names += CountNamedCodec.decode(buffer, context)

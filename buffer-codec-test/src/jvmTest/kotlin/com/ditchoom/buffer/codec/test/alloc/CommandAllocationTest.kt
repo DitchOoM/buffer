@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.alloc
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.simple.Command
@@ -83,7 +84,7 @@ class CommandAllocationTest {
     }
 
     private fun roundTrip(value: Command) {
-        val buf = BufferFactory.Default.allocate(64)
+        val buf = BufferFactory.Default.allocate(64.bytes)
         CommandCodec.encode(buf, value, EncodeContext.Empty)
         buf.resetForRead()
         CommandCodec.decode(buf, DecodeContext.Empty)

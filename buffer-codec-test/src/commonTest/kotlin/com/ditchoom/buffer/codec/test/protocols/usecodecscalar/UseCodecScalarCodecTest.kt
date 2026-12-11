@@ -28,7 +28,7 @@ class UseCodecScalarCodecTest {
     @Test
     fun zigZagFrameRoundTrips() {
         val original = ZigZagFrame(id = 7, value = 42u)
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         ZigZagFrameCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         val decoded = ZigZagFrameCodec.decode(buffer, DecodeContext.Empty)
@@ -41,7 +41,7 @@ class UseCodecScalarCodecTest {
         // The framework's natural readUInt would have produced 0x54 = 84, not 42.
         // Decoding 0x54 via ZigZagUIntCodec ((84 ushr 1) xor 0) = 42 confirms
         // the framework actually invoked the user codec.
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         buffer.writeInt(0)
         buffer.writeInt(0x54)
         buffer.resetForRead()
@@ -55,7 +55,7 @@ class UseCodecScalarCodecTest {
         // it and composes: 4 (id: Int) + 4 (zig-zag body) — no BackPatch
         // collapse, so encodeToPlatformBuffer allocates exactly once.
         assertEquals(
-            WireSize.exact(8),
+            WireSize.exact(8.bytes),
             ZigZagFrameCodec.wireSize(ZigZagFrame(id = 1, value = 1u), EncodeContext.Empty),
         )
     }
@@ -64,10 +64,10 @@ class UseCodecScalarCodecTest {
     fun zigZagFramePeekFrameSizeIsNoFraming() {
         // Step 6 lands the generic peek walker; until then any UseCodecScalar
         // collapses peek to NoFraming. Verify that contract.
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val buffer = BufferFactory.Default.allocate(8)
+            val buffer = BufferFactory.Default.allocate(8.bytes)
             buffer.writeInt(0)
             buffer.writeInt(0x54)
             buffer.resetForRead()
@@ -83,7 +83,7 @@ class UseCodecScalarCodecTest {
     fun boundedFrameRoundTrips() {
         val payload = byteArrayOf(0x10, 0x20, 0x30)
         val original = BoundedFrame(tag = 0x4242, length = payload.size.toUInt(), payload = BinaryData(payload))
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         BoundedFrameCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         val decoded = BoundedFrameCodec.decode(buffer, DecodeContext.Empty)
@@ -98,7 +98,7 @@ class UseCodecScalarCodecTest {
         // that AREN'T part of the frame. If the bounding emit works, the
         // decoded payload is exactly `length` bytes — the trailing bytes
         // remain unread.
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         buffer.writeShort(0x0001)
         // Le32LengthCodec encodes 3 as the LE bytes 03 00 00 00.
         Le32LengthCodec.encode(buffer, 3u, EncodeContext.Empty)
@@ -121,7 +121,7 @@ class UseCodecScalarCodecTest {
         // limit, not the narrowed `applyBound` limit. The try/finally
         // restoration is the contract — the next consumer of the same
         // buffer must see all the trailing bytes.
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         buffer.writeShort(0x0001)
         Le32LengthCodec.encode(buffer, 2u, EncodeContext.Empty)
         buffer.writeByte(0x11)
@@ -144,7 +144,7 @@ class UseCodecScalarCodecTest {
     fun boundedFrameWireSizeIsBackPatch() {
         // The tag and the 4-byte length are fixed; the empty payload is the codec's own exact zero.
         assertEquals(
-            WireSize.exact(6),
+            WireSize.exact(6.bytes),
             BoundedFrameCodec.wireSize(BoundedFrame(0, 0u, BinaryData(byteArrayOf())), EncodeContext.Empty),
         )
     }
@@ -155,10 +155,10 @@ class UseCodecScalarCodecTest {
         // The generic @UseCodec peek walker drives Le32LengthCodec against
         // a non-consuming view, measures its 4-byte width, and reports
         // PeekOutcome.Complete(2 + 4 + 3) = Complete(9).
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val buffer = BufferFactory.Default.allocate(16)
+            val buffer = BufferFactory.Default.allocate(16.bytes)
             buffer.writeShort(0x0001)
             Le32LengthCodec.encode(buffer, 3u, EncodeContext.Empty)
             buffer.writeByte(0xAA.toByte())
@@ -181,10 +181,10 @@ class UseCodecScalarCodecTest {
         // until the codec can decode the length value (tag 2 bytes +
         // codec width 4 bytes = 6 bytes minimum), then NeedsMoreData
         // again until the payload arrives, then Complete.
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val full = BufferFactory.Default.allocate(16)
+            val full = BufferFactory.Default.allocate(16.bytes)
             full.writeShort(0x0001)
             Le32LengthCodec.encode(full, 2u, EncodeContext.Empty)
             full.writeByte(0xAA.toByte())
@@ -194,7 +194,7 @@ class UseCodecScalarCodecTest {
             assertEquals(8, totalBytes) // 2 + 4 + 2
 
             for (i in 1 until totalBytes) {
-                val chunk = BufferFactory.Default.allocate(1)
+                val chunk = BufferFactory.Default.allocate(1.bytes)
                 chunk.writeByte(full.readByte())
                 chunk.resetForRead()
                 processor.append(chunk)
@@ -206,7 +206,7 @@ class UseCodecScalarCodecTest {
                 )
             }
             // Final byte arrives — peek now reports Complete(8).
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(full.readByte())
             last.resetForRead()
             processor.append(last)
@@ -223,10 +223,10 @@ class UseCodecScalarCodecTest {
     fun boundedFramePeekDoesNotConsumeBytes() {
         // Repeated peeks must report the same Complete result without
         // consuming any bytes from the stream.
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val buffer = BufferFactory.Default.allocate(16)
+            val buffer = BufferFactory.Default.allocate(16.bytes)
             buffer.writeShort(0x4242)
             Le32LengthCodec.encode(buffer, 2u, EncodeContext.Empty)
             buffer.writeByte(0x11)

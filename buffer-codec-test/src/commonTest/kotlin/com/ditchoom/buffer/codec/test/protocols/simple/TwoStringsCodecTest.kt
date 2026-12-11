@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.PeekOutcome
@@ -87,7 +88,7 @@ class TwoStringsCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, TwoStringsCodec.peekOutcome(stream))
 
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -97,7 +98,7 @@ class TwoStringsCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -128,6 +129,6 @@ class TwoStringsCodecTest {
 
     private fun encode(value: TwoStrings) =
         BufferFactory.Default
-            .allocate(256)
+            .allocate(256.bytes)
             .also { TwoStringsCodec.encode(it, value, EncodeContext.Empty) }
 }

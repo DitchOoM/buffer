@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -19,9 +20,9 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object LePacketCodec : Codec<LePacket>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atLeast(ByteCount.ZERO)
+  override val wireSize: WireSize = WireSize.exact(2.bytes) + WireSize.atLeast(ByteCount.ZERO)
 
-  override fun wireSize(`value`: LePacket, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.exact(value.header.length)
+  override fun wireSize(`value`: LePacket, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + WireSize.exact(value.header.length.bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LePacket {
     val headerRaw = buffer.readShort()
@@ -52,7 +53,7 @@ public object LePacketCodec : Codec<LePacket>, FrameDetector {
     __offset += 2
     val payloadBytes = header.length
     if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
-      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += payloadBytes
     return FrameSize.declared(0, __offset.toLong())

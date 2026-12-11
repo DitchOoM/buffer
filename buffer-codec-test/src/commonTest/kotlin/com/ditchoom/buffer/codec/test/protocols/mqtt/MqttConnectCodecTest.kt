@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.PeekOutcome
@@ -238,7 +239,7 @@ class MqttConnectCodecTest {
                 's'.code.toByte(),
                 's'.code.toByte(),
             )
-        val buf = BufferFactory.Default.allocate(wire.size).also { it.writeBytes(wire) }
+        val buf = BufferFactory.Default.allocate(wire.size.bytes).also { it.writeBytes(wire) }
         buf.resetForRead()
         val decoded = MqttPacketConnectCodec.decode(buf, DecodeContext.Empty)
         assertEquals("test", decoded.clientId)
@@ -275,7 +276,7 @@ class MqttConnectCodecTest {
                 0xC0.toByte(),
                 0x00,
             )
-        val buf = BufferFactory.Default.allocate(wire.size).also { it.writeBytes(wire) }
+        val buf = BufferFactory.Default.allocate(wire.size.bytes).also { it.writeBytes(wire) }
         buf.resetForRead()
         val decoded = MqttPacketConnectCodec.decode(buf, DecodeContext.Empty)
         assertEquals("abc", decoded.clientId)
@@ -306,7 +307,7 @@ class MqttConnectCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, MqttPacketConnectCodec.peekOutcome(stream))
 
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -316,7 +317,7 @@ class MqttConnectCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -357,7 +358,7 @@ class MqttConnectCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             stream.append(
-                BufferFactory.Default.allocate(expectedTotal).also {
+                BufferFactory.Default.allocate(expectedTotal.bytes).also {
                     while (encoded.remaining() > 0) it.writeByte(encoded.readByte())
                     it.resetForRead()
                 },
@@ -378,7 +379,7 @@ class MqttConnectCodecTest {
         val actual = buf.readByteArray(expected.size)
         assertContentEquals(expected, actual, "encoded bytes match MQTT-3.1.1 §3.1")
 
-        val readBuf = BufferFactory.Default.allocate(expected.size).also { it.writeBytes(expected) }
+        val readBuf = BufferFactory.Default.allocate(expected.size.bytes).also { it.writeBytes(expected) }
         readBuf.resetForRead()
         val decoded = MqttPacketConnectCodec.decode(readBuf, DecodeContext.Empty)
         assertConnectEquals(original, decoded)

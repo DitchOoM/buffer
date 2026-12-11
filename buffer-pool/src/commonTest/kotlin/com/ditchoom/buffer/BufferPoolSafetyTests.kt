@@ -22,8 +22,8 @@ class BufferPoolSafetyTests {
 
     @Test
     fun doubleReleaseViaPlatformBufferFreeIsIdempotent() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val buffer = pool.acquire(8) as PlatformBuffer
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val buffer = pool.acquire(8.bytes) as PlatformBuffer
             buffer.writeInt(42)
 
             // First free returns to pool
@@ -39,8 +39,8 @@ class BufferPoolSafetyTests {
 
     @Test
     fun useAfterFreeThrows() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val buffer = pool.acquire(8)
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val buffer = pool.acquire(8.bytes)
             buffer.writeInt(42)
             // freeNativeMemory() sets the freed flag on PooledBuffer
             (buffer as PlatformBuffer).freeNativeMemory()
@@ -54,8 +54,8 @@ class BufferPoolSafetyTests {
 
     @Test
     fun useAfterFreeOnWriteThrows() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val buffer = pool.acquire(8)
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val buffer = pool.acquire(8.bytes)
             // freeNativeMemory() sets the freed flag on PooledBuffer
             (buffer as PlatformBuffer).freeNativeMemory()
 
@@ -71,10 +71,10 @@ class BufferPoolSafetyTests {
 
     @Test
     fun crossPoolReleaseThrows() {
-        val pool1 = BufferPool(defaultBufferSize = 64)
-        val pool2 = BufferPool(defaultBufferSize = 64)
+        val pool1 = BufferPool(defaultBufferSize = 64.bytes)
+        val pool2 = BufferPool(defaultBufferSize = 64.bytes)
 
-        val buffer = pool1.acquire(8)
+        val buffer = pool1.acquire(8.bytes)
 
         assertFailsWith<IllegalArgumentException> {
             pool2.release(buffer)
@@ -108,13 +108,13 @@ class BufferPoolSafetyTests {
      */
     @Test
     fun nestedPoolCollapsesAndFreesWithoutCrossPoolError() {
-        val inner = BufferPool(defaultBufferSize = 64)
-        val outer = BufferPool(defaultBufferSize = 64, factory = inner)
+        val inner = BufferPool(defaultBufferSize = 64.bytes)
+        val outer = BufferPool(defaultBufferSize = 64.bytes, factory = inner)
 
         // Collapse: wrapping a pool in a pool must reuse the existing pool, not nest it.
         assertSame(inner, outer, "BufferPool(factory = aPool) must reuse aPool, not nest it")
 
-        val buffer = outer.acquire(8) as PlatformBuffer
+        val buffer = outer.acquire(8.bytes) as PlatformBuffer
         buffer.writeInt(42)
 
         // A normal free of a buffer acquired from `outer` must not raise a cross-pool error.
@@ -132,11 +132,11 @@ class BufferPoolSafetyTests {
      */
     @Test
     fun directlyNestedPoolRoutesReleaseToOwnerInsteadOfThrowing() {
-        val inner = BufferPool(defaultBufferSize = 64)
+        val inner = BufferPool(defaultBufferSize = 64.bytes)
         // Force the nested structure the invoke-guard would otherwise collapse.
         val outer = LockFreeBufferPool(maxPoolSize = 64, defaultBufferSize = 64, factory = inner)
 
-        val buffer = outer.acquire(8) as PlatformBuffer
+        val buffer = outer.acquire(8.bytes) as PlatformBuffer
         buffer.writeInt(42)
 
         // Must not throw: the buffer belongs to `inner` (outer's backing factory), so it is routed
@@ -156,18 +156,18 @@ class BufferPoolSafetyTests {
 
     @Test
     fun clearPoolWithNoBuffersDoesNotCrash() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         pool.clear() // Should be safe on empty pool
         pool.clear() // Double clear should also be safe
     }
 
     @Test
     fun clearPoolWithReturnedBuffers() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 10)
 
         // Acquire and release several buffers
         for (i in 0 until 5) {
-            val buf = pool.acquire(32)
+            val buf = pool.acquire(32.bytes)
             buf.writeInt(i)
             pool.release(buf)
         }
@@ -181,15 +181,15 @@ class BufferPoolSafetyTests {
 
     @Test
     fun poolFunctionsAfterClear() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
 
-        val buf1 = pool.acquire(8)
+        val buf1 = pool.acquire(8.bytes)
         buf1.writeInt(42)
         pool.release(buf1)
         pool.clear()
 
         // Pool should still work after clearing
-        val buf2 = pool.acquire(8)
+        val buf2 = pool.acquire(8.bytes)
         buf2.writeInt(99)
         buf2.resetForRead()
         assertEquals(99, buf2.readInt())
@@ -203,21 +203,21 @@ class BufferPoolSafetyTests {
 
     @Test
     fun statsTrackAllocationsCorrectly() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 10)
 
         assertEquals(0, pool.stats().totalAllocations)
         assertEquals(0, pool.stats().poolHits)
         assertEquals(0, pool.stats().poolMisses)
 
         // First acquire is always a miss
-        val buf1 = pool.acquire(8)
+        val buf1 = pool.acquire(8.bytes)
         assertEquals(1, pool.stats().totalAllocations)
         assertEquals(0, pool.stats().poolHits)
         assertEquals(1, pool.stats().poolMisses)
 
         // Return and re-acquire should hit
         pool.release(buf1)
-        val buf2 = pool.acquire(8)
+        val buf2 = pool.acquire(8.bytes)
         assertEquals(2, pool.stats().totalAllocations)
         assertEquals(1, pool.stats().poolHits)
         assertEquals(1, pool.stats().poolMisses)
@@ -228,18 +228,18 @@ class BufferPoolSafetyTests {
 
     @Test
     fun hitRateCalculation() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 10)
 
         // Empty pool has 0 hit rate
         assertEquals(0.0, pool.stats().hitRate)
 
         // 1 miss → 0% hit rate
-        val buf = pool.acquire(8)
+        val buf = pool.acquire(8.bytes)
         assertEquals(0.0, pool.stats().hitRate)
 
         // Release and re-acquire → 50% hit rate (1 hit, 1 miss, 2 total)
         pool.release(buf)
-        val buf2 = pool.acquire(8)
+        val buf2 = pool.acquire(8.bytes)
         assertEquals(0.5, pool.stats().hitRate)
 
         pool.release(buf2)
@@ -248,11 +248,11 @@ class BufferPoolSafetyTests {
 
     @Test
     fun currentPoolSizeTracksCorrectly() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 5)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 5)
 
         assertEquals(0, pool.stats().currentPoolSize)
 
-        val buffers = (1..3).map { pool.acquire(8) }
+        val buffers = (1..3).map { pool.acquire(8.bytes) }
         assertEquals(0, pool.stats().currentPoolSize) // All acquired, none in pool
 
         // Release all
@@ -266,10 +266,10 @@ class BufferPoolSafetyTests {
     @Test
     fun maxPoolSizeEnforced() {
         val maxSize = 3
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = maxSize)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = maxSize)
 
         // Acquire 5 buffers
-        val buffers = (1..5).map { pool.acquire(8) }
+        val buffers = (1..5).map { pool.acquire(8.bytes) }
 
         // Release all 5 — only 3 should be kept
         buffers.forEach { pool.release(it) }
@@ -280,9 +280,9 @@ class BufferPoolSafetyTests {
 
     @Test
     fun peakPoolSizeTracked() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 10)
 
-        val buffers = (1..4).map { pool.acquire(8) }
+        val buffers = (1..4).map { pool.acquire(8.bytes) }
         buffers.forEach { pool.release(it) }
 
         assertTrue(pool.stats().peakPoolSize >= 4)
@@ -298,9 +298,9 @@ class BufferPoolSafetyTests {
 
     @Test
     fun withBufferReleasesOnNormalReturn() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 10)
 
-        pool.withBuffer(8) { buffer ->
+        pool.withBuffer(8.bytes) { buffer ->
             buffer.writeInt(42)
         }
 
@@ -311,10 +311,10 @@ class BufferPoolSafetyTests {
 
     @Test
     fun withBufferReleasesOnException() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 10)
 
         assertFailsWith<IllegalStateException> {
-            pool.withBuffer(8) { buffer ->
+            pool.withBuffer(8.bytes) { buffer ->
                 buffer.writeInt(42)
                 error("test")
             }
@@ -331,8 +331,8 @@ class BufferPoolSafetyTests {
 
     @Test
     fun acquireReturnsSufficientCapacity() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val buf = pool.acquire(128)
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val buf = pool.acquire(128.bytes)
             assertTrue(buf.capacity >= 128)
             pool.release(buf)
         }
@@ -340,8 +340,8 @@ class BufferPoolSafetyTests {
 
     @Test
     fun acquireWithZeroSizeUsesDefault() {
-        withPool(defaultBufferSize = 256) { pool ->
-            val buf = pool.acquire(0)
+        withPool(defaultBufferSize = 256.bytes) { pool ->
+            val buf = pool.acquire(0.bytes)
             assertTrue(buf.capacity >= 256)
             pool.release(buf)
         }

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toReadBuffer
 import kotlin.test.Test
@@ -236,9 +237,9 @@ class WindowBitsRoundTripTests {
     }
 
     private fun combineBuffers(buffers: List<ReadBuffer>): PlatformBuffer {
-        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0)
+        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0.bytes)
         val total = buffers.sumOf { it.remaining() }
-        val combined = BufferFactory.Default.allocate(total)
+        val combined = BufferFactory.Default.allocate(total.bytes)
         for (b in buffers) combined.write(b)
         combined.resetForRead()
         return combined

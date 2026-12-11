@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.pkcs11.BCP11_C_CloseSession
 import com.ditchoom.buffer.crypto.cinterop.pkcs11.BCP11_C_DeriveKey
 import com.ditchoom.buffer.crypto.cinterop.pkcs11.BCP11_C_DestroyObject
@@ -157,7 +158,7 @@ internal class Pkcs11Token private constructor(
                 checkRv(fSign(session, digestPtr.reinterpret(), digestLen.convert(), out, outLen.ptr))
             }
             val n = outLen.value.toInt()
-            val result = BufferFactory.Default.allocate(n)
+            val result = BufferFactory.Default.allocate(n.bytes)
             for (i in 0 until n) result.writeByte(out[i].toByte())
             result.resetForRead()
             result
@@ -206,7 +207,7 @@ internal class Pkcs11Token private constructor(
             try {
                 val value = readAttribute(this, derived.value, CKA_VALUE)
                 if (value.remaining() != P256_FIELD_BYTES) throw Pkcs11Failure(Ckr(CKR_GENERAL_ERROR_CODE))
-                val secret = secureScratch.allocate(P256_FIELD_BYTES)
+                val secret = secureScratch.allocate(P256_FIELD_BYTES.bytes)
                 secret.write(value)
                 secret.resetForRead()
                 secret
@@ -235,7 +236,7 @@ internal class Pkcs11Token private constructor(
             val storage = allocArray<ByteVar>(n)
             probe.setAttr(0, attribute, storage, n)
             checkRv(fGetAttributeValue(session, handle, probe, 1u))
-            val out = BufferFactory.Default.allocate(n)
+            val out = BufferFactory.Default.allocate(n.bytes)
             for (i in 0 until n) out.writeByte(storage[i])
             out.resetForRead()
             out

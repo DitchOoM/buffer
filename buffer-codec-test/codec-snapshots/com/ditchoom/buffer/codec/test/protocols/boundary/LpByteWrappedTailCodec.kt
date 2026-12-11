@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.boundary
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -17,15 +18,15 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object LpByteWrappedTailCodec : BoundedCodec<LpByteWrappedTail>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(1) + WrappedLabelCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(1.bytes) + WrappedLabelCodec.wireSize
 
-  override fun wireSize(`value`: LpByteWrappedTail, context: EncodeContext): WireSize = WireSize.exact(1) + WrappedLabelCodec.wireSize(value.body, context)
+  override fun wireSize(`value`: LpByteWrappedTail, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + WrappedLabelCodec.wireSize(value.body, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpByteWrappedTail {
     val bodyPrefix = buffer.readUByte().toUInt()
     val bodyLength = bodyPrefix.toInt()
     if (bodyLength > buffer.remaining()) {
-      throw RegionPastLimitException("LpByteWrappedTail.body", buffer.position(), bodyLength, buffer.remaining())
+      throw RegionPastLimitException("LpByteWrappedTail.body", buffer.position(), (bodyLength).bytes, (buffer.remaining()).bytes)
     }
     val bodyOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + bodyLength)
@@ -80,7 +81,7 @@ public object LpByteWrappedTailCodec : BoundedCodec<LpByteWrappedTail>, FrameDet
     if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     val bodyPrefix = (stream.peekByte(baseOffset + __offset).toInt() and 0xFF).toUInt()
     if (bodyPrefix > (Int.MAX_VALUE - __offset - 1).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 1 + bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 1 + bodyPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 1 + bodyPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

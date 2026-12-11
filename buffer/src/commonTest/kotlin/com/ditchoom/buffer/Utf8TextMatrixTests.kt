@@ -150,7 +150,7 @@ class Utf8TextMatrixTests {
     @Test
     fun lenientEncodeMatchesTheReferenceBytes() =
         forEveryCell { name, factory, text, expected ->
-            val buffer = factory.allocate(expected.size + 8)
+            val buffer = factory.allocate((expected.size + 8).bytes)
             buffer.writeText(text, Utf8.Lenient)
             assertEquals(expected.size, buffer.position(), "$name: bytes written")
             for (i in expected.indices) assertEquals(expected[i], buffer.get(i), "$name: byte $i")
@@ -173,8 +173,8 @@ class Utf8TextMatrixTests {
     fun strictAndCheckedEncodeAgreeWithLenientOrRejectAtomically() =
         forEveryCell { name, factory, text, expected ->
             val bad = firstUnpaired(text)
-            val strict = factory.allocate(expected.size + 8)
-            val checked = factory.allocate(expected.size + 8)
+            val strict = factory.allocate((expected.size + 8).bytes)
+            val checked = factory.allocate((expected.size + 8).bytes)
             if (bad < 0) {
                 strict.writeText(text, Utf8.Strict)
                 assertEquals(TextOutcome.Bytes(expected.size), checked.writeText(text, Utf8.Checked), name)
@@ -191,7 +191,7 @@ class Utf8TextMatrixTests {
     @Test
     fun decodeRoundTripsTheReferenceBytes() =
         forEveryCell { name, factory, text, expected ->
-            val buffer = factory.allocate(expected.size + 8)
+            val buffer = factory.allocate((expected.size + 8).bytes)
             buffer.writeText(text, Utf8.Lenient)
             buffer.resetForRead()
             val decoded = buffer.readText(expected.size, Utf8.Lenient)
@@ -208,7 +208,7 @@ class Utf8TextMatrixTests {
             val text = "a".repeat(lead) + "😀" + "b".repeat(3)
             val expected = reference(text)
             for ((kind, factory) in factories) {
-                val buffer = factory.allocate(expected.size + 8)
+                val buffer = factory.allocate((expected.size + 8).bytes)
                 buffer.writeText(text, Utf8.Lenient)
                 assertEquals(expected.size, buffer.position(), "$kind/$lead")
                 for (i in expected.indices) assertEquals(expected[i], buffer.get(i), "$kind/$lead: byte $i")

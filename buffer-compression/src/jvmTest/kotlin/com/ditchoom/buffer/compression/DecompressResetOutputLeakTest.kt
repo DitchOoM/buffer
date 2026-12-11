@@ -3,6 +3,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.freeAll
 import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.pool.withPool
@@ -36,7 +37,7 @@ class DecompressResetOutputLeakTest {
         // Payload decompresses to exactly one 32 KB output buffer, so the trailing sync-flush
         // marker lands in a fresh, empty output buffer — the leak trigger.
         val outputBufferSize = 32768
-        val raw = BufferFactory.Default.allocate(outputBufferSize)
+        val raw = BufferFactory.Default.allocate(outputBufferSize.bytes)
         val rng = kotlin.random.Random(0x12_2b)
         repeat(outputBufferSize) { raw.writeByte(rng.nextInt().toByte()) }
         raw.resetForRead()
@@ -49,7 +50,7 @@ class DecompressResetOutputLeakTest {
         compressor.compress(raw) { compressedChunks.add(it) }
         compressor.flush { compressedChunks.add(it) }
         val fullLen = compressedChunks.sumOf { it.remaining() }
-        val full = BufferFactory.Default.allocate(fullLen)
+        val full = BufferFactory.Default.allocate(fullLen.bytes)
         for (c in compressedChunks) full.write(c)
         full.resetForRead()
         compressor.close()
@@ -59,19 +60,19 @@ class DecompressResetOutputLeakTest {
         // WebSocketCodec.decompressToBufferSync). That separate call is what forces a fresh, empty
         // output buffer to be allocated for the marker when the data ended on a buffer boundary.
         val dataLen = fullLen - 4
-        val data = BufferFactory.Default.allocate(dataLen)
+        val data = BufferFactory.Default.allocate(dataLen.bytes)
         full.position(0)
         full.setLimit(dataLen)
         data.write(full)
         data.resetForRead()
 
-        withPool(defaultBufferSize = outputBufferSize, maxPoolSize = 8) { pool ->
+        withPool(defaultBufferSize = outputBufferSize.bytes, maxPoolSize = 8) { pool ->
             val decompressor =
                 StreamingDecompressor.create(algorithm = CompressionAlgorithm.Raw, bufferFactory = pool)
             val cycles = 50
             repeat(cycles) {
                 data.position(0)
-                val marker = BufferFactory.Default.allocate(4)
+                val marker = BufferFactory.Default.allocate(4.bytes)
                 marker.writeByte(0x00)
                 marker.writeByte(0x00)
                 marker.writeByte(0xFF.toByte())

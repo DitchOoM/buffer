@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -36,8 +37,8 @@ public object MqttPacketConnectCodec : FrameDetector {
     val header = MqttFixedHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Connect.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -77,7 +78,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         val willPayloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willPayloadPrefixRaw else swapBytes(willPayloadPrefixRaw)).toUShort().toUInt()
         val willPayloadLength = willPayloadPrefix.toInt()
         if (willPayloadLength > buffer.remaining()) {
-          throw RegionPastLimitException("Connect.willPayload", buffer.position(), willPayloadLength, buffer.remaining())
+          throw RegionPastLimitException("Connect.willPayload", buffer.position(), (willPayloadLength).bytes, (buffer.remaining()).bytes)
         }
         val __willPayloadOuterLimit = buffer.limit()
         buffer.setLimit(buffer.position() + willPayloadLength)
@@ -102,7 +103,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         val passwordPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) passwordPrefixRaw else swapBytes(passwordPrefixRaw)).toUShort().toUInt()
         val passwordLength = passwordPrefix.toInt()
         if (passwordLength > buffer.remaining()) {
-          throw RegionPastLimitException("Connect.password", buffer.position(), passwordLength, buffer.remaining())
+          throw RegionPastLimitException("Connect.password", buffer.position(), (passwordLength).bytes, (buffer.remaining()).bytes)
         }
         val __passwordOuterLimit = buffer.limit()
         buffer.setLimit(buffer.position() + passwordLength)
@@ -115,7 +116,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         null
       }
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Connect.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttPacket.Connect(header = header, protocolName = protocolName, protocolLevel = protocolLevel, connectFlags = connectFlags, keepAliveSeconds = keepAliveSeconds, clientId = clientId, willTopic = willTopic, willPayload = willPayload, username = username, password = password)
     } finally {
@@ -130,8 +131,8 @@ public object MqttPacketConnectCodec : FrameDetector {
   ): MqttPacket.Connect {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Connect.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -171,7 +172,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         val willPayloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) willPayloadPrefixRaw else swapBytes(willPayloadPrefixRaw)).toUShort().toUInt()
         val willPayloadLength = willPayloadPrefix.toInt()
         if (willPayloadLength > buffer.remaining()) {
-          throw RegionPastLimitException("Connect.willPayload", buffer.position(), willPayloadLength, buffer.remaining())
+          throw RegionPastLimitException("Connect.willPayload", buffer.position(), (willPayloadLength).bytes, (buffer.remaining()).bytes)
         }
         val __willPayloadOuterLimit = buffer.limit()
         buffer.setLimit(buffer.position() + willPayloadLength)
@@ -196,7 +197,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         val passwordPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) passwordPrefixRaw else swapBytes(passwordPrefixRaw)).toUShort().toUInt()
         val passwordLength = passwordPrefix.toInt()
         if (passwordLength > buffer.remaining()) {
-          throw RegionPastLimitException("Connect.password", buffer.position(), passwordLength, buffer.remaining())
+          throw RegionPastLimitException("Connect.password", buffer.position(), (passwordLength).bytes, (buffer.remaining()).bytes)
         }
         val __passwordOuterLimit = buffer.limit()
         buffer.setLimit(buffer.position() + passwordLength)
@@ -209,7 +210,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         null
       }
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Connect.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Connect.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttPacket.Connect(header = header, protocolName = protocolName, protocolLevel = protocolLevel, connectFlags = connectFlags, keepAliveSeconds = keepAliveSeconds, clientId = clientId, willTopic = willTopic, willPayload = willPayload, username = username, password = password)
     } finally {
@@ -336,15 +337,15 @@ public object MqttPacketConnectCodec : FrameDetector {
     context: EncodeContext,
   ) {
     val __protocolNameContent = Utf8.Strict.size(value.protocolName)
-    if (__protocolNameContent > 65_535) throw LengthPrefixOverflowException("Connect.protocolName", __protocolNameContent, 65_535L)
+    if (__protocolNameContent > 65_535) throw LengthPrefixOverflowException("Connect.protocolName", (__protocolNameContent).bytes, (65_535L).bytes)
     val __protocolNameBytes = 2 + __protocolNameContent
     val __clientIdContent = Utf8.Strict.size(value.clientId)
-    if (__clientIdContent > 65_535) throw LengthPrefixOverflowException("Connect.clientId", __clientIdContent, 65_535L)
+    if (__clientIdContent > 65_535) throw LengthPrefixOverflowException("Connect.clientId", (__clientIdContent).bytes, (65_535L).bytes)
     val __clientIdBytes = 2 + __clientIdContent
     val __willTopicBytes = if (value.connectFlags.willPresent) {
       val willTopicValue = value.willTopic ?: throw WhenFieldMissingException("Connect.willTopic", "connectFlags.willPresent")
       val __willTopicContent = Utf8.Strict.size(willTopicValue)
-      if (__willTopicContent > 65_535) throw LengthPrefixOverflowException("Connect.willTopic", __willTopicContent, 65_535L)
+      if (__willTopicContent > 65_535) throw LengthPrefixOverflowException("Connect.willTopic", (__willTopicContent).bytes, (65_535L).bytes)
       2 + __willTopicContent
     } else {
       0
@@ -352,7 +353,7 @@ public object MqttPacketConnectCodec : FrameDetector {
     val __willPayloadBytes = if (value.connectFlags.willPresent) {
       val willPayloadValue = value.willPayload ?: throw WhenFieldMissingException("Connect.willPayload", "connectFlags.willPresent")
       val __willPayloadContent = BinaryDataCodec.wireSize(willPayloadValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
-      if (__willPayloadContent > 65_535) throw LengthPrefixOverflowException("Connect.willPayload", __willPayloadContent, 65_535L)
+      if (__willPayloadContent > 65_535) throw LengthPrefixOverflowException("Connect.willPayload", (__willPayloadContent).bytes, (65_535L).bytes)
       2 + __willPayloadContent
     } else {
       0
@@ -360,7 +361,7 @@ public object MqttPacketConnectCodec : FrameDetector {
     val __usernameBytes = if (value.connectFlags.usernamePresent) {
       val usernameValue = value.username ?: throw WhenFieldMissingException("Connect.username", "connectFlags.usernamePresent")
       val __usernameContent = Utf8.Strict.size(usernameValue)
-      if (__usernameContent > 65_535) throw LengthPrefixOverflowException("Connect.username", __usernameContent, 65_535L)
+      if (__usernameContent > 65_535) throw LengthPrefixOverflowException("Connect.username", (__usernameContent).bytes, (65_535L).bytes)
       2 + __usernameContent
     } else {
       0
@@ -368,7 +369,7 @@ public object MqttPacketConnectCodec : FrameDetector {
     val __passwordBytes = if (value.connectFlags.passwordPresent) {
       val passwordValue = value.password ?: throw WhenFieldMissingException("Connect.password", "connectFlags.passwordPresent")
       val __passwordContent = BinaryDataCodec.wireSize(passwordValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
-      if (__passwordContent > 65_535) throw LengthPrefixOverflowException("Connect.password", __passwordContent, 65_535L)
+      if (__passwordContent > 65_535) throw LengthPrefixOverflowException("Connect.password", (__passwordContent).bytes, (65_535L).bytes)
       2 + __passwordContent
     } else {
       0
@@ -413,7 +414,7 @@ public object MqttPacketConnectCodec : FrameDetector {
       BinaryDataCodec.encode(buffer, passwordValue, context)
     }
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Connect.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Connect.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   @Suppress("NAME_SHADOWING")
@@ -425,15 +426,15 @@ public object MqttPacketConnectCodec : FrameDetector {
     val __staged = StagedParts.acquire()
     try {
       val __protocolNameContent = Utf8.Strict.size(value.protocolName)
-      if (__protocolNameContent > 65_535) throw LengthPrefixOverflowException("Connect.protocolName", __protocolNameContent, 65_535L)
+      if (__protocolNameContent > 65_535) throw LengthPrefixOverflowException("Connect.protocolName", (__protocolNameContent).bytes, (65_535L).bytes)
       val __protocolNameBytes = 2 + __protocolNameContent
       val __clientIdContent = Utf8.Strict.size(value.clientId)
-      if (__clientIdContent > 65_535) throw LengthPrefixOverflowException("Connect.clientId", __clientIdContent, 65_535L)
+      if (__clientIdContent > 65_535) throw LengthPrefixOverflowException("Connect.clientId", (__clientIdContent).bytes, (65_535L).bytes)
       val __clientIdBytes = 2 + __clientIdContent
       val __willTopicBytes = if (value.connectFlags.willPresent) {
         val willTopicValue = value.willTopic ?: throw WhenFieldMissingException("Connect.willTopic", "connectFlags.willPresent")
         val __willTopicContent = Utf8.Strict.size(willTopicValue)
-        if (__willTopicContent > 65_535) throw LengthPrefixOverflowException("Connect.willTopic", __willTopicContent, 65_535L)
+        if (__willTopicContent > 65_535) throw LengthPrefixOverflowException("Connect.willTopic", (__willTopicContent).bytes, (65_535L).bytes)
         2 + __willTopicContent
       } else {
         0
@@ -441,7 +442,7 @@ public object MqttPacketConnectCodec : FrameDetector {
       val __willPayloadBytes = if (value.connectFlags.willPresent) {
         val willPayloadValue = value.willPayload ?: throw WhenFieldMissingException("Connect.willPayload", "connectFlags.willPresent")
         val __willPayloadContent = __staged.stage(BinaryDataCodec, willPayloadValue, context, buffer.byteOrder)
-        if (__willPayloadContent > 65_535) throw LengthPrefixOverflowException("Connect.willPayload", __willPayloadContent, 65_535L)
+        if (__willPayloadContent > 65_535) throw LengthPrefixOverflowException("Connect.willPayload", (__willPayloadContent).bytes, (65_535L).bytes)
         2 + __willPayloadContent
       } else {
         0
@@ -449,7 +450,7 @@ public object MqttPacketConnectCodec : FrameDetector {
       val __usernameBytes = if (value.connectFlags.usernamePresent) {
         val usernameValue = value.username ?: throw WhenFieldMissingException("Connect.username", "connectFlags.usernamePresent")
         val __usernameContent = Utf8.Strict.size(usernameValue)
-        if (__usernameContent > 65_535) throw LengthPrefixOverflowException("Connect.username", __usernameContent, 65_535L)
+        if (__usernameContent > 65_535) throw LengthPrefixOverflowException("Connect.username", (__usernameContent).bytes, (65_535L).bytes)
         2 + __usernameContent
       } else {
         0
@@ -457,7 +458,7 @@ public object MqttPacketConnectCodec : FrameDetector {
       val __passwordBytes = if (value.connectFlags.passwordPresent) {
         val passwordValue = value.password ?: throw WhenFieldMissingException("Connect.password", "connectFlags.passwordPresent")
         val __passwordContent = __staged.stage(BinaryDataCodec, passwordValue, context, buffer.byteOrder)
-        if (__passwordContent > 65_535) throw LengthPrefixOverflowException("Connect.password", __passwordContent, 65_535L)
+        if (__passwordContent > 65_535) throw LengthPrefixOverflowException("Connect.password", (__passwordContent).bytes, (65_535L).bytes)
         2 + __passwordContent
       } else {
         0
@@ -502,7 +503,7 @@ public object MqttPacketConnectCodec : FrameDetector {
         __staged.writeNext(buffer)
       }
       val __written = buffer.position() - __bodyStart
-      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Connect.@FramedBy", __bodyBytes, __written)
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Connect.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
     } finally {
       __staged.release()
     }

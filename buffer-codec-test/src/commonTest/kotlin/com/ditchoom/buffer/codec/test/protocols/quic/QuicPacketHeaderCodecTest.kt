@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.quic
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -25,7 +26,7 @@ class QuicPacketHeaderCodecTest {
     @Test
     fun shortHeaderRoundTripsThroughDispatcher() {
         val original = QuicPacketHeader.ShortHeader()
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         QuicPacketHeaderCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(1, buf.remaining())
@@ -37,7 +38,7 @@ class QuicPacketHeaderCodecTest {
     @Test
     fun longHeaderRoundTripsThroughDispatcher() {
         val original = QuicPacketHeader.LongHeader()
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         QuicPacketHeaderCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(1, buf.remaining())
@@ -51,7 +52,7 @@ class QuicPacketHeaderCodecTest {
         // The `isLongHeader` projection inspects only the high bit; any
         // first byte with bit 7 set is dispatched to LongHeader regardless
         // of the low bits.
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0xE3.toByte()) // form=1, fixed=1, type+specific=0x23
         buf.resetForRead()
         val decoded = QuicPacketHeaderCodec.decode(buf, DecodeContext.Empty)
@@ -61,7 +62,7 @@ class QuicPacketHeaderCodecTest {
 
     @Test
     fun decodeRoutesAnyHighBitClearToShortHeader() {
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x55.toByte()) // form=0, fixed=1, low bits arbitrary
         buf.resetForRead()
         val decoded = QuicPacketHeaderCodec.decode(buf, DecodeContext.Empty)
@@ -72,11 +73,11 @@ class QuicPacketHeaderCodecTest {
     @Test
     fun wireSizeIsOneByteForBothVariants() {
         assertEquals(
-            WireSize.exact(1),
+            WireSize.exact(1.bytes),
             QuicPacketHeaderCodec.wireSize(QuicPacketHeader.ShortHeader(), EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.exact(1),
+            WireSize.exact(1.bytes),
             QuicPacketHeaderCodec.wireSize(QuicPacketHeader.LongHeader(), EncodeContext.Empty),
         )
     }
@@ -86,7 +87,7 @@ class QuicPacketHeaderCodecTest {
         // Defensive: discriminator decode reads 1 byte; an empty buffer
         // surfaces an underflow, which the framework wraps as a
         // DecodeException via the discriminator codec's throw site.
-        val buf = BufferFactory.Default.allocate(0, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(0.bytes, ByteOrder.BIG_ENDIAN)
         buf.resetForRead()
         assertFailsWith<Exception> { QuicPacketHeaderCodec.decode(buf, DecodeContext.Empty) }
     }
@@ -98,7 +99,7 @@ class QuicPacketHeaderCodecTest {
         // by construction. This test pins that no input byte trips it
         // by sweeping all 256 possible first bytes.
         for (b in 0..255) {
-            val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+            val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
             buf.writeByte(b.toByte())
             buf.resetForRead()
             // Either ShortHeader or LongHeader — never DecodeException.

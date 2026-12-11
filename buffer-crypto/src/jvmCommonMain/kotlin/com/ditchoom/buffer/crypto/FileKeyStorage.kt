@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.toMutableNativeData
 import com.ditchoom.buffer.toNativeData
 import java.io.IOException
@@ -55,7 +56,7 @@ internal class FileKeyStorage(
         if (!Files.exists(path)) return null
         return try {
             val size = Files.size(path).toInt()
-            val out = BufferFactory.Default.allocate(size)
+            val out = BufferFactory.Default.allocate(size.bytes)
             val dst = out.toMutableNativeData().byteBuffer
             Files.newByteChannel(path, StandardOpenOption.READ).use { channel ->
                 while (dst.hasRemaining() && channel.read(dst) >= 0) {

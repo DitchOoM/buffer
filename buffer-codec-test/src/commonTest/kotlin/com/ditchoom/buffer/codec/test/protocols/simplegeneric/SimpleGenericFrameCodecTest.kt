@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.simplegeneric
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -42,7 +43,7 @@ class SimpleGenericFrameCodecTest {
                 counter = 0x42u,
                 payload = TextPayload("hi"),
             )
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         codec.encode(buffer, original, EncodeContext.Empty)
         // 0A (discriminator) + 42 (counter) + 68 69 ("hi") = 4 bytes.
         assertEquals(4, buffer.position(), "encoded byte count")
@@ -59,7 +60,7 @@ class SimpleGenericFrameCodecTest {
     @Test
     fun statusVariantRoundTrips() {
         val original = SimpleGenericFrame.Status(code = 0x7Fu)
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         codec.encode(buffer, original, EncodeContext.Empty)
         assertEquals(2, buffer.position(), "encoded byte count")
         buffer.resetForRead()
@@ -74,13 +75,13 @@ class SimpleGenericFrameCodecTest {
     fun dispatchRoutesToCorrectVariant() {
         val command =
             SimpleGenericFrame.Command(counter = 0x01u, payload = TextPayload("payload"))
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         codec.encode(buffer, command, EncodeContext.Empty)
         buffer.resetForRead()
         assertIs<SimpleGenericFrame.Command<TextPayload>>(codec.decode(buffer, DecodeContext.Empty))
 
         val status = SimpleGenericFrame.Status(code = 0x10u)
-        val statusBuffer = BufferFactory.Default.allocate(64)
+        val statusBuffer = BufferFactory.Default.allocate(64.bytes)
         codec.encode(statusBuffer, status, EncodeContext.Empty)
         statusBuffer.resetForRead()
         assertIs<SimpleGenericFrame.Status>(codec.decode(statusBuffer, DecodeContext.Empty))
@@ -91,7 +92,7 @@ class SimpleGenericFrameCodecTest {
         // Status body is a single UByte; the dispatcher adds the discriminator
         // byte → Exact(2). Command carries @RemainingBytes payload, whose codec reports no maximum.
         assertEquals(
-            WireSize.exact(2),
+            WireSize.exact(2.bytes),
             codec.wireSize(SimpleGenericFrame.Status(code = 0u), EncodeContext.Empty),
         )
         assertRange(

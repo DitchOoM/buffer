@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.tls
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -13,7 +14,7 @@ import kotlin.Int
 
 public object TlsHandshakeSealedBodyEndOfEarlyDataCodec : BoundedCodec<TlsHandshakeSealedBody.EndOfEarlyData>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(0)
+  override val wireSize: WireSize = WireSize.exact(0.bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshakeSealedBody.EndOfEarlyData = TlsHandshakeSealedBody.EndOfEarlyData
 

@@ -13,7 +13,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun toByteArrayBasicUsage() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(42)
         buffer.writeString("Hello")
         buffer.resetForRead()
@@ -31,7 +31,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun positionInvarianceExample() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(3)
@@ -62,7 +62,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun toNativeDataBasicUsage() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         val data = byteArrayOf(1, 2, 3, 4, 5)
         buffer.writeBytes(data)
         buffer.resetForRead()
@@ -80,7 +80,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun toMutableNativeDataBasicUsage() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         val data = byteArrayOf(1, 2, 3, 4, 5)
         buffer.writeBytes(data)
         buffer.resetForRead()
@@ -98,7 +98,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun toByteArrayOnPartialBuffer() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(3)
@@ -123,7 +123,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun toNativeDataOnPartialBuffer() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(3)
@@ -142,7 +142,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun toMutableNativeDataOnPartialBuffer() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(1)
         buffer.writeInt(2)
         buffer.writeInt(3)
@@ -188,7 +188,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun multipleConversionsDontAffectBuffer() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(42)
         buffer.writeString("Hello")
         buffer.resetForRead()
@@ -216,7 +216,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun emptyBufferConversions() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.resetForRead() // position=0, limit=0
 
         val bytes = buffer.toByteArray()
@@ -231,7 +231,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun directAllocationConversions() {
-        val buffer = BufferFactory.Default.allocate(100)
+        val buffer = BufferFactory.Default.allocate(100.bytes)
         buffer.writeInt(42)
         buffer.resetForRead()
 
@@ -246,7 +246,7 @@ class PlatformInteropDocTests {
 
     @Test
     fun heapAllocationConversions() {
-        val buffer = BufferFactory.managed().allocate(100)
+        val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(42)
         buffer.resetForRead()
 

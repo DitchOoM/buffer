@@ -34,7 +34,7 @@ For io_uring, epoll, or other FFI use cases that require a raw pointer, use `Buf
 `NativeBuffer` implements `NativeMemoryAccess`, providing:
 
 ```kotlin
-val buffer = NativeBuffer.allocate(65536)
+val buffer = NativeBuffer.allocate(65536.bytes)
 
 // Direct native address for FFI/system calls
 val ptr = buffer.nativeAddress.toCPointer<ByteVar>()!!
@@ -46,7 +46,7 @@ val size = buffer.nativeSize
 `NativeBuffer` is designed for high-performance async I/O with io_uring:
 
 ```kotlin
-val buffer = NativeBuffer.allocate(65536)
+val buffer = NativeBuffer.allocate(65536.bytes)
 val ptr = buffer.nativeAddress.toCPointer<ByteVar>()!!
 
 // Prepare io_uring read
@@ -69,7 +69,7 @@ buffer.close()
 For automatic memory management, use `BufferFactory.deterministic()` with the `.use {}` extension:
 
 ```kotlin
-BufferFactory.deterministic().allocate(65536).use { buffer ->
+BufferFactory.deterministic().allocate(65536.bytes).use { buffer ->
     val ptr = buffer.nativeAddress.toCPointer<ByteVar>()!!
 
     // Use with io_uring...
@@ -88,7 +88,7 @@ For workloads that don't need native memory access, `ByteArrayBuffer` provides G
 
 ```kotlin
 // Explicitly request heap allocation
-val buffer = BufferFactory.managed().allocate(1024)
+val buffer = BufferFactory.managed().allocate(1024.bytes)
 
 // Or wrap existing ByteArray
 val wrapped = BufferFactory.Default.wrap(existingByteArray)
@@ -108,7 +108,7 @@ val wrapped = BufferFactory.Default.wrap(existingByteArray)
 Convert buffers to Linux-native `NativeBuffer` wrapper for FFI:
 
 ```kotlin
-val buffer = NativeBuffer.allocate(1024)
+val buffer = NativeBuffer.allocate(1024.bytes)
 buffer.writeBytes(data)
 buffer.resetForRead()
 
@@ -133,7 +133,7 @@ val size = nativeBuffer.nativeSize
 `NativeBuffer` uses `malloc`-allocated memory that must be explicitly freed. Returning a view would create ownership ambiguity. For zero-copy access, use the `NativeBuffer` directly:
 
 ```kotlin
-val buffer = NativeBuffer.allocate(1024)
+val buffer = NativeBuffer.allocate(1024.bytes)
 val ptr = buffer.nativeAddress.toCPointer<ByteVar>()
 // Use ptr directly with io_uring or other system calls
 ```
@@ -144,7 +144,7 @@ val ptr = buffer.nativeAddress.toCPointer<ByteVar>()
 For zero-copy I/O, access the native pointer directly instead of using conversion:
 
 ```kotlin
-val buffer = NativeBuffer.allocate(65536)
+val buffer = NativeBuffer.allocate(65536.bytes)
 
 // Direct pointer access - zero copy
 val ptr = buffer.nativeAddress.toCPointer<ByteVar>()!!

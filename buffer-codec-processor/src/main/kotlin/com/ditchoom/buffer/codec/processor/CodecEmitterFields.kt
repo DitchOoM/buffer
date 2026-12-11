@@ -1062,7 +1062,7 @@ internal fun appendPrefixIntRangeGuard(
     if (prefixWidth < Int.SIZE_BYTES) return
     body.beginControlFlow("if (%L > Int.MAX_VALUE.toUInt())", prefixVar)
     body.addStatement(
-        "throw %T(declaredBytes = %L.toLong(), maxBytes = Int.MAX_VALUE)",
+        "throw %T(declaredBytes = %L.toLong(), maxBytes = (Int.MAX_VALUE).$BYTES_PROP)",
         FRAME_TOO_LARGE_EXCEPTION_CN,
         prefixVar,
     )
@@ -1863,7 +1863,7 @@ internal fun appendDecodeCountPrefixedProtocolMessageList(
     val countVar = "__${field.name}Count"
     // A count past Int range cannot be looped over; reject it instead of wrapping negative.
     body.addStatement(
-        "val %L = %M(0, %T.decode(buffer, context).toLong())",
+        "val %L = %M((0).$BYTES_PROP, %T.decode(buffer, context).toLong())",
         countVar,
         DECLARED_FRAME_BYTES_MN,
         UNSIGNED_VARINT_CODEC_CN,

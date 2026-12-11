@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
@@ -55,7 +56,7 @@ class FramedEncoderPoolLifecycleTests {
     private object U16LengthCodec : BoundingLengthCodec<UInt> {
         override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
-        override val maxWireSize: Int = 2
+        override val maxWireSize: ByteCount = 2.bytes
 
         override fun decode(
             buffer: ReadBuffer,
@@ -79,7 +80,7 @@ class FramedEncoderPoolLifecycleTests {
         override fun wireSize(
             value: UInt,
             context: EncodeContext,
-        ): WireSize = WireSize.exact(2)
+        ): WireSize = WireSize.exact(2.bytes)
 
         override fun applyBound(
             buffer: ReadBuffer,
@@ -130,7 +131,7 @@ class FramedEncoderPoolLifecycleTests {
 
     @Test
     fun encodeWithPooledFactoryReturnsBufferToPoolOnFree() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
 
         val result = encodeWithBody(factory, bodyLength = 8)
@@ -147,7 +148,7 @@ class FramedEncoderPoolLifecycleTests {
 
     @Test
     fun encodeProducesWireBytesIdenticalAcrossFactories() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val pooled = BufferFactory.Default.withPooling(pool)
 
         val bodyLen = 10
@@ -167,7 +168,7 @@ class FramedEncoderPoolLifecycleTests {
 
     @Test
     fun repeatedEncodeFreeCyclesConvergeToPoolReuse() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
         val iterations = 200
 
@@ -199,7 +200,7 @@ class FramedEncoderPoolLifecycleTests {
         // underlying buffer several times. Each growth `freeNativeMemory()`s
         // the prior chunk (back to the pool); only the final chunk's release
         // depends on the slice's freeNativeMemory closing the loop.
-        val pool = BufferPool(maxPoolSize = 16, defaultBufferSize = 64)
+        val pool = BufferPool(maxPoolSize = 16, defaultBufferSize = 64.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
 
         val bodyLen = 4 * 1024
@@ -230,7 +231,7 @@ class FramedEncoderPoolLifecycleTests {
 
     @Test
     fun encodeWithoutHeaderRoundTripsThroughPooledFactory() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
 
         val result =
@@ -260,7 +261,7 @@ class FramedEncoderPoolLifecycleTests {
     fun multipleConcurrentEncodeResultsCoexistUntilEachFreed() {
         // Holding two encode results simultaneously must not collapse the
         // pool's accounting — each slice owns its chunk independently.
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
 
         val r1 = encodeWithBody(factory, bodyLength = 8)
@@ -298,7 +299,7 @@ class FramedEncoderPoolLifecycleTests {
         // contract from the outside: many encode calls must not retain
         // wrappers (would surface as runaway heap), and round-trip results
         // must remain byte-identical and freeable.
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
         val iterations = 1_000
 
@@ -329,7 +330,7 @@ class FramedEncoderPoolLifecycleTests {
         // and re-expose the same wire bytes. Returning the chunk directly
         // (instead of a slice) would break this because position would reset
         // to 0 but the wire bytes start at sliceStart.
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
 
         val result = encodeWithBody(factory, bodyLength = 8)

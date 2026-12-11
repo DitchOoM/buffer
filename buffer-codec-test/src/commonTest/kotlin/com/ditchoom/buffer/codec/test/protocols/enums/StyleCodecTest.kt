@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -29,7 +30,7 @@ class StyleCodecTest {
         for (color in Color.entries) {
             for (priority in Priority.entries) {
                 val original = Style(color, priority, 0x2Au)
-                val buf = BufferFactory.Default.allocate(16)
+                val buf = BufferFactory.Default.allocate(16.bytes)
                 StyleCodec.encode(buf, original, EncodeContext.Empty)
                 buf.resetForRead()
                 assertEquals(original, StyleCodec.decode(buf, DecodeContext.Empty), "round-trip $original")
@@ -41,7 +42,7 @@ class StyleCodecTest {
     fun wireSizeIsRuntimeExact() {
         // Every ordinal is < 128 → 1-byte varint each: color(1) + priority(1) + weight(1) = 3.
         assertEquals(
-            WireSize.exact(3),
+            WireSize.exact(3.bytes),
             StyleCodec.wireSize(Style(Color.Blue, Priority.High, 1u), EncodeContext.Empty),
             "wireSize sums the two varint ordinals + the fixed weight byte",
         )
@@ -52,7 +53,7 @@ class StyleCodecTest {
         // Simulate a newer peer: a Color ordinal (99) this build doesn't know, then a valid
         // Priority and weight. The self-delimiting varint means the unknown ordinal consumes
         // exactly its bytes, so Priority + weight still decode — proving framing survives.
-        val buf = BufferFactory.Default.allocate(16)
+        val buf = BufferFactory.Default.allocate(16.bytes)
         UnsignedVarIntCodec.encode(buf, 99u, EncodeContext.Empty)
         UnsignedVarIntCodec.encode(buf, Priority.Medium.ordinal.toUInt(), EncodeContext.Empty)
         buf.writeUByte(0x7Fu)
@@ -69,7 +70,7 @@ class StyleCodecTest {
         // Tagged = one enum varint + a fixed byte → peekFrameSize frames it: NeedsMoreData until
         // the varint + suffix are buffered, then Complete(total).
         val original = Tagged(Priority.High, 0x5Au)
-        val src = BufferFactory.Default.allocate(8)
+        val src = BufferFactory.Default.allocate(8.bytes)
         TaggedCodec.encode(src, original, EncodeContext.Empty)
         src.resetForRead()
         val total = src.remaining()
@@ -91,7 +92,7 @@ class StyleCodecTest {
     @Test
     fun unknownOrdinalWithoutDefaultThrows() {
         // Priority has no @EnumDefault, so an out-of-range ordinal is a hard DecodeException.
-        val buf = BufferFactory.Default.allocate(16)
+        val buf = BufferFactory.Default.allocate(16.bytes)
         UnsignedVarIntCodec.encode(buf, Color.Red.ordinal.toUInt(), EncodeContext.Empty)
         UnsignedVarIntCodec.encode(buf, 99u, EncodeContext.Empty)
         buf.writeUByte(0x01u)
@@ -103,7 +104,7 @@ class StyleCodecTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

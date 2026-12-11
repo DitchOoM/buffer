@@ -33,8 +33,8 @@ class XorMaskAllocationTest {
             for (sourceOrder in orders) {
                 for ((destinationName, destinationFactory) in factories) {
                     for (destinationOrder in orders) {
-                        val source = sourceFactory.allocate(FRAME, sourceOrder)
-                        val destination = destinationFactory.allocate(FRAME, destinationOrder)
+                        val source = sourceFactory.allocate(FRAME.bytes, sourceOrder)
+                        val destination = destinationFactory.allocate(FRAME.bytes, destinationOrder)
                         try {
                             for (i in 0 until FRAME) source.writeByte(i.toByte())
                             block("$sourceName/$sourceOrder -> $destinationName/$destinationOrder", source, destination)

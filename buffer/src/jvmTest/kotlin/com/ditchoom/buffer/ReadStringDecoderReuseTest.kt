@@ -11,7 +11,7 @@ import kotlin.test.assertFailsWith
  */
 class ReadStringDecoderReuseTest {
     private fun bufferOf(bytes: ByteArray): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(bytes.size)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer

@@ -4,6 +4,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.boringssl.BCL_OK
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ec_decompress
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ec_public_from_scalar
@@ -60,7 +61,7 @@ actual fun ecPublicKeyDecompress(
                 )
         }
         if (status != BCL_OK || outLen.value.toInt() != outCap) failPointNotOnCurve()
-        val dest = factory.allocate(outCap)
+        val dest = factory.allocate(outCap.bytes)
         for (i in 0 until outCap) dest.writeByte(outBuf[i])
         dest.resetForRead()
         dest
@@ -91,7 +92,7 @@ internal actual suspend fun ecPublicPointFromValidScalar(
         check(status == BCL_OK && outLen.value.toInt() == outCap) {
             "EC_POINT_mul failed for a validated scalar (status=$status)"
         }
-        val dest = factory.allocate(outCap)
+        val dest = factory.allocate(outCap.bytes)
         for (i in 0 until outCap) dest.writeByte(outBuf[i])
         dest.resetForRead()
         dest

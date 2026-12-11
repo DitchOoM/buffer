@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 
 /** js/wasmJs HMAC-SHA1 (RFC 2104) over the pure-Kotlin [Sha1Core]. Holds no primitive arrays. */
@@ -14,13 +15,13 @@ actual class HmacSha1Mac actual constructor(
 ) : AutoCloseable {
     // inner accumulates H(ipad ‖ message); opad (a managed buffer) is held for the outer hash.
     private val inner = Sha1Core()
-    private val opad: PlatformBuffer = BufferFactory.managed().allocate(SHA1_BLOCK_BYTES)
+    private val opad: PlatformBuffer = BufferFactory.managed().allocate(SHA1_BLOCK_BYTES.bytes)
     private var finalized = false
 
     init {
         // Normalize the key to a single block (managed buffer, zero-initialized): hash it if
         // longer than a block, else zero-pad.
-        val kBlock: PlatformBuffer = BufferFactory.managed().allocate(SHA1_BLOCK_BYTES)
+        val kBlock: PlatformBuffer = BufferFactory.managed().allocate(SHA1_BLOCK_BYTES.bytes)
         val n = key.remaining()
         val start = key.position()
         if (n > SHA1_BLOCK_BYTES) {

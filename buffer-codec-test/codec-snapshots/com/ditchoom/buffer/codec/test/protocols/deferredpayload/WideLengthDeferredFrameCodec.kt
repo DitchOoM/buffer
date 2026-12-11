@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -22,19 +23,19 @@ import kotlin.UByte
 import kotlin.UInt
 
 public object WideLengthDeferredFrameCodec : Codec<WideLengthDeferredFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(5) + TextPayloadCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(5.bytes) + TextPayloadCodec.wireSize
 
-  override fun wireSize(`value`: WideLengthDeferredFrame, context: EncodeContext): WireSize = WireSize.exact(5) + TextPayloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: WideLengthDeferredFrame, context: EncodeContext): WireSize = WireSize.exact(5.bytes) + TextPayloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WideLengthDeferredFrame {
     val payloadLength = buffer.readUInt()
     val flags = buffer.readUByte()
     if (payloadLength > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = payloadLength.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = payloadLength.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw RegionPastLimitException("WideLengthDeferredFrame.payload", buffer.position(), payloadBytes, buffer.remaining())
+      throw RegionPastLimitException("WideLengthDeferredFrame.payload", buffer.position(), (payloadBytes).bytes, (buffer.remaining()).bytes)
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -79,11 +80,11 @@ public object WideLengthDeferredFrameCodec : Codec<WideLengthDeferredFrame>, Fra
     if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     __offset += 1
     if (payloadLength > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = payloadLength.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = payloadLength.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
-      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += payloadBytes
     return FrameSize.declared(0, __offset.toLong())
@@ -94,10 +95,10 @@ public object WideLengthDeferredFrameCodec : Codec<WideLengthDeferredFrame>, Fra
     val flags = buffer.readUByte()
     val __payloadStart = buffer.position()
     if (payloadLength > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = payloadLength.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = payloadLength.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     if (payloadLength.toInt() > buffer.remaining()) {
-      throw RegionPastLimitException("WideLengthDeferredFrame.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
+      throw RegionPastLimitException("WideLengthDeferredFrame.payload", buffer.position(), (payloadLength.toInt()).bytes, (buffer.remaining()).bytes)
     }
     val __payloadEnd = __payloadStart + payloadLength.toInt()
     buffer.position(__payloadEnd)

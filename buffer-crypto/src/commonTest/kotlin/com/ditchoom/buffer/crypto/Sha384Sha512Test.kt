@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.repeatedByte
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -66,7 +67,7 @@ class Sha384Sha512Test {
         // Feeding "ab" then "c" must equal hashing "abc" in one shot (streaming contract).
         val inc384 =
             Sha384Digest().update(ascii("ab")).update(ascii("c")).let { d ->
-                BufferFactory.Default.allocate(SHA384_DIGEST_BYTES).also {
+                BufferFactory.Default.allocate(SHA384_DIGEST_BYTES.bytes).also {
                     d.digestInto(it)
                     it.resetForRead()
                 }
@@ -74,7 +75,7 @@ class Sha384Sha512Test {
         assertEquals(abc384, inc384.toHex())
         val inc512 =
             Sha512Digest().update(ascii("ab")).update(ascii("c")).let { d ->
-                BufferFactory.Default.allocate(SHA512_DIGEST_BYTES).also {
+                BufferFactory.Default.allocate(SHA512_DIGEST_BYTES.bytes).also {
                     d.digestInto(it)
                     it.resetForRead()
                 }
@@ -92,10 +93,10 @@ class Sha384Sha512Test {
     @Test
     fun destTooSmallThrows() {
         assertFailsWith<IllegalArgumentException> {
-            sha512(ascii("abc"), BufferFactory.Default.allocate(SHA512_DIGEST_BYTES - 1))
+            sha512(ascii("abc"), BufferFactory.Default.allocate((SHA512_DIGEST_BYTES - 1).bytes))
         }
         assertFailsWith<IllegalArgumentException> {
-            sha384(ascii("abc"), BufferFactory.Default.allocate(SHA384_DIGEST_BYTES - 1))
+            sha384(ascii("abc"), BufferFactory.Default.allocate((SHA384_DIGEST_BYTES - 1).bytes))
         }
     }
 }

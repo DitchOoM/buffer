@@ -130,7 +130,7 @@ object OwnedBytesHandleCodec : Codec<OwnedBytesHandle> {
     ): OwnedBytesHandle {
         val factory = context[BufferFactoryKey] ?: ownedBytesFallbackFactory()
         val remaining = buffer.remaining()
-        val dst = factory.allocate(remaining)
+        val dst = factory.allocate(remaining.bytes)
         dst.write(buffer)
         dst.resetForRead()
         return ownedBytesFrom(dst)
@@ -146,5 +146,5 @@ object OwnedBytesHandleCodec : Codec<OwnedBytesHandle> {
 
     override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
-    override fun wireSize(value: OwnedBytesHandle): WireSize = WireSize.exact(value.byteSize())
+    override fun wireSize(value: OwnedBytesHandle): WireSize = WireSize.exact(value.byteSize().bytes)
 }

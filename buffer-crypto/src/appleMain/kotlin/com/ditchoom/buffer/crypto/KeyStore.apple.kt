@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_INPUT
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_OK
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_keychain_aliases
@@ -238,7 +239,7 @@ internal class AppleKeychainKeyStore(
 
     /** The record stored under [alias] as a fresh read-ready buffer (caller frees it), or `null` if absent. */
     private fun keychainGet(alias: String): PlatformBuffer? {
-        val out = BufferFactory.Default.allocate(RECORD_CAP)
+        val out = BufferFactory.Default.allocate(RECORD_CAP.bytes)
         var status = -1
         var written = 0
         memScoped {

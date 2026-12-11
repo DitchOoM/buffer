@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlin.test.Test
@@ -24,7 +25,7 @@ class EnclaveRecordFormatTest {
         // A pre-kind record is `u16 pointLen | point | blob`, so its first byte is the length's high
         // byte — always 0x00 for a 65-byte point. That is what the parse falls back on, so a key
         // persisted by an earlier release keeps loading as the signing key it is.
-        val record = BufferFactory.Default.allocate(LEGACY_HEADER_BYTES + point.remaining() + blob.remaining())
+        val record = BufferFactory.Default.allocate((LEGACY_HEADER_BYTES + point.remaining() + blob.remaining()).bytes)
         record.writeShort(point.remaining().toShort())
         record.write(point)
         record.write(blob)

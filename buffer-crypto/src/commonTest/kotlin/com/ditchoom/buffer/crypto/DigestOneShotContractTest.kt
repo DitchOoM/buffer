@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.repeatedByte
 import kotlin.test.Test
@@ -31,7 +32,7 @@ class DigestOneShotContractTest {
         close()
         close() // idempotent — must not double-free the native ctx
         assertFailsWith<IllegalStateException> { update(ascii("x")) }
-        assertFailsWith<IllegalStateException> { finalize(BufferFactory.Default.allocate(outBytes)) }
+        assertFailsWith<IllegalStateException> { finalize(BufferFactory.Default.allocate(outBytes.bytes)) }
     }
 
     /** One instance's lifecycle ops, so helpers can create fresh instances themselves. */
@@ -53,11 +54,11 @@ class DigestOneShotContractTest {
     ) {
         val ops = make()
         ops.update(ascii("abc"))
-        assertFailsWith<IllegalArgumentException> { ops.finalize(BufferFactory.Default.allocate(outBytes - 1)) }
-        val out = BufferFactory.Default.allocate(outBytes)
+        assertFailsWith<IllegalArgumentException> { ops.finalize(BufferFactory.Default.allocate((outBytes - 1).bytes)) }
+        val out = BufferFactory.Default.allocate(outBytes.bytes)
         ops.finalize(out) // retry with a correctly-sized dest must succeed
         out.resetForRead()
-        val reference = BufferFactory.Default.allocate(outBytes)
+        val reference = BufferFactory.Default.allocate(outBytes.bytes)
         val fresh = make()
         fresh.update(ascii("abc"))
         fresh.finalize(reference)
@@ -75,7 +76,7 @@ class DigestOneShotContractTest {
         outBytes: Int,
     ) {
         update(ascii("abc"))
-        finalize(BufferFactory.Default.allocate(outBytes))
+        finalize(BufferFactory.Default.allocate(outBytes.bytes))
         close() // no-op after finalize — must not free the already-freed ctx
         close() // idempotent
     }

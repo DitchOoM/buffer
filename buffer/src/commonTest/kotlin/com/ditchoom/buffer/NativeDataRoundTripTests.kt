@@ -17,7 +17,7 @@ class NativeDataRoundTripTests {
     @Test
     fun directBufferWriteAndReadBackViaToByteArray() {
         val data = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
         assertContentEquals(data, buf.toByteArray())
@@ -26,7 +26,7 @@ class NativeDataRoundTripTests {
     @Test
     fun managedBufferWriteAndReadBackViaToByteArray() {
         val data = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buf = BufferFactory.managed().allocate(data.size)
+        val buf = BufferFactory.managed().allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
         assertContentEquals(data, buf.toByteArray())
@@ -41,7 +41,7 @@ class NativeDataRoundTripTests {
 
     @Test
     fun zeroLengthBufferToByteArray() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.resetForRead()
         val result = buf.toByteArray()
         assertEquals(0, result.size)
@@ -49,7 +49,7 @@ class NativeDataRoundTripTests {
 
     @Test
     fun partialBufferToByteArray() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         buf.resetForRead()
         buf.position(2)
@@ -64,7 +64,7 @@ class NativeDataRoundTripTests {
     @Test
     fun directBufferToNativeDataPreservesContent() {
         val data = byteArrayOf(0x11, 0x22, 0x33, 0x44)
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -80,7 +80,7 @@ class NativeDataRoundTripTests {
     @Test
     fun managedBufferToNativeDataPreservesContent() {
         val data = byteArrayOf(0x11, 0x22, 0x33, 0x44)
-        val buf = BufferFactory.managed().allocate(data.size)
+        val buf = BufferFactory.managed().allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -93,7 +93,7 @@ class NativeDataRoundTripTests {
 
     @Test
     fun zeroLengthBufferToNativeData() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.resetForRead()
         // Should not crash on zero-length
         val nativeData = buf.toNativeData()
@@ -109,7 +109,7 @@ class NativeDataRoundTripTests {
     @Test
     fun directBufferToMutableNativeDataPreservesContent() {
         val data = byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte())
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -123,7 +123,7 @@ class NativeDataRoundTripTests {
     @Test
     fun managedBufferToMutableNativeDataPreservesContent() {
         val data = byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte())
-        val buf = BufferFactory.managed().allocate(data.size)
+        val buf = BufferFactory.managed().allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -136,7 +136,7 @@ class NativeDataRoundTripTests {
 
     @Test
     fun zeroLengthBufferToMutableNativeData() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.resetForRead()
         val mutableNativeData = buf.toMutableNativeData()
 
@@ -151,7 +151,7 @@ class NativeDataRoundTripTests {
     @Test
     fun largeDirectBufferToByteArrayRoundTrip() {
         val size = 1024 * 1024 // 1MB
-        val buf = BufferFactory.Default.allocate(size)
+        val buf = BufferFactory.Default.allocate(size.bytes)
         // Write a recognizable pattern
         for (i in 0 until size / 4) {
             buf.writeInt(i)
@@ -171,7 +171,7 @@ class NativeDataRoundTripTests {
     @Test
     fun largeManagedBufferToByteArrayRoundTrip() {
         val size = 1024 * 1024 // 1MB
-        val buf = BufferFactory.managed().allocate(size)
+        val buf = BufferFactory.managed().allocate(size.bytes)
         for (i in 0 until size / 4) {
             buf.writeInt(i)
         }
@@ -193,7 +193,7 @@ class NativeDataRoundTripTests {
     @Test
     fun multipleToNativeDataCallsAreIdempotent() {
         val data = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -210,7 +210,7 @@ class NativeDataRoundTripTests {
     @Test
     fun toByteArrayAndToNativeDataCanBeInterleaved() {
         val data = byteArrayOf(10, 20, 30, 40)
-        val buf = BufferFactory.Default.allocate(data.size)
+        val buf = BufferFactory.Default.allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
 
@@ -231,7 +231,7 @@ class NativeDataRoundTripTests {
 
     @Test
     fun intRoundTripViaByteArray() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         buf.writeInt(0xDEADBEEF.toInt())
         buf.resetForRead()
 
@@ -242,7 +242,7 @@ class NativeDataRoundTripTests {
 
     @Test
     fun longRoundTripViaByteArray() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeLong(0x123456789ABCDEF0L)
         buf.resetForRead()
 
@@ -254,7 +254,7 @@ class NativeDataRoundTripTests {
     @Test
     fun stringRoundTripViaByteArray() {
         val text = "Hello, World!"
-        val buf = BufferFactory.Default.allocate(text.length * 4)
+        val buf = BufferFactory.Default.allocate((text.length * 4).bytes)
         buf.writeString(text)
         buf.resetForRead()
         val textLen = buf.remaining()
@@ -266,7 +266,7 @@ class NativeDataRoundTripTests {
 
     @Test
     fun mixedTypesRoundTripViaByteArray() {
-        val buf = BufferFactory.Default.allocate(32)
+        val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeByte(0x42)
         buf.writeShort(0x1234.toShort())
         buf.writeInt(0xDEADBEEF.toInt())

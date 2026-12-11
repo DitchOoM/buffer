@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ownedBytesFrom
@@ -30,7 +31,7 @@ import kotlin.test.assertEquals
  */
 class PngChunkPeekTest {
     private fun data(size: Int): BinaryData {
-        val buf = BufferFactory.Default.allocate(maxOf(size, 1), ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(maxOf(size, 1).bytes, ByteOrder.BIG_ENDIAN)
         for (i in 0 until size) buf.writeByte((i and 0x7F).toByte())
         buf.resetForRead()
         return BinaryData(ownedBytesFrom(buf))
@@ -47,7 +48,7 @@ class PngChunkPeekTest {
     fun decodeConsumesToCallerBoundedLimit() {
         val chunk = PngChunk(length = 4u, type = 0x49444154u, data = data(4), crc = 0xDEADBEEFu)
         val total = 4 + 4 + 4 + 4
-        val buf = BufferFactory.Default.allocate(total + 8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate((total + 8).bytes, ByteOrder.BIG_ENDIAN)
         PngChunkCodec.encode(buf, chunk, EncodeContext.Empty)
         buf.resetForRead()
         buf.setLimit(total) // the caller bounds the buffer to the chunk extent
@@ -59,7 +60,7 @@ class PngChunkPeekTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

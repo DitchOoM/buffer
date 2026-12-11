@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 
 /*
@@ -505,7 +506,7 @@ internal class SignatureBlockingOpsImpl(
         message: ReadBuffer,
         factory: BufferFactory,
     ): ReadBuffer {
-        val out = factory.allocate(maxSignatureBytes(key.scheme))
+        val out = factory.allocate(maxSignatureBytes(key.scheme).bytes)
         val written = signIntoPlatform(key, message, out)
         out.position(0)
         out.setLimit(written)

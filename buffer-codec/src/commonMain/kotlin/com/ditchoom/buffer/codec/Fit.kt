@@ -110,7 +110,7 @@ private fun <T> Codec<T>.encodeAmbiguous(
         scratch.endValue()
         val needed = scratch.position()
         if (needed > room) return Fit.tooLarge(min, room)
-        if (needed <= scratch.maxBytes) {
+        if (needed.bytes <= scratch.maxBytes) {
             scratch.copyTo(buffer)
             return Fit.written(needed)
         }

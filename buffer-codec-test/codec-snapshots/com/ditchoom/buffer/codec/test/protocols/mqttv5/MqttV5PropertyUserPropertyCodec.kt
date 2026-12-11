@@ -24,9 +24,9 @@ import kotlin.Int
 public object MqttV5PropertyUserPropertyCodec : BoundedCodec<MqttV5Property.UserProperty>,
     FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(5) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
+      WireSize.exact(5.bytes) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: MqttV5Property.UserProperty, context: EncodeContext): WireSize = WireSize.exact(5) + WireSize.text(value.key.length, Utf8.Strict) + WireSize.text(value.value.length, Utf8.Strict)
+  override fun wireSize(`value`: MqttV5Property.UserProperty, context: EncodeContext): WireSize = WireSize.exact(5.bytes) + WireSize.text(value.key.length, Utf8.Strict) + WireSize.text(value.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.UserProperty {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -86,7 +86,7 @@ public object MqttV5PropertyUserPropertyCodec : BoundedCodec<MqttV5Property.User
     val keyPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val keyPrefix = ((keyPrefixB0 shl 8) or keyPrefixB1).toUInt()
     if (keyPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + keyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + keyPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + keyPrefix.toInt()
     if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
@@ -94,7 +94,7 @@ public object MqttV5PropertyUserPropertyCodec : BoundedCodec<MqttV5Property.User
     val valuePrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val valuePrefix = ((valuePrefixB0 shl 8) or valuePrefixB1).toUInt()
     if (valuePrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + valuePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + valuePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + valuePrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

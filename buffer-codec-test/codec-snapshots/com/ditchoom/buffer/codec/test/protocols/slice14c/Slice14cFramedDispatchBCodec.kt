@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -30,8 +31,8 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
     val header = Slice14cTinyHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("B.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("B.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -42,7 +43,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
       val messageLength = messagePrefix.toInt()
       val message = buffer.readText(messageLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("B.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("B.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       Slice14cFramedDispatch.B(header = header, message = message)
     } finally {
@@ -57,8 +58,8 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
   ): Slice14cFramedDispatch.B {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("B.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("B.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -69,7 +70,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
       val messageLength = messagePrefix.toInt()
       val message = buffer.readText(messageLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("B.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("B.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       Slice14cFramedDispatch.B(header = header, message = message)
     } finally {
@@ -114,7 +115,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
     context: EncodeContext,
   ) {
     val __messageContent = Utf8.Strict.size(value.message)
-    if (__messageContent > 65_535) throw LengthPrefixOverflowException("B.message", __messageContent, 65_535L)
+    if (__messageContent > 65_535) throw LengthPrefixOverflowException("B.message", (__messageContent).bytes, (65_535L).bytes)
     val __messageBytes = 2 + __messageContent
     val __bodyBytes = 0 + __messageBytes
     buffer.writeUByte(value.header.raw)
@@ -124,7 +125,7 @@ public object Slice14cFramedDispatchBCodec : FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __messagePrefix.toShort() else swapBytes(__messagePrefix.toShort()))
     buffer.writeText(value.message, Utf8.Strict)
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("B.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("B.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = MqttRemainingLengthCodec.peekLength(stream, baseOffset + 1).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(1 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })

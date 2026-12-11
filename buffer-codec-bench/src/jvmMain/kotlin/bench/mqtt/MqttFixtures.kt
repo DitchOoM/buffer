@@ -3,6 +3,7 @@ package bench.mqtt
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttConnectFlags
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket
@@ -23,7 +24,7 @@ private fun topic(t: Text) =
     }
 
 private fun payloadOf(n: Int): PlatformBuffer =
-    BufferFactory.Default.allocate(n).apply {
+    BufferFactory.Default.allocate(n.bytes).apply {
         for (i in 0 until n) writeByte((i * 31).toByte())
         resetForRead()
     }

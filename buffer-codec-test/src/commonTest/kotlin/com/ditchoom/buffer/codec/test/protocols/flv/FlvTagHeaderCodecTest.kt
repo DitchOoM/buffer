@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.flv
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -51,7 +52,7 @@ class FlvTagHeaderCodecTest {
 
     @Test
     fun roundTripsByteExact() {
-        val buf = BufferFactory.Default.allocate(frameSize)
+        val buf = BufferFactory.Default.allocate(frameSize.bytes)
         FlvTagHeaderCodec.encode(buf, sampleHeader, EncodeContext.Empty)
         assertEquals(frameSize, buf.position(), "encode wrote exactly $frameSize bytes")
 
@@ -77,7 +78,7 @@ class FlvTagHeaderCodecTest {
                 timestampExtended = 0xFFu,
                 streamId = 0xFFFFFFu,
             )
-        val buf = BufferFactory.Default.allocate(frameSize)
+        val buf = BufferFactory.Default.allocate(frameSize.bytes)
         FlvTagHeaderCodec.encode(buf, maxed, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = FlvTagHeaderCodec.decode(buf, DecodeContext.Empty)
@@ -86,7 +87,7 @@ class FlvTagHeaderCodecTest {
 
     @Test
     fun wireSizeIsAlwaysExact11() {
-        assertEquals(WireSize.exact(frameSize), FlvTagHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
+        assertEquals(WireSize.exact(frameSize.bytes), FlvTagHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
     }
 
     @Test
@@ -96,7 +97,7 @@ class FlvTagHeaderCodecTest {
         try {
             assertEquals(PeekOutcome.NeedsMoreData, FlvTagHeaderCodec.peekOutcome(stream))
             for (i in 0 until frameSize - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(sampleWire[i])
                 one.resetForRead()
                 stream.append(one)
@@ -106,7 +107,7 @@ class FlvTagHeaderCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(sampleWire[frameSize - 1])
             last.resetForRead()
             stream.append(last)

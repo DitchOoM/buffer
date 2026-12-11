@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -51,7 +52,7 @@ class EncodeToPlatformBufferFailureTest {
                 override fun wireSize(
                     value: Int,
                     context: EncodeContext,
-                ): WireSize = WireSize.exact(1)
+                ): WireSize = WireSize.exact(1.bytes)
             }
         val encoded = skipping.encodeToPlatformBuffer(100)
         assertEquals(101, encoded.remaining())

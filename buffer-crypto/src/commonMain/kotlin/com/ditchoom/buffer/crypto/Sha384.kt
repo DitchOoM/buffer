@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /** SHA-384 digest length in bytes (FIPS 180-4). */
 const val SHA384_DIGEST_BYTES = 48
@@ -65,7 +66,7 @@ fun sha384(
     input: ReadBuffer,
     factory: BufferFactory = BufferFactory.Default,
 ): ReadBuffer {
-    val out: PlatformBuffer = factory.allocate(SHA384_DIGEST_BYTES)
+    val out: PlatformBuffer = factory.allocate(SHA384_DIGEST_BYTES.bytes)
     Sha384Digest().update(input).digestInto(out)
     out.resetForRead()
     return out

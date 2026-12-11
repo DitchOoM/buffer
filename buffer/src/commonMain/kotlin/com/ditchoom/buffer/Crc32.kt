@@ -49,7 +49,7 @@ private const val WORD_HIGH_BYTE_SHIFT = 56
  * `getInt(i * CRC32_ENTRY_BYTES)`.
  */
 private val CRC32_TABLE: ReadBuffer =
-    BufferFactory.managed().allocate(CRC32_TABLE_ENTRIES * CRC32_ENTRY_BYTES, ByteOrder.BIG_ENDIAN).apply {
+    BufferFactory.managed().allocate((CRC32_TABLE_ENTRIES * CRC32_ENTRY_BYTES).bytes, ByteOrder.BIG_ENDIAN).apply {
         for (n in 0 until CRC32_TABLE_ENTRIES) {
             var c = n
             repeat(CRC32_TABLE_BITS) {

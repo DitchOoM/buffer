@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.test.protocols.http3.Http3FrameCodec
 import com.ditchoom.buffer.codec.test.protocols.http3.Http3FrameSettingsCodec
@@ -43,7 +44,7 @@ class FrameSizeWorkload {
         )
 
     private fun streamOf(vararg bytes: Int): StreamProcessor {
-        val buf = BufferFactory.Default.allocate(bytes.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(bytes.size.bytes, ByteOrder.BIG_ENDIAN)
         for (b in bytes) buf.writeByte(b.toByte())
         buf.resetForRead()
         return StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN).also { it.append(buf) }

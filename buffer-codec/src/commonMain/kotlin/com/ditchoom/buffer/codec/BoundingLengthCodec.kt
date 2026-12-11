@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferUnderflowException
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -36,7 +37,7 @@ interface BoundingLengthCodec<T : Any> : Codec<T> {
      * Narrows [buffer]'s limit so that the bounded region ends after
      * [decodedValue] bytes from the current position. Called after
      * [decode][Decoder.decode] returns. Implementations typically call
-     * `buffer.setLimit(buffer.position() + declaredFrameBytes(0, decodedValue.toLong()))`:
+     * `buffer.setLimit(buffer.position() + declaredFrameBytes(0.bytes, decodedValue.toLong()))`:
      * a bare `decodedValue.toInt()` wraps a declaration past [Int] range
      * into a small bound. Generated callers reject such a value before
      * calling this.
@@ -71,9 +72,9 @@ interface BoundingLengthCodec<T : Any> : Codec<T> {
      * bytes. For variable-width codecs (e.g. MQTT remaining-length: 1..4
      * bytes), this is the upper bound; for fixed-width codecs it equals
      * the wire width. Implementations should pick the smallest value
-     * that satisfies `wireSize(maxValueOnWire) == WireSize.exact(maxWireSize)`.
+     * that satisfies `wireSize(maxValueOnWire) == WireSize.exact(maxWireSize.bytes)`.
      */
-    val maxWireSize: Int
+    val maxWireSize: ByteCount
 }
 
 /** [BoundingLengthCodec.peekLength]'s default: decode the field from a peeked view. */
@@ -81,7 +82,7 @@ private fun <T : Any> BoundingLengthCodec<T>.peekLengthByDecoding(
     stream: StreamProcessor,
     baseOffset: Int,
 ): FrameSize {
-    val view = stream.peekBuffer(baseOffset, maxWireSize) ?: return FrameSize.NeedsMoreData
+    val view = stream.peekBuffer(baseOffset, maxWireSize.toIntOrThrow()) ?: return FrameSize.NeedsMoreData
     try {
         return lengthIn(view)
     } finally {
@@ -97,7 +98,7 @@ private fun <T : Any> BoundingLengthCodec<T>.peekLengthByDecoding(
 @Suppress("TooGenericExceptionCaught")
 private fun <T : Any> BoundingLengthCodec<T>.lengthIn(view: ReadBuffer): FrameSize {
     val start = view.position()
-    val truncated = view.limit() - start < maxWireSize
+    val truncated = view.limit() - start < maxWireSize.toIntOrThrow()
     return try {
         val value = decode(view, DecodeContext.Empty)
         integerLength(view.position() - start, value)

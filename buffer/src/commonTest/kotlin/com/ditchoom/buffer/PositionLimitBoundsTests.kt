@@ -23,7 +23,7 @@ class PositionLimitBoundsTests {
 
     private fun forEachBuffer(block: (String, ReadWriteBuffer) -> Unit) {
         for ((name, factory) in factories) {
-            val parent = factory.allocate(CAPACITY)
+            val parent = factory.allocate(CAPACITY.bytes)
             try {
                 block(name, parent)
                 parent.resetForWrite()
@@ -33,9 +33,9 @@ class PositionLimitBoundsTests {
                 parent.freeNativeMemory()
             }
         }
-        val pool = BufferPool(defaultBufferSize = CAPACITY)
+        val pool = BufferPool(defaultBufferSize = CAPACITY.bytes)
         try {
-            pool.withBuffer(CAPACITY) { pooled -> block("pooled", pooled) }
+            pool.withBuffer(CAPACITY.bytes) { pooled -> block("pooled", pooled) }
         } finally {
             pool.clear()
         }

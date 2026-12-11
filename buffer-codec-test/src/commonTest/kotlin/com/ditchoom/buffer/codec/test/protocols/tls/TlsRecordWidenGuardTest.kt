@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -43,7 +44,7 @@ class TlsRecordWidenGuardTest {
                 legacyRecordVersion = 0x0303u,
                 fragment = TlsHandshake(msgType = 0x01u, length = 5u, body = body),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         TlsRecordCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = TlsRecordCodec.decode(buf, DecodeContext.Empty)
@@ -83,7 +84,7 @@ class TlsRecordWidenGuardTest {
      */
     @Test
     fun lyingRecordPrefixUnderNarrowedLimitIsRejected() {
-        val buf = BufferFactory.Default.allocate(256, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(256.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUByte(0x16u) // contentType
         buf.writeUShort(0x0303u) // legacyRecordVersion
         buf.writeUShort(200u) // fragment prefix LIES: the carve below only leaves 7
@@ -107,7 +108,7 @@ class TlsRecordWidenGuardTest {
      * well-formed at the envelope layer: prefix = 7 = actual fragment bytes.
      */
     private fun hostileRecord(): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(256, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(256.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUByte(0x16u) // contentType
         buf.writeUShort(0x0303u) // legacyRecordVersion
         buf.writeUShort(7u) // fragment prefix: honest (1 msgType + 3 length + 3 body)

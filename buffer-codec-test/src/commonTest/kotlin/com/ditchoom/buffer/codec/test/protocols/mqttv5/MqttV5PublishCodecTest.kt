@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.PeekOutcome
@@ -212,7 +213,7 @@ class MqttV5PublishCodecTest {
                 0x01,
                 0x99.toByte(),
             )
-        val buf = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN).also { it.writeBytes(wire) }
+        val buf = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN).also { it.writeBytes(wire) }
         buf.resetForRead()
         val decoded = assertIs<MqttV5Packet.Publish<JpegImage>>(codec.decode(buf, DecodeContext.Empty))
         val contentType = assertNotNull(decoded.properties.contentType)
@@ -241,7 +242,7 @@ class MqttV5PublishCodecTest {
         val encoded = codec.encode(original, EncodeContext.Empty, BufferFactory.Default)
         val publishBytes = encoded.remaining()
         // Materialize publish bytes + trailing bytes the dispatcher must NOT consume.
-        val buf = BufferFactory.Default.allocate(publishBytes + 2, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate((publishBytes + 2).bytes, ByteOrder.BIG_ENDIAN)
         buf.writeBytes(encoded.readByteArray(publishBytes))
         buf.writeByte(0xCA.toByte())
         buf.writeByte(0xFE.toByte())

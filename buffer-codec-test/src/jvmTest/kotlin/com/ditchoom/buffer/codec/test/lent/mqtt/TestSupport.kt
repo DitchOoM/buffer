@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.assertContentEquals
 import kotlin.test.fail
@@ -16,7 +17,7 @@ fun hex(s: String): ByteArray {
 fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
 fun bufferOf(bytes: ByteArray): PlatformBuffer {
-    val b = BufferFactory.Default.allocate(maxOf(bytes.size, 1))
+    val b = BufferFactory.Default.allocate(maxOf(bytes.size, 1).bytes)
     b.writeBytes(bytes)
     b.resetForRead()
     b.setLimit(bytes.size)
@@ -37,7 +38,7 @@ fun encoded(
     size: Int,
     write: (PlatformBuffer) -> Unit,
 ): ByteArray {
-    val out = BufferFactory.Default.allocate(size)
+    val out = BufferFactory.Default.allocate(size.bytes)
     write(out)
     if (out.position() != size) fail("wireSize $size but wrote ${out.position()}")
     out.resetForRead()

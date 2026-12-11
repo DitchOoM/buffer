@@ -171,7 +171,7 @@ fun BufferFactory.fromHexString(
     // backends, so leaving it in the loop condition would pay for it once per character.
     val n = hex.length
     require(n % 2 == 0) { "hex length must be even, got $n" }
-    val decoded = allocate(n / 2, byteOrder)
+    val decoded = allocate((n / 2).bytes, byteOrder)
     // Indexing a String is direct; indexing a bare CharSequence goes through a dispatching helper per
     // character on the JS/WASM backends. Splitting on the smart cast is worth +39% on JS and +60% on
     // WasmJs, and is a single folded instanceof on the JVM. Both arms are the same inlined loop.

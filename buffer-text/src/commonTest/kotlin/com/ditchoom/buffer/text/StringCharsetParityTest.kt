@@ -3,6 +3,7 @@ package com.ditchoom.buffer.text
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +53,7 @@ class StringCharsetParityTest {
         charset: Charset,
     ) {
         val label = "$factoryName/$charset"
-        val buffer = factory.allocate(256)
+        val buffer = factory.allocate(256.bytes)
 
         val bytesWritten =
             try {
@@ -80,7 +81,7 @@ class StringCharsetParityTest {
     @Test
     fun utf8RoundTripsOnEveryPlatform() {
         for ((factoryName, factory) in factories()) {
-            val buffer = factory.allocate(256)
+            val buffer = factory.allocate(256.bytes)
             try {
                 buffer.writeString(sample, Charset.UTF8)
             } catch (e: UnsupportedOperationException) {
@@ -101,7 +102,7 @@ class StringCharsetParityTest {
         val string = "yolo swag lyfestyle"
         var successfulCount = 0
         Charset.values().forEach {
-            val stringBuffer = BufferFactory.managed().allocate(80)
+            val stringBuffer = BufferFactory.managed().allocate(80.bytes)
             try {
                 stringBuffer.writeString(string, it)
                 stringBuffer.resetForRead()

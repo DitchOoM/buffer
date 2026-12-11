@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.payload
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
@@ -44,7 +45,7 @@ class MqttPublishV3PartialCodecTest {
                 packetId = PacketId(0x0042u),
                 payload = JpegImage(320u, 240u, ByteArray(16) { (it * 3).toByte() }),
             )
-        val buf = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3ConcreteCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val partial = MqttPublishV3ConcreteCodec.partial(buf, DecodeContext.Empty)
@@ -69,7 +70,7 @@ class MqttPublishV3PartialCodecTest {
                 packetId = PacketId(1u),
                 payload = JpegImage(2u, 3u, byteArrayOf(0x11, 0x22, 0x33)),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3ConcreteCodec.encode(buf, original, EncodeContext.Empty)
         val publishBytes = buf.position()
         buf.writeByte(0xCA.toByte())
@@ -96,7 +97,7 @@ class MqttPublishV3PartialCodecTest {
                 payload = JpegImage(8u, 8u, byteArrayOf(1, 2, 3, 4)),
             )
         // Encode through a fully instantiated codec (encode side is unchanged).
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3Codec(JpegImageCodec).encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         // Decode headers WITHOUT instantiating MqttPublishV3Codec.
@@ -120,7 +121,7 @@ class MqttPublishV3PartialCodecTest {
                 packetId = PacketId(0x0007u),
                 payload = TextPayload("hello, slice 10c"),
             )
-        val buf = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3Codec(TextPayloadCodec).encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val partial = MqttPublishV3Codec.partial<TextPayload>(buf, DecodeContext.Empty)
@@ -137,7 +138,7 @@ class MqttPublishV3PartialCodecTest {
                 packetId = PacketId(1u),
                 payload = JpegImage(2u, 3u, byteArrayOf(0x11, 0x22)),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         MqttPublishV3Codec(JpegImageCodec).encode(buf, original, EncodeContext.Empty)
         val publishBytes = buf.position()
         buf.writeByte(0xFE.toByte())

@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.lengthprefixedusecodec
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -27,7 +28,7 @@ class LengthPrefixedUseCodecListCodecTest {
     @Test
     fun emptyPropertyBagRoundTrips() {
         val original = PropertyBagFrame(properties = emptyList())
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         PropertyBagFrameCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         // var-byte-int(0) = 1 byte; no element bytes.
@@ -42,7 +43,7 @@ class LengthPrefixedUseCodecListCodecTest {
             PropertyBagFrame(
                 properties = listOf(PropertyEntry(id = 0x21u, value = 0xDEAD_BEEFu)),
             )
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         PropertyBagFrameCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         // var-byte-int(5) = 1 byte; 1 element * 5 bytes = 5; total = 6.
@@ -62,7 +63,7 @@ class LengthPrefixedUseCodecListCodecTest {
                         PropertyEntry(id = 0x42u, value = 0x1234_5678u),
                     ),
             )
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         PropertyBagFrameCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         // var-byte-int(15) = 1 byte; 3 * 5 = 15 element bytes; total = 16.
@@ -80,7 +81,7 @@ class LengthPrefixedUseCodecListCodecTest {
             PropertyBagFrame(
                 properties = (0 until 26).map { PropertyEntry(id = it.toUByte(), value = it.toUInt()) },
             )
-        val buffer = BufferFactory.Default.allocate(256)
+        val buffer = BufferFactory.Default.allocate(256.bytes)
         PropertyBagFrameCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         assertEquals(2 + 130, buffer.remaining())
@@ -95,7 +96,7 @@ class LengthPrefixedUseCodecListCodecTest {
         // appended past the encoded frame must still be readable from the
         // post-decode position.
         val frame = PropertyBagFrame(properties = listOf(PropertyEntry(0x10u, 0x11_22_33_44u)))
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         PropertyBagFrameCodec.encode(buffer, frame, EncodeContext.Empty)
         buffer.writeByte(0xAA.toByte())
         buffer.writeByte(0xBB.toByte())
@@ -114,14 +115,14 @@ class LengthPrefixedUseCodecListCodecTest {
         // prefix codec sizes the byte count: empty list = varint(0) alone;
         // three 5-byte entries = varint(15) + 15.
         assertEquals(
-            WireSize.exact(1),
+            WireSize.exact(1.bytes),
             PropertyBagFrameCodec.wireSize(
                 PropertyBagFrame(properties = emptyList()),
                 EncodeContext.Empty,
             ),
         )
         assertEquals(
-            WireSize.exact(1 + 15),
+            WireSize.exact((1 + 15).bytes),
             PropertyBagFrameCodec.wireSize(
                 PropertyBagFrame(
                     properties =
@@ -139,7 +140,7 @@ class LengthPrefixedUseCodecListCodecTest {
     @Test
     fun propertyBagPeekFrameSizeReportsCompleteForFullFrame() {
         // var-byte-int(15) + 3 * 5 = 1 + 15 = 16 total bytes.
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
             val frame =
@@ -151,7 +152,7 @@ class LengthPrefixedUseCodecListCodecTest {
                             PropertyEntry(0x03u, 0x30u),
                         ),
                 )
-            val buffer = BufferFactory.Default.allocate(32)
+            val buffer = BufferFactory.Default.allocate(32.bytes)
             PropertyBagFrameCodec.encode(buffer, frame, EncodeContext.Empty)
             buffer.resetForRead()
             processor.append(buffer)
@@ -168,21 +169,21 @@ class LengthPrefixedUseCodecListCodecTest {
     fun propertyBagPeekReportsNeedsMoreDataDripFeeding() {
         // Drip-feed bytes one at a time; peek must report NeedsMoreData
         // until every byte of the encoded frame has arrived.
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
             val frame =
                 PropertyBagFrame(
                     properties = listOf(PropertyEntry(0x01u, 0x10u), PropertyEntry(0x02u, 0x20u)),
                 )
-            val full = BufferFactory.Default.allocate(32)
+            val full = BufferFactory.Default.allocate(32.bytes)
             PropertyBagFrameCodec.encode(full, frame, EncodeContext.Empty)
             full.resetForRead()
             val totalBytes = full.remaining()
             assertEquals(11, totalBytes) // 1 prefix + 2 * 5 elements
 
             for (i in 1 until totalBytes) {
-                val chunk = BufferFactory.Default.allocate(1)
+                val chunk = BufferFactory.Default.allocate(1.bytes)
                 chunk.writeByte(full.readByte())
                 chunk.resetForRead()
                 processor.append(chunk)
@@ -193,7 +194,7 @@ class LengthPrefixedUseCodecListCodecTest {
                     "after $i of $totalBytes bytes, expected NeedsMoreData but got $peek",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(full.readByte())
             last.resetForRead()
             processor.append(last)
@@ -208,12 +209,12 @@ class LengthPrefixedUseCodecListCodecTest {
 
     @Test
     fun propertyBagPeekDoesNotConsumeBytes() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
             val frame =
                 PropertyBagFrame(properties = listOf(PropertyEntry(0x07u, 0x77_77_77_77u)))
-            val buffer = BufferFactory.Default.allocate(16)
+            val buffer = BufferFactory.Default.allocate(16.bytes)
             PropertyBagFrameCodec.encode(buffer, frame, EncodeContext.Empty)
             buffer.resetForRead()
             processor.append(buffer)
@@ -242,7 +243,7 @@ class LengthPrefixedUseCodecListCodecTest {
                         PropertyEntry(id = 0x0Au, value = 0xAAAA_AAAAu),
                     ),
             )
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         TaggedPropertyBagCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         // 1 (tag) + 1 (var-byte-int 10) + 2 * 5 = 12 total bytes.
@@ -254,7 +255,7 @@ class LengthPrefixedUseCodecListCodecTest {
     @Test
     fun taggedPropertyBagPeekAccountsForPriorByte() {
         // Peek total = priorBytes (1) + observed-codec-width + decoded value.
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
             val frame =
@@ -262,7 +263,7 @@ class LengthPrefixedUseCodecListCodecTest {
                     tag = 0x55u,
                     properties = listOf(PropertyEntry(0x12u, 0x3456_789Au)),
                 )
-            val buffer = BufferFactory.Default.allocate(16)
+            val buffer = BufferFactory.Default.allocate(16.bytes)
             TaggedPropertyBagCodec.encode(buffer, frame, EncodeContext.Empty)
             buffer.resetForRead()
             processor.append(buffer)
@@ -280,10 +281,10 @@ class LengthPrefixedUseCodecListCodecTest {
         // Only the prior byte is on the stream — the codec hasn't yet
         // received any bytes for the var-byte-int. peekBuffer falls
         // through to NeedsMoreData via the simpleName whitelist.
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.Default.allocate(1)
+            val chunk = BufferFactory.Default.allocate(1.bytes)
             chunk.writeByte(0xAA.toByte())
             chunk.resetForRead()
             processor.append(chunk)
@@ -315,7 +316,7 @@ class LengthPrefixedUseCodecListCodecTest {
                         StringTaggedProperty(tag = "the quick brown fox", value = 0xFFu),
                     ),
             )
-        val buffer = BufferFactory.Default.allocate(128)
+        val buffer = BufferFactory.Default.allocate(128.bytes)
         StringTaggedPropertyBagCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         val decoded = StringTaggedPropertyBagCodec.decode(buffer, DecodeContext.Empty)
@@ -337,7 +338,7 @@ class LengthPrefixedUseCodecListCodecTest {
                         StringTaggedProperty(tag = "user-property-value-$it".repeat(2), value = it.toUByte())
                     },
             )
-        val buffer = BufferFactory.Default.allocate(1024)
+        val buffer = BufferFactory.Default.allocate(1024.bytes)
         StringTaggedPropertyBagCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         // Body is well over 64 bytes (8 * ~45 = ~360), so the scratch must have grown.
@@ -358,11 +359,11 @@ class LengthPrefixedUseCodecListCodecTest {
         val element2 = StringTaggedProperty(tag = "kv", value = 0x08u)
         val original = StringTaggedPropertyBag(properties = listOf(element1, element2))
 
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         StringTaggedPropertyBagCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
 
-        val expected = BufferFactory.Default.allocate(64)
+        val expected = BufferFactory.Default.allocate(64.bytes)
         // element1 = 2 (len) + 1 ("k") + 1 (value) = 4 bytes
         // element2 = 2 (len) + 2 ("kv") + 1 (value) = 5 bytes
         // total body = 9 bytes; prefix = MqttRemainingLengthCodec.encode(9) = 1 byte
@@ -389,11 +390,11 @@ class LengthPrefixedUseCodecListCodecTest {
             PropertyBagFrame(
                 properties = listOf(PropertyEntry(0x01u, 0x02_03_04_05u)),
             )
-        val frameBuf = BufferFactory.Default.allocate(16)
+        val frameBuf = BufferFactory.Default.allocate(16.bytes)
         PropertyBagFrameCodec.encode(frameBuf, frame, EncodeContext.Empty)
         frameBuf.resetForRead()
 
-        val expected = BufferFactory.Default.allocate(16)
+        val expected = BufferFactory.Default.allocate(16.bytes)
         MqttRemainingLengthCodec.encode(expected, 5u, EncodeContext.Empty)
         expected.writeByte(0x01)
         expected.writeByte(0x02)

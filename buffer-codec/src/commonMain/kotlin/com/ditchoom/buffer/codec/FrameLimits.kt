@@ -1,5 +1,9 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.MiB
+import com.ditchoom.buffer.bytes
+
 /**
  * Default ceiling on a single frame read by [readFrame], applied when
  * [MaxFrameBytesKey] is absent from the [DecodeContext].
@@ -15,7 +19,7 @@ package com.ditchoom.buffer.codec
  * the limit and the key, so the first oversized frame says how to fix
  * itself.
  */
-public const val DEFAULT_MAX_FRAME_BYTES: Int = 4 * 1024 * 1024
+public val DEFAULT_MAX_FRAME_BYTES: ByteCount = 4.MiB
 
 /**
  * [DecodeContext] key overriding [DEFAULT_MAX_FRAME_BYTES] for
@@ -30,14 +34,14 @@ public const val DEFAULT_MAX_FRAME_BYTES: Int = 4 * 1024 * 1024
  * Generated codecs declare the size as soon as their length field arrives.
  *
  * ```kotlin
- * val ctx = DecodeContext.Empty.with(MaxFrameBytesKey, 64 * 1024)
+ * val ctx = DecodeContext.Empty.with(MaxFrameBytesKey, 64.KiB)
  * val packet = PacketCodec.readFrame(stream, ctx)
  * ```
  *
  * Decode-only: framing has no encode-side counterpart, so this is a
  * [DecodeKey] rather than a bidirectional [CodecKey].
  */
-public object MaxFrameBytesKey : DecodeKey<Int>
+public object MaxFrameBytesKey : DecodeKey<ByteCount>
 
 /**
  * A frame's declared size is unusable: either larger than the ceiling in
@@ -53,24 +57,25 @@ public object MaxFrameBytesKey : DecodeKey<Int>
  * the same condition as a decode failure inside a well-formed frame, and
  * typically warrants dropping the connection rather than resyncing.
  *
- * [declaredBytes] is what the wire said, saturated at [Long.MAX_VALUE].
+ * [declaredBytes] is what the wire said, saturated at [Long.MAX_VALUE]; it is a `Long`, not a
+ * [ByteCount], because a signed carrier's negative declaration is a refusal this type reports and
+ * a byte count cannot be negative. [maxBytes] is [Int.MAX_VALUE] when the refusal is about the
+ * declaration itself rather than about a ceiling someone configured.
  */
 public class FrameTooLargeException(
     public val declaredBytes: Long,
-    public val maxBytes: Int,
+    public val maxBytes: ByteCount,
 ) : DecodeException(
         fieldPath = "<frame>",
         bufferPosition = 0,
         expected =
-            if (maxBytes == Int.MAX_VALUE) {
-                "frame size in 0..$maxBytes"
+            if (maxBytes == Int.MAX_VALUE.bytes) {
+                "frame size in 0..${maxBytes.inWholeBytes}"
             } else {
-                "frame size in 1..$maxBytes (raise via MaxFrameBytesKey)"
+                "frame size in 1..${maxBytes.inWholeBytes} (raise via MaxFrameBytesKey)"
             },
         actual = declaredBytes.toString(),
-    ) {
-    public constructor(declaredBytes: Int, maxBytes: Int) : this(declaredBytes.toLong(), maxBytes)
-}
+    )
 
 /**
  * [headerBytes] followed by a body a peer declared as [declaredBodyBytes]
@@ -80,25 +85,29 @@ public class FrameTooLargeException(
  * before adding, slicing or allocating with it, so a declaration past
  * [Int] range is rejected instead of wrapping into a small, plausible
  * size. Hand-written [BoundingLengthCodec.applyBound] implementations can
- * use it the same way, with `headerBytes = 0`.
+ * use it the same way, with `headerBytes = 0.bytes`.
+ *
+ * [declaredBodyBytes] is the wire's own number and stays a `Long`: a negative
+ * one is a declaration to refuse, not a [ByteCount] to build.
  *
  * @throws FrameTooLargeException when [declaredBodyBytes] is negative or
  *   the total exceeds [Int.MAX_VALUE].
  */
 public fun declaredFrameBytes(
-    headerBytes: Int,
+    headerBytes: ByteCount,
     declaredBodyBytes: Long,
 ): Int {
+    val header = headerBytes.inWholeBytes
     val total =
-        if (headerBytes > 0 && declaredBodyBytes > Long.MAX_VALUE - headerBytes) {
+        if (header > 0 && declaredBodyBytes > Long.MAX_VALUE - header) {
             Long.MAX_VALUE
         } else {
-            declaredBodyBytes + headerBytes
+            declaredBodyBytes + header
         }
     if (declaredBodyBytes < 0 || total !in 0L..Int.MAX_VALUE.toLong()) {
         throw FrameTooLargeException(
             declaredBytes = if (declaredBodyBytes < 0) declaredBodyBytes else total,
-            maxBytes = Int.MAX_VALUE,
+            maxBytes = Int.MAX_VALUE.bytes,
         )
     }
     return total.toInt()
@@ -106,7 +115,7 @@ public fun declaredFrameBytes(
 
 /** [declaredFrameBytes] for an unsigned 64-bit declaration (a QUIC varint, for one). */
 public fun declaredFrameBytes(
-    headerBytes: Int,
+    headerBytes: ByteCount,
     declaredBodyBytes: ULong,
 ): Int =
     declaredFrameBytes(

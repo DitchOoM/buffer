@@ -165,6 +165,11 @@ public class ByteCountInvalidDivisorException(
     public val divisor: Int,
 ) : ByteCountException("a byte count cannot be divided by $divisor: $operand / $divisor")
 
+private fun unitBytes(count: Long): ByteCount {
+    if (count < 0) throw NegativeByteCountException(count)
+    return ByteCount(count)
+}
+
 private fun checked(
     count: Long,
     unit: Long,
@@ -176,12 +181,12 @@ private fun checked(
 /** This many bytes. A negative count throws [NegativeByteCountException]. */
 @get:OptIn(ExperimentalStdlibApi::class)
 @get:JvmExposeBoxed("bytesOf")
-public val Int.bytes: ByteCount get() = checked(toLong(), 1)
+public val Int.bytes: ByteCount get() = unitBytes(toLong())
 
 /** This many bytes. A negative count throws [NegativeByteCountException]. */
 @get:OptIn(ExperimentalStdlibApi::class)
 @get:JvmExposeBoxed("bytesOf")
-public val Long.bytes: ByteCount get() = checked(this, 1)
+public val Long.bytes: ByteCount get() = unitBytes(this)
 
 /** This many KiB (1024 bytes). */
 @get:OptIn(ExperimentalStdlibApi::class)

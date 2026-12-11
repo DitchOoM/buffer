@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.asciistring
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.AsciiStringCodec
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
@@ -19,16 +20,16 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object AsciiGreetingCodec : Codec<AsciiGreeting>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(2) + AsciiStringCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(2.bytes) + AsciiStringCodec.wireSize
 
-  override fun wireSize(`value`: AsciiGreeting, context: EncodeContext): WireSize = WireSize.exact(2) + AsciiStringCodec.wireSize(value.command, context)
+  override fun wireSize(`value`: AsciiGreeting, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + AsciiStringCodec.wireSize(value.command, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): AsciiGreeting {
     val commandPrefixRaw = buffer.readShort()
     val commandPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) commandPrefixRaw else swapBytes(commandPrefixRaw)).toUShort().toUInt()
     val commandLength = commandPrefix.toInt()
     if (commandLength > buffer.remaining()) {
-      throw RegionPastLimitException("AsciiGreeting.command", buffer.position(), commandLength, buffer.remaining())
+      throw RegionPastLimitException("AsciiGreeting.command", buffer.position(), (commandLength).bytes, (buffer.remaining()).bytes)
     }
     val __commandOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + commandLength)
@@ -69,7 +70,7 @@ public object AsciiGreetingCodec : Codec<AsciiGreeting>, FrameDetector {
     val commandPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val commandPrefix = ((commandPrefixB0 shl 8) or commandPrefixB1).toUInt()
     if (commandPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + commandPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + commandPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + commandPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

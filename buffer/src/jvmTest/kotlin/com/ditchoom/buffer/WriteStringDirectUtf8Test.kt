@@ -12,7 +12,7 @@ import kotlin.test.assertFailsWith
 class WriteStringDirectUtf8Test {
     private fun roundTrip(text: String) {
         val bytes = text.encodeToByteArray()
-        val buffer = BufferFactory.Default.allocate(bytes.size)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         buffer.writeString(text)
         assertEquals(bytes.size, buffer.position(), "encoded byte count for \"$text\"")
         buffer.resetForRead()
@@ -36,7 +36,7 @@ class WriteStringDirectUtf8Test {
         // The websocket's frame path uses BufferFactory.deterministic() — the buffer this fix targets.
         val text = "é世😀 deterministic"
         val bytes = text.encodeToByteArray()
-        BufferFactory.deterministic().allocate(bytes.size).use { buffer ->
+        BufferFactory.deterministic().allocate(bytes.size.bytes).use { buffer ->
             buffer.writeString(text)
             assertEquals(bytes.size, buffer.position())
             buffer.resetForRead()
@@ -46,7 +46,7 @@ class WriteStringDirectUtf8Test {
 
     @Test
     fun `lone high surrogate throws`() {
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         assertFailsWith<java.nio.charset.MalformedInputException> {
             buffer.writeString("a\uD83Db") // high surrogate not followed by a low one
         }
@@ -54,7 +54,7 @@ class WriteStringDirectUtf8Test {
 
     @Test
     fun `lone low surrogate throws`() {
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         assertFailsWith<java.nio.charset.MalformedInputException> {
             buffer.writeString("a\uDE00b") // unpaired low surrogate
         }
@@ -62,7 +62,7 @@ class WriteStringDirectUtf8Test {
 
     @Test
     fun `trailing high surrogate at end of input throws`() {
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         assertFailsWith<java.nio.charset.MalformedInputException> {
             buffer.writeString("ab\uD83D")
         }
@@ -91,7 +91,7 @@ class WriteStringDirectUtf8Test {
     ) {
         val bytes = text.encodeToByteArray()
         for (input in listOf<CharSequence>(text, StringBuilder(text))) {
-            val buffer = BufferFactory.Default.allocate(bytes.size) // exact fit: runs end at the limit
+            val buffer = BufferFactory.Default.allocate(bytes.size.bytes) // exact fit: runs end at the limit
             buffer.writeString(input)
             assertEquals(bytes.size, buffer.position(), "lead=$lead")
             buffer.resetForRead()
@@ -105,7 +105,7 @@ class WriteStringDirectUtf8Test {
             val text = "a".repeat(lead) + "\uD800" + "b" + "\uDC00" + "c".repeat(40) + "\uD83D"
             val expected = text.replace("\uD800", "\uFFFD").replace("\uDC00", "\uFFFD").replace("\uD83D", "\uFFFD")
             val bytes = expected.encodeToByteArray()
-            val buffer = BufferFactory.Default.allocate(bytes.size)
+            val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
             buffer.writeText(text, Utf8.Lenient)
             buffer.resetForRead()
             assertEquals(bytes.toList(), buffer.readByteArray(bytes.size).toList(), "lead=$lead")
@@ -114,7 +114,7 @@ class WriteStringDirectUtf8Test {
 
     @Test
     fun `long text with an unpaired surrogate past the first window throws`() {
-        val buffer = BufferFactory.Default.allocate(4096)
+        val buffer = BufferFactory.Default.allocate(4096.bytes)
         assertFailsWith<java.nio.charset.MalformedInputException> {
             buffer.writeString("a".repeat(600) + "\uDE00" + "b".repeat(10))
         }
@@ -125,7 +125,7 @@ class WriteStringDirectUtf8Test {
     fun `long text one byte short of room throws overflow inside an ascii run`() {
         for (short in 1..9) {
             val text = "q".repeat(700)
-            val buffer = BufferFactory.Default.allocate(text.length - short)
+            val buffer = BufferFactory.Default.allocate((text.length - short).bytes)
             assertFailsWith<BufferOverflowException> { buffer.writeString(text) }
             assertEquals(0, buffer.position())
         }

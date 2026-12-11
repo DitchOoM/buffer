@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice7c
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,9 +13,9 @@ import kotlin.Int
 
 public object RepeatedBlocksCodec : Codec<RepeatedBlocks> {
   override val wireSize: WireSize =
-      WireSize.exact(2) + RepeatedBlockCodec.wireSize.repeatedAtLeast(0)
+      WireSize.exact(2.bytes) + RepeatedBlockCodec.wireSize.repeatedAtLeast(0)
 
-  override fun wireSize(`value`: RepeatedBlocks, context: EncodeContext): WireSize = WireSize.exact(2) + RepeatedBlockCodec.wireSize.repeated(value.blocks.size, value.blocks.size)
+  override fun wireSize(`value`: RepeatedBlocks, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + RepeatedBlockCodec.wireSize.repeated(value.blocks.size, value.blocks.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RepeatedBlocks {
     val streamIdRaw = buffer.readShort()

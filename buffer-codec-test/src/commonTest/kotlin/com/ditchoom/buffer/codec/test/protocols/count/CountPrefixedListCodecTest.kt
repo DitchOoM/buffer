@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.count
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -102,16 +103,16 @@ class CountPrefixedListCodecTest {
                 id = 1u,
                 points = listOf(CountPoint(0u, 0u), CountPoint(1u, 1u), CountPoint(2u, 2u)),
             )
-        assertEquals(WireSize.exact(1 + 1 + 9), CountFixedListCodec.wireSize(three, EncodeContext.Empty))
+        assertEquals(WireSize.exact((1 + 1 + 9).bytes), CountFixedListCodec.wireSize(three, EncodeContext.Empty))
         val empty = CountFixedList(id = 1u, points = emptyList())
-        assertEquals(WireSize.exact(2), CountFixedListCodec.wireSize(empty, EncodeContext.Empty))
+        assertEquals(WireSize.exact(2.bytes), CountFixedListCodec.wireSize(empty, EncodeContext.Empty))
     }
 
     @Test
     fun decodeStopsAtCountNotBufferEnd() {
         // Wire holds the message then trailing bytes that must remain
         // unconsumed: count is self-delimiting, so decode stops after N.
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x07.toByte()) // id
         buf.writeByte(0x02.toByte()) // count = 2
         buf.writeShort(0x0001.toShort())
@@ -229,7 +230,7 @@ class CountPrefixedListCodecTest {
                 trailer = 0u,
             )
         // varint(2) + 3 × 2 + 4 (trailer) = 1 + 6 + 4.
-        assertEquals(WireSize.exact(1 + 6 + 4), CountThenTrailerCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact((1 + 6 + 4).bytes), CountThenTrailerCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     // ---- peek -------------------------------------------------------------
@@ -266,5 +267,5 @@ class CountPrefixedListCodecTest {
     private fun buildBuffer(
         capacity: Int = 64,
         block: (com.ditchoom.buffer.PlatformBuffer) -> Unit,
-    ) = BufferFactory.Default.allocate(capacity, ByteOrder.BIG_ENDIAN).also(block)
+    ) = BufferFactory.Default.allocate(capacity.bytes, ByteOrder.BIG_ENDIAN).also(block)
 }

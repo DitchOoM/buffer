@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
@@ -49,7 +50,7 @@ open class Utf8HeapEncodeBenchmark {
             buildString { while (length < chars) append(unit) }.substring(0, chars).let {
                 if (it.last().isHighSurrogate()) it.dropLast(1) + "x" else it
             }
-        target = BufferFactory.managed().allocate(HEAP_MAX_UTF8_BYTES_PER_CHAR * chars + Long.SIZE_BYTES)
+        target = BufferFactory.managed().allocate((HEAP_MAX_UTF8_BYTES_PER_CHAR * chars + Long.SIZE_BYTES).bytes)
     }
 
     @Benchmark

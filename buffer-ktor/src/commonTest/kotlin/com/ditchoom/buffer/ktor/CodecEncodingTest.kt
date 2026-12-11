@@ -3,6 +3,7 @@ package com.ditchoom.buffer.ktor
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Encoder
@@ -19,7 +20,7 @@ private object ThrowingEncoder : Encoder<Command> {
     override fun wireSize(
         value: Command,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(8)
+    ): WireSize = WireSize.exact(8.bytes)
 
     override fun encode(
         buffer: WriteBuffer,

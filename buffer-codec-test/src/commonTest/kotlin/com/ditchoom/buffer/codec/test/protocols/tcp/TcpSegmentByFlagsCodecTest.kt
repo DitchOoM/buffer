@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.tcp
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -40,7 +41,7 @@ class TcpSegmentByFlagsCodecTest {
 
     @Test
     fun decodeRoutesByExactFlagsByte() {
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x12.toByte())
         buf.resetForRead()
         val decoded = TcpSegmentByFlagsCodec.decode(buf, DecodeContext.Empty)
@@ -52,7 +53,7 @@ class TcpSegmentByFlagsCodecTest {
     fun decodeUnmatchedFlagsByteThrows() {
         // 0x00 (no flags) is not a named variant — dispatcher's else
         // branch fires with a DecodeException.
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x00.toByte())
         buf.resetForRead()
         val ex =
@@ -67,7 +68,7 @@ class TcpSegmentByFlagsCodecTest {
         // 0xFF is in UByte range and would silently pass the validator's
         // 0..255 check, but it isn't a named variant — dispatcher else
         // branch must fire.
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0xFF.toByte())
         buf.resetForRead()
         assertFailsWith<DecodeException> {
@@ -84,7 +85,7 @@ class TcpSegmentByFlagsCodecTest {
             TcpSegmentByFlags.FinAck(),
             TcpSegmentByFlags.Rst(),
         )) {
-            assertEquals(WireSize.exact(1), TcpSegmentByFlagsCodec.wireSize(v, EncodeContext.Empty))
+            assertEquals(WireSize.exact(1.bytes), TcpSegmentByFlagsCodec.wireSize(v, EncodeContext.Empty))
         }
     }
 
@@ -92,7 +93,7 @@ class TcpSegmentByFlagsCodecTest {
         original: TcpSegmentByFlags,
         expectedByte: Int,
     ) {
-        val buf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
         TcpSegmentByFlagsCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(1, buf.remaining())

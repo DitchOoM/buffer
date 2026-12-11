@@ -64,7 +64,7 @@ class RangeDecodingTest {
             processor.append(chunk(frame(40, "x")))
             val rejected = assertFailsWith<FrameTooLargeException> { codec.readFrameWithinRange<String, _>(processor) }
             assertEquals(42L, rejected.declaredBytes)
-            assertEquals(22, rejected.maxBytes)
+            assertEquals(22.bytes, rejected.maxBytes)
         }
 
     @Test
@@ -72,8 +72,11 @@ class RangeDecodingTest {
         withPool { pool ->
             val processor = StreamProcessor.create(pool)
             processor.append(chunk(frame(10, "0123456789")))
-            val tight = DecodeContext.Empty.with(MaxFrameBytesKey, 8)
-            assertEquals(8, assertFailsWith<FrameTooLargeException> { codec.readFrameWithinRange<String, _>(processor, tight) }.maxBytes)
+            val tight = DecodeContext.Empty.with(MaxFrameBytesKey, 8.bytes)
+            assertEquals(
+                8.bytes,
+                assertFailsWith<FrameTooLargeException> { codec.readFrameWithinRange<String, _>(processor, tight) }.maxBytes,
+            )
         }
 
     @Test
@@ -82,7 +85,7 @@ class RangeDecodingTest {
             val processor = StreamProcessor.create(pool)
             processor.append(chunk(frame(0, "x")))
             val rejected = assertFailsWith<FrameBelowMinimumException> { codec.readFrameWithinRange<String, _>(processor) }
-            assertEquals(2L, rejected.declaredBytes)
+            assertEquals(2L.bytes, rejected.declaredBytes)
             assertEquals(3.bytes, rejected.min)
         }
 
@@ -94,8 +97,8 @@ class RangeDecodingTest {
             processor.append(chunk(frame(30, "x")))
             val rejected =
                 assertFailsWith<FrameTooLargeException> {
-                    open.readFrameWithinRange<String, _>(processor, DecodeContext.Empty.with(MaxFrameBytesKey, 16))
+                    open.readFrameWithinRange<String, _>(processor, DecodeContext.Empty.with(MaxFrameBytesKey, 16.bytes))
                 }
-            assertEquals(16, rejected.maxBytes)
+            assertEquals(16.bytes, rejected.maxBytes)
         }
 }

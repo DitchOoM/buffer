@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ThreadingMode
 import kotlinx.benchmark.Benchmark
@@ -100,12 +101,12 @@ open class PooledRefCountBenchmark {
         BufferPool(
             threadingMode = threadingMode,
             maxPoolSize = 16,
-            defaultBufferSize = CHUNK_SIZE,
+            defaultBufferSize = CHUNK_SIZE.bytes,
             factory = BufferFactory.Default,
         )
 
     private fun pinnedChunk(pool: BufferPool): PlatformBuffer {
-        val chunk = pool.acquire(CHUNK_SIZE) as PlatformBuffer
+        val chunk = pool.acquire(CHUNK_SIZE.bytes) as PlatformBuffer
         repeat(CHUNK_SIZE) { chunk.writeByte(1) }
         chunk.resetForRead()
         return chunk

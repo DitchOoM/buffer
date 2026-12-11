@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /** SHA-1 digest length in bytes (FIPS 180-4). */
 const val SHA1_DIGEST_BYTES = 20
@@ -79,7 +80,7 @@ fun hmacSha1(
     message: ReadBuffer,
     factory: BufferFactory = BufferFactory.Default,
 ): ReadBuffer {
-    val out: PlatformBuffer = factory.allocate(HMAC_SHA1_BYTES)
+    val out: PlatformBuffer = factory.allocate(HMAC_SHA1_BYTES.bytes)
     HmacSha1Mac(key).update(message).doFinalInto(out)
     out.resetForRead()
     return out

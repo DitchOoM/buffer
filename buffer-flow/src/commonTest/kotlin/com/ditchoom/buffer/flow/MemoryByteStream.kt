@@ -2,6 +2,7 @@ package com.ditchoom.buffer.flow
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
@@ -56,7 +57,7 @@ internal class ChannelByteSink(
         deadline: Duration,
     ): BytesWritten {
         val size = buffer.remaining()
-        val queued = BufferFactory.managed().allocate(size)
+        val queued = BufferFactory.managed().allocate(size.bytes)
         queued.write(buffer)
         queued.resetForRead()
         outbound.send(queued)

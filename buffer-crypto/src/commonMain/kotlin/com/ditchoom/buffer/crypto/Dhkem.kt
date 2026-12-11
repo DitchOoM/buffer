@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 
 /*
@@ -157,13 +158,13 @@ private fun extractAndExpand(
 ): PlatformBuffer {
     val kdf = kem.kdf
     val suiteId = kemSuiteId(kem)
-    val eaePrk = secureScratch.allocate(kdf.nh)
+    val eaePrk = secureScratch.allocate(kdf.nh.bytes)
     return try {
         // eae_prk = LabeledExtract("", "eae_prk", dh)
         labeledExtract(kdf, suiteId, null, LABEL_EAE_PRK, dh, eaePrk)
         eaePrk.resetForRead()
         // shared_secret = LabeledExpand(eae_prk, "shared_secret", kem_context, Nsecret)
-        val shared = secureScratch.allocate(kem.nSecret)
+        val shared = secureScratch.allocate(kem.nSecret.bytes)
         labeledExpand(kdf, suiteId, eaePrk, LABEL_SHARED_SECRET, kemContext, kem.nSecret, shared)
         shared.resetForRead()
         shared
@@ -174,7 +175,7 @@ private fun extractAndExpand(
 
 /** `suite_id = "KEM" || I2OSP(kem_id, 2)` (RFC 9180 §4.1). */
 internal fun kemSuiteId(kem: HpkeKem): ReadBuffer {
-    val out = BufferFactory.Default.allocate(3 + 2)
+    val out = BufferFactory.Default.allocate((3 + 2).bytes)
     out.writeBytes(KEM_ASCII)
     i2osp2(kem.id, out)
     out.resetForRead()
@@ -185,7 +186,7 @@ private fun concat(
     a: ReadBuffer,
     b: ReadBuffer,
 ): ReadBuffer {
-    val out = BufferFactory.Default.allocate(a.remaining() + b.remaining())
+    val out = BufferFactory.Default.allocate((a.remaining() + b.remaining()).bytes)
     copyInto(a, out)
     copyInto(b, out)
     out.resetForRead()
@@ -197,7 +198,7 @@ private fun concat3(
     b: ReadBuffer,
     c: ReadBuffer,
 ): ReadBuffer {
-    val out = BufferFactory.Default.allocate(a.remaining() + b.remaining() + c.remaining())
+    val out = BufferFactory.Default.allocate((a.remaining() + b.remaining() + c.remaining()).bytes)
     copyInto(a, out)
     copyInto(b, out)
     copyInto(c, out)

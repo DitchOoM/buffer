@@ -49,7 +49,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.okio.asOkioSink
 import okio.buffer
 
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 val sink = buffer.asOkioSink().buffer()
 sink.writeUtf8("Hello, Okio!")
 sink.flush()
@@ -83,7 +83,7 @@ returns how many were actually transferred, stopping at destination-full or sour
 ```kotlin
 import com.ditchoom.buffer.okio.readInto
 
-val dst = BufferFactory.Default.allocate(4096)
+val dst = BufferFactory.Default.allocate(4096.bytes)
 val copied: Long = source.readInto(dst)      // fills dst, or stops at source EOF
 dst.resetForRead()
 ```

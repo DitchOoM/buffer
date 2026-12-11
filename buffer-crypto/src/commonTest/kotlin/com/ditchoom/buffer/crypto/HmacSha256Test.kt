@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.repeatedByte
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -42,7 +43,7 @@ class HmacSha256Test {
 
     @Test
     fun streamedMessageMatchesOneShot() {
-        val out = BufferFactory.Default.allocate(HMAC_SHA256_BYTES)
+        val out = BufferFactory.Default.allocate(HMAC_SHA256_BYTES.bytes)
         HmacSha256Mac(repeatedByte(0x0b, 20)).update(ascii("Hi ")).update(ascii("There")).doFinalInto(out)
         out.resetForRead()
         assertEquals("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7", out.toHex())

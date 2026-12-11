@@ -137,7 +137,7 @@ class TlsPremasterSecretTest {
             if (!asyncAgreementSupported(curve)) return@runTest
             val a = generateKeyPairAsync(curve)
             try {
-                val coord = curve.privateKeyBytes
+                val coord = curve.privateKeyBytes.toIntOrThrow()
                 val pt = BufferFactory.Default.allocate(curve.publicKeyBytes)
                 pt.writeByte(0x04)
                 repeat(coord) { pt.writeByte(0) } // X = 0

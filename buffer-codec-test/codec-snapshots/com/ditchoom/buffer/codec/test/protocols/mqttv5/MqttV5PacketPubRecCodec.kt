@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -32,8 +33,8 @@ public object MqttV5PacketPubRecCodec : FrameDetector {
     val header = MqttFixedHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("PubRec.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("PubRec.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -44,7 +45,7 @@ public object MqttV5PacketPubRecCodec : FrameDetector {
       val reasonCode: V5PubAckReasonCode? = if (buffer.remaining() >= 1) V5PubAckReasonCodeCodec.decode(buffer, context) else null
       val properties: V5PropertyBag? = if (buffer.remaining() >= 1) V5PropertyBagCodec.decode(buffer, context) else null
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("PubRec.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("PubRec.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttV5Packet.PubRec(header = header, packetIdentifier = packetIdentifier, reasonCode = reasonCode, properties = properties)
     } finally {
@@ -59,8 +60,8 @@ public object MqttV5PacketPubRecCodec : FrameDetector {
   ): MqttV5Packet.PubRec {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("PubRec.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("PubRec.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -71,7 +72,7 @@ public object MqttV5PacketPubRecCodec : FrameDetector {
       val reasonCode: V5PubAckReasonCode? = if (buffer.remaining() >= 1) V5PubAckReasonCodeCodec.decode(buffer, context) else null
       val properties: V5PropertyBag? = if (buffer.remaining() >= 1) V5PropertyBagCodec.decode(buffer, context) else null
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("PubRec.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("PubRec.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttV5Packet.PubRec(header = header, packetIdentifier = packetIdentifier, reasonCode = reasonCode, properties = properties)
     } finally {
@@ -141,7 +142,7 @@ public object MqttV5PacketPubRecCodec : FrameDetector {
       V5PropertyBagCodec.encode(buffer, propertiesValue, context)
     }
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("PubRec.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("PubRec.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   @Suppress("NAME_SHADOWING")
@@ -181,7 +182,7 @@ public object MqttV5PacketPubRecCodec : FrameDetector {
         __staged.writeNext(buffer)
       }
       val __written = buffer.position() - __bodyStart
-      if (__written != __bodyBytes) throw EncodedSizeMismatchException("PubRec.@FramedBy", __bodyBytes, __written)
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("PubRec.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
     } finally {
       __staged.release()
     }

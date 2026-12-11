@@ -104,8 +104,8 @@ public final class com/ditchoom/buffer/BaseJvmBufferKt {
 
 public abstract interface class com/ditchoom/buffer/BufferFactory {
 	public static final field Companion Lcom/ditchoom/buffer/BufferFactory$Companion;
-	public abstract fun allocate (ILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public static synthetic fun allocate$default (Lcom/ditchoom/buffer/BufferFactory;ILcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public abstract fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static synthetic fun allocate-pBctZPI$default (Lcom/ditchoom/buffer/BufferFactory;JLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public abstract fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static synthetic fun wrap$default (Lcom/ditchoom/buffer/BufferFactory;[BLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
@@ -115,7 +115,7 @@ public final class com/ditchoom/buffer/BufferFactory$Companion {
 }
 
 public final class com/ditchoom/buffer/BufferFactory$DefaultImpls {
-	public static synthetic fun allocate$default (Lcom/ditchoom/buffer/BufferFactory;ILcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static synthetic fun allocate-pBctZPI$default (Lcom/ditchoom/buffer/BufferFactory;JLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static fun decorate (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static synthetic fun wrap$default (Lcom/ditchoom/buffer/BufferFactory;[BLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
@@ -126,7 +126,7 @@ public final class com/ditchoom/buffer/BufferFactoryInterfaceKt {
 	public static final fun getDefault (Lcom/ditchoom/buffer/BufferFactory$Companion;)Lcom/ditchoom/buffer/BufferFactory;
 	public static final fun managed (Lcom/ditchoom/buffer/BufferFactory$Companion;)Lcom/ditchoom/buffer/BufferFactory;
 	public static final fun shared (Lcom/ditchoom/buffer/BufferFactory$Companion;)Lcom/ditchoom/buffer/BufferFactory;
-	public static final fun withSizeLimit (Lcom/ditchoom/buffer/BufferFactory;I)Lcom/ditchoom/buffer/BufferFactory;
+	public static final fun withSizeLimit-IKPSbEI (Lcom/ditchoom/buffer/BufferFactory;J)Lcom/ditchoom/buffer/BufferFactory;
 }
 
 public final class com/ditchoom/buffer/BufferFactoryJvm {
@@ -597,7 +597,7 @@ public final class com/ditchoom/buffer/PlatformBuffer$DefaultImpls {
 }
 
 public final class com/ditchoom/buffer/PlatformBufferConfig_jvmCommonKt {
-	public static final fun configureWasmMemory (Lcom/ditchoom/buffer/PlatformBuffer$Companion;II)V
+	public static final fun configureWasmMemory-IUbYNMs (Lcom/ditchoom/buffer/PlatformBuffer$Companion;JJ)V
 }
 
 public abstract interface class com/ditchoom/buffer/PositionBuffer {
@@ -617,7 +617,7 @@ public final class com/ditchoom/buffer/PositionBuffer$DefaultImpls {
 
 public final class com/ditchoom/buffer/PreferringFactory : com/ditchoom/buffer/BufferFactory {
 	public fun <init> (Lcom/ditchoom/buffer/BufferFactory;Lkotlin/reflect/KClass;)V
-	public fun allocate (ILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
@@ -783,7 +783,7 @@ public final class com/ditchoom/buffer/ReadWriteBuffer$DefaultImpls {
 
 public final class com/ditchoom/buffer/RequiringFactory : com/ditchoom/buffer/BufferFactory {
 	public fun <init> (Lcom/ditchoom/buffer/BufferFactory;Lkotlin/reflect/KClass;)V
-	public fun allocate (ILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 }

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.PeekOutcome
@@ -31,7 +32,7 @@ class EthernetFrameByEtherTypePeekTest {
             EthernetFrameByEtherType.VlanTag(),
         )) {
             val pool = BufferPool()
-            val source = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+            val source = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             EthernetFrameByEtherTypeCodec.encode(source, frame, EncodeContext.Empty)
             source.resetForRead()
             val total = source.remaining()
@@ -47,7 +48,7 @@ class EthernetFrameByEtherTypePeekTest {
                     "fully buffered",
                 )
 
-                val decodeBuffer = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+                val decodeBuffer = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
                 EthernetFrameByEtherTypeCodec.encode(decodeBuffer, frame, EncodeContext.Empty)
                 decodeBuffer.resetForRead()
                 EthernetFrameByEtherTypeCodec.decode(decodeBuffer, DecodeContext.Empty)
@@ -63,7 +64,7 @@ class EthernetFrameByEtherTypePeekTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

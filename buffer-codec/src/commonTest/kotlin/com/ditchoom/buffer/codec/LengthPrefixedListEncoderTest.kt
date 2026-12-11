@@ -1,10 +1,12 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
@@ -13,7 +15,7 @@ class LengthPrefixedListEncoderTest {
     /** A scratch factory that fails the test if the encoder asks it for a buffer. */
     private object NoScratch : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer = fail("an empty section needs no scratch buffer")
 
@@ -35,7 +37,7 @@ class LengthPrefixedListEncoderTest {
 
     @Test
     fun anEmptySectionIsItsZeroPrefixAloneWithNoScratch() {
-        val out = BufferFactory.Default.allocate(8)
+        val out = BufferFactory.Default.allocate(8.bytes)
         LengthPrefixedListEncoder.encode(out, NoScratch, UnsignedVarIntCodec, emptyList<Int>(), Element, EncodeContext.Empty)
         out.resetForRead()
         assertEquals(1, out.remaining())
@@ -44,7 +46,7 @@ class LengthPrefixedListEncoderTest {
 
     @Test
     fun aNonEmptySectionIsPrefixedByItsLength() {
-        val out = BufferFactory.Default.allocate(8)
+        val out = BufferFactory.Default.allocate(8.bytes)
         LengthPrefixedListEncoder.encode(out, BufferFactory.Default, UnsignedVarIntCodec, listOf(7, 9), Element, EncodeContext.Empty)
         out.resetForRead()
         assertEquals(listOf<Byte>(2, 7, 9), List(out.remaining()) { out.readByte() })

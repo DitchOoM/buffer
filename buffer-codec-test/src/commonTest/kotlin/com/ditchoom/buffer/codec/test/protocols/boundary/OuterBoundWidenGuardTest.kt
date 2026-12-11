@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.test.protocols.http2.Http2SettingsFrameCodec
@@ -32,7 +33,7 @@ class OuterBoundWidenGuardTest {
     /** SETTINGS frame whose uint24 claims 60 entry bytes; the carve leaves 6. */
     @Test
     fun lengthFromListCannotWidenPastTheOuterBound() {
-        val buf = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUByte(0u) // uint24 length = 60, LIES
         buf.writeUByte(0u)
         buf.writeUByte(60u)
@@ -52,7 +53,7 @@ class OuterBoundWidenGuardTest {
     /** Bounding `@UseCodec` scalar whose `applyBound` would land past the carve. */
     @Test
     fun boundingUseCodecScalarCannotWidenPastTheOuterBound() {
-        val buf = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeShort(0x0102) // tag
         buf.writeByte(50) // length = 50 little-endian, LIES: the carve leaves 2
         buf.writeByte(0)
@@ -71,7 +72,7 @@ class OuterBoundWidenGuardTest {
     /** VBI-prefixed property list whose remaining-length claims 50; the carve leaves 10. */
     @Test
     fun boundingPrefixedListCannotWidenPastTheOuterBound() {
-        val buf = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(50) // MQTT var-byte-int = 50, LIES
         repeat(2) { i ->
             buf.writeUByte((i + 1).toUByte()) // property id

@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -16,11 +17,11 @@ import kotlin.Int
 
 public object CommandCodec : BoundedCodec<Command>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(1) + CommandPingCodec.wireSize.or(CommandEchoCodec.wireSize)
+      WireSize.exact(1.bytes) + CommandPingCodec.wireSize.or(CommandEchoCodec.wireSize)
 
   override fun wireSize(`value`: Command, context: EncodeContext): WireSize = when (value) {
-    is Command.Ping -> WireSize.exact(1) + CommandPingCodec.wireSize(value, context)
-    is Command.Echo -> WireSize.exact(1) + CommandEchoCodec.wireSize(value, context)
+    is Command.Ping -> WireSize.exact(1.bytes) + CommandPingCodec.wireSize(value, context)
+    is Command.Echo -> WireSize.exact(1.bytes) + CommandEchoCodec.wireSize(value, context)
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Command {

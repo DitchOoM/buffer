@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
@@ -34,11 +35,11 @@ class UnsignedVarIntCodecTest {
     fun roundTripsAndSizesEveryLengthClass() {
         for ((value, width) in vectors) {
             assertEquals(width, UnsignedVarIntCodec.encodedLength(value), "encodedLength($value)")
-            val buf = BufferFactory.Default.allocate(8)
+            val buf = BufferFactory.Default.allocate(8.bytes)
             UnsignedVarIntCodec.encode(buf, value, EncodeContext.Empty)
             assertEquals(width, buf.position(), "encoded byte count for $value")
             assertEquals(
-                WireSize.exact(width),
+                WireSize.exact(width.bytes),
                 UnsignedVarIntCodec.wireSize(value, EncodeContext.Empty),
                 "wireSize($value)",
             )
@@ -50,7 +51,7 @@ class UnsignedVarIntCodecTest {
     @Test
     fun peekNeedsMoreDataUntilTerminatorThenReportsWidth() {
         for ((value, width) in vectors) {
-            val src = BufferFactory.Default.allocate(8)
+            val src = BufferFactory.Default.allocate(8.bytes)
             UnsignedVarIntCodec.encode(src, value, EncodeContext.Empty)
             src.resetForRead()
             val pool = BufferPool()
@@ -83,7 +84,7 @@ class UnsignedVarIntCodecTest {
     fun decodeRejectsOverlongSequence() {
         // Six 0x80 continuation bytes never terminate and exceed the UInt range → DecodeException,
         // not an infinite loop or silent overflow.
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         repeat(6) { buf.writeByte(0x80.toByte()) }
         buf.resetForRead()
         assertFailsWith<DecodeException> { UnsignedVarIntCodec.decode(buf, DecodeContext.Empty) }
@@ -93,7 +94,7 @@ class UnsignedVarIntCodecTest {
     fun decodeRejectsOverflowingFifthByte() {
         // Four continuation bytes then a terminating 5th byte whose value bits exceed 2^32
         // (0x10 → bit 32). Must throw rather than silently truncate to a 32-bit result.
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         repeat(4) { buf.writeByte(0x80.toByte()) }
         buf.writeByte(0x10.toByte())
         buf.resetForRead()
@@ -102,7 +103,7 @@ class UnsignedVarIntCodecTest {
 
     @Test
     fun peekRejectsOverflowingFifthByte() {
-        val src = BufferFactory.Default.allocate(8)
+        val src = BufferFactory.Default.allocate(8.bytes)
         repeat(4) { src.writeByte(0x80.toByte()) }
         src.writeByte(0x10.toByte())
         src.resetForRead()
@@ -121,7 +122,7 @@ class UnsignedVarIntCodecTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

@@ -13,13 +13,13 @@ Buffer factories determine how buffer memory is allocated. Instead of passing a 
 import com.ditchoom.buffer.BufferFactory
 
 // Platform-optimal native memory (recommended)
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 
 // GC-managed heap memory
-val managed = BufferFactory.managed().allocate(1024)
+val managed = BufferFactory.managed().allocate(1024.bytes)
 
 // Cross-process shared memory (for IPC on Android)
-val shared = BufferFactory.shared().allocate(1024)
+val shared = BufferFactory.shared().allocate(1024.bytes)
 
 ```
 
@@ -30,7 +30,7 @@ val shared = BufferFactory.shared().allocate(1024)
 Platform-optimal native memory. This is the recommended default.
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 ```
 
 **Characteristics:**
@@ -57,7 +57,7 @@ val buffer = BufferFactory.Default.allocate(1024)
 GC-managed heap memory backed by Kotlin `ByteArray`.
 
 ```kotlin
-val buffer = BufferFactory.managed().allocate(1024)
+val buffer = BufferFactory.managed().allocate(1024.bytes)
 ```
 
 **Characteristics:**
@@ -79,7 +79,7 @@ val buffer = BufferFactory.managed().allocate(1024)
 Memory that can be shared across process boundaries.
 
 ```kotlin
-val buffer = BufferFactory.shared().allocate(1024)
+val buffer = BufferFactory.shared().allocate(1024.bytes)
 ```
 
 **Characteristics:**
@@ -103,7 +103,7 @@ val buffer = BufferFactory.shared().allocate(1024)
 Buffers with guaranteed resource cleanup, independent of garbage collection.
 
 ```kotlin
-BufferFactory.deterministic().allocate(1024).use { buffer ->
+BufferFactory.deterministic().allocate(1024.bytes).use { buffer ->
     buffer.writeInt(42)
 } // freed immediately, no GC needed
 ```
@@ -169,7 +169,7 @@ All `JvmBuffer`s are `Parcelable`. For zero-copy IPC:
 
 ```kotlin
 // In your Service or ContentProvider
-val buffer = BufferFactory.shared().allocate(1024)
+val buffer = BufferFactory.shared().allocate(1024.bytes)
 buffer.writeBytes(data)
 buffer.resetForRead()
 

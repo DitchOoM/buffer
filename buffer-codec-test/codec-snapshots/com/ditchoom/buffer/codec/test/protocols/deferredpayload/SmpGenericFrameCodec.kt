@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -23,9 +24,9 @@ public class SmpGenericFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<SmpGenericFrame<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(8) + payloadCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(8.bytes) + payloadCodec.wireSize
 
-  override fun wireSize(`value`: SmpGenericFrame<P>, context: EncodeContext): WireSize = WireSize.exact(8) + payloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: SmpGenericFrame<P>, context: EncodeContext): WireSize = WireSize.exact(8.bytes) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpGenericFrame<P> {
     val __batch1 = buffer.readLong()
@@ -52,7 +53,7 @@ public class SmpGenericFrameCodec<P : Payload>(
     }
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw RegionPastLimitException("SmpGenericFrame.payload", buffer.position(), payloadBytes, buffer.remaining())
+      throw RegionPastLimitException("SmpGenericFrame.payload", buffer.position(), (payloadBytes).bytes, (buffer.remaining()).bytes)
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -143,7 +144,7 @@ public class SmpGenericFrameCodec<P : Payload>(
       __offset += 1
       val payloadBytes = payloadLength.toInt()
       if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
-        throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
+        throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = (Int.MAX_VALUE).bytes)
       }
       __offset += payloadBytes
       return FrameSize.declared(0, __offset.toLong())
@@ -174,7 +175,7 @@ public class SmpGenericFrameCodec<P : Payload>(
       }
       val __payloadStart = buffer.position()
       if (payloadLength.toInt() > buffer.remaining()) {
-        throw RegionPastLimitException("SmpGenericFrame.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
+        throw RegionPastLimitException("SmpGenericFrame.payload", buffer.position(), (payloadLength.toInt()).bytes, (buffer.remaining()).bytes)
       }
       val __payloadEnd = __payloadStart + payloadLength.toInt()
       buffer.position(__payloadEnd)

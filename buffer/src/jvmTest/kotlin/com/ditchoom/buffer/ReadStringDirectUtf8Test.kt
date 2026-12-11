@@ -28,7 +28,7 @@ import kotlin.test.fail
  */
 class ReadStringDirectUtf8Test {
     private fun readViaBuffer(bytes: ByteArray): String {
-        val buffer = BufferFactory.Default.allocate(maxOf(bytes.size, 1))
+        val buffer = BufferFactory.Default.allocate(maxOf(bytes.size, 1).bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer.readString(bytes.size)
@@ -134,7 +134,7 @@ class ReadStringDirectUtf8Test {
 
     @Test
     fun `malformed read leaves position unchanged for a retry`() {
-        val buffer = BufferFactory.Default.allocate(4)
+        val buffer = BufferFactory.Default.allocate(4.bytes)
         buffer.writeBytes(byteArrayOf(0xC3.toByte(), 0x28, 0x41, 0x42)) // bad pair, then "AB"
         buffer.resetForRead()
         assertFailsWith<CharacterCodingException> { buffer.readString(2) }
@@ -148,7 +148,7 @@ class ReadStringDirectUtf8Test {
         // runs past the segment used to SIGSEGV (caught by the MQTT control-packet fuzzers on a
         // malformed UTF-8 length prefix). It must instead throw, exactly as the CharsetDecoder path
         // does when asked to read past capacity, and leave the read position untouched for a retry.
-        val buffer = BufferFactory.Default.allocate(4)
+        val buffer = BufferFactory.Default.allocate(4.bytes)
         buffer.writeBytes(byteArrayOf(0x41, 0x42, 0x43, 0x44)) // "ABCD"
         buffer.resetForRead()
         assertFailsWith<IllegalArgumentException> { buffer.readString(64) }
@@ -159,7 +159,7 @@ class ReadStringDirectUtf8Test {
     fun `partial reads advance position across multibyte boundaries`() {
         val text = "aé世" + cp(0x1F600) + "z" // a, U+00E9 (2B), U+4E16 (3B), emoji (4B), z
         val bytes = text.encodeToByteArray()
-        val buffer = BufferFactory.Default.allocate(bytes.size)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         assertEquals("a", buffer.readString(1))

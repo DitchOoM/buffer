@@ -30,8 +30,8 @@ class WriteSourceRangeAllocationTest {
         destinationFactory: BufferFactory,
         sourceOrder: ByteOrder,
     ) {
-        val source = sourceFactory.allocate(SIZE, sourceOrder)
-        val destination = destinationFactory.allocate(SIZE)
+        val source = sourceFactory.allocate(SIZE.bytes, sourceOrder)
+        val destination = destinationFactory.allocate(SIZE.bytes)
         try {
             for (i in 0 until SIZE) source.writeByte(i.toByte())
             source.position(7)

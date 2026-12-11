@@ -40,7 +40,7 @@ import platform.posix.memset
  *
  * Usage with io_uring:
  * ```kotlin
- * val buffer = NativeBuffer.allocate(65536)
+ * val buffer = NativeBuffer.allocate(65536.bytes)
  * val ptr = buffer.nativeAddress.toCPointer<ByteVar>()!!
  * io_uring_prep_recv(sqe, sockfd, ptr, buffer.capacity, 0)
  * // ... after read completes ...

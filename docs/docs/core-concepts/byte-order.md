@@ -59,7 +59,7 @@ val littleEndian = BufferFactory.Default.allocate(
 ## Checking Byte Order
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 println(buffer.byteOrder)  // BIG_ENDIAN (the default)
 ```
 
@@ -72,7 +72,7 @@ println(buffer.byteOrder)  // BIG_ENDIAN (the default)
 
 ```kotlin
 // Network packet parsing
-val buffer = BufferFactory.Default.allocate(1024, ByteOrder.BIG_ENDIAN)
+val buffer = BufferFactory.Default.allocate(1024.bytes, ByteOrder.BIG_ENDIAN)
 buffer.writeShort(80)  // Port number in network byte order
 ```
 
@@ -84,7 +84,7 @@ buffer.writeShort(80)  // Port number in network byte order
 
 ```kotlin
 // Windows BMP file parsing
-val buffer = BufferFactory.Default.allocate(1024, ByteOrder.LITTLE_ENDIAN)
+val buffer = BufferFactory.Default.allocate(1024.bytes, ByteOrder.LITTLE_ENDIAN)
 buffer.writeInt(fileSize)
 ```
 
@@ -105,7 +105,7 @@ buffer.writeInt(fileSize)
 
 ```kotlin
 // Network protocols use big-endian
-val buffer = BufferFactory.Default.allocate(1024, ByteOrder.BIG_ENDIAN)
+val buffer = BufferFactory.Default.allocate(1024.bytes, ByteOrder.BIG_ENDIAN)
 
 // Write a length-prefixed message
 buffer.writeByte(0x01)  // message type

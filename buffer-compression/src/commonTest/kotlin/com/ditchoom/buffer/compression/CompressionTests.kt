@@ -3,6 +3,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.test.runTest
@@ -469,7 +470,7 @@ class CompressionTests {
         if (!supportsSyncCompression) return
 
         // Test with binary data containing all byte values
-        val buffer = BufferFactory.Default.allocate(256)
+        val buffer = BufferFactory.Default.allocate(256.bytes)
         for (i in 0 until 256) {
             buffer.writeByte(i.toByte())
         }
@@ -601,7 +602,7 @@ class CompressionTests {
             val decompressed =
                 decompressAsync(
                     compressed,
-                    expectedOutputSize = text.length,
+                    expectedOutputSize = text.length.bytes,
                 )
             assertEquals(text, decompressed.readString(decompressed.remaining()))
         }
@@ -616,7 +617,7 @@ class CompressionTests {
             val decompressed =
                 decompressAsync(
                     compressed,
-                    expectedOutputSize = 10, // Way too small!
+                    expectedOutputSize = 10.bytes, // Way too small!
                 )
             assertEquals(text, decompressed.readString(decompressed.remaining()))
         }
@@ -631,7 +632,7 @@ class CompressionTests {
             val decompressed =
                 decompressAsync(
                     compressed,
-                    expectedOutputSize = 1000, // Larger than needed
+                    expectedOutputSize = 1000.bytes, // Larger than needed
                 )
             assertEquals(text, decompressed.readString(decompressed.remaining()))
         }
@@ -700,7 +701,7 @@ class CompressionTests {
         runTest {
             val text = "Test output buffer state with expected size hint"
             val compressed = compressAsync(text.toReadBuffer())
-            val decompressed = decompressAsync(compressed, expectedOutputSize = text.length)
+            val decompressed = decompressAsync(compressed, expectedOutputSize = text.length.bytes)
 
             // Output buffer should be ready for reading: position=0, limit=size
             assertEquals(0, decompressed.position())

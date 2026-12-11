@@ -7,6 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.boringssl.BCL_OK
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ecdsa_sign
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ecdsa_verify
@@ -321,7 +322,7 @@ internal actual suspend fun signAsyncPlatform(
     factory: BufferFactory,
 ): ReadBuffer {
     val sig = signToByteArray(key, message)
-    val out = factory.allocate(sig.size)
+    val out = factory.allocate(sig.size.bytes)
     out.writeBytes(sig)
     out.resetForRead()
     return out
@@ -342,7 +343,7 @@ actual suspend fun ed25519AsyncAvailable(): Boolean = true
 
 /** Read-ready buffer wrapping [bytes] (a fresh copy). */
 private fun bufferOf(bytes: ByteArray): PlatformBuffer {
-    val b = BufferFactory.Default.allocate(bytes.size)
+    val b = BufferFactory.Default.allocate(bytes.size.bytes)
     b.writeBytes(bytes)
     b.resetForRead()
     return b
@@ -363,7 +364,7 @@ private fun generateEd25519(factory: BufferFactory): SyncCapableSigningKey {
     }
     val verifyKey = VerifyKey.ed25519(bufferOf(pub))
     val seedBuf =
-        secureScratch.allocate(ED25519_KEY_BYTES).also {
+        secureScratch.allocate(ED25519_KEY_BYTES.bytes).also {
             it.writeBytes(seed)
             it.resetForRead()
         }

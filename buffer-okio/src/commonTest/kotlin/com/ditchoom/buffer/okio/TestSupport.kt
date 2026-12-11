@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.writeBytes
@@ -20,7 +21,7 @@ internal fun readableBufferOf(
     factory: BufferFactory = BufferFactory.Default,
     byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
 ): PlatformBuffer {
-    val buffer = factory.allocate(bytes.size, byteOrder)
+    val buffer = factory.allocate(bytes.size.bytes, byteOrder)
     if (bytes.isNotEmpty()) buffer.writeBytes(bytes)
     buffer.resetForRead()
     return buffer
@@ -50,6 +51,6 @@ internal fun nativeReadableBufferOrNull(bytes: ByteArray): PlatformBuffer? {
  * native backing on the current platform (see [nativeReadableBufferOrNull]).
  */
 internal fun nativeAllocateOrNull(size: Int): PlatformBuffer? {
-    val buffer = BufferFactory.Default.allocate(size)
+    val buffer = BufferFactory.Default.allocate(size.bytes)
     return if (buffer.nativeMemoryAccess != null) buffer else null
 }

@@ -44,13 +44,13 @@ class BufferPoolFragmentationTests {
         withPool(
             threadingMode = threadingMode,
             maxPoolSize = 8,
-            defaultBufferSize = 1 * KIB,
+            defaultBufferSize = (1 * KIB).bytes,
         ) { pool ->
             repeat(ROUNDS) { round ->
                 val held = ArrayList<ReadWriteBuffer>()
                 for (kib in CHURN_SIZES_KIB) {
                     // Unique odd size every single acquire across all rounds
-                    val buffer = pool.acquire(kib * KIB + round * 7 + 1)
+                    val buffer = pool.acquire((kib * KIB + round * 7 + 1).bytes)
                     buffer.writeByte(round.toByte())
                     held += buffer
                 }
@@ -86,12 +86,12 @@ class BufferPoolFragmentationTests {
         withPool(
             threadingMode = ThreadingMode.MultiThreaded,
             maxPoolSize = 16,
-            defaultBufferSize = 1 * KIB,
+            defaultBufferSize = (1 * KIB).bytes,
         ) { pool ->
             repeat(ROUNDS) { round ->
                 val chops = ArrayList<ReadWriteBuffer>()
-                repeat(4) { chops += pool.acquire(1 * KIB) }
-                val big = pool.acquire(29 * KIB + round * 13 + 29)
+                repeat(4) { chops += pool.acquire((1 * KIB).bytes) }
+                val big = pool.acquire((29 * KIB + round * 13 + 29).bytes)
                 big.writeByte(0)
                 chops.forEach { pool.release(it) }
                 pool.release(big)
@@ -110,9 +110,9 @@ class BufferPoolFragmentationTests {
     /** Acquire sizes are rounded up to their power-of-two size class. */
     @Test
     fun acquireRoundsUpToSizeClass() =
-        withPool(maxPoolSize = 4, defaultBufferSize = 1 * KIB) { pool ->
+        withPool(maxPoolSize = 4, defaultBufferSize = (1 * KIB).bytes) { pool ->
             val oddSize = 3 * KIB + 5
-            val buffer = pool.acquire(oddSize)
+            val buffer = pool.acquire(oddSize.bytes)
             assertEquals(
                 4 * KIB,
                 buffer.capacity,
@@ -122,7 +122,7 @@ class BufferPoolFragmentationTests {
             pool.release(buffer)
 
             // A different odd size in the same class must reuse the same buffer
-            val second = pool.acquire(3 * KIB + 999)
+            val second = pool.acquire((3 * KIB + 999).bytes)
             assertEquals(4 * KIB, second.capacity)
             assertEquals(1L, pool.stats().poolHits, "same size class must be a pool hit")
             pool.release(second)
@@ -131,8 +131,8 @@ class BufferPoolFragmentationTests {
     /** Power-of-two requests must not be doubled by the rounding. */
     @Test
     fun acquireExactPowerOfTwoIsNotRoundedUp() =
-        withPool(maxPoolSize = 4, defaultBufferSize = 1 * KIB) { pool ->
-            val buffer = pool.acquire(8 * KIB)
+        withPool(maxPoolSize = 4, defaultBufferSize = (1 * KIB).bytes) { pool ->
+            val buffer = pool.acquire((8 * KIB).bytes)
             assertEquals(8 * KIB, buffer.capacity)
             pool.release(buffer)
         }
@@ -146,8 +146,8 @@ class BufferPoolFragmentationTests {
     @Test
     fun largeAcquireRoundsToMebibyteMultipleNotPowerOfTwo() {
         val mib = 1024 * KIB
-        withPool(maxPoolSize = 4, defaultBufferSize = 1 * KIB) { pool ->
-            val buffer = pool.acquire(16 * mib + 29)
+        withPool(maxPoolSize = 4, defaultBufferSize = (1 * KIB).bytes) { pool ->
+            val buffer = pool.acquire((16 * mib + 29).bytes)
             assertEquals(
                 17 * mib,
                 buffer.capacity,
@@ -156,8 +156,8 @@ class BufferPoolFragmentationTests {
             )
             pool.release(buffer)
         }
-        withPool(maxPoolSize = 4, defaultBufferSize = 1 * KIB) { pool ->
-            val exact = pool.acquire(4 * mib)
+        withPool(maxPoolSize = 4, defaultBufferSize = (1 * KIB).bytes) { pool ->
+            val exact = pool.acquire((4 * mib).bytes)
             assertEquals(4 * mib, exact.capacity, "1 MiB-multiple requests must not be rounded")
             pool.release(exact)
         }

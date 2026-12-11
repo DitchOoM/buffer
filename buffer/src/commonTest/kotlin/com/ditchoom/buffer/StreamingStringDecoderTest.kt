@@ -91,7 +91,7 @@ class StreamingStringDecoderTest {
 
         // Feed one byte at a time
         for (byte in input.encodeToByteArray()) {
-            val buffer = BufferFactory.managed().allocate(1)
+            val buffer = BufferFactory.managed().allocate(1.bytes)
             buffer.writeByte(byte)
             buffer.resetForRead()
             decoder.decode(buffer, result)
@@ -112,13 +112,13 @@ class StreamingStringDecoderTest {
         assertEquals(3, fullBytes.size)
 
         // First chunk: E4
-        val chunk1 = BufferFactory.managed().allocate(1)
+        val chunk1 = BufferFactory.managed().allocate(1.bytes)
         chunk1.writeByte(fullBytes[0])
         chunk1.resetForRead()
         decoder.decode(chunk1, result)
 
         // Second chunk: BD A0
-        val chunk2 = BufferFactory.managed().allocate(2)
+        val chunk2 = BufferFactory.managed().allocate(2.bytes)
         chunk2.writeByte(fullBytes[1])
         chunk2.writeByte(fullBytes[2])
         chunk2.resetForRead()
@@ -140,7 +140,7 @@ class StreamingStringDecoderTest {
 
         // Feed one byte at a time (worst case)
         for (byte in fullBytes) {
-            val buffer = BufferFactory.managed().allocate(1)
+            val buffer = BufferFactory.managed().allocate(1.bytes)
             buffer.writeByte(byte)
             buffer.resetForRead()
             decoder.decode(buffer, result)
@@ -186,13 +186,13 @@ class StreamingStringDecoderTest {
         assertEquals(2, fullBytes.size)
 
         // First chunk: C3
-        val chunk1 = BufferFactory.managed().allocate(1)
+        val chunk1 = BufferFactory.managed().allocate(1.bytes)
         chunk1.writeByte(fullBytes[0])
         chunk1.resetForRead()
         decoder.decode(chunk1, result)
 
         // Second chunk: A9
-        val chunk2 = BufferFactory.managed().allocate(1)
+        val chunk2 = BufferFactory.managed().allocate(1.bytes)
         chunk2.writeByte(fullBytes[1])
         chunk2.resetForRead()
         decoder.decode(chunk2, result)
@@ -447,7 +447,7 @@ class StreamingStringDecoderTest {
         val pattern = "Hello World! "
         val patternBytes = pattern.encodeToByteArray()
 
-        val buffer = BufferFactory.managed().allocate(size)
+        val buffer = BufferFactory.managed().allocate(size.bytes)
         var written = 0
         while (written + patternBytes.size <= size) {
             buffer.writeBytes(patternBytes)
@@ -483,7 +483,7 @@ class StreamingStringDecoderTest {
             val remaining = totalSize - totalWritten
             val thisChunkSize = minOf(chunkSize, remaining)
 
-            val buffer = BufferFactory.managed().allocate(thisChunkSize)
+            val buffer = BufferFactory.managed().allocate(thisChunkSize.bytes)
             var chunkWritten = 0
             while (chunkWritten + patternBytes.size <= thisChunkSize) {
                 buffer.writeBytes(patternBytes)
@@ -523,7 +523,7 @@ class StreamingStringDecoderTest {
         val inputBytes = input.encodeToByteArray()
 
         for (byte in inputBytes) {
-            val buffer = BufferFactory.managed().allocate(1)
+            val buffer = BufferFactory.managed().allocate(1.bytes)
             buffer.writeByte(byte)
             buffer.resetForRead()
             decoder.decode(buffer, result)

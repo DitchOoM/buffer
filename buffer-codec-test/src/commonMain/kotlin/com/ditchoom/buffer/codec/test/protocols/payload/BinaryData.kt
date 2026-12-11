@@ -67,7 +67,7 @@ object BinaryDataCodec : Codec<BinaryData> {
         context: DecodeContext,
     ): BinaryData {
         val factory = context.bufferFactoryOrDefault()
-        val dst = factory.allocate(buffer.remaining())
+        val dst = factory.allocate(buffer.remaining().bytes)
         dst.write(buffer)
         dst.resetForRead()
         return BinaryData(ownedBytesFrom(dst))
@@ -84,7 +84,7 @@ object BinaryDataCodec : Codec<BinaryData> {
     override fun wireSize(
         value: BinaryData,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(value.data.byteSize())
+    ): WireSize = WireSize.exact(value.data.byteSize().bytes)
 }
 
 /**

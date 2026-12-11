@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -128,7 +129,7 @@ class MqttPacketCodecTest {
                 'c'.code.toByte(),
                 'd'.code.toByte(),
             )
-        val buf = BufferFactory.Default.allocate(wire.size).also { it.writeBytes(wire) }
+        val buf = BufferFactory.Default.allocate(wire.size.bytes).also { it.writeBytes(wire) }
         buf.resetForRead()
         val decoded = jpegDispatcher().decode(buf, DecodeContext.Empty)
         val connect = assertIs<MqttPacket.Connect>(decoded)
@@ -144,7 +145,7 @@ class MqttPacketCodecTest {
     fun decodesDisconnectFromSpecBytes() {
         // E0 00 — the canonical MQTT DISCONNECT wire.
         val buf =
-            BufferFactory.Default.allocate(2).also {
+            BufferFactory.Default.allocate(2.bytes).also {
                 it.writeByte(0xE0.toByte())
                 it.writeByte(0x00)
             }
@@ -180,7 +181,7 @@ class MqttPacketCodecTest {
                 0x01,
                 'x'.code.toByte(),
             )
-        val buf = BufferFactory.Default.allocate(wire.size).also { it.writeBytes(wire) }
+        val buf = BufferFactory.Default.allocate(wire.size.bytes).also { it.writeBytes(wire) }
         buf.resetForRead()
         val decoded = jpegDispatcher().decode(buf, DecodeContext.Empty)
         val connect = assertIs<MqttPacket.Connect>(decoded)
@@ -195,7 +196,7 @@ class MqttPacketCodecTest {
         // every spec-defined v3.1.1 packet type (1–14) is folded
         // into the dispatcher — type 15 is the only remaining
         // unknown vector that will never gain a sealed variant.
-        val buf = BufferFactory.Default.allocate(1).also { it.writeByte(0xF0.toByte()) }
+        val buf = BufferFactory.Default.allocate(1.bytes).also { it.writeByte(0xF0.toByte()) }
         buf.resetForRead()
         val ex =
             assertFailsWith<DecodeException> {
@@ -247,7 +248,7 @@ class MqttPacketCodecTest {
     @Test
     fun decodesPingReqFromSpecBytes() {
         val buf =
-            BufferFactory.Default.allocate(2).also {
+            BufferFactory.Default.allocate(2.bytes).also {
                 it.writeByte(0xC0.toByte())
                 it.writeByte(0x00)
             }
@@ -260,7 +261,7 @@ class MqttPacketCodecTest {
     @Test
     fun decodesPingRespFromSpecBytes() {
         val buf =
-            BufferFactory.Default.allocate(2).also {
+            BufferFactory.Default.allocate(2.bytes).also {
                 it.writeByte(0xD0.toByte())
                 it.writeByte(0x00)
             }
@@ -285,7 +286,7 @@ class MqttPacketCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            val two = BufferFactory.Default.allocate(2)
+            val two = BufferFactory.Default.allocate(2.bytes)
             two.writeByte(0xC0.toByte())
             two.writeByte(0x00)
             two.resetForRead()
@@ -326,7 +327,7 @@ class MqttPacketCodecTest {
         val detector: FrameDetector = MqttPacketCodec
         try {
             assertEquals(PeekOutcome.NeedsMoreData, MqttPacketCodec.peekOutcome(stream))
-            val two = BufferFactory.Default.allocate(2)
+            val two = BufferFactory.Default.allocate(2.bytes)
             two.writeByte(0xC0.toByte())
             two.writeByte(0x00)
             two.resetForRead()
@@ -389,7 +390,7 @@ class MqttPacketCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            val one = BufferFactory.Default.allocate(1)
+            val one = BufferFactory.Default.allocate(1.bytes)
             one.writeByte(0xE0.toByte())
             one.resetForRead()
             stream.append(one)
@@ -398,7 +399,7 @@ class MqttPacketCodecTest {
                 jpegDispatcher().peekOutcome(stream),
                 "header alone — peek still needs the var-int byte",
             )
-            val two = BufferFactory.Default.allocate(1)
+            val two = BufferFactory.Default.allocate(1.bytes)
             two.writeByte(0x00)
             two.resetForRead()
             stream.append(two)
@@ -431,7 +432,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, jpegDispatcher().peekOutcome(stream))
 
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -441,7 +442,7 @@ class MqttPacketCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -583,7 +584,7 @@ class MqttPacketCodecTest {
                 0xBE.toByte(),
                 0xEF.toByte(),
             )
-        val buf = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN).also { it.writeBytes(wire) }
+        val buf = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN).also { it.writeBytes(wire) }
         buf.resetForRead()
         val decoded = assertIs<MqttPacket.Publish<JpegImage>>(codec.decode(buf, DecodeContext.Empty))
         assertEquals(null, decoded.packetId, "QoS=0 leaves packetId absent on wire and reads back null")
@@ -665,7 +666,7 @@ class MqttPacketCodecTest {
         val encoded = codec.encode(original, EncodeContext.Empty, BufferFactory.Default)
         val publishBytes = encoded.remaining()
         // Materialize publish bytes + trailing bytes the dispatcher must NOT consume.
-        val buf = BufferFactory.Default.allocate(publishBytes + 2, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate((publishBytes + 2).bytes, ByteOrder.BIG_ENDIAN)
         buf.writeBytes(encoded.readByteArray(publishBytes))
         buf.writeByte(0xCA.toByte())
         buf.writeByte(0xFE.toByte())

@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.boringssl.BCL_OK
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ec_generate
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ecdh
@@ -59,15 +60,17 @@ internal actual fun generateKeyPairPlatform(curve: KeyAgreementCurve): KeyAgreem
 
 private fun generateX25519(): KeyAgreementKeyPair {
     val curve = KeyAgreementCurve.X25519
-    val privBuf = secureScratch.allocate(curve.privateKeyBytes)
-    val pubBuf = BufferFactory.Default.allocate(curve.publicKeyBytes)
+    val privBytes = curve.privateKeyBytes.toIntOrThrow()
+    val pubBytes = curve.publicKeyBytes.toIntOrThrow()
+    val privBuf = secureScratch.allocate(privBytes.bytes)
+    val pubBuf = BufferFactory.Default.allocate(pubBytes.bytes)
     memScoped {
-        val pubOut = allocArray<ByteVar>(curve.publicKeyBytes)
-        val privOut = allocArray<ByteVar>(curve.privateKeyBytes)
+        val pubOut = allocArray<ByteVar>(pubBytes)
+        val privOut = allocArray<ByteVar>(privBytes)
         val status = bcl_x25519_keypair(pubOut.reinterpret(), privOut.reinterpret())
         check(status == BCL_OK) { "X25519 key generation failed (status=$status)" }
-        for (i in 0 until curve.privateKeyBytes) privBuf.writeByte(privOut[i])
-        for (i in 0 until curve.publicKeyBytes) pubBuf.writeByte(pubOut[i])
+        for (i in 0 until privBytes) privBuf.writeByte(privOut[i])
+        for (i in 0 until pubBytes) pubBuf.writeByte(pubOut[i])
     }
     privBuf.resetForRead()
     pubBuf.resetForRead()
@@ -79,28 +82,30 @@ private fun generateX25519(): KeyAgreementKeyPair {
 }
 
 private fun generateEc(curve: KeyAgreementCurve): KeyAgreementKeyPair {
-    val privBuf = secureScratch.allocate(curve.privateKeyBytes)
-    val pubBuf = BufferFactory.Default.allocate(curve.publicKeyBytes)
+    val privBytes = curve.privateKeyBytes.toIntOrThrow()
+    val pubBytes = curve.publicKeyBytes.toIntOrThrow()
+    val privBuf = secureScratch.allocate(privBytes.bytes)
+    val pubBuf = BufferFactory.Default.allocate(pubBytes.bytes)
     memScoped {
-        val privOut = allocArray<ByteVar>(curve.privateKeyBytes)
-        val pubOut = allocArray<ByteVar>(curve.publicKeyBytes)
+        val privOut = allocArray<ByteVar>(privBytes)
+        val pubOut = allocArray<ByteVar>(pubBytes)
         val privLen = alloc<size_tVar>()
         val pubLen = alloc<size_tVar>()
         val status =
             bcl_ec_generate(
                 curveCode(curve),
                 privOut.reinterpret(),
-                curve.privateKeyBytes.convert(),
+                privBytes.convert(),
                 privLen.ptr,
                 pubOut.reinterpret(),
-                curve.publicKeyBytes.convert(),
+                pubBytes.convert(),
                 pubLen.ptr,
             )
         check(status == BCL_OK) { "${curve.curveName} key generation failed (status=$status)" }
-        check(privLen.value.toInt() == curve.privateKeyBytes) { "unexpected scalar length" }
-        check(pubLen.value.toInt() == curve.publicKeyBytes) { "unexpected point length" }
-        for (i in 0 until curve.privateKeyBytes) privBuf.writeByte(privOut[i])
-        for (i in 0 until curve.publicKeyBytes) pubBuf.writeByte(pubOut[i])
+        check(privLen.value.toInt() == privBytes) { "unexpected scalar length" }
+        check(pubLen.value.toInt() == pubBytes) { "unexpected point length" }
+        for (i in 0 until privBytes) privBuf.writeByte(privOut[i])
+        for (i in 0 until pubBytes) pubBuf.writeByte(pubOut[i])
     }
     privBuf.resetForRead()
     pubBuf.resetForRead()
@@ -148,9 +153,10 @@ private fun rawAgreeX25519(
     peerPublicKey: KeyAgreementPublicKey,
 ): PlatformBuffer {
     val curve = KeyAgreementCurve.X25519
-    val out = secureScratch.allocate(curve.sharedSecretBytes)
+    val secretBytes = curve.sharedSecretBytes.toIntOrThrow()
+    val out = secureScratch.allocate(secretBytes.bytes)
     memScoped {
-        val secretOut = allocArray<ByteVar>(curve.sharedSecretBytes)
+        val secretOut = allocArray<ByteVar>(secretBytes)
         var status = -1
         privateKey.requireInMemoryMaterial().withRemainingBytes { privPtr, _ ->
             peerPublicKey.encoded.withRemainingBytes { peerPtr, _ ->
@@ -161,7 +167,7 @@ private fun rawAgreeX25519(
             out.freeNativeMemory()
             throw InvalidPublicKey(curve)
         }
-        for (i in 0 until curve.sharedSecretBytes) out.writeByte(secretOut[i])
+        for (i in 0 until secretBytes) out.writeByte(secretOut[i])
     }
     out.resetForRead()
     return out
@@ -172,9 +178,10 @@ private fun rawAgreeEc(
     peerPublicKey: KeyAgreementPublicKey,
 ): PlatformBuffer {
     val curve = privateKey.curve
-    val out = secureScratch.allocate(curve.sharedSecretBytes)
+    val secretBytes = curve.sharedSecretBytes.toIntOrThrow()
+    val out = secureScratch.allocate(secretBytes.bytes)
     memScoped {
-        val secretOut = allocArray<ByteVar>(curve.sharedSecretBytes)
+        val secretOut = allocArray<ByteVar>(secretBytes)
         val secretLen = alloc<size_tVar>()
         var status = -1
         privateKey.requireInMemoryMaterial().withRemainingBytes { privPtr, privLen ->
@@ -187,16 +194,16 @@ private fun rawAgreeEc(
                         peerPtr.reinterpret(),
                         peerLen.convert(),
                         secretOut.reinterpret(),
-                        curve.sharedSecretBytes.convert(),
+                        secretBytes.convert(),
                         secretLen.ptr,
                     )
             }
         }
-        if (status != BCL_OK || secretLen.value.toInt() != curve.sharedSecretBytes) {
+        if (status != BCL_OK || secretLen.value.toInt() != secretBytes) {
             out.freeNativeMemory()
             throw InvalidPublicKey(curve)
         }
-        for (i in 0 until curve.sharedSecretBytes) out.writeByte(secretOut[i])
+        for (i in 0 until secretBytes) out.writeByte(secretOut[i])
     }
     out.resetForRead()
     return out

@@ -90,7 +90,7 @@ class FfmAutoBufferTest {
 
     @Test
     fun `Default factory returns FfmAutoBuffer on JVM 21+`() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         // On JVM 21+ (multi-release JAR), Default should return FfmAutoBuffer
         // On JVM < 21, this returns DirectJvmBuffer — test passes either way
         if (buffer is FfmAutoBuffer) {

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.bytes
 import kotlin.jvm.JvmInline
 
 /**
@@ -100,9 +101,9 @@ public value class FrameSize
                 headerBytes: Int,
                 bodyBytes: Long,
             ): FrameSize {
-                if (bodyBytes < 0L) throw FrameTooLargeException(bodyBytes, maxBytes = Int.MAX_VALUE)
+                if (bodyBytes < 0L) throw FrameTooLargeException(bodyBytes, maxBytes = Int.MAX_VALUE.bytes)
                 if (headerBytes !in 0..MAX_HEADER_BYTES) {
-                    throw FrameTooLargeException(headerBytes.toLong(), maxBytes = MAX_HEADER_BYTES)
+                    throw FrameTooLargeException(headerBytes.toLong(), maxBytes = MAX_HEADER_BYTES.bytes)
                 }
                 val body = if (bodyBytes > MAX_BODY_BYTES) MAX_BODY_BYTES else bodyBytes
                 return FrameSize((headerBytes.toLong() shl HEADER_SHIFT) or body)

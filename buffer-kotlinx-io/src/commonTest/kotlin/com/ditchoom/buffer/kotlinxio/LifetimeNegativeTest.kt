@@ -2,6 +2,7 @@ package com.ditchoom.buffer.kotlinxio
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.PoolReleasable
@@ -20,8 +21,8 @@ class LifetimeNegativeTest {
     @Test
     fun asRawSource_afterPooledBufferFreed_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val pooled = p.acquire(64)
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val pooled = p.acquire(64.bytes)
             pooled.writeBytes(patternBytes(64))
             pooled.resetForRead()
 
@@ -38,8 +39,8 @@ class LifetimeNegativeTest {
     @Test
     fun asRawSink_afterPooledBufferFreed_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val pooled = p.acquire(64)
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val pooled = p.acquire(64.bytes)
             val sink = pooled.asRawSink()
             (pooled as PlatformBuffer).freeNativeMemory()
 
@@ -60,7 +61,7 @@ class LifetimeNegativeTest {
 
     @Test
     fun asRawSink_afterClose_throws() {
-        val sink = BufferFactory.managed().allocate(32).asRawSink()
+        val sink = BufferFactory.managed().allocate(32.bytes).asRawSink()
         sink.close()
         val src = Buffer().apply { write(patternBytes(16)) }
         assertFailsWith<IllegalStateException> { sink.write(src, src.size) }
@@ -87,8 +88,8 @@ class LifetimeNegativeTest {
     @Test
     fun asRawSource_afterSliceReleasedBackToPool_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val chunk = p.acquire(64) as PlatformBuffer
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             chunk.writeBytes(patternBytes(64))
             chunk.resetForRead()
 
@@ -110,8 +111,8 @@ class LifetimeNegativeTest {
     @Test
     fun asRawSink_afterSliceReleasedBackToPool_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val chunk = p.acquire(64) as PlatformBuffer
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             val slice = chunk.slice()
             val sink = slice.asRawSink()
 
@@ -129,9 +130,9 @@ class LifetimeNegativeTest {
     @Test
     fun asRawSource_overReleasedSlice_doesNotLeakNextAcquirersData() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 64, factory = factory)
+            val p = BufferPool(defaultBufferSize = 64.bytes, factory = factory)
 
-            val chunk = p.acquire(64) as PlatformBuffer
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             chunk.writeBytes(patternBytes(64)) // pattern A
             chunk.resetForRead()
 
@@ -144,7 +145,7 @@ class LifetimeNegativeTest {
             assertEquals(1, p.stats().currentPoolSize, "$name: raw buffer must be back in the pool")
 
             // Next acquire pops the SAME raw buffer and writes a different, distinguishable pattern.
-            val reused = p.acquire(64) as PlatformBuffer
+            val reused = p.acquire(64.bytes) as PlatformBuffer
             assertEquals(0, p.stats().currentPoolSize, "$name: re-acquire must reuse the pooled buffer")
             reused.writeBytes(ByteArray(64) { 0xFF.toByte() }) // pattern B
             reused.resetForRead()

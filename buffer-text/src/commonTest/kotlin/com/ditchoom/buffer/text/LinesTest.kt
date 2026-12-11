@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.text
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.toReadBuffer
 import com.ditchoom.buffer.writeString
@@ -83,7 +84,7 @@ class LinesTest {
 
     @Test
     fun readLineWithLF() {
-        val buffer = BufferFactory.managed().allocate(20)
+        val buffer = BufferFactory.managed().allocate(20.bytes)
         buffer.writeString("Hello\nWorld")
         buffer.resetForRead()
 
@@ -93,7 +94,7 @@ class LinesTest {
 
     @Test
     fun readLineWithCRLF() {
-        val buffer = BufferFactory.managed().allocate(20)
+        val buffer = BufferFactory.managed().allocate(20.bytes)
         buffer.writeString("Hello\r\nWorld")
         buffer.resetForRead()
 
@@ -103,7 +104,7 @@ class LinesTest {
 
     @Test
     fun readLineNoNewline() {
-        val buffer = BufferFactory.managed().allocate(20)
+        val buffer = BufferFactory.managed().allocate(20.bytes)
         buffer.writeString("NoNewline")
         buffer.resetForRead()
 
@@ -112,7 +113,7 @@ class LinesTest {
 
     @Test
     fun readLineEmpty() {
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         buffer.writeString("\n\n")
         buffer.resetForRead()
 
@@ -122,7 +123,7 @@ class LinesTest {
 
     @Test
     fun readLineWithCR() {
-        val buffer = BufferFactory.managed().allocate(20)
+        val buffer = BufferFactory.managed().allocate(20.bytes)
         buffer.writeString("Hello\rWorld")
         buffer.resetForRead()
 
@@ -132,7 +133,7 @@ class LinesTest {
 
     @Test
     fun readLineMixedEndings() {
-        val buffer = BufferFactory.managed().allocate(50)
+        val buffer = BufferFactory.managed().allocate(50.bytes)
         buffer.writeString("Line1\nLine2\r\nLine3\rLine4")
         buffer.resetForRead()
 

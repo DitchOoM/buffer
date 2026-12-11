@@ -5,6 +5,7 @@ import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Encoder
 import com.ditchoom.buffer.writeText
@@ -29,7 +30,7 @@ class TextEncoder(
 fun Encoder<Unit>.encodeGrowingAndRetrying(factory: BufferFactory = BufferFactory.Default): PlatformBuffer {
     var capacity = maxOf(sizeHint(Unit, EncodeContext.Empty), 1)
     while (true) {
-        val buffer = factory.allocate(capacity)
+        val buffer = factory.allocate(capacity.bytes)
         try {
             encode(buffer, Unit, EncodeContext.Empty)
             buffer.resetForRead()
@@ -48,10 +49,10 @@ class CountingFactory : BufferFactory by BufferFactory.Default {
     var allocatedBytes = 0L
 
     override fun allocate(
-        size: Int,
+        size: com.ditchoom.buffer.ByteCount,
         byteOrder: com.ditchoom.buffer.ByteOrder,
     ): PlatformBuffer {
-        allocatedBytes += size
+        allocatedBytes += size.inWholeBytes
         return BufferFactory.Default.allocate(size, byteOrder)
     }
 }

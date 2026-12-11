@@ -179,7 +179,7 @@ private fun SizePart.isBounded(): Boolean =
 
 private fun unbounded(): CodeBlock = CodeBlock.of("%T.atLeast(%T.ZERO)", WIRE_SIZE_CN, BYTE_COUNT_CN)
 
-private fun exactBytes(bytes: Int): CodeBlock = CodeBlock.of("%T.exact(%L)", WIRE_SIZE_CN, bytes)
+private fun exactBytes(bytes: Int): CodeBlock = CodeBlock.of("%T.exact(%L.%M)", WIRE_SIZE_CN, bytes, BYTES_MN)
 
 private fun codecRefOf(
     message: ClassName,
@@ -304,10 +304,11 @@ private fun fieldPart(
                 bounded = true,
                 perValue =
                     CodeBlock.of(
-                        "%T.exact(%T.encodedLength(%L.ordinal.toUInt()))",
+                        "%T.exact(%T.encodedLength(%L.ordinal.toUInt()).%M)",
                         WIRE_SIZE_CN,
                         UNSIGNED_VARINT_CODEC_CN,
                         value,
+                        BYTES_MN,
                     ),
             )
         is FieldSpec.LengthPrefixedMessage ->
@@ -363,7 +364,7 @@ private fun sizedBySibling(field: FieldSpec): SizePart.Variable {
     return SizePart.Variable(
         unbounded(),
         false,
-        CodeBlock.of("%T.exact(%L)", WIRE_SIZE_CN, source.encodeAccessor()),
+        CodeBlock.of("%T.exact(%L.%M)", WIRE_SIZE_CN, source.encodeAccessor(), BYTES_MN),
     )
 }
 
@@ -454,10 +455,11 @@ private fun elementsPart(
         bounded = false,
         perValue =
             CodeBlock.of(
-                "%T.exact(%T.encodedLength(%L.size.toUInt())) + %L",
+                "%T.exact(%T.encodedLength(%L.size.toUInt()).%M) + %L",
                 WIRE_SIZE_CN,
                 UNSIGNED_VARINT_CODEC_CN,
                 accessor,
+                BYTES_MN,
                 body,
             ),
     )
@@ -471,7 +473,7 @@ private fun conditional(
     self: ClassName,
 ): SizePart.Variable {
     val inner = innerPart(field.inner, "__present", sizes, self).withPrefixInline()
-    val absent = CodeBlock.of("%T.exact(0)", WIRE_SIZE_CN)
+    val absent = CodeBlock.of("%T.exact(0.%M)", WIRE_SIZE_CN, BYTES_MN)
     val present = inner.perValue
     return SizePart.Variable(
         static = CodeBlock.of("(%L).or(%L)", inner.static, absent),

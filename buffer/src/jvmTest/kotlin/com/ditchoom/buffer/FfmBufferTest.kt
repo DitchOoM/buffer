@@ -432,24 +432,24 @@ class FfmBufferTest {
 
     @Test
     fun `pool clear frees FfmBuffer memory`() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
-        val buffers = (1..4).map { pool.acquire(512) }
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
+        val buffers = (1..4).map { pool.acquire(512.bytes) }
         buffers.forEach { pool.release(it) }
         pool.clear()
     }
 
     @Test
     fun `pool overflow frees FfmBuffer memory`() =
-        withPool(defaultBufferSize = 1024, maxPoolSize = 2) { pool ->
-            val buffers = (1..5).map { pool.acquire(512) }
+        withPool(defaultBufferSize = 1024.bytes, maxPoolSize = 2) { pool ->
+            val buffers = (1..5).map { pool.acquire(512.bytes) }
             buffers.forEach { pool.release(it) }
             assertTrue(pool.stats().currentPoolSize <= 2)
         }
 
     @Test
     fun `pool withBuffer works`() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(512) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(512.bytes) { buffer ->
                 buffer.writeInt(42)
                 buffer.resetForRead()
                 assertEquals(42, buffer.readInt())
@@ -467,7 +467,7 @@ class FfmBufferTest {
             ffm.writeLong(0x1234567890ABCDEFL)
             ffm.resetForRead()
 
-            val heap = BufferFactory.managed().allocate(64)
+            val heap = BufferFactory.managed().allocate(64.bytes)
             heap.write(ffm)
             heap.resetForRead()
 
@@ -478,7 +478,7 @@ class FfmBufferTest {
     @Test
     fun `write HeapJvmBuffer to FfmBuffer`() =
         createFfmBuffer(64).use { ffm ->
-            val heap = BufferFactory.managed().allocate(64)
+            val heap = BufferFactory.managed().allocate(64.bytes)
             heap.writeInt(0x12345678)
             heap.resetForRead()
 
@@ -504,7 +504,7 @@ class FfmBufferTest {
     @Test
     fun `contentEquals between FfmBuffer and HeapJvmBuffer`() =
         createFfmBuffer(64).use { ffm ->
-            val heap = BufferFactory.managed().allocate(64)
+            val heap = BufferFactory.managed().allocate(64.bytes)
             repeat(64) {
                 ffm.writeByte(it.toByte())
                 heap.writeByte(it.toByte())
@@ -531,7 +531,7 @@ class FfmBufferTest {
 
     @Test
     fun `asMemorySegment returns null for heap buffer`() {
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         val segment = buffer.asMemorySegment()
         assertEquals(null, segment)
     }
@@ -578,7 +578,7 @@ class FfmBufferTest {
 
     @Test
     fun `StreamProcessor readBuffer exact size with FfmBuffer does not throw`() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
         val buffer = createFfmBuffer(8)
         buffer.writeInt(0x12345678)
@@ -594,7 +594,7 @@ class FfmBufferTest {
 
     @Test
     fun `StreamProcessor readBufferScoped exact size with FfmBuffer does not throw`() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
         val buffer = createFfmBuffer(8)
         buffer.writeInt(0x12345678)

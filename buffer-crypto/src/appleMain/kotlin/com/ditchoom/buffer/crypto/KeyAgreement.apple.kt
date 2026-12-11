@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_OK
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ecdh_x963_from_scalar
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_x25519_agree
@@ -92,8 +93,8 @@ private fun ecScalarFromX963(
 ): PlatformBuffer {
     val len = CFDataGetLength(data).toInt()
     val src = CFDataGetBytePtr(data)
-    val field = curve.privateKeyBytes
-    val out = secureScratch.allocate(field)
+    val field = curve.privateKeyBytes.toIntOrThrow()
+    val out = secureScratch.allocate(field.bytes)
     for (i in 0 until field) out.writeByte(src!![len - field + i].toByte())
     out.resetForRead()
     return out
@@ -104,7 +105,7 @@ private fun ecX963FromScalar(
     curve: KeyAgreementCurve,
     scalar: ReadBuffer,
 ): NSData {
-    val cap = 1 + 3 * curve.privateKeyBytes
+    val cap = 1 + 3 * curve.privateKeyBytes.toIntOrThrow()
     memScoped {
         val out = allocArray<ByteVar>(cap)
         val outLen = alloc<size_tVar>()
@@ -182,7 +183,7 @@ private fun cfDataToBuffer(
 ): PlatformBuffer {
     val len = CFDataGetLength(data).toInt()
     val src = CFDataGetBytePtr(data)
-    val out = factory.allocate(len)
+    val out = factory.allocate(len.bytes)
     for (i in 0 until len) out.writeByte(src!![i].toByte())
     out.resetForRead()
     return out
@@ -359,10 +360,10 @@ private fun generateX25519KeyPair(): KeyAgreementKeyPair {
                 pubLen.ptr,
             )
         check(status == BCKS_OK) { "X25519 key generation failed (status=$status)" }
-        val privBuf = secureScratch.allocate(X25519_BYTES)
+        val privBuf = secureScratch.allocate(X25519_BYTES.bytes)
         for (i in 0 until X25519_BYTES) privBuf.writeByte(privOut[i])
         privBuf.resetForRead()
-        val pubBuf = BufferFactory.Default.allocate(X25519_BYTES)
+        val pubBuf = BufferFactory.Default.allocate(X25519_BYTES.bytes)
         for (i in 0 until X25519_BYTES) pubBuf.writeByte(pubOut[i])
         pubBuf.resetForRead()
         return keyAgreementKeyPairOf(
@@ -383,7 +384,7 @@ private fun rawAgreeX25519(
     privateKey: KeyAgreementPrivateKey,
     peerPublicKey: KeyAgreementPublicKey,
 ): PlatformBuffer {
-    val out = secureScratch.allocate(X25519_BYTES)
+    val out = secureScratch.allocate(X25519_BYTES.bytes)
     memScoped {
         val secretOut = allocArray<ByteVar>(X25519_BYTES)
         val secretLen = alloc<size_tVar>()

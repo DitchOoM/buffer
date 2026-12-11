@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.test.assertFailsWith
 
 /**
@@ -43,7 +44,7 @@ object CryptoContract {
         val n = authenticated.remaining()
         require(n > 0) { "nothing to tamper with" }
         for (i in 0 until n) {
-            val mutant = BufferFactory.Default.allocate(n)
+            val mutant = BufferFactory.Default.allocate(n.bytes)
             for (j in 0 until n) {
                 val b = authenticated.get(start + j)
                 mutant.writeByte(if (j == i) (b.toInt() xor 0x01).toByte() else b)

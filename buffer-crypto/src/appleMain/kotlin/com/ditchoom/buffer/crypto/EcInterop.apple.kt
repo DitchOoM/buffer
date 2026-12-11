@@ -4,6 +4,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_INPUT
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_OK
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ec_decompress
@@ -69,7 +70,7 @@ actual fun ecPublicKeyDecompress(
                 "EC point decompression requires macOS 13 / iOS 16 / watchOS 9 / tvOS 16 or newer",
             )
         }
-        val dest = factory.allocate(outCap)
+        val dest = factory.allocate(outCap.bytes)
         for (i in 0 until outCap) dest.writeByte(outBuf[i])
         dest.resetForRead()
         dest
@@ -100,7 +101,7 @@ internal actual suspend fun ecPublicPointFromValidScalar(
         check(status == BCKS_OK && outLen.value.toInt() == outCap) {
             "CryptoKit rejected a validated scalar (status=$status)"
         }
-        val dest = factory.allocate(outCap)
+        val dest = factory.allocate(outCap.bytes)
         for (i in 0 until outCap) dest.writeByte(outBuf[i])
         dest.resetForRead()
         dest

@@ -1125,7 +1125,7 @@ internal fun appendForwardCompatibleDecodeElse(
     // Truncation guard BEFORE the allocate below: __fcRaw is sized by the
     // *declared* length, so an unguarded truncated frame would allocate an
     // attacker-controlled amount and (on limit-clamping platforms) zero-fill it.
-    appendFramedBodyTruncationGuard(body, "__fcLength", "${fc.unknownClassName.simpleName}.@ForwardCompatible")
+    val fcDeclaredBytes = appendFramedBodyTruncationGuard(body, "__fcLength", "${fc.unknownClassName.simpleName}.@ForwardCompatible")
     body.addStatement("val __fcFrameEnd = buffer.position() + __fcLength.toInt()")
     body.addStatement(
         "val __fcFactory = context[%T] ?: %T.%M()",
@@ -1133,7 +1133,7 @@ internal fun appendForwardCompatibleDecodeElse(
         BUFFER_FACTORY_CN,
         BUFFER_FACTORY_MANAGED_MN,
     )
-    body.addStatement("val __fcRaw = __fcFactory.allocate(__fcLength.toInt())")
+    body.addStatement("val __fcRaw = __fcFactory.allocate(__fcLength.toLong().%M)", BUFFER_BYTES_MN)
     body.addStatement("val __fcSavedLimit = buffer.limit()")
     body.addStatement("buffer.setLimit(__fcFrameEnd)")
     body.addStatement("__fcRaw.write(buffer)")

@@ -1,10 +1,12 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /*
  * Authenticated Encryption with Associated Data (AEAD).
@@ -101,8 +103,8 @@ sealed interface AesGcmKey :
     /** Whether the key material is in software memory or hardware-backed. Derived from [custody]. */
     val provenance: KeyProvenance get() = custody.provenance
 
-    /** Key size in bytes (16 for AES-128, 32 for AES-256). */
-    val sizeBytes: Int get() = sizeBits / 8
+    /** This key's size (16 B for AES-128, 32 B for AES-256). */
+    val sizeBytes: ByteCount get() = (sizeBits / 8).bytes
 
     companion object {
         /**
@@ -449,7 +451,7 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
         factory: BufferFactory,
     ): PlatformBuffer {
         val (nonce, ctAndTag, ptLen) = splitFramed(sealed)
-        val out = factory.allocate(ptLen)
+        val out = factory.allocate(ptLen.bytes)
         aesGcmOpen(key, nonce, aad.bytesOrNull, ctAndTag, out)
         out.resetForRead()
         return out
@@ -463,7 +465,7 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
         factory: BufferFactory,
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
-        val out = factory.allocate(plaintext.remaining() + AEAD_TAG_BYTES)
+        val out = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
         aesGcmSeal(key, nonce, aad.bytesOrNull, plaintext, out)
         out.resetForRead()
         return out
@@ -478,7 +480,7 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
         requireCiphertextAndTag(ciphertextAndTag)
-        val out = factory.allocate(ciphertextAndTag.remaining() - AEAD_TAG_BYTES)
+        val out = factory.allocate((ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
         aesGcmOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
         out.resetForRead()
         return out
@@ -561,7 +563,7 @@ internal object AesGcmAsyncOps : AeadAsyncOps<AesGcmKey, SyncCapableAesGcmKey> {
             is InMemoryAesGcmKey -> {
                 // Generate the nonce here so a (key, nonce) pair can never be reused by accident, then
                 // frame as nonce ‖ ciphertext ‖ tag (the with-nonce helper returns ciphertext ‖ tag).
-                val nonce = cryptoRandom(AEAD_NONCE_BYTES)
+                val nonce = cryptoRandom(AEAD_NONCE_BYTES.bytes)
                 val ctTag = aesGcmSealWithNonceAsync(key, nonce, aad.bytesOrNull, plaintext, factory)
                 val out = allocateFramed(plaintext.remaining(), factory)
                 out.write(nonce)
@@ -611,7 +613,7 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
         factory: BufferFactory,
     ): PlatformBuffer {
         val (nonce, ctAndTag, ptLen) = splitFramed(sealed)
-        val out = factory.allocate(ptLen)
+        val out = factory.allocate(ptLen.bytes)
         chaChaPolyOpen(key, nonce, aad.bytesOrNull, ctAndTag, out)
         out.resetForRead()
         return out
@@ -625,7 +627,7 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
         factory: BufferFactory,
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
-        val out = factory.allocate(plaintext.remaining() + AEAD_TAG_BYTES)
+        val out = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
         chaChaPolySeal(key, nonce, aad.bytesOrNull, plaintext, out)
         out.resetForRead()
         return out
@@ -640,7 +642,7 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
         requireCiphertextAndTag(ciphertextAndTag)
-        val out = factory.allocate(ciphertextAndTag.remaining() - AEAD_TAG_BYTES)
+        val out = factory.allocate((ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
         chaChaPolyOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
         out.resetForRead()
         return out
@@ -804,14 +806,14 @@ internal fun requireCiphertextAndTag(ciphertextAndTag: ReadBuffer) {
 internal fun allocateFramed(
     plaintextLen: Int,
     factory: BufferFactory,
-): PlatformBuffer = factory.allocate(AEAD_NONCE_BYTES + plaintextLen + AEAD_TAG_BYTES)
+): PlatformBuffer = factory.allocate((AEAD_NONCE_BYTES + plaintextLen + AEAD_TAG_BYTES).bytes)
 
 /**
  * Writes a fresh CSPRNG nonce at [dest]'s current position (advancing past it) and returns a
  * read-ready [AEAD_NONCE_BYTES]-byte view of the just-written nonce for use as the seal nonce.
  */
 internal fun writeFreshNonce(dest: WriteBuffer): ReadBuffer {
-    val nonce = cryptoRandom(AEAD_NONCE_BYTES)
+    val nonce = cryptoRandom(AEAD_NONCE_BYTES.bytes)
     // Bulk-copy the nonce into dest's framing slot, then hand back the standalone nonce buffer.
     // copyInto is non-destructive, so the returned nonce stays read-ready at position 0.
     copyInto(nonce, dest)

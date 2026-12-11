@@ -50,12 +50,12 @@ class PooledBufferSliceLincheckTest {
         BufferPool(
             threadingMode = ThreadingMode.MultiThreaded,
             maxPoolSize = 0,
-            defaultBufferSize = 64,
+            defaultBufferSize = 64.bytes,
             factory = factory,
         )
 
     /** Starts at refCount = 1 — the acquirer's reference, never dropped by any operation here. */
-    private val chunk = pool.acquire(64) as PooledBuffer
+    private val chunk = pool.acquire(64.bytes) as PooledBuffer
 
     /** Slices taken and not yet released, standing in for consumers still reading. */
     private val live = ConcurrentLinkedQueue<PlatformBuffer>()
@@ -150,7 +150,7 @@ class PooledBufferSliceLincheckTest {
         fun releaseCount(): Int = lastAllocated?.releases?.get() ?: 0
 
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             val wrapped = ReleaseCountingBuffer(delegate.allocate(size, byteOrder))

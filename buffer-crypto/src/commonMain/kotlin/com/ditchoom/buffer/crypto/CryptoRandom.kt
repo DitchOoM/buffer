@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -21,7 +22,7 @@ expect fun cryptoRandomInto(dest: WriteBuffer)
  * random bytes, allocated via [factory].
  */
 fun cryptoRandom(
-    size: Int,
+    size: ByteCount,
     factory: BufferFactory = BufferFactory.Default,
 ): PlatformBuffer {
     val out = factory.allocate(size)

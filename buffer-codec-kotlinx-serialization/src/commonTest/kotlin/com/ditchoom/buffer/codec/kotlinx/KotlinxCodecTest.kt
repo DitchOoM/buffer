@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -43,7 +44,7 @@ class KotlinxCodecTest {
 
     private fun bufferOf(text: String): PlatformBuffer {
         val size = text.encodeToByteArray().size
-        val buffer = BufferFactory.Default.allocate(size)
+        val buffer = BufferFactory.Default.allocate(size.bytes)
         buffer.writeString(text)
         buffer.resetForRead()
         return buffer
@@ -61,7 +62,7 @@ class KotlinxCodecTest {
 
     @Test
     fun encodeWritesIntoTheCallersBufferAtItsPosition() {
-        val buffer = BufferFactory.Default.allocate(256)
+        val buffer = BufferFactory.Default.allocate(256.bytes)
         buffer.writeString("HDR:")
         strict.encode(buffer, small, EncodeContext.Empty)
         buffer.resetForRead()
@@ -91,7 +92,7 @@ class KotlinxCodecTest {
 
     @Test
     fun overflowIsTheBuffersExceptionNotAnEncodeFailure() {
-        val tiny = BufferFactory.Default.allocate(8)
+        val tiny = BufferFactory.Default.allocate(8.bytes)
         assertFailsWith<BufferOverflowException> { strict.encode(tiny, small, EncodeContext.Empty) }
     }
 

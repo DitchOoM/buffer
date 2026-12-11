@@ -216,6 +216,7 @@ class RemainingBytesElementTypeValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
                 import com.ditchoom.buffer.codec.annotations.RemainingBytes
                 import com.ditchoom.buffer.codec.annotations.UseCodec
+                import com.ditchoom.buffer.bytes
 
                 data class TextBody(val text: String) : Payload
 
@@ -227,7 +228,7 @@ class RemainingBytesElementTypeValidatorTest {
                         buffer.writeString(value.text)
                     }
                     override fun wireSize(value: TextBody, context: EncodeContext): WireSize =
-                        WireSize.exact(value.text.length)
+                        WireSize.exact(value.text.length.bytes)
                 }
 
                 @ProtocolMessage

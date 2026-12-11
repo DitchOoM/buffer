@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +24,7 @@ class HpkeContextCloseWipeTest {
     /** Runs the key schedule on a fixed 32-byte shared secret with managed-secure outputs. */
     private fun scheduleWithReadableOutputs(): ScheduleOutput {
         val sharedSecretBytes = 32
-        val shared = secureManaged.allocate(sharedSecretBytes)
+        val shared = secureManaged.allocate(sharedSecretBytes.bytes)
         repeat(sharedSecretBytes) { shared.writeByte(0x42) }
         shared.resetForRead()
         return keySchedule(suite, HpkeMode.Base, shared, EMPTY, psk = null, outputFactory = secureManaged)

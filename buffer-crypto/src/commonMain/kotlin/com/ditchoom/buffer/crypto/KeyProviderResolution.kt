@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.bytes
+
 /**
  * The always-present commonMain fallback: mints ordinary **exportable in-memory** keys by composing
  * the primitives that exist on every platform — the signature witness for signing keys, `cryptoRandom`
@@ -29,7 +31,7 @@ internal object SoftwareKeyProvider : ConcreteKeyProvider {
     }
 
     override suspend fun generateAesGcm(spec: ProtectedKeySpec): AesGcmKey =
-        AesGcmKey.of(cryptoRandom(spec.aesKeySizeBits / Byte.SIZE_BITS))
+        AesGcmKey.of(cryptoRandom((spec.aesKeySizeBits / Byte.SIZE_BITS).bytes))
 
     override suspend fun generateKeyAgreement(
         curve: KeyAgreementCurve,

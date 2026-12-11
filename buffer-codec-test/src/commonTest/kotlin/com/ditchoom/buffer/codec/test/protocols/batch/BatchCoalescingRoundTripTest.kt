@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.writeBytes
@@ -15,7 +16,7 @@ class BatchCoalescingRoundTripTest {
         size: Int,
         block: (com.ditchoom.buffer.PlatformBuffer) -> Unit,
     ): com.ditchoom.buffer.PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(size)
+        val buffer = BufferFactory.Default.allocate(size.bytes)
         block(buffer)
         buffer.resetForRead()
         return buffer
@@ -92,7 +93,7 @@ class BatchCoalescingRoundTripTest {
 
     @Test
     fun decodeFourUBytesFromExactWireBytes() {
-        val src = BufferFactory.Default.allocate(4)
+        val src = BufferFactory.Default.allocate(4.bytes)
         src.writeByte(0xDE.toByte())
         src.writeByte(0xAD.toByte())
         src.writeByte(0xBE.toByte())
@@ -159,7 +160,7 @@ class BatchCoalescingRoundTripTest {
         order: ByteOrder,
         block: (com.ditchoom.buffer.PlatformBuffer) -> Unit,
     ): com.ditchoom.buffer.PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(size, order)
+        val buffer = BufferFactory.Default.allocate(size.bytes, order)
         block(buffer)
         buffer.resetForRead()
         return buffer
@@ -169,7 +170,7 @@ class BatchCoalescingRoundTripTest {
         bytes: ByteArray,
         order: ByteOrder,
     ): com.ditchoom.buffer.PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(bytes.size, order)
+        val buf = BufferFactory.Default.allocate(bytes.size.bytes, order)
         buf.writeBytes(bytes)
         buf.resetForRead()
         return buf

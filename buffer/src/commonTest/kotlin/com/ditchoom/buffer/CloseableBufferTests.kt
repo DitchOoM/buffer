@@ -17,7 +17,7 @@ class CloseableBufferTests {
     @Test
     fun useBlockReturnsValue() {
         val result =
-            BufferFactory.Default.allocate(8).use { buf ->
+            BufferFactory.Default.allocate(8.bytes).use { buf ->
                 buf.writeInt(42)
                 buf.resetForRead()
                 buf.readInt()
@@ -27,7 +27,7 @@ class CloseableBufferTests {
 
     @Test
     fun useBlockCallsFreeOnCloseableBuffer() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.use { it.writeInt(42) }
         if (buf is CloseableBuffer) {
             assertTrue(buf.isFreed, "CloseableBuffer should be freed after use {}")
@@ -47,7 +47,7 @@ class CloseableBufferTests {
 
     @Test
     fun useBlockFreesEvenOnException() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         try {
             buf.use { error("test") }
         } catch (_: IllegalStateException) {
@@ -64,7 +64,7 @@ class CloseableBufferTests {
 
     @Test
     fun newBufferIsNotFreed() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         if (buf is CloseableBuffer) {
             assertFalse(buf.isFreed)
         }
@@ -72,7 +72,7 @@ class CloseableBufferTests {
 
     @Test
     fun bufferIsFreedAfterFreeNativeMemory() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.freeNativeMemory()
         if (buf is CloseableBuffer) {
             assertTrue(buf.isFreed)
@@ -81,7 +81,7 @@ class CloseableBufferTests {
 
     @Test
     fun doubleFreeDoesNotThrow() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.freeNativeMemory()
         // Second free should be safe (no-op or idempotent)
         buf.freeNativeMemory()
@@ -96,8 +96,8 @@ class CloseableBufferTests {
 
     @Test
     fun nestedUseBlocksCleanUpInOrder() {
-        val outer = BufferFactory.Default.allocate(8)
-        val inner = BufferFactory.Default.allocate(8)
+        val outer = BufferFactory.Default.allocate(8.bytes)
+        val inner = BufferFactory.Default.allocate(8.bytes)
 
         outer.use { o ->
             o.writeInt(1)
@@ -125,7 +125,7 @@ class CloseableBufferTests {
 
     @Test
     fun useWithZeroSizeBuffer() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.use { b ->
             assertEquals(0, b.remaining())
         }
@@ -141,7 +141,7 @@ class CloseableBufferTests {
     @Test
     fun managedBufferUseIsSafe() {
         // managed() returns heap/GC-managed buffers — use {} should work fine
-        val buf = BufferFactory.managed().allocate(8)
+        val buf = BufferFactory.managed().allocate(8.bytes)
         val result =
             buf.use { b ->
                 b.writeInt(99)

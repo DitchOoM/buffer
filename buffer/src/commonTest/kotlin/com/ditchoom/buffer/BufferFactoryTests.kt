@@ -18,7 +18,7 @@ class BufferFactoryTests {
 
     @Test
     fun defaultFactoryAllocatesBuffer() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         assertEquals(64, buffer.capacity)
         assertEquals(0, buffer.position())
         buffer.writeInt(0x12345678)
@@ -38,7 +38,7 @@ class BufferFactoryTests {
 
     @Test
     fun managedFactoryAllocatesBuffer() {
-        val buffer = BufferFactory.managed().allocate(32)
+        val buffer = BufferFactory.managed().allocate(32.bytes)
         assertEquals(32, buffer.capacity)
         buffer.writeShort(0x1234.toShort())
         buffer.resetForRead()
@@ -56,7 +56,7 @@ class BufferFactoryTests {
 
     @Test
     fun sharedFactoryAllocatesBuffer() {
-        val buffer = BufferFactory.shared().allocate(64)
+        val buffer = BufferFactory.shared().allocate(64.bytes)
         assertTrue(buffer.capacity >= 64)
         buffer.writeLong(0x123456789ABCDEF0L)
         buffer.resetForRead()
@@ -129,14 +129,26 @@ class BufferFactoryTests {
 
     @Test
     fun negativeSizeAllocationThrows() {
-        assertFailsWith<IllegalArgumentException> {
-            BufferFactory.Default.allocate(-1)
+        // A ByteCount cannot be negative, so the builder rejects the size before any factory sees it.
+        assertFailsWith<NegativeByteCountException> {
+            BufferFactory.Default.allocate((-1).bytes)
+        }
+    }
+
+    @Test
+    fun sizeBeyondIntRangeAllocationThrows() {
+        // Every platform allocate crosses an Int-only boundary; a count past it must be reported, not truncated.
+        assertFailsWith<ByteCountOutOfIntRangeException> {
+            BufferFactory.Default.allocate(ByteCount.MAX)
+        }
+        assertFailsWith<ByteCountOutOfIntRangeException> {
+            BufferFactory.managed().allocate(ByteCount.MAX)
         }
     }
 
     @Test
     fun defaultFactoryRespectsLittleEndianByteOrder() {
-        val buffer = BufferFactory.Default.allocate(4, ByteOrder.LITTLE_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(4.bytes, ByteOrder.LITTLE_ENDIAN)
         assertEquals(ByteOrder.LITTLE_ENDIAN, buffer.byteOrder)
     }
 
@@ -147,7 +159,7 @@ class BufferFactoryTests {
     @Test
     fun requiringManagedMemoryAccessWithManagedFactory() {
         val factory = BufferFactory.managed().requiring<ManagedMemoryAccess>()
-        val buffer = factory.allocate(32)
+        val buffer = factory.allocate(32.bytes)
         val mma = buffer.unwrapFully() as? ManagedMemoryAccess
         assertNotNull(mma, "Managed factory should produce ManagedMemoryAccess buffers")
         assertNotNull(mma.backingArray)
@@ -161,7 +173,7 @@ class BufferFactoryTests {
         // SharedMemoryAccess is not available on managed factory for most platforms
         // This should throw on platforms where managed != shared
         try {
-            val buffer = factory.allocate(32)
+            val buffer = factory.allocate(32.bytes)
             // If it doesn't throw, the buffer actually has the capability (e.g., JS)
             val unwrapped = buffer.unwrapFully()
             assertTrue(
@@ -178,7 +190,7 @@ class BufferFactoryTests {
         // We can't directly observe the free, but we verify it doesn't throw anything unexpected
         val factory = BufferFactory.managed().requiring<SharedMemoryAccess>()
         try {
-            factory.allocate(32)
+            factory.allocate(32.bytes)
         } catch (_: UnsupportedOperationException) {
             // Expected — the buffer should have been freed before throwing
         }
@@ -191,7 +203,7 @@ class BufferFactoryTests {
     @Test
     fun preferringNeverThrows() {
         val factory = BufferFactory.Default.preferring<ManagedMemoryAccess>()
-        val buffer = factory.allocate(32)
+        val buffer = factory.allocate(32.bytes)
         assertNotNull(buffer)
         assertEquals(32, buffer.capacity)
     }
@@ -210,29 +222,29 @@ class BufferFactoryTests {
 
     @Test
     fun sizeLimitAllowsWithinLimit() {
-        val factory = BufferFactory.Default.withSizeLimit(1024)
-        val buffer = factory.allocate(512)
+        val factory = BufferFactory.Default.withSizeLimit(1024.bytes)
+        val buffer = factory.allocate(512.bytes)
         assertEquals(512, buffer.capacity)
     }
 
     @Test
     fun sizeLimitThrowsOverLimit() {
-        val factory = BufferFactory.Default.withSizeLimit(100)
+        val factory = BufferFactory.Default.withSizeLimit(100.bytes)
         assertFailsWith<IllegalArgumentException> {
-            factory.allocate(200)
+            factory.allocate(200.bytes)
         }
     }
 
     @Test
     fun sizeLimitAllowsExactLimit() {
-        val factory = BufferFactory.Default.withSizeLimit(256)
-        val buffer = factory.allocate(256)
+        val factory = BufferFactory.Default.withSizeLimit(256.bytes)
+        val buffer = factory.allocate(256.bytes)
         assertEquals(256, buffer.capacity)
     }
 
     @Test
     fun sizeLimitAppliesToWrap() {
-        val factory = BufferFactory.Default.withSizeLimit(10)
+        val factory = BufferFactory.Default.withSizeLimit(10.bytes)
         assertFailsWith<IllegalArgumentException> {
             factory.wrap(ByteArray(20))
         }
@@ -244,11 +256,11 @@ class BufferFactoryTests {
 
     @Test
     fun poolingFactoryAcquiresFromPool() =
-        withPool(defaultBufferSize = 128) { pool ->
+        withPool(defaultBufferSize = 128.bytes) { pool ->
             val factory = BufferFactory.Default.withPooling(pool)
 
             // Acquire via factory
-            val buffer = factory.allocate(64)
+            val buffer = factory.allocate(64.bytes)
             assertNotNull(buffer)
             assertTrue(buffer.capacity >= 64)
 
@@ -274,31 +286,31 @@ class BufferFactoryTests {
     fun composedDecoratorsWork() {
         val factory =
             BufferFactory.Default
-                .withSizeLimit(4096)
+                .withSizeLimit(4096.bytes)
                 .preferring<NativeMemoryAccess>()
-        val buffer = factory.allocate(1024)
+        val buffer = factory.allocate(1024.bytes)
         assertNotNull(buffer)
         assertTrue(buffer.capacity >= 1024)
 
         // Size limit still applies through composition
         assertFailsWith<IllegalArgumentException> {
-            factory.allocate(8192)
+            factory.allocate(8192.bytes)
         }
     }
 
     @Test
     fun sizeLimitComposedWithPooling(): Unit =
-        withPool(defaultBufferSize = 512) { pool ->
+        withPool(defaultBufferSize = 512.bytes) { pool ->
             val factory =
                 BufferFactory.Default
                     .withPooling(pool)
-                    .withSizeLimit(1024)
+                    .withSizeLimit(1024.bytes)
 
-            val buffer = factory.allocate(512)
+            val buffer = factory.allocate(512.bytes)
             assertNotNull(buffer)
 
             assertFailsWith<IllegalArgumentException> {
-                factory.allocate(2048)
+                factory.allocate(2048.bytes)
             }
             Unit
         }
@@ -310,7 +322,7 @@ class BufferFactoryTests {
     @Test
     fun useReturnsBlockValue() {
         val result =
-            BufferFactory.Default.allocate(16).use { buffer ->
+            BufferFactory.Default.allocate(16.bytes).use { buffer ->
                 buffer.writeInt(42)
                 buffer.resetForRead()
                 buffer.readInt()
@@ -321,7 +333,7 @@ class BufferFactoryTests {
     @Test
     fun useHandlesException() {
         assertFailsWith<IllegalStateException> {
-            BufferFactory.Default.allocate(16).use {
+            BufferFactory.Default.allocate(16.bytes).use {
                 error("test")
             }
         }
@@ -333,7 +345,7 @@ class BufferFactoryTests {
 
     @Test
     fun closeableBufferCheckWorks() {
-        val buffer = BufferFactory.Default.allocate(32)
+        val buffer = BufferFactory.Default.allocate(32.bytes)
         // CloseableBuffer is platform-specific — just verify the type check doesn't crash
         if (buffer is CloseableBuffer) {
             // On platforms with closeable buffers (Linux NativeBuffer, WASM LinearBuffer)
@@ -348,7 +360,7 @@ class BufferFactoryTests {
 
     @Test
     fun factoryAllocateReturnsBuffer() {
-        val buffer: PlatformBuffer = BufferFactory.Default.allocate(16)
+        val buffer: PlatformBuffer = BufferFactory.Default.allocate(16.bytes)
         assertIs<PlatformBuffer>(buffer)
     }
 
@@ -360,16 +372,16 @@ class BufferFactoryTests {
 
     @Test
     fun managedFactoryAllocateReturnsBuffer() {
-        val buffer: PlatformBuffer = BufferFactory.managed().allocate(16)
+        val buffer: PlatformBuffer = BufferFactory.managed().allocate(16.bytes)
         assertIs<PlatformBuffer>(buffer)
     }
 
     @Test
     fun allPresetsReturnSameCompanionType() {
         // Verify that Default, managed(), and shared() all work through the companion
-        val defaultBuf = BufferFactory.Default.allocate(8)
-        val managedBuf = BufferFactory.managed().allocate(8)
-        val sharedBuf = BufferFactory.shared().allocate(8)
+        val defaultBuf = BufferFactory.Default.allocate(8.bytes)
+        val managedBuf = BufferFactory.managed().allocate(8.bytes)
+        val sharedBuf = BufferFactory.shared().allocate(8.bytes)
 
         assertIs<PlatformBuffer>(defaultBuf)
         assertIs<PlatformBuffer>(managedBuf)

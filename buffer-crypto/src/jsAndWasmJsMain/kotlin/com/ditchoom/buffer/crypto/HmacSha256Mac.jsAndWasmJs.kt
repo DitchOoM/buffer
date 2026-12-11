@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 
 /** js/wasmJs HMAC-SHA256 (RFC 2104) over the pure-Kotlin [Sha256Core]. Holds no primitive arrays. */
@@ -14,13 +15,13 @@ actual class HmacSha256Mac actual constructor(
 ) : AutoCloseable {
     // inner accumulates H(ipad ‖ message); opad (a managed buffer) is held for the outer hash.
     private val inner = Sha256Core()
-    private val opad: PlatformBuffer = BufferFactory.managed().allocate(SHA256_BLOCK_BYTES)
+    private val opad: PlatformBuffer = BufferFactory.managed().allocate(SHA256_BLOCK_BYTES.bytes)
     private var finalized = false
 
     init {
         // Normalize the key to a single block (managed buffer, zero-initialized): hash it if
         // longer than a block, else zero-pad.
-        val kBlock: PlatformBuffer = BufferFactory.managed().allocate(SHA256_BLOCK_BYTES)
+        val kBlock: PlatformBuffer = BufferFactory.managed().allocate(SHA256_BLOCK_BYTES.bytes)
         val n = key.remaining()
         val start = key.position()
         if (n > SHA256_BLOCK_BYTES) {

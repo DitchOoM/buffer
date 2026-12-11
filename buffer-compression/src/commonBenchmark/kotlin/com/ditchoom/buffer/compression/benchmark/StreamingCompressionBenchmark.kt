@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.compression.CompressionAlgorithm
 import com.ditchoom.buffer.compression.CompressionLevel
 import com.ditchoom.buffer.compression.StreamingCompressor
@@ -274,7 +275,7 @@ open class StreamingCompressionBenchmark {
 
     private fun textToDirectBuffer(text: String): PlatformBuffer {
         val bytes = text.encodeToByteArray()
-        val buffer = BufferFactory.Default.allocate(bytes.size)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer
@@ -288,7 +289,7 @@ open class StreamingCompressionBenchmark {
         compressor.reset()
 
         val totalSize = chunks.sumOf { it.remaining() }
-        val result = BufferFactory.Default.allocate(totalSize)
+        val result = BufferFactory.Default.allocate(totalSize.bytes)
         for (chunk in chunks) {
             chunk.position(0)
             result.write(chunk)
@@ -305,7 +306,7 @@ open class StreamingCompressionBenchmark {
         decompressor.reset()
 
         val totalSize = chunks.sumOf { it.remaining() }
-        val result = BufferFactory.Default.allocate(totalSize)
+        val result = BufferFactory.Default.allocate(totalSize.bytes)
         for (chunk in chunks) {
             chunk.position(0)
             result.write(chunk)

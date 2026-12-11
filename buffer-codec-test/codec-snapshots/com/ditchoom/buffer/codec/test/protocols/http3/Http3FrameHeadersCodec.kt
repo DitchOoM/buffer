@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.http3
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -26,8 +27,8 @@ public object Http3FrameHeadersCodec : Codec<Http3Frame.Headers>, FrameDetector 
     val frameType = Http3FrameTypeCodec.decode(buffer, context)
     val __lengthOuterLimit = buffer.limit()
     val length = Http3LengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, length) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Headers.length", buffer.position(), length.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, length) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Headers.length", buffer.position(), (length.toLong()).bytes, (buffer.remaining()).bytes)
     }
     Http3LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {
@@ -72,8 +73,8 @@ public object Http3FrameHeadersCodec : Codec<Http3Frame.Headers>, FrameDetector 
     val frameType = Http3FrameTypeCodec.decode(buffer, context)
     val __lengthOuterLimit = buffer.limit()
     val length = Http3LengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, length) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Headers.length", buffer.position(), length.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, length) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Headers.length", buffer.position(), (length.toLong()).bytes, (buffer.remaining()).bytes)
     }
     Http3LengthCodec.applyBound(buffer, length)
     if (buffer.limit() > __lengthOuterLimit) {

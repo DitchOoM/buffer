@@ -18,9 +18,9 @@ import kotlin.Int
 
 public object BoundaryHostCodec : BoundedCodec<BoundaryHost> {
   override val wireSize: WireSize =
-      WireSize.exact(2) + WireSize.atMost(65_535.bytes) + BoundaryDispCodec.wireSize
+      WireSize.exact(2.bytes) + WireSize.atMost(65_535.bytes) + BoundaryDispCodec.wireSize
 
-  override fun wireSize(`value`: BoundaryHost, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.host.length, Utf8.Strict) + BoundaryDispCodec.wireSize(value.disp, context)
+  override fun wireSize(`value`: BoundaryHost, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + WireSize.text(value.host.length, Utf8.Strict) + BoundaryDispCodec.wireSize(value.disp, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BoundaryHost {
     val hostPrefixRaw = buffer.readShort()

@@ -13,14 +13,14 @@ import kotlin.test.assertTrue
  */
 class Base64CodecTest {
     private fun bytesBuffer(values: List<Int>): PlatformBuffer {
-        val b = BufferFactory.Default.allocate(maxOf(values.size, 1))
+        val b = BufferFactory.Default.allocate(maxOf(values.size, 1).bytes)
         for (v in values) b.writeByte(v.toByte())
         b.resetForRead()
         return b
     }
 
     private fun textBuffer(text: String): PlatformBuffer {
-        val b = BufferFactory.Default.allocate(maxOf(text.length, 1))
+        val b = BufferFactory.Default.allocate(maxOf(text.length, 1).bytes)
         b.writeString(text)
         b.resetForRead()
         return b
@@ -33,7 +33,7 @@ class Base64CodecTest {
     ): String {
         val src = textBuffer(text)
         val n = base64EncodedLength(src.remaining(), padded)
-        val dest = BufferFactory.Default.allocate(maxOf(n, 1))
+        val dest = BufferFactory.Default.allocate(maxOf(n, 1).bytes)
         src.encodeBase64Into(dest, urlSafe = urlSafe, padded = padded)
         dest.resetForRead()
         return dest.readString(n)
@@ -63,11 +63,11 @@ class Base64CodecTest {
     fun encodesUrlSafeAlphabet() {
         // 0xFB 0xFF 0xBF -> standard "+/+/"-ish; pick bytes that exercise '+' and '/'.
         val src = bytesBuffer(listOf(0xFB, 0xFF, 0xBF))
-        val std = BufferFactory.Default.allocate(4)
+        val std = BufferFactory.Default.allocate(4.bytes)
         src.encodeBase64Into(std)
         std.resetForRead()
         src.resetForRead()
-        val url = BufferFactory.Default.allocate(4)
+        val url = BufferFactory.Default.allocate(4.bytes)
         src.encodeBase64Into(url, urlSafe = true)
         url.resetForRead()
 
@@ -101,13 +101,13 @@ class Base64CodecTest {
     @Test
     fun invalidCharDecodeThrows() {
         val src = textBuffer("Zm9v*===")
-        val dest = BufferFactory.Default.allocate(8)
+        val dest = BufferFactory.Default.allocate(8.bytes)
         assertFailsWith<IllegalArgumentException> { src.decodeBase64Into(dest) }
     }
 
     private fun decodeToString(b64: String): String {
         val src = textBuffer(b64)
-        val dest = BufferFactory.Default.allocate(base64DecodedMaxLength(b64.length).coerceAtLeast(1))
+        val dest = BufferFactory.Default.allocate((base64DecodedMaxLength(b64.length).coerceAtLeast(1)).bytes)
         src.decodeBase64Into(dest)
         val produced = dest.position()
         dest.resetForRead()
@@ -116,7 +116,7 @@ class Base64CodecTest {
 
     private fun decodeBytes(b64: String): List<Int> {
         val src = textBuffer(b64)
-        val dest = BufferFactory.Default.allocate(base64DecodedMaxLength(b64.length).coerceAtLeast(1))
+        val dest = BufferFactory.Default.allocate((base64DecodedMaxLength(b64.length).coerceAtLeast(1)).bytes)
         src.decodeBase64Into(dest)
         val produced = dest.position()
         dest.resetForRead()
@@ -129,7 +129,7 @@ class Base64CodecTest {
     ): String {
         val src = bytesBuffer(values)
         val n = base64EncodedLength(src.remaining())
-        val dest = BufferFactory.Default.allocate(n)
+        val dest = BufferFactory.Default.allocate(n.bytes)
         src.encodeBase64Into(dest, urlSafe = urlSafe)
         dest.resetForRead()
         return dest.readString(n)
@@ -143,11 +143,11 @@ class Base64CodecTest {
     fun roundTripsAllByteValues() {
         val src = bytesBuffer((0..255).toList())
         val n = base64EncodedLength(256)
-        val b64 = BufferFactory.Default.allocate(n)
+        val b64 = BufferFactory.Default.allocate(n.bytes)
         src.encodeBase64Into(b64)
         b64.resetForRead()
 
-        val decoded = BufferFactory.Default.allocate(256)
+        val decoded = BufferFactory.Default.allocate(256.bytes)
         b64.decodeBase64Into(decoded)
         decoded.resetForRead()
         src.resetForRead()
@@ -160,11 +160,11 @@ class Base64CodecTest {
         val original = textBuffer("Many hands make light work. 1234567890")
         val size = original.remaining()
         val n = base64EncodedLength(size, padded = false)
-        val b64 = BufferFactory.managed().allocate(n)
+        val b64 = BufferFactory.managed().allocate(n.bytes)
         original.encodeBase64Into(b64, urlSafe = true, padded = false)
         b64.resetForRead()
 
-        val decoded = BufferFactory.managed().allocate(size)
+        val decoded = BufferFactory.managed().allocate(size.bytes)
         b64.decodeBase64Into(decoded)
         decoded.resetForRead()
         original.resetForRead()
@@ -178,7 +178,7 @@ class Base64CodecTest {
     @Test
     fun absoluteEncodeDoesNotChangeSourcePosition() {
         val src = textBuffer("foobar")
-        val dest = BufferFactory.Default.allocate(4)
+        val dest = BufferFactory.Default.allocate(4.bytes)
         src.encodeBase64Into(dest, offset = 3, length = 3) // "bar"
         dest.resetForRead()
         assertEquals("YmFy", dest.readString(4))
@@ -190,7 +190,7 @@ class Base64CodecTest {
         // Base64 output is an ASCII byte sequence, so it must be identical regardless of the
         // destination's byte order (default buffers are big-endian; this pins the little-endian case).
         val src = textBuffer("foobar!")
-        val dest = BufferFactory.Default.allocate(12, ByteOrder.LITTLE_ENDIAN)
+        val dest = BufferFactory.Default.allocate(12.bytes, ByteOrder.LITTLE_ENDIAN)
         src.encodeBase64Into(dest)
         dest.resetForRead()
         assertEquals("Zm9vYmFyIQ==", dest.readString(12))
@@ -199,17 +199,17 @@ class Base64CodecTest {
     @Test
     fun roundTripsThroughPooledBufferWrappers() {
         BufferPool().let { pool ->
-            val src = pool.acquire(8)
+            val src = pool.acquire(8.bytes)
             src.writeString("foobar")
             src.resetForRead()
 
-            val b64 = pool.acquire(8)
+            val b64 = pool.acquire(8.bytes)
             src.encodeBase64Into(b64)
             b64.resetForRead()
             assertEquals("Zm9vYmFy", b64.readString(8))
             b64.resetForRead()
 
-            val decoded = pool.acquire(8)
+            val decoded = pool.acquire(8.bytes)
             b64.decodeBase64Into(decoded)
             decoded.resetForRead()
             assertEquals("foobar", decoded.readString(6))

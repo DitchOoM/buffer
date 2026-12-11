@@ -358,7 +358,7 @@ object LinearMemoryAllocator {
                     "Release LinearBuffers with use { } / freeNativeMemory() — linear memory is not " +
                     "garbage collected, so an unreleased buffer is leaked for the life of the process. " +
                     "Use BufferFactory.managed() for high-frequency allocations, or raise the limit with " +
-                    "PlatformBuffer.configureWasmMemory(initialSizeMB, maxSizeMB) before the first allocation.",
+                    "PlatformBuffer.configureWasmMemory(initialSize, maxSize) before the first allocation.",
             )
         }
 

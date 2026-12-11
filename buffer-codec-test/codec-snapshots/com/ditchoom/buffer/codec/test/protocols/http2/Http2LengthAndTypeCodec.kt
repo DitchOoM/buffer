@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http2
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,7 +15,7 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object Http2LengthAndTypeCodec : BoundedCodec<Http2LengthAndType>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(4)
+  override val wireSize: WireSize = WireSize.exact(4.bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2LengthAndType {
     val rawRaw = buffer.readInt()

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -23,9 +24,9 @@ import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object RemoteHeaderCodec : Codec<RemoteHeader>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(7) + WireSize.atLeast(ByteCount.ZERO)
+  override val wireSize: WireSize = WireSize.exact(7.bytes) + WireSize.atLeast(ByteCount.ZERO)
 
-  override fun wireSize(`value`: RemoteHeader, context: EncodeContext): WireSize = WireSize.exact(7) + WireSize.exact(value.payloadLength.toInt())
+  override fun wireSize(`value`: RemoteHeader, context: EncodeContext): WireSize = WireSize.exact(7.bytes) + WireSize.exact(value.payloadLength.toInt().bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteHeader {
     val payloadLength = buffer.readUShort()
@@ -61,7 +62,7 @@ public object RemoteHeaderCodec : Codec<RemoteHeader>, FrameDetector {
     __offset += 4
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
-      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += payloadBytes
     return FrameSize.declared(0, __offset.toLong())

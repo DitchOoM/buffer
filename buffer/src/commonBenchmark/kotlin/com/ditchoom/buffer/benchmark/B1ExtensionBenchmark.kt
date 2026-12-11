@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readNumberWithByteSize
 import com.ditchoom.buffer.readUShort
 import com.ditchoom.buffer.writeNumberOfByteSize
@@ -29,7 +30,7 @@ open class B1ExtensionBenchmark {
 
     @Setup
     fun setup() {
-        buf = BufferFactory.Default.allocate(1024)
+        buf = BufferFactory.Default.allocate(1024.bytes)
         repeat(1024) { buf.writeByte((it * 31).toByte()) }
     }
 

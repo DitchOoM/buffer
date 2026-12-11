@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice11a
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -111,16 +112,16 @@ class Slice11aProbeCodecTest {
         // (row 19) regardless of the inner shape — sanity check.
         val msg = ProbeConditional(present = true, seal = ProbeSealed.Tag1(n = 0x00u))
         val ws = ProbeConditionalCodec.wireSize(msg, EncodeContext.Empty)
-        assertEquals(WireSize.exact(3), ws)
+        assertEquals(WireSize.exact(3.bytes), ws)
     }
 
     private fun encode(value: ProbeConditional) =
         BufferFactory.Default
-            .allocate(32, ByteOrder.BIG_ENDIAN)
+            .allocate(32.bytes, ByteOrder.BIG_ENDIAN)
             .also { ProbeConditionalCodec.encode(it, value, EncodeContext.Empty) }
 
     private fun encode(value: ProbeRemainingBytesList) =
         BufferFactory.Default
-            .allocate(32, ByteOrder.BIG_ENDIAN)
+            .allocate(32.bytes, ByteOrder.BIG_ENDIAN)
             .also { ProbeRemainingBytesListCodec.encode(it, value, EncodeContext.Empty) }
 }

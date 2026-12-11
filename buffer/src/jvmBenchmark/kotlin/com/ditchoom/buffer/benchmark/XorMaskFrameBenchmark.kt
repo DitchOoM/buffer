@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import org.openjdk.jmh.annotations.Benchmark
 import org.openjdk.jmh.annotations.BenchmarkMode
@@ -50,8 +51,8 @@ open class XorMaskFrameBenchmark {
     fun setup() {
         val factory = if (memory == "heap") BufferFactory.managed() else BufferFactory.Default
         val sourceOrder = if (orders == "same") ByteOrder.BIG_ENDIAN else ByteOrder.LITTLE_ENDIAN
-        source = factory.allocate(size, sourceOrder)
-        destination = factory.allocate(size, ByteOrder.BIG_ENDIAN)
+        source = factory.allocate(size.bytes, sourceOrder)
+        destination = factory.allocate(size.bytes, ByteOrder.BIG_ENDIAN)
         for (i in 0 until size) source.writeByte(i.toByte())
     }
 

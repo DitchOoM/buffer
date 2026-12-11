@@ -2,6 +2,7 @@ package com.ditchoom.buffer.okio
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.PoolReleasable
@@ -19,8 +20,8 @@ class LifetimeNegativeTest {
     @Test
     fun asOkioSource_afterPooledBufferFreed_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val pooled = p.acquire(64)
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val pooled = p.acquire(64.bytes)
             pooled.writeBytes(patternBytes(64))
             pooled.resetForRead()
 
@@ -37,8 +38,8 @@ class LifetimeNegativeTest {
     @Test
     fun asOkioSink_afterPooledBufferFreed_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val pooled = p.acquire(64)
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val pooled = p.acquire(64.bytes)
             val sink = pooled.asOkioSink()
             (pooled as PlatformBuffer).freeNativeMemory()
 
@@ -59,7 +60,7 @@ class LifetimeNegativeTest {
 
     @Test
     fun asOkioSink_afterClose_throws() {
-        val sink = BufferFactory.managed().allocate(32).asOkioSink()
+        val sink = BufferFactory.managed().allocate(32.bytes).asOkioSink()
         sink.close()
         val src = Buffer().apply { write(patternBytes(16)) }
         assertFailsWith<IllegalStateException> { sink.write(src, src.size) }
@@ -86,8 +87,8 @@ class LifetimeNegativeTest {
     @Test
     fun asOkioSource_onSlice_afterSliceAndChunkReleased_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val chunk = p.acquire(64) as PlatformBuffer
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             chunk.writeBytes(patternBytes(64))
             chunk.resetForRead()
 
@@ -107,8 +108,8 @@ class LifetimeNegativeTest {
     @Test
     fun asOkioSink_onSlice_afterSliceAndChunkReleased_failsFast() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val chunk = p.acquire(64) as PlatformBuffer
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             val slice = chunk.slice()
             val sink = slice.asOkioSink()
 
@@ -126,8 +127,8 @@ class LifetimeNegativeTest {
     @Test
     fun asOkioSource_onSlice_releasingOnlySliceIsNotEnough() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val chunk = p.acquire(64) as PlatformBuffer
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             chunk.writeBytes(patternBytes(64))
             chunk.resetForRead()
 
@@ -160,8 +161,8 @@ class LifetimeNegativeTest {
     @Test
     fun asOkioSource_onSlice_doesNotObserveNextAcquirersWrites() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val chunk = p.acquire(64) as PlatformBuffer
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             chunk.writeBytes(patternBytes(64)) // pattern A
             chunk.resetForRead()
 
@@ -173,7 +174,7 @@ class LifetimeNegativeTest {
             (staleSlice as PoolReleasable).releaseToPool()
 
             // Next acquire pops the SAME raw buffer and writes a different pattern.
-            val reused = p.acquire(64) as PlatformBuffer
+            val reused = p.acquire(64.bytes) as PlatformBuffer
             reused.writeBytes(ByteArray(64) { 0xEE.toByte() }) // pattern B
             reused.resetForRead()
 
@@ -195,8 +196,8 @@ class LifetimeNegativeTest {
     @Test
     fun asOkioSink_onSlice_doesNotCorruptNextAcquirersBuffer() {
         for ((name, factory) in bridgeFactories) {
-            val p = BufferPool(defaultBufferSize = 256, factory = factory)
-            val chunk = p.acquire(64) as PlatformBuffer
+            val p = BufferPool(defaultBufferSize = 256.bytes, factory = factory)
+            val chunk = p.acquire(64.bytes) as PlatformBuffer
             val staleSlice = chunk.slice()
             val staleSink = staleSlice.asOkioSink()
 
@@ -204,7 +205,7 @@ class LifetimeNegativeTest {
             (staleSlice as PoolReleasable).releaseToPool()
 
             // Next acquire pops the SAME raw buffer and fills it with a known pattern.
-            val reused = p.acquire(64) as PlatformBuffer
+            val reused = p.acquire(64.bytes) as PlatformBuffer
             reused.writeBytes(ByteArray(64) { 0xCC.toByte() })
             reused.resetForRead()
 

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice15a
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -20,16 +21,16 @@ import kotlin.Int
 
 public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedPayload>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(2.bytes) + BinaryDataCodec.wireSize
 
-  override fun wireSize(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize(value.data, context)
+  override fun wireSize(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + BinaryDataCodec.wireSize(value.data, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Slice15aLengthPrefixedPayload {
     val dataPrefixRaw = buffer.readShort()
     val dataPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefixRaw else swapBytes(dataPrefixRaw)).toUShort().toUInt()
     val dataLength = dataPrefix.toInt()
     if (dataLength > buffer.remaining()) {
-      throw RegionPastLimitException("Slice15aLengthPrefixedPayload.data", buffer.position(), dataLength, buffer.remaining())
+      throw RegionPastLimitException("Slice15aLengthPrefixedPayload.data", buffer.position(), (dataLength).bytes, (buffer.remaining()).bytes)
     }
     val __dataOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + dataLength)
@@ -70,7 +71,7 @@ public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedP
     val dataPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val dataPrefix = ((dataPrefixB0 shl 8) or dataPrefixB1).toUInt()
     if (dataPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + dataPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + dataPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + dataPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

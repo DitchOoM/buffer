@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.boringssl.BCL_AUTH_FAIL
 import com.ditchoom.buffer.crypto.cinterop.boringssl.BCL_OK
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_aes_gcm_open
@@ -283,7 +284,7 @@ internal actual suspend fun aesGcmSealWithNonceAsync(
     plaintext: ReadBuffer,
     factory: BufferFactory,
 ): PlatformBuffer {
-    val out = factory.allocate(plaintext.remaining() + AEAD_TAG_BYTES)
+    val out = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
     aesGcmSeal(key, nonce, aad, plaintext, out)
     out.resetForRead()
     return out
@@ -296,7 +297,7 @@ internal actual suspend fun aesGcmOpenWithNonceAsync(
     ciphertextAndTag: ReadBuffer,
     factory: BufferFactory,
 ): PlatformBuffer {
-    val out = factory.allocate(maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES))
+    val out = factory.allocate(maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
     aesGcmOpen(key, nonce, aad, ciphertextAndTag, out)
     out.resetForRead()
     return out

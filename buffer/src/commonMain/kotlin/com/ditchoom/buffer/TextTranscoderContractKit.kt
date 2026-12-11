@@ -44,7 +44,7 @@ object TextTranscoderContractKit {
         index: Int,
         declaredSize: Int,
     ): ByteArray =
-        factory.allocate(declaredSize + SLACK).use { buffer ->
+        factory.allocate((declaredSize + SLACK).bytes).use { buffer ->
             val returned = buffer.writeText(sample, policy)
             if (returned !== buffer) {
                 throw AssertionError("sample[$index]: fluent result is not the written buffer")
@@ -66,7 +66,7 @@ object TextTranscoderContractKit {
         index: Int,
         encoded: ByteArray,
     ) {
-        factory.allocate(encoded.size + SLACK).use { buffer ->
+        factory.allocate((encoded.size + SLACK).bytes).use { buffer ->
             buffer.writeBytes(encoded)
             buffer.resetForRead()
             buffer.readText(encoded.size, policy)

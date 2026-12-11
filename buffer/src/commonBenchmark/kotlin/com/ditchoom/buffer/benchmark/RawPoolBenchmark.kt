@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.RawPoolApi
 import com.ditchoom.buffer.pool.ThreadingMode
@@ -60,14 +61,14 @@ open class RawPoolBenchmark {
     fun rawSingleThreaded(): Int = raw(singleThreaded)
 
     private fun handle(pool: BufferPool): Int {
-        val buffer = pool.acquire(readSize) as PlatformBuffer
+        val buffer = pool.acquire(readSize.bytes) as PlatformBuffer
         val capacity = buffer.capacity
         buffer.freeNativeMemory()
         return capacity
     }
 
     private fun raw(pool: BufferPool): Int {
-        val buffer = pool.acquireRaw(readSize)
+        val buffer = pool.acquireRaw(readSize.bytes)
         val capacity = buffer.capacity
         pool.releaseRaw(buffer)
         return capacity

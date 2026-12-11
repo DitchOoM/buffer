@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.withPooling
@@ -25,7 +27,7 @@ class SecurePoolTest {
         val allocated = mutableListOf<PlatformBuffer>()
 
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer = delegate.allocate(size, byteOrder).also { allocated += it }
 
@@ -46,11 +48,11 @@ class SecurePoolTest {
     @Test
     fun secureInnermostPooled_wipesAndReturnsToPool() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         // secure() is the delegate; withPooling borrows from the pool and decorates the borrow.
         val factory = BufferFactory.managed().secure().withPooling(pool)
 
-        val buf = factory.allocate(16)
+        val buf = factory.allocate(16.bytes)
         assertTrue(buf is SecureBuffer, "borrowed buffer should be secure-wrapped")
         buf.writeAllFF(16)
         buf.freeNativeMemory()
@@ -63,11 +65,11 @@ class SecurePoolTest {
     @Test
     fun secureOutermostPooled_wipesAndReturnsToPool() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         // Opposite order: pool first, then secure on the outside.
         val factory = BufferFactory.managed().withPooling(pool).secure()
 
-        val buf = factory.allocate(16)
+        val buf = factory.allocate(16.bytes)
         assertTrue(buf is SecureBuffer, "borrowed buffer should be secure-wrapped")
         buf.writeAllFF(16)
         buf.freeNativeMemory()
@@ -81,11 +83,11 @@ class SecurePoolTest {
     fun bothOrders_reuseTheSamePooledBacking() {
         // Prove the buffer actually returns to the pool and is reused (pool hit), not re-allocated.
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         val factory = BufferFactory.managed().secure().withPooling(pool)
 
-        factory.allocate(16).also { it.writeAllFF(16) }.freeNativeMemory()
-        factory.allocate(16).freeNativeMemory()
+        factory.allocate(16.bytes).also { it.writeAllFF(16) }.freeNativeMemory()
+        factory.allocate(16.bytes).freeNativeMemory()
 
         assertEquals(1, raws.allocated.size, "second allocation should reuse the pooled backing, not allocate")
         assertTrue(pool.stats().poolHits >= 1, "second acquire should be a pool hit")
@@ -95,7 +97,7 @@ class SecurePoolTest {
 
     @Test
     fun decorate_zeroInitsTheBorrowedBuffer() {
-        val raw = BufferFactory.managed().allocate(16)
+        val raw = BufferFactory.managed().allocate(16.bytes)
         raw.writeAllFF(16)
         val secure = BufferFactory.managed().secure().decorate(raw)
         assertTrue(secure is SecureBuffer)
@@ -104,7 +106,7 @@ class SecurePoolTest {
 
     @Test
     fun decorate_defaultIsIdentityOnNonWrappingFactories() {
-        val raw = BufferFactory.managed().allocate(8)
+        val raw = BufferFactory.managed().allocate(8.bytes)
         assertSame(raw, BufferFactory.managed().decorate(raw))
         assertSame(raw, BufferFactory.Default.decorate(raw))
     }
@@ -114,10 +116,10 @@ class SecurePoolTest {
     @Test
     fun nonSecurePooling_isNotWrappedAndNotWiped() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         val factory = BufferFactory.managed().withPooling(pool)
 
-        val buf = factory.allocate(16)
+        val buf = factory.allocate(16.bytes)
         assertFalse(buf is SecureBuffer, "plain pooling must not secure-wrap")
         buf.writeAllFF(16)
         buf.freeNativeMemory()
@@ -134,10 +136,10 @@ class SecurePoolTest {
     fun byteOrderMismatch_fallsBackToFreshSecureBuffer() {
         val raws = CapturingFactory()
         // Pool hands out BIG_ENDIAN buffers; request LITTLE_ENDIAN to force the fallback path.
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         val factory = BufferFactory.managed().secure().withPooling(pool)
 
-        val buf = factory.allocate(16, ByteOrder.LITTLE_ENDIAN)
+        val buf = factory.allocate(16.bytes, ByteOrder.LITTLE_ENDIAN)
         assertTrue(buf is SecureBuffer, "fallback path must still be secure")
         assertEquals(ByteOrder.LITTLE_ENDIAN, buf.byteOrder)
     }
@@ -151,17 +153,17 @@ class SecurePoolTest {
         val innermost =
             BufferFactory
                 .managed()
-                .secure(maxAllocationBytes = 64)
-                .withPooling(BufferPool(defaultBufferSize = 16, factory = BufferFactory.managed()))
-        innermost.allocate(128).freeNativeMemory() // does not throw
+                .secure(maxAllocationBytes = 64.bytes)
+                .withPooling(BufferPool(defaultBufferSize = 16.bytes, factory = BufferFactory.managed()))
+        innermost.allocate(128.bytes).freeNativeMemory() // does not throw
 
         // secure() outermost: the cap is enforced before delegating to the pool.
         val outermost =
             BufferFactory
                 .managed()
-                .withPooling(BufferPool(defaultBufferSize = 16, factory = BufferFactory.managed()))
-                .secure(maxAllocationBytes = 64)
-        assertFailsWith<IllegalArgumentException> { outermost.allocate(128) }
+                .withPooling(BufferPool(defaultBufferSize = 16.bytes, factory = BufferFactory.managed()))
+                .secure(maxAllocationBytes = 64.bytes)
+        assertFailsWith<IllegalArgumentException> { outermost.allocate(128.bytes) }
     }
 
     // --- withSecureBuffer ---
@@ -169,9 +171,9 @@ class SecurePoolTest {
     @Test
     fun withSecureBuffer_zeroInitsWipesAndReturns() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
 
-        pool.withSecureBuffer(16) { buf ->
+        pool.withSecureBuffer(16.bytes) { buf ->
             buf.assertAllZero(16) // zero-init on borrow
             buf.writeAllFF(16)
         }
@@ -181,7 +183,7 @@ class SecurePoolTest {
         assertEquals(1, pool.stats().currentPoolSize)
 
         // Second borrow reuses the same wiped backing.
-        pool.withSecureBuffer(16) { /* no-op */ }
+        pool.withSecureBuffer(16.bytes) { /* no-op */ }
         assertEquals(1, raws.allocated.size)
         assertTrue(pool.stats().poolHits >= 1)
     }
@@ -189,10 +191,10 @@ class SecurePoolTest {
     @Test
     fun withSecureBuffer_wipesEvenWhenBlockThrows() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
 
         assertFailsWith<IllegalStateException> {
-            pool.withSecureBuffer(16) { buf ->
+            pool.withSecureBuffer(16.bytes) { buf ->
                 buf.writeAllFF(16)
                 throw IllegalStateException("boom")
             }
@@ -205,9 +207,9 @@ class SecurePoolTest {
     @Test
     fun secureFixedPool_wipesReusesAndStaysFixedSize() {
         val raws = CapturingFactory()
-        val factory = secureFixedPool(bufferSize = 16, base = raws)
+        val factory = secureFixedPool(bufferSize = 16.bytes, base = raws)
 
-        val first = factory.allocate(16)
+        val first = factory.allocate(16.bytes)
         assertTrue(first is SecureBuffer)
         assertEquals(16, first.capacity)
         first.writeAllFF(16)
@@ -215,25 +217,25 @@ class SecurePoolTest {
         raws.allocated[0].assertAllZero(16)
 
         // Reuse: a second fixed-size allocation does not allocate a new backing.
-        factory.allocate(16).freeNativeMemory()
+        factory.allocate(16.bytes).freeNativeMemory()
         assertEquals(1, raws.allocated.size, "fixed pool should reuse the single backing")
     }
 
     @Test
     fun secureFixedPool_rejectsNonPositiveSize() {
-        assertFailsWith<IllegalArgumentException> { secureFixedPool(bufferSize = 0) }
+        assertFailsWith<IllegalArgumentException> { secureFixedPool(bufferSize = 0.bytes) }
     }
 
     // --- toSecureBuffer extension ---
 
     @Test
     fun toSecureBuffer_preservesContentsByDefault_zeroFirstClears() {
-        val keep = BufferFactory.managed().allocate(8)
+        val keep = BufferFactory.managed().allocate(8.bytes)
         keep.writeAllFF(8)
         val preserved = keep.toSecureBuffer()
         assertEquals(0xFF, preserved.get(0).toInt() and 0xFF)
 
-        val dirty = BufferFactory.managed().allocate(8)
+        val dirty = BufferFactory.managed().allocate(8.bytes)
         dirty.writeAllFF(8)
         val cleared = dirty.toSecureBuffer(zeroFirst = true)
         cleared.assertAllZero(8)
@@ -241,7 +243,7 @@ class SecurePoolTest {
 
     @Test
     fun toSecureBuffer_wipesOnFree() {
-        val raw = BufferFactory.managed().allocate(8)
+        val raw = BufferFactory.managed().allocate(8.bytes)
         val secure = raw.toSecureBuffer()
         repeat(8) { secure.writeByte(0xFF.toByte()) }
         secure.freeNativeMemory()

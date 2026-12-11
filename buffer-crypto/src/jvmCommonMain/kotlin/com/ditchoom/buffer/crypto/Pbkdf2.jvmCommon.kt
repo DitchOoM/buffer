@@ -34,7 +34,7 @@ private fun pbkdf2Jca(
     length: Int,
     dest: WriteBuffer,
 ) {
-    val hLen = prf.blockBytes
+    val hLen = prf.blockBytes.toIntOrThrow()
     val mac = Mac.getInstance(jcaMacName(prf))
     // An owned copy, wiped below: `toByteArray()` may alias the caller's backing array.
     val start = password.position()

@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -47,14 +49,15 @@ internal class LockFreeBufferPool(
     private val poolMisses = AtomicLong(0L)
 
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
+        val requested = size.toIntOrThrow()
         val buffer = acquire(size)
         if (buffer is PlatformBuffer && buffer.byteOrder == byteOrder) return buffer
         release(buffer)
         return allocateOrReclaim {
-            factory.allocate(BufferSizeClass.roundUp(maxOf(size, defaultBufferSize)), byteOrder)
+            factory.allocate(BufferSizeClass.roundUp(maxOf(requested, defaultBufferSize)).bytes, byteOrder)
         }
     }
 
@@ -66,14 +69,15 @@ internal class LockFreeBufferPool(
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private val generations = AtomicInt(0)
 
-    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(takeUnwrapped(minSize), this, generations.fetchAndAdd(1) + 1)
+    override fun acquire(minSize: ByteCount): ReadWriteBuffer =
+        PooledBuffer(takeUnwrapped(minSize.toIntOrThrow()), this, generations.fetchAndAdd(1) + 1)
 
     // Raw buffers out of this pool, counted only while the raw-release checks are on.
     private val rawOut = AtomicInt(0)
 
     @RawPoolApi
-    override fun acquireRaw(minSize: Int): PlatformBuffer {
-        val buffer = takeUnwrapped(minSize)
+    override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
+        val buffer = takeUnwrapped(minSize.toIntOrThrow())
         if (rawPoolChecks) rawOut.fetchAndAdd(1)
         return buffer
     }
@@ -110,7 +114,7 @@ internal class LockFreeBufferPool(
                 // buffer's native memory before allocating fresh, otherwise it leaks
                 // (Arena.ofShared never closes, FfmAutoBuffer waits on GC).
                 buffer?.freeNativeMemory()
-                allocateOrReclaim { factory.allocate(BufferSizeClass.roundUp(size)) }
+                allocateOrReclaim { factory.allocate(BufferSizeClass.roundUp(size).bytes) }
             }
         return raw
     }

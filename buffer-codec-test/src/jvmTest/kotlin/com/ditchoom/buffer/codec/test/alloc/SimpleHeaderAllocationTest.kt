@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.alloc
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.simple.SimpleHeader
@@ -95,7 +96,7 @@ class SimpleHeaderAllocationTest {
     }
 
     private fun roundTrip(value: SimpleHeader) {
-        val buf = BufferFactory.Default.allocate(64)
+        val buf = BufferFactory.Default.allocate(64.bytes)
         SimpleHeaderCodec.encode(buf, value, EncodeContext.Empty)
         buf.resetForRead()
         SimpleHeaderCodec.decode(buf, DecodeContext.Empty)

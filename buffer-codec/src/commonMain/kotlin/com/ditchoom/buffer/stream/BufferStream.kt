@@ -1,9 +1,12 @@
 package com.ditchoom.buffer.stream
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.isPooledChunk
 
@@ -34,12 +37,12 @@ data class BufferChunk(
 
 /**
  * Creates a BufferStream from a ReadBuffer, splitting into chunks.
- * Uses slicing to avoid copying data.
+ * Uses slicing to avoid copying data. [chunkSize] is the most bytes one chunk carries.
  */
 fun BufferStream(
     buffer: ReadBuffer,
-    chunkSize: Int = 1024,
-): BufferStream = ReadBufferStream(buffer, chunkSize)
+    chunkSize: ByteCount = 1.KiB,
+): BufferStream = ReadBufferStream(buffer, chunkSize.toIntOrThrow())
 
 private class ReadBufferStream(
     private val source: ReadBuffer,
@@ -448,7 +451,7 @@ internal class DefaultStreamProcessor(
             return slice
         }
 
-        val merged = pool.acquire(size)
+        val merged = pool.acquire(size.bytes)
         var copied = 0
         var index = startChunkIndex
         var inChunk = startInChunk
@@ -649,7 +652,7 @@ internal class DefaultStreamProcessor(
         val chunk = chunks.firstOrNull()
         if (chunk == null || size == 0) {
             // Empty read - return empty slice from pool
-            val empty = pool.acquire(0)
+            val empty = pool.acquire(0.bytes)
             empty.resetForRead()
             return empty
         }
@@ -686,7 +689,7 @@ internal class DefaultStreamProcessor(
         }
 
         // Data spans multiple chunks, need to copy
-        val merged = pool.acquire(size)
+        val merged = pool.acquire(size.bytes)
         var remaining = size
         while (remaining > 0 && chunks.isNotEmpty()) {
             val currentChunk = chunks.first()
@@ -715,7 +718,7 @@ internal class DefaultStreamProcessor(
 
         val chunk = chunks.firstOrNull()
         if (chunk == null || size == 0) {
-            val empty = pool.acquire(0)
+            val empty = pool.acquire(0.bytes)
             empty.resetForRead()
             return try {
                 block(empty)
@@ -751,7 +754,7 @@ internal class DefaultStreamProcessor(
         }
 
         // Multi-chunk: copy into pooled buffer, pass to block, then free
-        val merged = pool.acquire(size)
+        val merged = pool.acquire(size.bytes)
         var remaining = size
         while (remaining > 0 && chunks.isNotEmpty()) {
             val currentChunk = chunks.first()

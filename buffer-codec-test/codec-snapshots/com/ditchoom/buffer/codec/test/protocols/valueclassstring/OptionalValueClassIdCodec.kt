@@ -22,9 +22,9 @@ import kotlin.Int
 
 public object OptionalValueClassIdCodec : BoundedCodec<OptionalValueClassId>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(1) + (WireSize.exact(2) + WireSize.atMost(65_535.bytes)).or(WireSize.exact(0))
+      WireSize.exact(1.bytes) + (WireSize.exact(2.bytes) + WireSize.atMost(65_535.bytes)).or(WireSize.exact(0.bytes))
 
-  override fun wireSize(`value`: OptionalValueClassId, context: EncodeContext): WireSize = WireSize.exact(1) + value.id.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(2) + WireSize.text(__present.value.length, Utf8.Strict) }
+  override fun wireSize(`value`: OptionalValueClassId, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + value.id.let { __present -> if (__present == null) WireSize.exact(0.bytes) else WireSize.exact(2.bytes) + WireSize.text(__present.value.length, Utf8.Strict) }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): OptionalValueClassId {
     val hasId = buffer.readByte() != 0.toByte()
@@ -76,7 +76,7 @@ public object OptionalValueClassIdCodec : BoundedCodec<OptionalValueClassId>, Fr
       val idPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
       val idPrefix = ((idPrefixB0 shl 8) or idPrefixB1).toUInt()
       if (idPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-        throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+        throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + idPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
       }
       __offset += 2 + idPrefix.toInt()
     }

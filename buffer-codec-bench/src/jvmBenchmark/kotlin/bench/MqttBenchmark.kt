@@ -15,6 +15,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket
 import com.ditchoom.buffer.pool.BufferPool
@@ -69,10 +70,10 @@ open class MqttBenchmark {
         val kx = Array(N) { f.kx(it) }
         kxValues = Array(N) { kx[it].second }
         kxHeaders = IntArray(N) { kx[it].first }
-        output = BufferFactory.Default.allocate(N * 1200)
+        output = BufferFactory.Default.allocate((N * 1200).bytes)
         for (p in packets) HandMqtt.encode(p, output)
         len = output.position()
-        input = BufferFactory.Default.allocate(len)
+        input = BufferFactory.Default.allocate(len.bytes)
         output.resetForRead()
         input.write(output)
         input.resetForRead()

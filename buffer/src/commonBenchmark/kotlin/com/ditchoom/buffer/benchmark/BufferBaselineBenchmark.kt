@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.writeBytes
 import kotlinx.benchmark.Benchmark
@@ -40,12 +41,12 @@ open class BufferBaselineBenchmark {
 
     @Setup
     fun setup() {
-        heapBuffer = BufferFactory.managed().allocate(smallBufferSize)
+        heapBuffer = BufferFactory.managed().allocate(smallBufferSize.bytes)
         // Use Heap for buffers that would be Direct - isolates the WASM optimizer bug.
         // These intentionally stay managed() until the WASM optimizer crash is resolved upstream.
-        directBuffer = BufferFactory.managed().allocate(smallBufferSize)
-        largeDirectBuffer = BufferFactory.managed().allocate(largeBufferSize)
-        sourceBuffer = BufferFactory.managed().allocate(smallBufferSize)
+        directBuffer = BufferFactory.managed().allocate(smallBufferSize.bytes)
+        largeDirectBuffer = BufferFactory.managed().allocate(largeBufferSize.bytes)
+        sourceBuffer = BufferFactory.managed().allocate(smallBufferSize.bytes)
         testData = ByteArray(smallBufferSize) { it.toByte() }
 
         // Pre-fill source buffer for bulk write operations
@@ -56,7 +57,7 @@ open class BufferBaselineBenchmark {
     // --- Allocation Benchmarks ---
 
     @Benchmark
-    fun allocateHeap(): PlatformBuffer = BufferFactory.managed().allocate(smallBufferSize)
+    fun allocateHeap(): PlatformBuffer = BufferFactory.managed().allocate(smallBufferSize.bytes)
 
     // DISABLED: Causes stack overflow in WASM production builds due to optimizer bug
     // @Benchmark
@@ -171,7 +172,7 @@ open class BufferBaselineBenchmark {
     fun nativeAddressLookupFresh(): Long {
         // Create new buffer and access nativeAddress (not cached)
         // Use Heap to avoid exhausting WASM LinearMemoryAllocator
-        val buffer = BufferFactory.managed().allocate(smallBufferSize)
+        val buffer = BufferFactory.managed().allocate(smallBufferSize.bytes)
         val access = buffer as? NativeMemoryAccess ?: return 0L
         return access.nativeAddress
     }

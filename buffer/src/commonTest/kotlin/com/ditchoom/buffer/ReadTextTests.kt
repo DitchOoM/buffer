@@ -37,7 +37,7 @@ class ReadTextTests {
         data: ByteArray,
         block: (PlatformBuffer) -> T,
     ): T =
-        factory.allocate(data.size + 8).use { buffer ->
+        factory.allocate((data.size + 8).bytes).use { buffer ->
             buffer.writeBytes(data)
             buffer.resetForRead()
             block(buffer)
@@ -187,7 +187,7 @@ class ReadTextTests {
         // The unified policy object: what one direction writes, the other reads — per policy.
         val text = "aé€😀 and a tail"
         for ((name, factory) in factories) {
-            factory.allocate(64).use { buffer ->
+            factory.allocate(64.bytes).use { buffer ->
                 buffer.writeText(text, Utf8.Strict)
                 buffer.resetForRead()
                 assertEquals(text, buffer.readText(text.utf8Size(), Utf8.Strict), "round-trip [$name]")
@@ -197,8 +197,8 @@ class ReadTextTests {
 
     @Test
     fun readTextThroughPooledBufferAndTrackedSlice() {
-        withPool(defaultBufferSize = 128) { pool ->
-            pool.withBuffer(64) { pooled ->
+        withPool(defaultBufferSize = 128.bytes) { pool ->
+            pool.withBuffer(64.bytes) { pooled ->
                 pooled.writeBytes(truncated3Mid)
                 pooled.resetForRead()
                 val r = pooled.readText(4, Utf8.Checked)
@@ -246,7 +246,7 @@ class ReadTextTests {
             }
         val policy = TextPolicy.custom(shoutingEncoder, Utf8.Lenient.decoder)
 
-        BufferFactory.Default.allocate(32).use { buffer ->
+        BufferFactory.Default.allocate(32.bytes).use { buffer ->
             val returned = buffer.writeText("hello", policy)
             assertSame(buffer, returned, "custom policies are fluent")
             assertEquals(5, buffer.position())

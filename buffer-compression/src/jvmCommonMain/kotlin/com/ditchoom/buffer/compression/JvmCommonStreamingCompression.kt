@@ -2,8 +2,10 @@ package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BaseJvmBuffer
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.unwrapFully
 import java.nio.Buffer
@@ -26,34 +28,37 @@ actual fun StreamingCompressor.Companion.create(
     algorithm: CompressionAlgorithm,
     level: CompressionLevel,
     bufferFactory: BufferFactory,
-    outputBufferSize: Int,
+    outputBufferSize: ByteCount,
     windowBits: WindowBits,
     dictionary: ReadBuffer?,
 ): StreamingCompressor {
     requireDictionarySupport(algorithm, dictionary)
+    val outBytes = outputBufferSize.toIntOrThrow()
     return when (algorithm) {
-        CompressionAlgorithm.Gzip -> JvmGzipStreamingCompressor(level, bufferFactory, outputBufferSize)
+        CompressionAlgorithm.Gzip -> JvmGzipStreamingCompressor(level, bufferFactory, outBytes)
         CompressionAlgorithm.Deflate ->
-            JvmDeflateStreamingCompressor(level, nowrap = false, bufferFactory, outputBufferSize, dictionary)
+            JvmDeflateStreamingCompressor(level, nowrap = false, bufferFactory, outBytes, dictionary)
         CompressionAlgorithm.Raw ->
-            JvmDeflateStreamingCompressor(level, nowrap = true, bufferFactory, outputBufferSize, dictionary)
+            JvmDeflateStreamingCompressor(level, nowrap = true, bufferFactory, outBytes, dictionary)
     }
 }
 
 actual fun StreamingDecompressor.Companion.create(
     algorithm: CompressionAlgorithm,
     bufferFactory: BufferFactory,
-    outputBufferSize: Int,
-    expectedSize: Int,
+    outputBufferSize: ByteCount,
+    expectedSize: ByteCount,
     dictionary: ReadBuffer?,
 ): StreamingDecompressor {
     requireDictionarySupport(algorithm, dictionary)
+    val outBytes = outputBufferSize.toIntOrThrow()
+    val expectedBytes = expectedSize.toIntOrThrow()
     return when (algorithm) {
-        CompressionAlgorithm.Gzip -> JvmGzipStreamingDecompressor(bufferFactory, outputBufferSize, expectedSize)
+        CompressionAlgorithm.Gzip -> JvmGzipStreamingDecompressor(bufferFactory, outBytes, expectedBytes)
         CompressionAlgorithm.Deflate ->
-            JvmInflateStreamingDecompressor(nowrap = false, bufferFactory, outputBufferSize, expectedSize, dictionary)
+            JvmInflateStreamingDecompressor(nowrap = false, bufferFactory, outBytes, expectedBytes, dictionary)
         CompressionAlgorithm.Raw ->
-            JvmInflateStreamingDecompressor(nowrap = true, bufferFactory, outputBufferSize, expectedSize, dictionary)
+            JvmInflateStreamingDecompressor(nowrap = true, bufferFactory, outBytes, expectedBytes, dictionary)
     }
 }
 
@@ -242,7 +247,7 @@ private fun CRC32.updateFrom(buffer: ReadBuffer): Int {
  */
 private fun BufferFactory.materializeDictionary(dictionary: ReadBuffer?): ByteBuffer? {
     if (dictionary == null) return null
-    val owned = allocate(dictionary.remaining())
+    val owned = allocate(dictionary.remaining().bytes)
     owned.write(dictionary)
     owned.resetForRead()
     return (owned as ReadBuffer).jvmByteBufferOrNull()
@@ -352,7 +357,7 @@ private inline fun drainDeflaterSyncFlush(
     var output = currentOutput
     while (true) {
         if (output == null) {
-            output = bufferFactory.allocate(outputBufferSize)
+            output = bufferFactory.allocate(outputBufferSize.bytes)
         }
 
         val buffer = output.jvmByteBuffer()
@@ -435,7 +440,7 @@ private class JvmDeflateStreamingCompressor(
     private fun drainDeflater(onOutput: (ReadBuffer) -> Unit) {
         while (!deflater.needsInput()) {
             if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(outputBufferSize)
+                currentOutput = bufferFactory.allocate(outputBufferSize.bytes)
             }
 
             val output = currentOutput!!
@@ -456,7 +461,7 @@ private class JvmDeflateStreamingCompressor(
     private fun drainDeflaterFinishing(onOutput: (ReadBuffer) -> Unit) {
         while (!deflater.finished()) {
             if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(outputBufferSize)
+                currentOutput = bufferFactory.allocate(outputBufferSize.bytes)
             }
 
             val output = currentOutput!!
@@ -522,7 +527,7 @@ private class JvmGzipStreamingCompressor(
         emitOrFreePartialBuffer(currentOutput, onOutput)
 
         // Write trailer (8 bytes)
-        val trailerBuffer = bufferFactory.allocate(8)
+        val trailerBuffer = bufferFactory.allocate(8.bytes)
         val isize = (totalInputBytes and GzipFormat.LOW_32_BITS_MASK).toInt()
         trailerBuffer.writeLong(gzipTrailerLong(crc.value.toInt(), isize))
         trailerBuffer.resetForRead()
@@ -551,7 +556,7 @@ private class JvmGzipStreamingCompressor(
     private fun drainDeflater(onOutput: (ReadBuffer) -> Unit) {
         while (!deflater.needsInput()) {
             if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(outputBufferSize)
+                currentOutput = bufferFactory.allocate(outputBufferSize.bytes)
             }
 
             val output = currentOutput!!
@@ -572,7 +577,7 @@ private class JvmGzipStreamingCompressor(
     private fun drainDeflaterFinishing(onOutput: (ReadBuffer) -> Unit) {
         while (!deflater.finished()) {
             if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(outputBufferSize)
+                currentOutput = bufferFactory.allocate(outputBufferSize.bytes)
             }
 
             val output = currentOutput!!
@@ -676,7 +681,7 @@ private class JvmInflateStreamingDecompressor(
     private fun drainInflater(onOutput: (ReadBuffer) -> Unit) {
         while (!inflater.needsInput() && !inflater.finished()) {
             if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(effectiveBufferSize)
+                currentOutput = bufferFactory.allocate(effectiveBufferSize.bytes)
             }
 
             val output = currentOutput!!
@@ -785,7 +790,7 @@ private class JvmGzipStreamingDecompressor(
     private fun drainInflater(onOutput: (ReadBuffer) -> Unit) {
         while (!inflater.needsInput() && !inflater.finished()) {
             if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(effectiveBufferSize)
+                currentOutput = bufferFactory.allocate(effectiveBufferSize.bytes)
             }
 
             val output = currentOutput!!

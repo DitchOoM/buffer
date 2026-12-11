@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
@@ -42,8 +43,8 @@ public class MqttV5PacketPublishCodec<P : Payload>(
     val header = MqttFixedHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Publish.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Publish.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -57,7 +58,7 @@ public class MqttV5PacketPublishCodec<P : Payload>(
       val properties = V5PropertyBagCodec.decode(buffer, context)
       val payload = payloadCodec.decode(buffer, context)
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Publish.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Publish.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttV5Packet.Publish<P>(header = header, topic = topic, packetId = packetId, properties = properties, payload = payload)
     } finally {
@@ -72,8 +73,8 @@ public class MqttV5PacketPublishCodec<P : Payload>(
   ): MqttV5Packet.Publish<P> {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Publish.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Publish.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -87,7 +88,7 @@ public class MqttV5PacketPublishCodec<P : Payload>(
       val properties = V5PropertyBagCodec.decode(buffer, context)
       val payload = payloadCodec.decode(buffer, context)
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Publish.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Publish.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttV5Packet.Publish<P>(header = header, topic = topic, packetId = packetId, properties = properties, payload = payload)
     } finally {
@@ -138,7 +139,7 @@ public class MqttV5PacketPublishCodec<P : Payload>(
     context: EncodeContext,
   ) {
     val __topicContent = Utf8.Strict.size(value.topic)
-    if (__topicContent > 65_535) throw LengthPrefixOverflowException("Publish.topic", __topicContent, 65_535L)
+    if (__topicContent > 65_535) throw LengthPrefixOverflowException("Publish.topic", (__topicContent).bytes, (65_535L).bytes)
     val __topicBytes = 2 + __topicContent
     val __packetIdBytes = (if (value.header.qosGreaterThanZero) 2 else 0)
     val __propertiesContent = V5PropertyBagCodec.wireSize(value.properties, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
@@ -159,7 +160,7 @@ public class MqttV5PacketPublishCodec<P : Payload>(
     V5PropertyBagCodec.encode(buffer, value.properties, context)
     payloadCodec.encode(buffer, value.payload, context)
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Publish.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Publish.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   @Suppress("NAME_SHADOWING")
@@ -171,7 +172,7 @@ public class MqttV5PacketPublishCodec<P : Payload>(
     val __staged = StagedParts.acquire()
     try {
       val __topicContent = Utf8.Strict.size(value.topic)
-      if (__topicContent > 65_535) throw LengthPrefixOverflowException("Publish.topic", __topicContent, 65_535L)
+      if (__topicContent > 65_535) throw LengthPrefixOverflowException("Publish.topic", (__topicContent).bytes, (65_535L).bytes)
       val __topicBytes = 2 + __topicContent
       val __packetIdBytes = (if (value.header.qosGreaterThanZero) 2 else 0)
       val __propertiesContent = __staged.stage(V5PropertyBagCodec, value.properties, context, buffer.byteOrder)
@@ -192,7 +193,7 @@ public class MqttV5PacketPublishCodec<P : Payload>(
       __staged.writeNext(buffer)
       __staged.writeNext(buffer)
       val __written = buffer.position() - __bodyStart
-      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Publish.@FramedBy", __bodyBytes, __written)
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Publish.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
     } finally {
       __staged.release()
     }
@@ -224,8 +225,8 @@ public class MqttV5PacketPublishCodec<P : Payload>(
       val header = MqttFixedHeader(buffer.readUByte())
       val __framingOuterLimit = buffer.limit()
       val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-      if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-        throw FramedBodyTruncatedException("Publish.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+      if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+        throw FramedBodyTruncatedException("Publish.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
       }
       MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
       val topicPrefixRaw = buffer.readShort()

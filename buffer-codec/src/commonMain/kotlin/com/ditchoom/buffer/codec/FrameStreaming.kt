@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.stream.StreamProcessor
 
 private const val MAX_ENCODE_CAPACITY = 1 shl 30 // 1 GiB safety ceiling
@@ -50,7 +51,7 @@ private fun <T> Encoder<T>.encodeExactToPlatformBuffer(
 ): PlatformBuffer {
     var capacity = maxOf(declaredSize, 1)
     while (true) {
-        val buffer = factory.allocate(capacity)
+        val buffer = factory.allocate(capacity.bytes)
         var freeOnExit = true
         try {
             encode(buffer, value, context)
@@ -101,7 +102,7 @@ public fun <T, C> C.readFrame(
     frameSize(stream).foldTotal(
         declared = { bytes ->
             val maxFrameBytes = context[MaxFrameBytesKey] ?: DEFAULT_MAX_FRAME_BYTES
-            if (bytes < 1L || bytes > maxFrameBytes) {
+            if (bytes < 1L || bytes > maxFrameBytes.inWholeBytes) {
                 throw FrameTooLargeException(declaredBytes = bytes, maxBytes = maxFrameBytes)
             }
             val size = bytes.toInt()

@@ -275,7 +275,7 @@ class NSDataBufferTest {
 
     @Test
     fun toNativeDataFromByteArrayBuffer() {
-        val buffer = BufferFactory.managed().allocate(LEN_8)
+        val buffer = BufferFactory.managed().allocate(LEN_8.bytes)
         buffer.writeBytes(sequentialBytes)
         buffer.resetForRead()
         buffer.readByte() // position = 1
@@ -336,7 +336,7 @@ class NSDataBufferTest {
 
     @Test
     fun mutableDataBufferSlicePreservesNativeMemoryAccess() {
-        val buffer = BufferFactory.Default.allocate(LEN_64)
+        val buffer = BufferFactory.Default.allocate(LEN_64.bytes)
         buffer.writeInt(INT_11223344)
         buffer.writeInt(INT_55667788)
         buffer.resetForRead()
@@ -354,7 +354,7 @@ class NSDataBufferTest {
 
     @Test
     fun mutableDataBufferDoubleSlicePreservesNativeMemoryAccess() {
-        val buffer = BufferFactory.Default.allocate(LEN_128)
+        val buffer = BufferFactory.Default.allocate(LEN_128.bytes)
         for (i in 0 until LEN_32) buffer.writeInt(i)
         buffer.resetForRead()
         buffer.readInt() // skip first
