@@ -56,6 +56,9 @@ public value class WireSize private constructor(
     /** Whether every value takes the same number of bytes: [min] is then the size. */
     public val isExact: Boolean get() = tag() == TAG_EXACT
 
+    /** The size in bytes when it is exact, else whatever [otherwise] returns (usually a `return` out of the caller). */
+    public inline fun exactBytesOrElse(otherwise: () -> Int): Int = if (tag() == TAG_EXACT) minBytes().toInt() else otherwise()
+
     /**
      * The size to allocate first: the hint when one was given or composed, else [min] for an
      * unbounded size and the maximum for a bounded one. Always within the range.

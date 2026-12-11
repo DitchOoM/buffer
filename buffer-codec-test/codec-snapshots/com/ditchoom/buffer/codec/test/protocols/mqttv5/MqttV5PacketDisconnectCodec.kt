@@ -106,18 +106,14 @@ public object MqttV5PacketDisconnectCodec : FrameDetector {
   ) {
     val __reasonCodeBytes = if (value.reasonCode != null) {
       val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("Disconnect.reasonCode", "remaining >= 1")
-      val __reasonCodeContentRange = V5DisconnectReasonCodeCodec.wireSize(reasonCodeValue, context)
-      if (!__reasonCodeContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-      val __reasonCodeContent = __reasonCodeContentRange.min.inWholeBytes.toInt()
+      val __reasonCodeContent = V5DisconnectReasonCodeCodec.wireSize(reasonCodeValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       __reasonCodeContent
     } else {
       0
     }
     val __propertiesBytes = if (value.properties != null) {
       val propertiesValue = value.properties ?: throw WhenFieldMissingException("Disconnect.properties", "remaining >= 1")
-      val __propertiesContentRange = V5PropertyBagCodec.wireSize(propertiesValue, context)
-      if (!__propertiesContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-      val __propertiesContent = __propertiesContentRange.min.inWholeBytes.toInt()
+      val __propertiesContent = V5PropertyBagCodec.wireSize(propertiesValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       __propertiesContent
     } else {
       0

@@ -72,13 +72,9 @@ public object Http3FcFramePushPromiseCodec : FrameDetector {
     `value`: Http3FcFrame.PushPromise,
     context: EncodeContext,
   ) {
-    val __pushIdContentRange = QuicVarintCodec.wireSize(value.pushId, context)
-    if (!__pushIdContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-    val __pushIdContent = __pushIdContentRange.min.inWholeBytes.toInt()
+    val __pushIdContent = QuicVarintCodec.wireSize(value.pushId, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __pushIdBytes = __pushIdContent
-    val __encodedFieldSectionContentRange = RawBytesCodec.wireSize(value.encodedFieldSection, context)
-    if (!__encodedFieldSectionContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-    val __encodedFieldSectionContent = __encodedFieldSectionContentRange.min.inWholeBytes.toInt()
+    val __encodedFieldSectionContent = RawBytesCodec.wireSize(value.encodedFieldSection, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __encodedFieldSectionBytes = __encodedFieldSectionContent
     val __bodyBytes = 0 + __pushIdBytes + __encodedFieldSectionBytes
     Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)

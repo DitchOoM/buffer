@@ -227,12 +227,16 @@ class CodecTextPolicyContract<T>(
         const val MAX_SEQUENCE = 3
         val REPLACEMENT_BYTES = listOf(0xEF, 0xBF, 0xBD)
 
+        // Built from char codes: Kotlin/JS can compile a lone-surrogate literal to "?" depending on cache state.
+        private val HIGH = 0xD800.toChar()
+        private val LOW = 0xDC00.toChar()
+
         val UNPAIRED =
             listOf(
-                "lone high" to "a\uD800b",
-                "lone low" to "a\uDC00b",
-                "reversed pair" to "a\uDC00\uD800b",
-                "trailing high" to "ab\uD800",
+                "lone high" to "a${HIGH}b",
+                "lone low" to "a${LOW}b",
+                "reversed pair" to "a$LOW${HIGH}b",
+                "trailing high" to "ab$HIGH",
             )
 
         val ILL_FORMED =

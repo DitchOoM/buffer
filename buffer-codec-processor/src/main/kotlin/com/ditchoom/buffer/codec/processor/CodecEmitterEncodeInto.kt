@@ -329,9 +329,13 @@ private class IntoFrame(
                 prefix = part.prefix
                 when (mode) {
                     IntoMode.Direct -> {
-                        body.addStatement("val %LRange = %L.wireSize(%L, context)", content, part.codec, part.accessor)
-                        body.addStatement("if (!%LRange.isExact) return %L(buffer, value, context)", content, STAGED_FUN)
-                        body.addStatement("val %L = %LRange.min.inWholeBytes.toInt()", content, content)
+                        body.addStatement(
+                            "val %L = %L.wireSize(%L, context).exactBytesOrElse { return %L(buffer, value, context) }",
+                            content,
+                            part.codec,
+                            part.accessor,
+                            STAGED_FUN,
+                        )
                     }
                     IntoMode.Staging ->
                         body.addStatement(

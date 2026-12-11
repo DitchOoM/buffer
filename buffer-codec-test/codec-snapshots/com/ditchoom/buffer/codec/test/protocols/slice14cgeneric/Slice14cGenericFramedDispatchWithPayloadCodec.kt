@@ -128,9 +128,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
     val __topicContent = Utf8.Strict.size(value.topic)
     if (__topicContent > 65_535) throw LengthPrefixOverflowException("WithPayload.topic", __topicContent, 65_535L)
     val __topicBytes = 2 + __topicContent
-    val __payloadContentRange = payloadCodec.wireSize(value.payload, context)
-    if (!__payloadContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-    val __payloadContent = __payloadContentRange.min.inWholeBytes.toInt()
+    val __payloadContent = payloadCodec.wireSize(value.payload, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __payloadBytes = __payloadContent
     val __bodyBytes = 0 + __topicBytes + __payloadBytes
     buffer.writeUByte(value.header.raw)

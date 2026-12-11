@@ -1384,6 +1384,7 @@ final value class com.ditchoom.buffer.codec/WireSize { // com.ditchoom.buffer.co
     final fun times(kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.times|times(kotlin.Int){}[0]
     final fun toString(): kotlin/String // com.ditchoom.buffer.codec/WireSize.toString|toString(){}[0]
     final inline fun <#A1: kotlin/Any?> fold(kotlin/Function1<com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function2<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function2<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function3<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>): #A1 // com.ditchoom.buffer.codec/WireSize.fold|fold(kotlin.Function1<com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function2<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function2<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function3<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>){0§<kotlin.Any?>}[0]
+    final inline fun exactBytesOrElse(kotlin/Function0<kotlin/Int>): kotlin/Int // com.ditchoom.buffer.codec/WireSize.exactBytesOrElse|exactBytesOrElse(kotlin.Function0<kotlin.Int>){}[0]
 
     final object Companion { // com.ditchoom.buffer.codec/WireSize.Companion|null[0]
         final const val TAG_AT_LEAST // com.ditchoom.buffer.codec/WireSize.Companion.TAG_AT_LEAST|{}TAG_AT_LEAST[0]

@@ -70,9 +70,7 @@ public object Http3FcFrameGoAwayCodec : FrameDetector {
     `value`: Http3FcFrame.GoAway,
     context: EncodeContext,
   ) {
-    val __idContentRange = QuicVarintCodec.wireSize(value.id, context)
-    if (!__idContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-    val __idContent = __idContentRange.min.inWholeBytes.toInt()
+    val __idContent = QuicVarintCodec.wireSize(value.id, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __idBytes = __idContent
     val __bodyBytes = 0 + __idBytes
     Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)

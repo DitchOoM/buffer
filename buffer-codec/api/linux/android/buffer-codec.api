@@ -740,6 +740,7 @@ public final class com/ditchoom/buffer/codec/WireSize {
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (JLjava/lang/Object;)Z
 	public static final fun equals-impl0 (JJ)Z
+	public static final fun exactBytesOrElse-impl (JLkotlin/jvm/functions/Function0;)I
 	public static final fun fold-impl (JLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;)Ljava/lang/Object;
 	public static final fun getLikely-6dmygjs (J)J
 	public static final fun getMin-6dmygjs (J)J

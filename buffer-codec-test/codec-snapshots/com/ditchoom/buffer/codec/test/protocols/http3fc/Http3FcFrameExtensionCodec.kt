@@ -69,9 +69,7 @@ public object Http3FcFrameExtensionCodec : FrameDetector {
     `value`: Http3FcFrame.Extension,
     context: EncodeContext,
   ) {
-    val __payloadContentRange = RawBytesCodec.wireSize(value.payload, context)
-    if (!__payloadContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-    val __payloadContent = __payloadContentRange.min.inWholeBytes.toInt()
+    val __payloadContent = RawBytesCodec.wireSize(value.payload, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __payloadBytes = __payloadContent
     val __bodyBytes = 0 + __payloadBytes
     Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)

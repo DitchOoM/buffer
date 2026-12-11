@@ -136,9 +136,7 @@ public class MqttPacketPublishCodec<P : Payload>(
     if (__topicContent > 65_535) throw LengthPrefixOverflowException("Publish.topic", __topicContent, 65_535L)
     val __topicBytes = 2 + __topicContent
     val __packetIdBytes = (if (value.header.qosGreaterThanZero) 2 else 0)
-    val __payloadContentRange = payloadCodec.wireSize(value.payload, context)
-    if (!__payloadContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-    val __payloadContent = __payloadContentRange.min.inWholeBytes.toInt()
+    val __payloadContent = payloadCodec.wireSize(value.payload, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __payloadBytes = __payloadContent
     val __bodyBytes = 0 + __topicBytes + __packetIdBytes + __payloadBytes
     buffer.writeUByte(value.header.raw)

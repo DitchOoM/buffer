@@ -114,18 +114,14 @@ public object MqttV5PacketUnsubAckCodec : FrameDetector {
   ) {
     val __reasonCodeBytes = if (value.reasonCode != null) {
       val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("UnsubAck.reasonCode", "remaining >= 1")
-      val __reasonCodeContentRange = V5UnsubAckReasonCodeCodec.wireSize(reasonCodeValue, context)
-      if (!__reasonCodeContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-      val __reasonCodeContent = __reasonCodeContentRange.min.inWholeBytes.toInt()
+      val __reasonCodeContent = V5UnsubAckReasonCodeCodec.wireSize(reasonCodeValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       __reasonCodeContent
     } else {
       0
     }
     val __propertiesBytes = if (value.properties != null) {
       val propertiesValue = value.properties ?: throw WhenFieldMissingException("UnsubAck.properties", "remaining >= 1")
-      val __propertiesContentRange = V5PropertyBagCodec.wireSize(propertiesValue, context)
-      if (!__propertiesContentRange.isExact) return encodeIntoStaged(buffer, value, context)
-      val __propertiesContent = __propertiesContentRange.min.inWholeBytes.toInt()
+      val __propertiesContent = V5PropertyBagCodec.wireSize(propertiesValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       __propertiesContent
     } else {
       0
