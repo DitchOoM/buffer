@@ -11,13 +11,13 @@ package com.ditchoom.buffer
  *
  * ```kotlin
  * // Platform-optimal native memory (DirectByteBuffer, NSMutableData, malloc, etc.)
- * val buf = BufferFactory.Default.allocate(1024)
+ * val buf = BufferFactory.Default.allocate(1024.bytes)
  *
  * // GC-managed heap memory (ByteArray-backed)
- * val buf = BufferFactory.managed().allocate(1024)
+ * val buf = BufferFactory.managed().allocate(1024.bytes)
  *
  * // Cross-process shared memory (SharedMemory on Android, SharedArrayBuffer on JS)
- * val buf = BufferFactory.shared().allocate(1024)
+ * val buf = BufferFactory.shared().allocate(1024.bytes)
  * ```
  *
  * ## Composable decorators
@@ -26,7 +26,7 @@ package com.ditchoom.buffer
  * ```kotlin
  * val factory = BufferFactory.Default
  *     .requiring<NativeMemoryAccess>()   // throw if buffer lacks native access
- *     .withSizeLimit(1_048_576)          // cap allocation size
+ *     .withSizeLimit(1.MiB)          // cap allocation size
  *     .withPooling(pool)                 // recycle buffers
  * ```
  *
@@ -37,7 +37,7 @@ package com.ditchoom.buffer
  * class MonitoredFactory(
  *     private val delegate: BufferFactory = BufferFactory.Default,
  * ) : BufferFactory by delegate {
- *     override fun allocate(size: Int, byteOrder: ByteOrder): PlatformBuffer {
+ *     override fun allocate(size: ByteCount, byteOrder: ByteOrder): PlatformBuffer {
  *         metrics.recordAllocation(size)
  *         return delegate.allocate(size, byteOrder)
  *     }
@@ -52,7 +52,7 @@ package com.ditchoom.buffer
  *     val factory: BufferFactory = BufferFactory.Default,
  * ) {
  *     fun send(packet: Packet) {
- *         factory.allocate(bufferSize).use { buffer ->
+ *         factory.allocate(bufferSize.bytes).use { buffer ->
  *             packet.writeTo(buffer)
  *         }
  *     }
@@ -67,10 +67,9 @@ interface BufferFactory {
     /**
      * Allocates a new buffer of the specified size.
      *
-     * @param size The buffer capacity in bytes. Must be non-negative.
+     * @param size The buffer capacity.
      * @param byteOrder The byte order for multi-byte operations
      * @return A new [PlatformBuffer] with position at 0 and limit at [size]
-     * @throws IllegalArgumentException if [size] is negative
      */
     fun allocate(
         size: ByteCount,
@@ -201,7 +200,7 @@ fun BufferFactory.Companion.shared(): BufferFactory = sharedBufferFactory
  *
  * Use with `buffer.use {}` for automatic cleanup:
  * ```kotlin
- * BufferFactory.deterministic().allocate(1024).use { buffer ->
+ * BufferFactory.deterministic().allocate(1024.bytes).use { buffer ->
  *     buffer.writeInt(42)
  * } // freed immediately, no GC needed
  * ```
@@ -224,7 +223,7 @@ fun BufferFactory.Companion.deterministic(threadConfined: Boolean = false): Buff
  *
  * ```kotlin
  * val factory = BufferFactory.Default.requiring<NativeMemoryAccess>()
- * val buf = factory.allocate(1024) // throws if no native access
+ * val buf = factory.allocate(1024.bytes) // throws if no native access
  * ```
  *
  * @param T The capability interface to require (e.g., [NativeMemoryAccess], [ManagedMemoryAccess])
@@ -240,7 +239,7 @@ inline fun <reified T> BufferFactory.requiring(): BufferFactory = RequiringFacto
  *
  * ```kotlin
  * val factory = BufferFactory.Default.preferring<NativeMemoryAccess>()
- * val buf = factory.allocate(1024) // native if possible, heap otherwise
+ * val buf = factory.allocate(1024.bytes) // native if possible, heap otherwise
  * ```
  *
  * @param T The preferred capability interface
@@ -253,8 +252,8 @@ inline fun <reified T> BufferFactory.preferring(): BufferFactory = PreferringFac
  * Throws [IllegalArgumentException] if a caller requests more than [maxBytes].
  *
  * ```kotlin
- * val factory = BufferFactory.Default.withSizeLimit(1_048_576) // 1 MB max
- * factory.allocate(2_000_000) // throws IllegalArgumentException
+ * val factory = BufferFactory.Default.withSizeLimit(1.MiB) // 1 MiB max
+ * factory.allocate(2_000_000.bytes) // throws IllegalArgumentException
  * ```
  */
 fun BufferFactory.withSizeLimit(maxBytes: ByteCount): BufferFactory = SizeLimitedFactory(this, maxBytes)
