@@ -6,8 +6,8 @@ public final class com/ditchoom/buffer/codec/AsciiStringCodec : com/ditchoom/buf
 	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)V
 	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
 	public fun sizeHint (Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public fun wireSize-fFbuUVc (Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public fun wireSize-fFbuUVc (Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public abstract interface class com/ditchoom/buffer/codec/BoundingLengthCodec : com/ditchoom/buffer/codec/Codec {
@@ -19,7 +19,7 @@ public abstract interface class com/ditchoom/buffer/codec/BoundingLengthCodec : 
 public final class com/ditchoom/buffer/codec/BoundingLengthCodec$DefaultImpls {
 	public static fun peekLength-OQSauW0 (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;I)J
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/BufferFactoryKey : com/ditchoom/buffer/codec/CodecKey {
@@ -31,7 +31,7 @@ public abstract interface class com/ditchoom/buffer/codec/Codec : com/ditchoom/b
 
 public final class com/ditchoom/buffer/codec/Codec$DefaultImpls {
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public abstract interface class com/ditchoom/buffer/codec/CodecContext {
@@ -111,7 +111,7 @@ public abstract interface class com/ditchoom/buffer/codec/Encoder {
 	public static final field DEFAULT_SIZE_HINT I
 	public abstract fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
 	public fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/Encoder$Companion {
@@ -120,7 +120,7 @@ public final class com/ditchoom/buffer/codec/Encoder$Companion {
 
 public final class com/ditchoom/buffer/codec/Encoder$DefaultImpls {
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/ForwardCompatibleFactoryKey : com/ditchoom/buffer/codec/DecodeKey {
@@ -232,8 +232,8 @@ public final class com/ditchoom/buffer/codec/OwnedBytesHandleCodec : com/ditchoo
 	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
 	public fun sizeHint (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)I
 	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/OwnedBytesHandleKt {
@@ -320,21 +320,21 @@ public final class com/ditchoom/buffer/codec/UnsignedVarIntCodec : com/ditchoom/
 	public fun peekInteger-SNBr1lU (Lcom/ditchoom/buffer/stream/StreamProcessor;I)J
 	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
 	public fun sizeHint-qim9Vi0 (ILcom/ditchoom/buffer/codec/EncodeContext;)I
-	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public fun wireSize-nZ4qkRU (ILcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public fun wireSize-nZ4qkRU (ILcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public abstract interface class com/ditchoom/buffer/codec/VariableLengthCodec : com/ditchoom/buffer/codec/Codec, com/ditchoom/buffer/codec/FrameDetector {
 	public abstract fun encodedLength (Ljava/lang/Object;)I
 	public abstract fun peekInteger-SNBr1lU (Lcom/ditchoom/buffer/stream/StreamProcessor;I)J
 	public static synthetic fun peekInteger-SNBr1lU$default (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)J
-	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/VariableLengthCodec$DefaultImpls {
 	public static synthetic fun peekInteger-SNBr1lU$default (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)J
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public abstract interface class com/ditchoom/buffer/codec/ViewCodec : com/ditchoom/buffer/codec/Codec {
@@ -342,7 +342,7 @@ public abstract interface class com/ditchoom/buffer/codec/ViewCodec : com/ditcho
 
 public final class com/ditchoom/buffer/codec/ViewCodec$DefaultImpls {
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/WhenFieldMissingException : com/ditchoom/buffer/codec/EncodeException {
@@ -352,21 +352,44 @@ public final class com/ditchoom/buffer/codec/WhenFieldMissingException : com/dit
 
 public final class com/ditchoom/buffer/codec/WireSize {
 	public static final field Companion Lcom/ditchoom/buffer/codec/WireSize$Companion;
-	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/codec/WireSize;
+	public static final field TAG_AT_LEAST I
+	public static final field TAG_AT_MOST I
+	public static final field TAG_EXACT I
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/WireSize;
 	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (ILjava/lang/Object;)Z
-	public static final fun equals-impl0 (II)Z
-	public static final fun fold-impl (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun fold-impl (JLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun fold-impl (JLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;)Ljava/lang/Object;
+	public static final fun getLikely-6dmygjs (J)J
+	public static final fun getMin-6dmygjs (J)J
 	public fun hashCode ()I
-	public static fun hashCode-impl (I)I
+	public static fun hashCode-impl (J)I
+	public static final fun likelyBytes-impl (J)J
+	public static final fun maxBytes-impl (J)J
+	public static final fun minBytes-impl (J)J
+	public static final fun or-GaRz44k (JJ)J
+	public static final fun plus-GaRz44k (JJ)J
+	public static final fun repeated-fFbuUVc (JII)J
+	public static final fun repeatedAtLeast-aGmBUVs (JI)J
+	public static final fun tag-impl (J)I
+	public static final fun times-aGmBUVs (JI)J
 	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (I)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()I
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
 }
 
 public final class com/ditchoom/buffer/codec/WireSize$Companion {
-	public final fun exact-aGmBUVs (I)I
-	public final fun getUnknown-sJ9U0M0 ()I
+	public final fun atLeast-e8UPjhE (JJ)J
+	public final fun atLeast-tPzEvnY (J)J
+	public final fun atMost-e8UPjhE (JJ)J
+	public final fun atMost-tPzEvnY (J)J
+	public final fun between-e8UPjhE (JJ)J
+	public final fun between-uTOxNoI (JJJ)J
+	public final fun exact-aGmBUVs (I)J
+	public final fun exact-tPzEvnY (J)J
+	public final fun getUnknown-sJ9U0M0 ()J
+	public final fun utf8-aGmBUVs (I)J
 }
 
 public abstract interface annotation class com/ditchoom/buffer/codec/annotations/Count : java/lang/annotation/Annotation {

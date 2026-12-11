@@ -3,45 +3,6 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.stream.StreamProcessor
-import kotlin.jvm.JvmInline
-
-/**
- * The encoded byte size of a value, as its encoder reports it: [exact] when the encoder knows the
- * count before writing, [Unknown] when only writing reveals it.
- *
- * A generated `@FramedBy` codec reads its parts' sizes before writing the frame: when every part
- * is exact it writes the prefix first and the body straight into the caller's buffer; a part that
- * reports [Unknown] is encoded ahead into a chained buffer, so its size is known before the frame
- * starts.
- *
- * An inline class over one `Int`: returning it never allocates. Read it with [fold].
- */
-@JvmInline
-value class WireSize private constructor(
-    // A byte count, or UNKNOWN_BITS. The encoding is private: exact() refuses a negative count.
-    @PublishedApi internal val bits: Int,
-) {
-    /** [exact] with the byte count, or [unknown] when the encoder cannot tell before writing. */
-    inline fun <R> fold(
-        exact: (bytes: Int) -> R,
-        unknown: () -> R,
-    ): R = if (bits >= 0) exact(bits) else unknown()
-
-    override fun toString(): String = if (bits >= 0) "WireSize.exact($bits)" else "WireSize.Unknown"
-
-    companion object {
-        private const val UNKNOWN_BITS = -1
-
-        /** Only writing the value reveals its size. */
-        val Unknown: WireSize = WireSize(UNKNOWN_BITS)
-
-        /** Exactly [bytes] bytes. A negative count throws [IllegalArgumentException]. */
-        fun exact(bytes: Int): WireSize {
-            require(bytes >= 0) { "a wire size cannot be negative: $bytes" }
-            return WireSize(bytes)
-        }
-    }
-}
 
 /** Writes [T] to a [WriteBuffer]. */
 interface Encoder<in T> {

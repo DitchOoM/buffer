@@ -167,6 +167,76 @@ public final class com/ditchoom/buffer/BufferUtilsKt {
 	public static final fun freeIfNeeded (Lcom/ditchoom/buffer/ReadBuffer;)V
 }
 
+public final class com/ditchoom/buffer/ByteCount : java/lang/Comparable {
+	public static final field Companion Lcom/ditchoom/buffer/ByteCount$Companion;
+	public fun <init> (J)V
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/ByteCount;
+	public final fun coerceAtLeast (Lcom/ditchoom/buffer/ByteCount;)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun coerceAtLeast-YZlxUy0 (JJ)J
+	public final fun coerceAtMost (Lcom/ditchoom/buffer/ByteCount;)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun coerceAtMost-YZlxUy0 (JJ)J
+	public fun compareTo (Lcom/ditchoom/buffer/ByteCount;)I
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public static fun compareTo-LRkh7Os (JJ)I
+	public final fun div (I)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun div-D_uQqFU (JI)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getInWholeBytes ()J
+	public static final fun getInWholeBytes-impl (J)J
+	public final fun getInWholeGiB ()J
+	public static final fun getInWholeGiB-impl (J)J
+	public final fun getInWholeKiB ()J
+	public static final fun getInWholeKiB-impl (J)J
+	public final fun getInWholeMiB ()J
+	public static final fun getInWholeMiB-impl (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public final fun minus (Lcom/ditchoom/buffer/ByteCount;)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun minus-YZlxUy0 (JJ)J
+	public final fun plus (Lcom/ditchoom/buffer/ByteCount;)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun plus-YZlxUy0 (JJ)J
+	public final fun times (I)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun times-D_uQqFU (JI)J
+	public final fun toIntClamped ()I
+	public static final fun toIntClamped-impl (J)I
+	public final fun toIntOrThrow ()I
+	public static final fun toIntOrThrow-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/ditchoom/buffer/ByteCount$Companion {
+	public final fun getMAX-6dmygjs ()J
+	public final fun getZERO-6dmygjs ()J
+}
+
+public final class com/ditchoom/buffer/ByteCountKt {
+	public static final fun bytesOf (I)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun bytesOf (J)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun getBytes (I)J
+	public static final fun getBytes (J)J
+	public static final fun getGiB (I)J
+	public static final fun getGiB (J)J
+	public static final fun getKiB (I)J
+	public static final fun getKiB (J)J
+	public static final fun getMiB (I)J
+	public static final fun getMiB (J)J
+	public static final fun gibOf (I)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun gibOf (J)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun kibOf (I)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun kibOf (J)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun mibOf (I)Lcom/ditchoom/buffer/ByteCount;
+	public static final fun mibOf (J)Lcom/ditchoom/buffer/ByteCount;
+}
+
+public final class com/ditchoom/buffer/ByteCountOutOfIntRangeException : java/lang/ArithmeticException {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBytes-6dmygjs ()J
+}
+
 public final class com/ditchoom/buffer/ByteOrder : java/lang/Enum {
 	public static final field BIG_ENDIAN Lcom/ditchoom/buffer/ByteOrder;
 	public static final field Companion Lcom/ditchoom/buffer/ByteOrder$Companion;

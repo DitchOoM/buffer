@@ -1,5 +1,5 @@
 // Klib ABI Dump
-// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, macosArm64, macosX64, tvosArm64, tvosSimulatorArm64, tvosX64, wasmJs, watchosArm64, watchosDeviceArm64, watchosSimulatorArm64, watchosX64]
+// Targets: [js, macosArm64, wasmJs]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -1078,18 +1078,47 @@ final value class com.ditchoom.buffer.codec/PeekedInteger { // com.ditchoom.buff
 
 final value class com.ditchoom.buffer.codec/WireSize { // com.ditchoom.buffer.codec/WireSize|null[0]
     final val bits // com.ditchoom.buffer.codec/WireSize.bits|{}bits[0]
-        final fun <get-bits>(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.bits.<get-bits>|<get-bits>(){}[0]
+        final fun <get-bits>(): kotlin/Long // com.ditchoom.buffer.codec/WireSize.bits.<get-bits>|<get-bits>(){}[0]
+    final val likely // com.ditchoom.buffer.codec/WireSize.likely|{}likely[0]
+        final fun <get-likely>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/WireSize.likely.<get-likely>|<get-likely>(){}[0]
+    final val min // com.ditchoom.buffer.codec/WireSize.min|{}min[0]
+        final fun <get-min>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/WireSize.min.<get-min>|<get-min>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/WireSize.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.hashCode|hashCode(){}[0]
+    final fun likelyBytes(): kotlin/Long // com.ditchoom.buffer.codec/WireSize.likelyBytes|likelyBytes(){}[0]
+    final fun maxBytes(): kotlin/Long // com.ditchoom.buffer.codec/WireSize.maxBytes|maxBytes(){}[0]
+    final fun minBytes(): kotlin/Long // com.ditchoom.buffer.codec/WireSize.minBytes|minBytes(){}[0]
+    final fun or(com.ditchoom.buffer.codec/WireSize): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.or|or(com.ditchoom.buffer.codec.WireSize){}[0]
+    final fun plus(com.ditchoom.buffer.codec/WireSize): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.plus|plus(com.ditchoom.buffer.codec.WireSize){}[0]
+    final fun repeated(kotlin/Int, kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.repeated|repeated(kotlin.Int;kotlin.Int){}[0]
+    final fun repeatedAtLeast(kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.repeatedAtLeast|repeatedAtLeast(kotlin.Int){}[0]
+    final fun tag(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.tag|tag(){}[0]
+    final fun times(kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.times|times(kotlin.Int){}[0]
     final fun toString(): kotlin/String // com.ditchoom.buffer.codec/WireSize.toString|toString(){}[0]
+    final inline fun <#A1: kotlin/Any?> fold(kotlin/Function1<com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function2<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function2<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function3<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>): #A1 // com.ditchoom.buffer.codec/WireSize.fold|fold(kotlin.Function1<com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function2<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function2<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function3<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>){0§<kotlin.Any?>}[0]
     final inline fun <#A1: kotlin/Any?> fold(kotlin/Function1<kotlin/Int, #A1>, kotlin/Function0<#A1>): #A1 // com.ditchoom.buffer.codec/WireSize.fold|fold(kotlin.Function1<kotlin.Int,0:0>;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
 
     final object Companion { // com.ditchoom.buffer.codec/WireSize.Companion|null[0]
+        final const val TAG_AT_LEAST // com.ditchoom.buffer.codec/WireSize.Companion.TAG_AT_LEAST|{}TAG_AT_LEAST[0]
+            final fun <get-TAG_AT_LEAST>(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.Companion.TAG_AT_LEAST.<get-TAG_AT_LEAST>|<get-TAG_AT_LEAST>(){}[0]
+        final const val TAG_AT_MOST // com.ditchoom.buffer.codec/WireSize.Companion.TAG_AT_MOST|{}TAG_AT_MOST[0]
+            final fun <get-TAG_AT_MOST>(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.Companion.TAG_AT_MOST.<get-TAG_AT_MOST>|<get-TAG_AT_MOST>(){}[0]
+        final const val TAG_EXACT // com.ditchoom.buffer.codec/WireSize.Companion.TAG_EXACT|{}TAG_EXACT[0]
+            final fun <get-TAG_EXACT>(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.Companion.TAG_EXACT.<get-TAG_EXACT>|<get-TAG_EXACT>(){}[0]
+
         final val Unknown // com.ditchoom.buffer.codec/WireSize.Companion.Unknown|{}Unknown[0]
             final fun <get-Unknown>(): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.Unknown.<get-Unknown>|<get-Unknown>(){}[0]
 
+        final fun atLeast(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.atLeast|atLeast(com.ditchoom.buffer.ByteCount){}[0]
+        final fun atLeast(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.atLeast|atLeast(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount){}[0]
+        final fun atMost(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.atMost|atMost(com.ditchoom.buffer.ByteCount){}[0]
+        final fun atMost(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.atMost|atMost(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount){}[0]
+        final fun between(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.between|between(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount){}[0]
+        final fun between(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.between|between(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount){}[0]
+        final fun exact(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.exact|exact(com.ditchoom.buffer.ByteCount){}[0]
         final fun exact(kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.exact|exact(kotlin.Int){}[0]
+        final fun utf8(kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.utf8|utf8(kotlin.Int){}[0]
     }
 }
 
