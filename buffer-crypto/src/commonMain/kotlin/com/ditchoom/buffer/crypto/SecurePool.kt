@@ -41,7 +41,7 @@ inline fun <T> BufferPool.withSecureBuffer(
     minSize: ByteCount = 0.bytes,
     block: (PlatformBuffer) -> T,
 ): T {
-    val pooled = acquire(minSize.toIntOrThrow()) as PlatformBuffer
+    val pooled = acquire(minSize.toIntOrThrow().bytes) as PlatformBuffer
     val secure = pooled.toSecureBuffer(zeroFirst = true)
     return try {
         block(secure)
@@ -86,7 +86,7 @@ fun secureFixedPool(
     base: BufferFactory = BufferFactory.deterministic(),
 ): BufferFactory {
     require(bufferSize >= 1.bytes) { "bufferSize must be >= 1, was $bufferSize" }
-    val pool = BufferPool(threadingMode, maxPoolSize, defaultBufferSize = bufferSize.toIntOrThrow(), factory = base)
+    val pool = BufferPool(threadingMode, maxPoolSize, defaultBufferSize = bufferSize, factory = base)
     // secure() is the delegate; withPooling borrows from `pool` and applies secure().decorate()
     // to the borrowed buffer → SecureBuffer(zeroInit(pooled)), wipe-then-return-to-pool on free.
     return base.secure(maxAllocationBytes = bufferSize).withPooling(pool)

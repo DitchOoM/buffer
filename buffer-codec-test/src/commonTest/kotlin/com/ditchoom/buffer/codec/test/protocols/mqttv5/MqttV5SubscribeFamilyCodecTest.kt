@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -165,7 +166,7 @@ class MqttV5SubscribeFamilyCodecTest {
             )
         val buf =
             BufferFactory.Default
-                .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+                .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
                 .also {
                     it.writeBytes(wire)
                     it.resetForRead()

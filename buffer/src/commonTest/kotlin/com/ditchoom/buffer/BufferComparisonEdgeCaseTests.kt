@@ -158,8 +158,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun pooledBufferEqualsUnwrappedBuffer() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val pooled = pool.acquire(8)
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val pooled = pool.acquire(8.bytes)
             // Write raw bytes to avoid byte order differences
             pooled.writeBytes(byteArrayOf(0x11, 0x22, 0x33, 0x44))
             pooled.resetForRead()
@@ -175,8 +175,8 @@ class BufferComparisonEdgeCaseTests {
 
     @Test
     fun trackedSliceEqualsPlainBuffer() {
-        withPool(defaultBufferSize = 64) { pool ->
-            val pooled = pool.acquire(16)
+        withPool(defaultBufferSize = 64.bytes) { pool ->
+            val pooled = pool.acquire(16.bytes)
             // Write raw bytes to avoid byte order differences
             pooled.writeBytes(byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88.toByte()))
             pooled.resetForRead()

@@ -9,7 +9,7 @@ import kotlin.test.assertFailsWith
 
 /** An atomic unit goes out whole or not at all: the range decides, and nothing partial is ever visible. */
 class FitCheckTest {
-    private fun room(bytes: Int) = BufferFactory.managed().allocate(bytes)
+    private fun room(bytes: Int) = BufferFactory.managed().allocate(bytes.bytes)
 
     private data class Outcome(
         val written: Long,

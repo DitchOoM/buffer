@@ -15,7 +15,7 @@ import kotlin.test.assertNull
 class StreamProcessorPeekBufferTests {
     @Test
     fun peekBufferReturnsNullWhenEmpty() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
             assertNull(processor.peekBuffer(offset = 0, maxBytes = 4))
@@ -27,10 +27,10 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferReturnsNullWhenOffsetPastAvailable() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.managed().allocate(3)
+            val chunk = BufferFactory.managed().allocate(3.bytes)
             chunk.writeByte(1)
             chunk.writeByte(2)
             chunk.writeByte(3)
@@ -48,10 +48,10 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferSingleChunkFastPath() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.managed().allocate(8)
+            val chunk = BufferFactory.managed().allocate(8.bytes)
             for (i in 1..8) chunk.writeByte(i.toByte())
             chunk.resetForRead()
             processor.append(chunk)
@@ -73,10 +73,10 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferRespectsOffsetWithinSingleChunk() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.managed().allocate(6)
+            val chunk = BufferFactory.managed().allocate(6.bytes)
             for (i in 1..6) chunk.writeByte(i.toByte())
             chunk.resetForRead()
             processor.append(chunk)
@@ -96,10 +96,10 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferTruncatesToAvailableWhenMaxExceedsRemaining() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.managed().allocate(3)
+            val chunk = BufferFactory.managed().allocate(3.bytes)
             chunk.writeByte(0xAA.toByte())
             chunk.writeByte(0xBB.toByte())
             chunk.writeByte(0xCC.toByte())
@@ -120,17 +120,17 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferSpansChunksViaCopy() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk1 = BufferFactory.managed().allocate(3)
+            val chunk1 = BufferFactory.managed().allocate(3.bytes)
             chunk1.writeByte(1)
             chunk1.writeByte(2)
             chunk1.writeByte(3)
             chunk1.resetForRead()
             processor.append(chunk1)
 
-            val chunk2 = BufferFactory.managed().allocate(3)
+            val chunk2 = BufferFactory.managed().allocate(3.bytes)
             chunk2.writeByte(4)
             chunk2.writeByte(5)
             chunk2.writeByte(6)
@@ -159,10 +159,10 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferDoesNotMutateChunkPositionOnFastPath() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.managed().allocate(4)
+            val chunk = BufferFactory.managed().allocate(4.bytes)
             chunk.writeByte(10)
             chunk.writeByte(20)
             chunk.writeByte(30)
@@ -187,16 +187,16 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferDoesNotMutateChunkPositionOnSlowPath() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk1 = BufferFactory.managed().allocate(2)
+            val chunk1 = BufferFactory.managed().allocate(2.bytes)
             chunk1.writeByte(10)
             chunk1.writeByte(20)
             chunk1.resetForRead()
             processor.append(chunk1)
 
-            val chunk2 = BufferFactory.managed().allocate(2)
+            val chunk2 = BufferFactory.managed().allocate(2.bytes)
             chunk2.writeByte(30)
             chunk2.writeByte(40)
             chunk2.resetForRead()
@@ -224,16 +224,16 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferOffsetExactlyAtChunkBoundary() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk1 = BufferFactory.managed().allocate(2)
+            val chunk1 = BufferFactory.managed().allocate(2.bytes)
             chunk1.writeByte(1)
             chunk1.writeByte(2)
             chunk1.resetForRead()
             processor.append(chunk1)
 
-            val chunk2 = BufferFactory.managed().allocate(2)
+            val chunk2 = BufferFactory.managed().allocate(2.bytes)
             chunk2.writeByte(3)
             chunk2.writeByte(4)
             chunk2.resetForRead()
@@ -252,10 +252,10 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferRequiresNonNegativeOffset() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.managed().allocate(1)
+            val chunk = BufferFactory.managed().allocate(1.bytes)
             chunk.writeByte(1)
             chunk.resetForRead()
             processor.append(chunk)
@@ -271,10 +271,10 @@ class StreamProcessorPeekBufferTests {
 
     @Test
     fun peekBufferRequiresPositiveMaxBytes() {
-        val pool = BufferPool(defaultBufferSize = 64)
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
         val processor = StreamProcessor.create(pool)
         try {
-            val chunk = BufferFactory.managed().allocate(1)
+            val chunk = BufferFactory.managed().allocate(1.bytes)
             chunk.writeByte(1)
             chunk.resetForRead()
             processor.append(chunk)

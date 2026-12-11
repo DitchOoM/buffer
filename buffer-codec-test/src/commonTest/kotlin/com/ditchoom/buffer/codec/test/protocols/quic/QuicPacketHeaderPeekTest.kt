@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.quic
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -28,7 +29,7 @@ class QuicPacketHeaderPeekTest {
             QuicPacketHeader.LongHeader(),
         )) {
             val pool = BufferPool()
-            val source = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+            val source = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             QuicPacketHeaderCodec.encode(source, frame, EncodeContext.Empty)
             source.resetForRead()
             assertEquals(1, source.remaining(), "first-byte dispatch slice is 1 byte")
@@ -38,7 +39,7 @@ class QuicPacketHeaderPeekTest {
                 appendByte(stream, source.readByte())
                 assertEquals(PeekOutcome.Complete(1), QuicPacketHeaderCodec.peekOutcome(stream), "fully buffered")
 
-                val decodeBuffer = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+                val decodeBuffer = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
                 QuicPacketHeaderCodec.encode(decodeBuffer, frame, EncodeContext.Empty)
                 decodeBuffer.resetForRead()
                 QuicPacketHeaderCodec.decode(decodeBuffer, DecodeContext.Empty)
@@ -54,7 +55,7 @@ class QuicPacketHeaderPeekTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

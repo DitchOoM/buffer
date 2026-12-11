@@ -138,7 +138,7 @@ untested.
 Use `.use {}` for automatic resource management:
 
 ```kotlin
-BufferFactory.deterministic().allocate(1024).use { buffer ->
+BufferFactory.deterministic().allocate(1024.bytes).use { buffer ->
     buffer.writeInt(42)
 } // freed immediately
 ```

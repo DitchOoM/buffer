@@ -17,10 +17,10 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun readBufferZeroBytesReturnsEmptyBuffer() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(4)
+        val buffer = BufferFactory.managed().allocate(4.bytes)
         buffer.writeInt(42)
         buffer.resetForRead()
         processor.append(buffer)
@@ -39,11 +39,11 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun readBufferSpanningTwoChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Chunk 1: 4 bytes [0x01, 0x02, 0x03, 0x04]
-        val chunk1 = BufferFactory.managed().allocate(4)
+        val chunk1 = BufferFactory.managed().allocate(4.bytes)
         chunk1.writeByte(0x01)
         chunk1.writeByte(0x02)
         chunk1.writeByte(0x03)
@@ -52,7 +52,7 @@ class StreamProcessorEdgeCaseTests {
         processor.append(chunk1)
 
         // Chunk 2: 4 bytes [0x05, 0x06, 0x07, 0x08]
-        val chunk2 = BufferFactory.managed().allocate(4)
+        val chunk2 = BufferFactory.managed().allocate(4.bytes)
         chunk2.writeByte(0x05)
         chunk2.writeByte(0x06)
         chunk2.writeByte(0x07)
@@ -81,10 +81,10 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun readBufferExactlyOneChunk() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val chunk = BufferFactory.managed().allocate(8)
+        val chunk = BufferFactory.managed().allocate(8.bytes)
         for (i in 0 until 8) chunk.writeByte((i + 1).toByte())
         chunk.resetForRead()
         processor.append(chunk)
@@ -109,12 +109,12 @@ class StreamProcessorEdgeCaseTests {
         // Simulates the WebSocket framing bug: a chunk has position > 0 because
         // earlier bytes (e.g. frame headers) were already consumed. When readBuffer
         // returns this chunk, resetForRead() must not expose those earlier bytes.
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Create a buffer that simulates a WebSocket frame: [0x82, 0x04, 0xDE, 0xAD, 0xBE, 0xEF]
         // where the first 2 bytes are framing and the last 4 are payload.
-        val chunk = BufferFactory.Default.allocate(6)
+        val chunk = BufferFactory.Default.allocate(6.bytes)
         chunk.writeByte(0x82.toByte()) // frame header
         chunk.writeByte(0x04.toByte()) // frame length
         chunk.writeByte(0xDE.toByte()) // payload
@@ -151,17 +151,17 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun readBufferPreservesBigEndianByteOrderAcrossChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Write two chunks with BIG_ENDIAN shorts
-        val chunk1 = BufferFactory.Default.allocate(4, ByteOrder.BIG_ENDIAN)
+        val chunk1 = BufferFactory.Default.allocate(4.bytes, ByteOrder.BIG_ENDIAN)
         chunk1.writeShort(0x1234.toShort())
         chunk1.writeShort(0x5678.toShort())
         chunk1.resetForRead()
         processor.append(chunk1)
 
-        val chunk2 = BufferFactory.Default.allocate(4, ByteOrder.BIG_ENDIAN)
+        val chunk2 = BufferFactory.Default.allocate(4.bytes, ByteOrder.BIG_ENDIAN)
         chunk2.writeShort(0x0ABC.toShort())
         chunk2.writeShort(0x0DEF.toShort())
         chunk2.resetForRead()
@@ -186,8 +186,8 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun poolAcquireUsesBigEndianByDefault() {
-        val pool = BufferPool(defaultBufferSize = 16)
-        val buf = pool.acquire(16)
+        val pool = BufferPool(defaultBufferSize = 16.bytes)
+        val buf = pool.acquire(16.bytes)
         assertEquals(ByteOrder.BIG_ENDIAN, buf.byteOrder, "Pool buffers must default to BIG_ENDIAN")
         pool.release(buf)
         pool.clear()
@@ -199,11 +199,11 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun appendPartiallyConsumedBuffer() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Create a buffer, consume 2 bytes, then append the rest
-        val buffer = BufferFactory.managed().allocate(6)
+        val buffer = BufferFactory.managed().allocate(6.bytes)
         for (i in 1..6) buffer.writeByte(i.toByte())
         buffer.resetForRead()
         buffer.readByte() // consume byte 1
@@ -226,13 +226,13 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun intByteOrderPreservedAcrossChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Write int 0xAABBCCDD as BIG_ENDIAN across 4 single-byte chunks
         val bytes = byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte())
         for (b in bytes) {
-            val buf = BufferFactory.managed().allocate(1)
+            val buf = BufferFactory.managed().allocate(1.bytes)
             buf.writeByte(b)
             buf.resetForRead()
             processor.append(buf)
@@ -246,15 +246,15 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun shortByteOrderPreservedAcrossChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buf1 = BufferFactory.managed().allocate(1)
+        val buf1 = BufferFactory.managed().allocate(1.bytes)
         buf1.writeByte(0x12)
         buf1.resetForRead()
         processor.append(buf1)
 
-        val buf2 = BufferFactory.managed().allocate(1)
+        val buf2 = BufferFactory.managed().allocate(1.bytes)
         buf2.writeByte(0x34)
         buf2.resetForRead()
         processor.append(buf2)
@@ -267,7 +267,7 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun longByteOrderPreservedAcrossMaxFragmentation() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // 8 single-byte chunks for one Long
@@ -283,7 +283,7 @@ class StreamProcessorEdgeCaseTests {
                 0x08,
             )
         for (b in bytes) {
-            val buf = BufferFactory.managed().allocate(1)
+            val buf = BufferFactory.managed().allocate(1.bytes)
             buf.writeByte(b)
             buf.resetForRead()
             processor.append(buf)
@@ -301,10 +301,10 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun multipleReadsFromSingleChunk() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.Default.allocate(12, byteOrder = ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(12.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
         buffer.writeInt(0x11111111)
         buffer.writeInt(0x22222222)
         buffer.writeInt(0x33333333)
@@ -326,11 +326,11 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun readBufferThenAppendMoreThenReadAgain() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Append first data
-        val buf1 = BufferFactory.managed().allocate(4)
+        val buf1 = BufferFactory.managed().allocate(4.bytes)
         buf1.writeInt(0x01020304)
         buf1.resetForRead()
         processor.append(buf1)
@@ -341,7 +341,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0, processor.available())
 
         // Append more data
-        val buf2 = BufferFactory.managed().allocate(4)
+        val buf2 = BufferFactory.managed().allocate(4.bytes)
         buf2.writeInt(0x05060708)
         buf2.resetForRead()
         processor.append(buf2)
@@ -361,16 +361,16 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun skipAcrossChunkBoundary() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buf1 = BufferFactory.managed().allocate(2)
+        val buf1 = BufferFactory.managed().allocate(2.bytes)
         buf1.writeByte(0x01)
         buf1.writeByte(0x02)
         buf1.resetForRead()
         processor.append(buf1)
 
-        val buf2 = BufferFactory.managed().allocate(2)
+        val buf2 = BufferFactory.managed().allocate(2.bytes)
         buf2.writeByte(0x03)
         buf2.writeByte(0x04)
         buf2.resetForRead()
@@ -390,10 +390,10 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun peekByteDoesNotAdvancePosition() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buf = BufferFactory.managed().allocate(4)
+        val buf = BufferFactory.managed().allocate(4.bytes)
         buf.writeByte(0xAA.toByte())
         buf.writeByte(0xBB.toByte())
         buf.writeByte(0xCC.toByte())
@@ -425,12 +425,12 @@ class StreamProcessorEdgeCaseTests {
 
     @Test
     fun readBufferAcrossManyChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Append 100 bytes across 10 chunks of 10 bytes each
         for (chunkIdx in 0 until 10) {
-            val chunk = BufferFactory.managed().allocate(10)
+            val chunk = BufferFactory.managed().allocate(10.bytes)
             for (i in 0 until 10) {
                 chunk.writeByte(((chunkIdx * 10 + i) % 256).toByte())
             }

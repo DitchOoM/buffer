@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.websocket
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
@@ -20,7 +21,7 @@ class WsCloseBodyCodecTest {
     @Test
     fun statusOnlyEncodesAsTwoBeBytes() {
         val body = WsCloseBody(statusCode = 1000u.toUShort(), reason = "")
-        val buf = BufferFactory.Default.allocate(2)
+        val buf = BufferFactory.Default.allocate(2.bytes)
         WsCloseBodyCodec.encode(buf, body, EncodeContext.Empty)
         assertEquals(2, buf.position())
         buf.resetForRead()
@@ -39,7 +40,7 @@ class WsCloseBodyCodecTest {
     fun statusAndAsciiReasonRoundTrips() {
         val body = WsCloseBody(statusCode = 1001u.toUShort(), reason = "going away")
         val totalSize = 2 + "going away".length
-        val buf = BufferFactory.Default.allocate(totalSize)
+        val buf = BufferFactory.Default.allocate(totalSize.bytes)
         WsCloseBodyCodec.encode(buf, body, EncodeContext.Empty)
         assertEquals(totalSize, buf.position())
 
@@ -62,7 +63,7 @@ class WsCloseBodyCodecTest {
         assertEquals(6, reasonBytes.size, "sanity: 'héllo' is 6 UTF-8 bytes")
 
         val totalSize = 2 + reasonBytes.size
-        val buf = BufferFactory.Default.allocate(totalSize)
+        val buf = BufferFactory.Default.allocate(totalSize.bytes)
         WsCloseBodyCodec.encode(buf, body, EncodeContext.Empty)
         assertEquals(totalSize, buf.position())
 
@@ -81,7 +82,7 @@ class WsCloseBodyCodecTest {
     fun highStatusCodeRoundTrips() {
         val body = WsCloseBody(statusCode = 4999u.toUShort(), reason = "app-defined")
         val totalSize = 2 + "app-defined".length
-        val buf = BufferFactory.Default.allocate(totalSize)
+        val buf = BufferFactory.Default.allocate(totalSize.bytes)
         WsCloseBodyCodec.encode(buf, body, EncodeContext.Empty)
 
         buf.resetForRead()

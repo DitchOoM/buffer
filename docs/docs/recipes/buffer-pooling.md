@@ -44,7 +44,7 @@ val pool = BufferPool(
 )
 
 // Byte order is chosen per allocation, not on the pool itself:
-val buffer = pool.allocate(1024, ByteOrder.BIG_ENDIAN)
+val buffer = pool.allocate(1024.bytes, ByteOrder.BIG_ENDIAN)
 ```
 
 ## Threading Modes

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.slice15a
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -70,7 +71,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
         // alone could only encode 0..255). UShort BE prefix = 0x0100.
         val bytes = ByteArray(256) { (it and 0xFF).toByte() }
         val original = Slice15aLengthPrefixedPayload(data = BinaryData(bytes))
-        val buf = BufferFactory.Default.allocate(512, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(512.bytes, ByteOrder.BIG_ENDIAN)
         Slice15aLengthPrefixedPayloadCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val all = buf.readByteArray(buf.remaining())
@@ -78,7 +79,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
         assertEquals(0x00.toByte(), all[1])
         assertEquals(258, all.size)
         // Round-trip the decoded body.
-        val decodeBuf = BufferFactory.Default.allocate(all.size, ByteOrder.BIG_ENDIAN)
+        val decodeBuf = BufferFactory.Default.allocate(all.size.bytes, ByteOrder.BIG_ENDIAN)
         decodeBuf.writeBytes(all)
         decodeBuf.resetForRead()
         val decoded = Slice15aLengthPrefixedPayloadCodec.decode(decodeBuf, DecodeContext.Empty)
@@ -95,7 +96,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
         val wire =
             byteArrayOf(0x00, 0x03) + payload +
                 byteArrayOf(0xFE.toByte(), 0xED.toByte()) // trailing bytes
-        val buf = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeBytes(wire)
         buf.resetForRead()
         val decoded = Slice15aLengthPrefixedPayloadCodec.decode(buf, DecodeContext.Empty)
@@ -119,7 +120,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
     fun peekReportsCompleteForFullFrame() {
         // 2-byte prefix + 4-byte body = 6 total bytes. Peek must return
         // Complete(6) without consuming.
-        val pool = BufferPool(defaultBufferSize = 32)
+        val pool = BufferPool(defaultBufferSize = 32.bytes)
         val processor = StreamProcessor.create(pool)
         try {
             val msg = Slice15aLengthPrefixedPayload(data = BinaryData(byteArrayOf(1, 2, 3, 4)))
@@ -141,7 +142,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
     fun peekReportsNeedsMoreDataDripFeeding() {
         // Drip-feed bytes one at a time; peek must report NeedsMoreData
         // until every byte of the encoded frame has arrived.
-        val pool = BufferPool(defaultBufferSize = 32)
+        val pool = BufferPool(defaultBufferSize = 32.bytes)
         val processor = StreamProcessor.create(pool)
         try {
             val msg = Slice15aLengthPrefixedPayload(data = BinaryData(byteArrayOf(0x55, 0x66, 0x77)))
@@ -151,7 +152,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
             assertEquals(5, totalBytes) // 2 prefix + 3 body
 
             for (i in 1 until totalBytes) {
-                val chunk = BufferFactory.Default.allocate(1)
+                val chunk = BufferFactory.Default.allocate(1.bytes)
                 chunk.writeByte(full.readByte())
                 chunk.resetForRead()
                 processor.append(chunk)
@@ -162,7 +163,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
                     "after $i of $totalBytes bytes, expected NeedsMoreData but got $peek",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(full.readByte())
             last.resetForRead()
             processor.append(last)
@@ -177,6 +178,6 @@ class Slice15aLengthPrefixedPayloadCodecTest {
 
     private fun encode(value: Slice15aLengthPrefixedPayload) =
         BufferFactory.Default
-            .allocate(64, ByteOrder.BIG_ENDIAN)
+            .allocate(64.bytes, ByteOrder.BIG_ENDIAN)
             .also { Slice15aLengthPrefixedPayloadCodec.encode(it, value, EncodeContext.Empty) }
 }

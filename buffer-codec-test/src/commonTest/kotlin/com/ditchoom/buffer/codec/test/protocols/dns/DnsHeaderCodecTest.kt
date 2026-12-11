@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.dns
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -50,7 +51,7 @@ class DnsHeaderCodecTest {
 
     @Test
     fun roundTripsByteExact() {
-        val buf = BufferFactory.Default.allocate(12)
+        val buf = BufferFactory.Default.allocate(12.bytes)
         DnsHeaderCodec.encode(buf, sampleHeader, EncodeContext.Empty)
         assertEquals(12, buf.position(), "encode wrote exactly 12 bytes")
 
@@ -88,7 +89,7 @@ class DnsHeaderCodecTest {
         try {
             assertEquals(PeekOutcome.NeedsMoreData, DnsHeaderCodec.peekOutcome(stream))
             for (i in 0 until 11) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(sampleWire[i])
                 one.resetForRead()
                 stream.append(one)
@@ -98,7 +99,7 @@ class DnsHeaderCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(sampleWire[11])
             last.resetForRead()
             stream.append(last)
@@ -121,7 +122,7 @@ class DnsHeaderCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             // Push two back-to-back DNS headers (24 bytes) so baseOffset = 12 lands on the second.
-            val twoHeaders = BufferFactory.Default.allocate(24)
+            val twoHeaders = BufferFactory.Default.allocate(24.bytes)
             DnsHeaderCodec.encode(twoHeaders, sampleHeader, EncodeContext.Empty)
             DnsHeaderCodec.encode(twoHeaders, sampleHeader, EncodeContext.Empty)
             twoHeaders.resetForRead()

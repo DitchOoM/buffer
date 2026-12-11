@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.varintfield
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -39,7 +40,7 @@ class VarintLengthFrameCodecTest {
             0x3FFF_FFFF_FFFF_FFFFuL to 8,
         )) {
             val original = VarintLengthFrame(value = value, tag = 0xABu)
-            val buf = BufferFactory.Default.allocate(16)
+            val buf = BufferFactory.Default.allocate(16.bytes)
             VarintLengthFrameCodec.encode(buf, original, EncodeContext.Empty)
             assertEquals(varintWidth + 1, buf.position(), "encoded size for value $value")
             buf.resetForRead()
@@ -85,7 +86,7 @@ class VarintLengthFrameCodecTest {
         expectedTotal: Int,
     ) {
         val pool = BufferPool()
-        val source = BufferFactory.Default.allocate(16)
+        val source = BufferFactory.Default.allocate(16.bytes)
         VarintLengthFrameCodec.encode(source, original, EncodeContext.Empty)
         source.resetForRead()
         val total = source.remaining()
@@ -116,7 +117,7 @@ class VarintLengthFrameCodecTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

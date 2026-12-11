@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
@@ -60,7 +61,7 @@ class DispatchVarintUnionCodecTest {
                 DispatchVarintUnion.Plain(42u),
             )
         for (sample in samples) {
-            val buffer = BufferFactory.Default.allocate(64)
+            val buffer = BufferFactory.Default.allocate(64.bytes)
             DispatchVarintUnionCodec.encode(buffer, sample, EncodeContext.Empty)
             buffer.resetForRead()
             assertEquals(sample, DispatchVarintUnionCodec.decode(buffer, DecodeContext.Empty), "round-trip $sample")

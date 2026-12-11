@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.alloc
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -45,7 +46,7 @@ class FrameSizeAllocationTest {
     private val escape = arrayOfNulls<Any>(8)
 
     private fun streamOf(vararg bytes: Int): StreamProcessor {
-        val buf = BufferFactory.Default.allocate(bytes.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(bytes.size.bytes, ByteOrder.BIG_ENDIAN)
         for (b in bytes) buf.writeByte(b.toByte())
         buf.resetForRead()
         return StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN).also { it.append(buf) }
@@ -55,7 +56,7 @@ class FrameSizeAllocationTest {
         codec: Encoder<T>,
         value: T,
     ): StreamProcessor {
-        val buf = BufferFactory.Default.allocate(256, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(256.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, value, EncodeContext.Empty)
         buf.resetForRead()
         return StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN).also { it.append(buf) }

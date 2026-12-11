@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.wireorderMismatch
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -124,7 +125,7 @@ class WireOrderMismatchTest {
 
     @Test
     fun bigWire_encode_writesBigEndianBytes_evenIntoLittleEndianBuffer() {
-        val buf = BufferFactory.Default.allocate(expectedBigWireBytes.size, ByteOrder.LITTLE_ENDIAN)
+        val buf = BufferFactory.Default.allocate(expectedBigWireBytes.size.bytes, ByteOrder.LITTLE_ENDIAN)
         BigWirePacketCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(expectedBigWireBytes.size, buf.position(), "encoded byte count")
         buf.resetForRead()
@@ -140,7 +141,7 @@ class WireOrderMismatchTest {
     fun bigWire_decode_readsBigEndianBytes_evenFromLittleEndianBuffer() {
         val buf =
             BufferFactory.Default
-                .allocate(expectedBigWireBytes.size, ByteOrder.LITTLE_ENDIAN)
+                .allocate(expectedBigWireBytes.size.bytes, ByteOrder.LITTLE_ENDIAN)
                 .also { it.writeBytes(expectedBigWireBytes) }
                 .also { it.resetForRead() }
         val decoded = BigWirePacketCodec.decode(buf, DecodeContext.Empty)
@@ -149,7 +150,7 @@ class WireOrderMismatchTest {
 
     @Test
     fun bigWire_roundTrip_throughLittleEndianBuffer() {
-        val buf = BufferFactory.Default.allocate(expectedBigWireBytes.size, ByteOrder.LITTLE_ENDIAN)
+        val buf = BufferFactory.Default.allocate(expectedBigWireBytes.size.bytes, ByteOrder.LITTLE_ENDIAN)
         BigWirePacketCodec.encode(buf, sample, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(sample, BigWirePacketCodec.decode(buf, DecodeContext.Empty))
@@ -157,7 +158,7 @@ class WireOrderMismatchTest {
 
     @Test
     fun bigWire_roundTrip_throughBigEndianBuffer_baselineParity() {
-        val buf = BufferFactory.Default.allocate(expectedBigWireBytes.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(expectedBigWireBytes.size.bytes, ByteOrder.BIG_ENDIAN)
         BigWirePacketCodec.encode(buf, sample, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(sample, BigWirePacketCodec.decode(buf, DecodeContext.Empty))
@@ -169,7 +170,7 @@ class WireOrderMismatchTest {
 
     @Test
     fun littleWire_encode_writesLittleEndianBytes_evenIntoBigEndianBuffer() {
-        val buf = BufferFactory.Default.allocate(expectedLittleWireBytes.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(expectedLittleWireBytes.size.bytes, ByteOrder.BIG_ENDIAN)
         LittleWirePacketCodec.encode(buf, sampleLittle, EncodeContext.Empty)
         assertEquals(expectedLittleWireBytes.size, buf.position(), "encoded byte count")
         buf.resetForRead()
@@ -185,7 +186,7 @@ class WireOrderMismatchTest {
     fun littleWire_decode_readsLittleEndianBytes_evenFromBigEndianBuffer() {
         val buf =
             BufferFactory.Default
-                .allocate(expectedLittleWireBytes.size, ByteOrder.BIG_ENDIAN)
+                .allocate(expectedLittleWireBytes.size.bytes, ByteOrder.BIG_ENDIAN)
                 .also { it.writeBytes(expectedLittleWireBytes) }
                 .also { it.resetForRead() }
         val decoded = LittleWirePacketCodec.decode(buf, DecodeContext.Empty)
@@ -194,7 +195,7 @@ class WireOrderMismatchTest {
 
     @Test
     fun littleWire_roundTrip_throughBigEndianBuffer() {
-        val buf = BufferFactory.Default.allocate(expectedLittleWireBytes.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(expectedLittleWireBytes.size.bytes, ByteOrder.BIG_ENDIAN)
         LittleWirePacketCodec.encode(buf, sampleLittle, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(sampleLittle, LittleWirePacketCodec.decode(buf, DecodeContext.Empty))
@@ -202,7 +203,7 @@ class WireOrderMismatchTest {
 
     @Test
     fun littleWire_roundTrip_throughLittleEndianBuffer_baselineParity() {
-        val buf = BufferFactory.Default.allocate(expectedLittleWireBytes.size, ByteOrder.LITTLE_ENDIAN)
+        val buf = BufferFactory.Default.allocate(expectedLittleWireBytes.size.bytes, ByteOrder.LITTLE_ENDIAN)
         LittleWirePacketCodec.encode(buf, sampleLittle, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(sampleLittle, LittleWirePacketCodec.decode(buf, DecodeContext.Empty))
@@ -224,7 +225,7 @@ class WireOrderMismatchTest {
                 double = Double.fromBits(0x400921FB54442D18L),
             )
         val capacity = 1 + 2 + 4 + 8 + 4 + 8 // discriminator + sample fields
-        val buf = BufferFactory.Default.allocate(capacity, ByteOrder.LITTLE_ENDIAN)
+        val buf = BufferFactory.Default.allocate(capacity.bytes, ByteOrder.LITTLE_ENDIAN)
         BigWireFrameCodec.encode(buf, sampleVariant, EncodeContext.Empty)
         buf.resetForRead()
         // First byte must be the @PacketType discriminator regardless of buffer.byteOrder
@@ -240,7 +241,7 @@ class WireOrderMismatchTest {
                 ratio = Double.fromBits(0x400921FB54442D18L),
             )
         val capacity = 1 + 4 + 8 // discriminator + flags + ratio
-        val buf = BufferFactory.Default.allocate(capacity, ByteOrder.LITTLE_ENDIAN)
+        val buf = BufferFactory.Default.allocate(capacity.bytes, ByteOrder.LITTLE_ENDIAN)
         BigWireFrameCodec.encode(buf, statusVariant, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(0x02.toByte(), buf.get(0), "discriminator byte for Status")

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -40,7 +41,7 @@ class MqttV5PingRespCodecTest {
     @Test
     fun decodesPingRespFromSpecBytes() {
         val buf =
-            BufferFactory.Default.allocate(2).also {
+            BufferFactory.Default.allocate(2.bytes).also {
                 it.writeByte(0xD0.toByte())
                 it.writeByte(0x00)
             }
@@ -63,7 +64,7 @@ class MqttV5PingRespCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            val two = BufferFactory.Default.allocate(2)
+            val two = BufferFactory.Default.allocate(2.bytes)
             two.writeByte(0xD0.toByte())
             two.writeByte(0x00)
             two.resetForRead()

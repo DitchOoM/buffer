@@ -256,7 +256,7 @@ class BufferFactoryTests {
 
     @Test
     fun poolingFactoryAcquiresFromPool() =
-        withPool(defaultBufferSize = 128) { pool ->
+        withPool(defaultBufferSize = 128.bytes) { pool ->
             val factory = BufferFactory.Default.withPooling(pool)
 
             // Acquire via factory
@@ -300,7 +300,7 @@ class BufferFactoryTests {
 
     @Test
     fun sizeLimitComposedWithPooling(): Unit =
-        withPool(defaultBufferSize = 512) { pool ->
+        withPool(defaultBufferSize = 512.bytes) { pool ->
             val factory =
                 BufferFactory.Default
                     .withPooling(pool)

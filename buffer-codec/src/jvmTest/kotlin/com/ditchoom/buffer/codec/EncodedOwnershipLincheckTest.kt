@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.ThreadingMode
@@ -21,7 +22,7 @@ class EncodedOwnershipLincheckTest {
 
     private val encoded: Encoded =
         run {
-            val chain = ChainedWriteBuffer(BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64))
+            val chain = ChainedWriteBuffer(BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes))
             chain.writeLong(7L)
             chain.seal()
             Encoded.issue(chain, 8, 1) { givenBack.incrementAndGet() }
@@ -114,7 +115,7 @@ class EncodedStaleHandleLincheckTest {
     private val secondGivenBack = AtomicInteger(0)
 
     private fun sealedChain(): ChainedWriteBuffer {
-        val chain = ChainedWriteBuffer(BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64))
+        val chain = ChainedWriteBuffer(BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes))
         chain.writeLong(7L)
         chain.seal()
         return chain

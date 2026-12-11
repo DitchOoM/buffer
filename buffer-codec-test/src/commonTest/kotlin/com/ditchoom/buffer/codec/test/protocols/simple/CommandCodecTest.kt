@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -86,7 +87,7 @@ class CommandCodecTest {
 
     @Test
     fun decodeUnknownDiscriminatorThrows() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         buf.writeByte(0xFF.toByte())
         buf.writeByte(0x00)
         buf.writeByte(0x00)
@@ -106,7 +107,7 @@ class CommandCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            val one = BufferFactory.Default.allocate(1)
+            val one = BufferFactory.Default.allocate(1.bytes)
             one.writeByte(0xFF.toByte())
             one.resetForRead()
             stream.append(one)
@@ -141,7 +142,7 @@ class CommandCodecTest {
         try {
             assertEquals(PeekOutcome.NeedsMoreData, CommandCodec.peekOutcome(stream))
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -151,7 +152,7 @@ class CommandCodecTest {
                     "after ${i + 1} bytes expected NeedsMoreData, got $result",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -210,6 +211,6 @@ class CommandCodecTest {
 
     private fun encode(value: Command) =
         BufferFactory.Default
-            .allocate(256)
+            .allocate(256.bytes)
             .also { CommandCodec.encode(it, value, EncodeContext.Empty) }
 }

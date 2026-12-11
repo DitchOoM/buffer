@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.tls
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -49,7 +50,7 @@ class TlsHandshakeRoundTripTest {
         val bodyBytes = bodyWireBytes(body)
         val original = TlsHandshake(msgType = 0x01u, length = bodyBytes.toUInt(), body = body)
 
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         TlsHandshakeCodec.encode(buf, original, EncodeContext.Empty)
         // 3 junk bytes after the frame
         buf.writeByte(0xCA.toByte())
@@ -117,7 +118,7 @@ class TlsHandshakeRoundTripTest {
         sample: TlsHandshake,
         expectedBodyBytes: Int,
     ): TlsHandshake {
-        val buf = BufferFactory.Default.allocate(expectedBodyBytes + 16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate((expectedBodyBytes + 16).bytes, ByteOrder.BIG_ENDIAN)
         TlsHandshakeCodec.encode(buf, sample, EncodeContext.Empty)
         val total = 1 + 3 + expectedBodyBytes
         assertEquals(total, buf.position(), "encoded byte count")
@@ -129,7 +130,7 @@ class TlsHandshakeRoundTripTest {
         sample: TlsHandshakeWithSealedBody,
         expectedBytes: ByteArray,
     ): TlsHandshakeWithSealedBody {
-        val buf = BufferFactory.Default.allocate(expectedBytes.size + 16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate((expectedBytes.size + 16).bytes, ByteOrder.BIG_ENDIAN)
         TlsHandshakeWithSealedBodyCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(expectedBytes.size, buf.position(), "encoded byte count")
         buf.resetForRead()

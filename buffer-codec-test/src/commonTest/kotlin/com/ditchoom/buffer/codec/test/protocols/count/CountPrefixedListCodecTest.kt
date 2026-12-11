@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.count
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -111,7 +112,7 @@ class CountPrefixedListCodecTest {
     fun decodeStopsAtCountNotBufferEnd() {
         // Wire holds the message then trailing bytes that must remain
         // unconsumed: count is self-delimiting, so decode stops after N.
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x07.toByte()) // id
         buf.writeByte(0x02.toByte()) // count = 2
         buf.writeShort(0x0001.toShort())
@@ -266,5 +267,5 @@ class CountPrefixedListCodecTest {
     private fun buildBuffer(
         capacity: Int = 64,
         block: (com.ditchoom.buffer.PlatformBuffer) -> Unit,
-    ) = BufferFactory.Default.allocate(capacity, ByteOrder.BIG_ENDIAN).also(block)
+    ) = BufferFactory.Default.allocate(capacity.bytes, ByteOrder.BIG_ENDIAN).also(block)
 }

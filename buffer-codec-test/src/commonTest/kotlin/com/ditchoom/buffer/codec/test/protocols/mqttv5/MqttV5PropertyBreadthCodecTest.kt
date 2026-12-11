@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -247,7 +248,7 @@ class MqttV5PropertyBreadthCodecTest {
         // Wire form: id(0x09) + UShort BE prefix + body bytes.
         val bytes = byteArrayOf(0xDE.toByte(), 0xAD.toByte(), 0xBE.toByte(), 0xEF.toByte())
         val original = MqttV5Property.CorrelationData(data = BinaryData(bytes))
-        val buffer = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         MqttV5PropertyCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         val decoded =
@@ -261,7 +262,7 @@ class MqttV5PropertyBreadthCodecTest {
     @Test
     fun correlationDataEmitsExpectedWireBytes() {
         val msg = MqttV5Property.CorrelationData(data = BinaryData(byteArrayOf(0x10, 0x20, 0x30)))
-        val buffer = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         MqttV5PropertyCodec.encode(buffer, msg, EncodeContext.Empty)
         buffer.resetForRead()
         val out = ByteArray(buffer.remaining())
@@ -275,7 +276,7 @@ class MqttV5PropertyBreadthCodecTest {
         // Empty body → id(0x09) + len(00 00). Tests the
         // `@LengthPrefixed @UseCodec` zero-length boundary.
         val original = MqttV5Property.CorrelationData(data = BinaryData(ByteArray(0)))
-        val buffer = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         MqttV5PropertyCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         val decoded =
@@ -292,7 +293,7 @@ class MqttV5PropertyBreadthCodecTest {
         // shaped opaque body.
         val bytes = ByteArray(32) { (it and 0xFF).toByte() }
         val original = MqttV5Property.AuthenticationData(data = BinaryData(bytes))
-        val buffer = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         MqttV5PropertyCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         val decoded =
@@ -306,7 +307,7 @@ class MqttV5PropertyBreadthCodecTest {
     @Test
     fun authenticationDataEmitsExpectedWireBytes() {
         val msg = MqttV5Property.AuthenticationData(data = BinaryData(byteArrayOf(0x42, 0x55)))
-        val buffer = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         MqttV5PropertyCodec.encode(buffer, msg, EncodeContext.Empty)
         buffer.resetForRead()
         val out = ByteArray(buffer.remaining())
@@ -341,7 +342,7 @@ class MqttV5PropertyBreadthCodecTest {
         // value=300 fits in 2 VBI bytes: 300 = 0x12C → low7 = 0x2C with
         // continuation, high7 = 0x02. Wire emission: id(0x0B) low(0xAC)
         // high(0x02).
-        val buf = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         MqttV5PropertyCodec.encode(
             buf,
             MqttV5Property.SubscriptionIdentifier(value = 300u),
@@ -357,7 +358,7 @@ class MqttV5PropertyBreadthCodecTest {
     }
 
     private fun assertRoundTrip(original: MqttV5Property) {
-        val buffer = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         MqttV5PropertyCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         val decoded = MqttV5PropertyCodec.decode(buffer, DecodeContext.Empty)

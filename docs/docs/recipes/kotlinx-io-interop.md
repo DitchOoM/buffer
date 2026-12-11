@@ -50,7 +50,7 @@ import com.ditchoom.buffer.kotlinxio.asRawSink
 import kotlinx.io.buffered
 import kotlinx.io.writeString
 
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 val sink = buffer.asRawSink().buffered()
 sink.writeString("Hello, kotlinx-io!")
 sink.flush()
@@ -83,7 +83,7 @@ up, or the source reaching EOF.
 ```kotlin
 import com.ditchoom.buffer.kotlinxio.readInto
 
-val dst = BufferFactory.Default.allocate(4096)
+val dst = BufferFactory.Default.allocate(4096.bytes)
 val copied: Long = source.readInto(dst)      // fills dst, or stops at source EOF
 dst.resetForRead()
 ```

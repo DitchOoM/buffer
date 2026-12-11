@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -31,7 +32,7 @@ import kotlin.test.assertFailsWith
 class WideLengthDeferredFramePeekTest {
     /** `payloadLength` big-endian, then `flags` — the 5 fixed header bytes. */
     private fun headerOf(length: UInt): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUInt(length)
         buf.writeUByte(0u)
         return buf
@@ -60,7 +61,7 @@ class WideLengthDeferredFramePeekTest {
 
     @Test
     fun peekReportsCompleteForAWellFormedFrame() {
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUInt(2u)
         buf.writeUByte(0u)
         buf.writeString("hi")
@@ -80,7 +81,7 @@ class WideLengthDeferredFramePeekTest {
                 flags = 0x07u,
                 payload = TextPayload("hi"),
             )
-        val encoded = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val encoded = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         WideLengthDeferredFrameCodec.encode(encoded, value, EncodeContext.Empty)
         encoded.resetForRead()
         val stream = StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN)

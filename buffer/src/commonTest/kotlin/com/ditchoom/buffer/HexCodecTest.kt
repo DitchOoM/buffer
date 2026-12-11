@@ -229,12 +229,12 @@ class HexCodecTest {
     @Test
     fun encodesThroughPooledBufferWrappers() {
         BufferPool().let { pool ->
-            val src = pool.acquire(4)
+            val src = pool.acquire(4.bytes)
             src.writeByte(0xAB.toByte())
             src.writeByte(0xCD.toByte())
             src.resetForRead()
 
-            val dest = pool.acquire(4)
+            val dest = pool.acquire(4.bytes)
             src.encodeHexInto(dest)
             dest.resetForRead()
             assertEquals("abcd", dest.readString(4))
@@ -248,11 +248,11 @@ class HexCodecTest {
     @Test
     fun decodesThroughPooledBufferWrappers() {
         BufferPool().let { pool ->
-            val src = pool.acquire(4)
+            val src = pool.acquire(4.bytes)
             src.writeString("00ff")
             src.resetForRead()
 
-            val dest = pool.acquire(2)
+            val dest = pool.acquire(2.bytes)
             src.decodeHexInto(dest)
             dest.resetForRead()
             assertEquals(0x00, dest.readByte().toInt() and 0xFF)

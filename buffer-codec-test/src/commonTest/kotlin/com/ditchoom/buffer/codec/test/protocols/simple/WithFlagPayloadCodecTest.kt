@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -72,7 +73,7 @@ class WithFlagPayloadCodecTest {
 
     @Test
     fun decodePredicateFalseLeavesPayloadNull() {
-        val buf = BufferFactory.Default.allocate(1)
+        val buf = BufferFactory.Default.allocate(1.bytes)
         buf.writeByte(0)
         buf.resetForRead()
         val decoded = WithFlagPayloadCodec.decode(buf, DecodeContext.Empty)
@@ -82,7 +83,7 @@ class WithFlagPayloadCodecTest {
 
     @Test
     fun decodePredicateTrueReadsValueClassThenLengthPrefixedBody() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeByte(0x01.toByte())
         buf.writeShort(3.toShort())
         buf.writeString("hey")
@@ -120,7 +121,7 @@ class WithFlagPayloadCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            val one = BufferFactory.Default.allocate(1)
+            val one = BufferFactory.Default.allocate(1.bytes)
             one.writeByte(0)
             one.resetForRead()
             stream.append(one)
@@ -144,7 +145,7 @@ class WithFlagPayloadCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, WithFlagPayloadCodec.peekOutcome(stream))
 
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -154,7 +155,7 @@ class WithFlagPayloadCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -185,6 +186,6 @@ class WithFlagPayloadCodecTest {
 
     private fun encode(value: WithFlagPayload) =
         BufferFactory.Default
-            .allocate(256)
+            .allocate(256.bytes)
             .also { WithFlagPayloadCodec.encode(it, value, EncodeContext.Empty) }
 }

@@ -24,8 +24,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamReportsContentLength() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(104) // 13 Longs = 104 bytes
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(104.bytes) // 13 Longs = 104 bytes
             repeat(13) { source.writeLong(it.toLong()) }
             source.resetForRead()
 
@@ -35,8 +35,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamSplitsIntoCorrectChunkCount() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(100)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(100.bytes)
             repeat(100) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
@@ -50,8 +50,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamLastChunkIsMarkedCorrectly() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(50)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(50.bytes)
             repeat(50) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
@@ -67,8 +67,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamChunksHaveCorrectOffsets() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(100)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(100.bytes)
             repeat(100) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
@@ -83,8 +83,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamChunksContainCorrectData() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(10)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(10.bytes)
             repeat(10) { source.writeByte((it + 1).toByte()) }
             source.resetForRead()
 
@@ -101,8 +101,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamWithExactChunkSizeMultiple() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(100)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(100.bytes)
             repeat(100) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
@@ -115,8 +115,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamWithSingleByteChunks() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(5)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(5.bytes)
             repeat(5) { source.writeByte((it + 10).toByte()) }
             source.resetForRead()
 
@@ -131,8 +131,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamWithLargeChunkSize() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(50)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(50.bytes)
             repeat(50) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
@@ -151,8 +151,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamContentLengthMatchesTotalData() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            val source = BufferFactory.managed().allocate(123)
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            val source = BufferFactory.managed().allocate(123.bytes)
             repeat(123) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
@@ -172,8 +172,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferChunkHoldsBufferAndMetadata() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(100) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(100.bytes) { buffer ->
                 buffer.writeInt(0x12345678)
                 buffer.resetForRead()
 
@@ -187,8 +187,8 @@ class BufferStreamTests {
 
     @Test
     fun bufferChunkIsLastFalseForNonFinalChunks() =
-        withPool(defaultBufferSize = 1024) { pool ->
-            pool.withBuffer(100) { buffer ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
+            pool.withBuffer(100.bytes) { buffer ->
                 buffer.writeInt(0x12345678)
                 buffer.resetForRead()
 
@@ -203,7 +203,7 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorCreateWithPool() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         assertEquals(0, processor.available())
@@ -217,10 +217,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorAppendSingleChunk() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
 
@@ -234,11 +234,11 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorAppendMultipleChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         for (i in 0 until 3) {
-            val buffer = BufferFactory.managed().allocate(5)
+            val buffer = BufferFactory.managed().allocate(5.bytes)
             repeat(5) { buffer.writeByte((i * 5 + it).toByte()) }
             buffer.resetForRead()
             processor.append(buffer)
@@ -257,10 +257,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorAppendEmptyBuffer() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         buffer.resetForRead() // Empty buffer
 
         processor.append(buffer)
@@ -277,10 +277,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadByte() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(3)
+        val buffer = BufferFactory.managed().allocate(3.bytes)
         buffer.writeByte(0x11)
         buffer.writeByte(0x22)
         buffer.writeByte(0x33)
@@ -299,10 +299,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadUnsignedByte() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(2)
+        val buffer = BufferFactory.managed().allocate(2.bytes)
         buffer.writeByte(0xFF.toByte())
         buffer.writeByte(0x80.toByte())
         buffer.resetForRead()
@@ -322,10 +322,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekByte() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(3)
+        val buffer = BufferFactory.managed().allocate(3.bytes)
         buffer.writeByte(0x11)
         buffer.writeByte(0x22)
         buffer.writeByte(0x33)
@@ -348,10 +348,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekInt() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(8)
+        val buffer = BufferFactory.managed().allocate(8.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -369,10 +369,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekShort() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(4)
+        val buffer = BufferFactory.managed().allocate(4.bytes)
         buffer.writeShort(0x1122)
         buffer.writeShort(0x3344)
         buffer.resetForRead()
@@ -388,10 +388,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekMatches() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         buffer.writeByte(0x1f)
         buffer.writeByte(0x8b.toByte())
         buffer.writeByte(0x08)
@@ -412,10 +412,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadShort() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(4)
+        val buffer = BufferFactory.managed().allocate(4.bytes)
         buffer.writeShort(0x1122)
         buffer.writeShort(0x3344)
         buffer.resetForRead()
@@ -436,10 +436,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadInt() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(8)
+        val buffer = BufferFactory.managed().allocate(8.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -460,10 +460,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadLong() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(16)
+        val buffer = BufferFactory.managed().allocate(16.bytes)
         buffer.writeLong(0x1122334455667788L)
         buffer.writeLong(-0x1122334455667788L)
         buffer.resetForRead()
@@ -484,10 +484,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadBufferContiguous() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             val processor = StreamProcessor.create(pool)
 
-            val buffer = BufferFactory.managed().allocate(20)
+            val buffer = BufferFactory.managed().allocate(20.bytes)
             repeat(20) { buffer.writeByte(it.toByte()) }
             buffer.resetForRead()
 
@@ -505,15 +505,15 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadBufferAcrossChunks() =
-        withPool(defaultBufferSize = 1024) { pool ->
+        withPool(defaultBufferSize = 1024.bytes) { pool ->
             val processor = StreamProcessor.create(pool)
 
-            val buffer1 = BufferFactory.managed().allocate(5)
+            val buffer1 = BufferFactory.managed().allocate(5.bytes)
             repeat(5) { buffer1.writeByte(it.toByte()) }
             buffer1.resetForRead()
             processor.append(buffer1)
 
-            val buffer2 = BufferFactory.managed().allocate(5)
+            val buffer2 = BufferFactory.managed().allocate(5.bytes)
             repeat(5) { buffer2.writeByte((it + 5).toByte()) }
             buffer2.resetForRead()
             processor.append(buffer2)
@@ -534,10 +534,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorSkip() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
 
@@ -553,16 +553,16 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorSkipAcrossChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Append two chunks of 5 bytes each
-        val buffer1 = BufferFactory.managed().allocate(5)
+        val buffer1 = BufferFactory.managed().allocate(5.bytes)
         repeat(5) { buffer1.writeByte(it.toByte()) }
         buffer1.resetForRead()
         processor.append(buffer1)
 
-        val buffer2 = BufferFactory.managed().allocate(5)
+        val buffer2 = BufferFactory.managed().allocate(5.bytes)
         repeat(5) { buffer2.writeByte((it + 5).toByte()) }
         buffer2.resetForRead()
         processor.append(buffer2)
@@ -582,11 +582,11 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReleaseWithPooledBuffers() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10)
         val processor = StreamProcessor.create(pool)
 
         // Acquire and append pooled buffer
-        val buffer = pool.acquire(100)
+        val buffer = pool.acquire(100.bytes)
         buffer.writeLong(0x1122334455667788L)
         buffer.resetForRead()
         processor.append(buffer)
@@ -603,10 +603,10 @@ class BufferStreamTests {
 
     @Test
     fun readBufferScopedPartialSliceReturnsChunkToPool() {
-        val pool = BufferPool(defaultBufferSize = 64, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 64.bytes, maxPoolSize = 10)
         val processor = StreamProcessor.create(pool)
 
-        val chunk = pool.acquire(8)
+        val chunk = pool.acquire(8.bytes)
         chunk.writeInt(0x11223344)
         chunk.writeInt(0x55667788)
         chunk.resetForRead()
@@ -631,17 +631,17 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadIntSpanningChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Create two chunks where the Int spans the boundary
-        val buffer1 = BufferFactory.managed().allocate(2)
+        val buffer1 = BufferFactory.managed().allocate(2.bytes)
         buffer1.writeByte(0x11)
         buffer1.writeByte(0x22)
         buffer1.resetForRead()
         processor.append(buffer1)
 
-        val buffer2 = BufferFactory.managed().allocate(2)
+        val buffer2 = BufferFactory.managed().allocate(2.bytes)
         buffer2.writeByte(0x33)
         buffer2.writeByte(0x44)
         buffer2.resetForRead()
@@ -655,16 +655,16 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadShortSpanningChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Create two chunks where the Short spans the boundary
-        val buffer1 = BufferFactory.managed().allocate(1)
+        val buffer1 = BufferFactory.managed().allocate(1.bytes)
         buffer1.writeByte(0x11)
         buffer1.resetForRead()
         processor.append(buffer1)
 
-        val buffer2 = BufferFactory.managed().allocate(1)
+        val buffer2 = BufferFactory.managed().allocate(1.bytes)
         buffer2.writeByte(0x22)
         buffer2.resetForRead()
         processor.append(buffer2)
@@ -677,18 +677,18 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadLongSpanningChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Create chunks where the Long spans boundaries
-        val buffer1 = BufferFactory.managed().allocate(3)
+        val buffer1 = BufferFactory.managed().allocate(3.bytes)
         buffer1.writeByte(0x11)
         buffer1.writeByte(0x22)
         buffer1.writeByte(0x33)
         buffer1.resetForRead()
         processor.append(buffer1)
 
-        val buffer2 = BufferFactory.managed().allocate(5)
+        val buffer2 = BufferFactory.managed().allocate(5.bytes)
         buffer2.writeByte(0x44)
         buffer2.writeByte(0x55)
         buffer2.writeByte(0x66)
@@ -709,9 +709,9 @@ class BufferStreamTests {
 
     @Test
     fun collectToBufferCombinesChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
 
-        val source = BufferFactory.managed().allocate(20)
+        val source = BufferFactory.managed().allocate(20.bytes)
         repeat(20) { source.writeByte(it.toByte()) }
         source.resetForRead()
 
@@ -732,10 +732,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorEmptyAfterFullConsumption() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(4)
+        val buffer = BufferFactory.managed().allocate(4.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
 
@@ -750,7 +750,7 @@ class BufferStreamTests {
 
     @Test
     fun bufferStreamEmptySource() {
-        val source = BufferFactory.managed().allocate(0)
+        val source = BufferFactory.managed().allocate(0.bytes)
         source.resetForRead()
 
         val stream = BufferStream(source, chunkSize = 10)
@@ -767,18 +767,18 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekByteAcrossChunkBoundary() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // First chunk with 2 bytes
-        val buffer1 = BufferFactory.managed().allocate(2)
+        val buffer1 = BufferFactory.managed().allocate(2.bytes)
         buffer1.writeByte(0xAA.toByte())
         buffer1.writeByte(0xBB.toByte())
         buffer1.resetForRead()
         processor.append(buffer1)
 
         // Second chunk with 2 bytes
-        val buffer2 = BufferFactory.managed().allocate(2)
+        val buffer2 = BufferFactory.managed().allocate(2.bytes)
         buffer2.writeByte(0xCC.toByte())
         buffer2.writeByte(0xDD.toByte())
         buffer2.resetForRead()
@@ -799,17 +799,17 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekIntAcrossChunkBoundary() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // First chunk with 1 byte
-        val buffer1 = BufferFactory.managed().allocate(1)
+        val buffer1 = BufferFactory.managed().allocate(1.bytes)
         buffer1.writeByte(0x11)
         buffer1.resetForRead()
         processor.append(buffer1)
 
         // Second chunk with 3 bytes
-        val buffer2 = BufferFactory.managed().allocate(3)
+        val buffer2 = BufferFactory.managed().allocate(3.bytes)
         buffer2.writeByte(0x22)
         buffer2.writeByte(0x33)
         buffer2.writeByte(0x44)
@@ -826,17 +826,17 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekShortAcrossChunkBoundary() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // First chunk with 1 byte
-        val buffer1 = BufferFactory.managed().allocate(1)
+        val buffer1 = BufferFactory.managed().allocate(1.bytes)
         buffer1.writeByte(0xAB.toByte())
         buffer1.resetForRead()
         processor.append(buffer1)
 
         // Second chunk with 1 byte
-        val buffer2 = BufferFactory.managed().allocate(1)
+        val buffer2 = BufferFactory.managed().allocate(1.bytes)
         buffer2.writeByte(0xCD.toByte())
         buffer2.resetForRead()
         processor.append(buffer2)
@@ -851,16 +851,16 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorPeekMatchesAcrossChunkBoundary() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Split pattern across chunks
-        val buffer1 = BufferFactory.managed().allocate(1)
+        val buffer1 = BufferFactory.managed().allocate(1.bytes)
         buffer1.writeByte(0x1f)
         buffer1.resetForRead()
         processor.append(buffer1)
 
-        val buffer2 = BufferFactory.managed().allocate(2)
+        val buffer2 = BufferFactory.managed().allocate(2.bytes)
         buffer2.writeByte(0x8b.toByte())
         buffer2.writeByte(0x08)
         buffer2.resetForRead()
@@ -878,11 +878,11 @@ class BufferStreamTests {
     fun streamProcessorReadIntAtVariousBoundaryPositions() {
         // Test Int read when boundary falls at every possible position within the 4 bytes
         for (boundary in 1..3) {
-            val pool = BufferPool(defaultBufferSize = 1024)
+            val pool = BufferPool(defaultBufferSize = 1024.bytes)
             val processor = StreamProcessor.create(pool)
 
             // First chunk
-            val buffer1 = BufferFactory.managed().allocate(boundary)
+            val buffer1 = BufferFactory.managed().allocate(boundary.bytes)
             for (i in 0 until boundary) {
                 buffer1.writeByte((0x11 + i * 0x11).toByte())
             }
@@ -890,7 +890,7 @@ class BufferStreamTests {
             processor.append(buffer1)
 
             // Second chunk
-            val buffer2 = BufferFactory.managed().allocate(4 - boundary)
+            val buffer2 = BufferFactory.managed().allocate((4 - boundary).bytes)
             for (i in boundary until 4) {
                 buffer2.writeByte((0x11 + i * 0x11).toByte())
             }
@@ -908,11 +908,11 @@ class BufferStreamTests {
     fun streamProcessorReadLongAtVariousBoundaryPositions() {
         // Test Long read when boundary falls at every possible position
         for (boundary in 1..7) {
-            val pool = BufferPool(defaultBufferSize = 1024)
+            val pool = BufferPool(defaultBufferSize = 1024.bytes)
             val processor = StreamProcessor.create(pool)
 
             // First chunk
-            val buffer1 = BufferFactory.managed().allocate(boundary)
+            val buffer1 = BufferFactory.managed().allocate(boundary.bytes)
             val bytes = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88.toByte())
             for (i in 0 until boundary) {
                 buffer1.writeByte(bytes[i])
@@ -921,7 +921,7 @@ class BufferStreamTests {
             processor.append(buffer1)
 
             // Second chunk
-            val buffer2 = BufferFactory.managed().allocate(8 - boundary)
+            val buffer2 = BufferFactory.managed().allocate((8 - boundary).bytes)
             for (i in boundary until 8) {
                 buffer2.writeByte(bytes[i])
             }
@@ -937,10 +937,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadBufferExactlyOneChunk() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
         processor.append(buffer)
@@ -956,10 +956,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadBufferZeroBytes() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
         processor.append(buffer)
@@ -975,15 +975,15 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorSkipExactlyOneChunk() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer1 = BufferFactory.managed().allocate(5)
+        val buffer1 = BufferFactory.managed().allocate(5.bytes)
         repeat(5) { buffer1.writeByte(it.toByte()) }
         buffer1.resetForRead()
         processor.append(buffer1)
 
-        val buffer2 = BufferFactory.managed().allocate(5)
+        val buffer2 = BufferFactory.managed().allocate(5.bytes)
         repeat(5) { buffer2.writeByte((it + 5).toByte()) }
         buffer2.resetForRead()
         processor.append(buffer2)
@@ -999,10 +999,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorSkipAllData() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
         processor.append(buffer)
@@ -1016,12 +1016,12 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorMultipleChunksReadBuffer() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Create 4 small chunks of 3 bytes each
         for (chunkIdx in 0 until 4) {
-            val buffer = BufferFactory.managed().allocate(3)
+            val buffer = BufferFactory.managed().allocate(3.bytes)
             for (i in 0 until 3) {
                 buffer.writeByte((chunkIdx * 3 + i).toByte())
             }
@@ -1046,10 +1046,10 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadAfterPartialConsumption() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(8)
+        val buffer = BufferFactory.managed().allocate(8.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -1069,11 +1069,11 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorChunkReleasedAfterConsumption() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10)
         val processor = StreamProcessor.create(pool)
 
         // Use pooled buffer
-        val buffer = pool.acquire(100)
+        val buffer = pool.acquire(100.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
         processor.append(buffer)
@@ -1090,17 +1090,17 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadByteExhaustingChunk() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // First chunk with single byte
-        val buffer1 = BufferFactory.managed().allocate(1)
+        val buffer1 = BufferFactory.managed().allocate(1.bytes)
         buffer1.writeByte(0x11)
         buffer1.resetForRead()
         processor.append(buffer1)
 
         // Second chunk
-        val buffer2 = BufferFactory.managed().allocate(1)
+        val buffer2 = BufferFactory.managed().allocate(1.bytes)
         buffer2.writeByte(0x22)
         buffer2.resetForRead()
         processor.append(buffer2)
@@ -1121,17 +1121,17 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorSimulatesProtocolParsing() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Simulate receiving a message: 4-byte length prefix + payload
         val messageLength = 10
-        val header = BufferFactory.managed().allocate(4)
+        val header = BufferFactory.managed().allocate(4.bytes)
         header.writeInt(messageLength)
         header.resetForRead()
         processor.append(header)
 
-        val payload = BufferFactory.managed().allocate(messageLength)
+        val payload = BufferFactory.managed().allocate(messageLength.bytes)
         repeat(messageLength) { payload.writeByte((it + 1).toByte()) }
         payload.resetForRead()
         processor.append(payload)
@@ -1154,14 +1154,14 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorSimulatesFragmentedNetworkIO() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Simulate fragmented arrival: message header split across packets
         // Message format: 2-byte length + payload
 
         // First fragment: partial header (1 byte)
-        val frag1 = BufferFactory.managed().allocate(1)
+        val frag1 = BufferFactory.managed().allocate(1.bytes)
         frag1.writeByte(0x00) // High byte of length
         frag1.resetForRead()
         processor.append(frag1)
@@ -1169,7 +1169,7 @@ class BufferStreamTests {
         assertEquals(1, processor.available())
 
         // Second fragment: rest of header + partial payload
-        val frag2 = BufferFactory.managed().allocate(4)
+        val frag2 = BufferFactory.managed().allocate(4.bytes)
         frag2.writeByte(0x05) // Low byte of length (length = 5)
         frag2.writeByte(0x11)
         frag2.writeByte(0x22)
@@ -1184,7 +1184,7 @@ class BufferStreamTests {
         assertEquals(5, length)
 
         // Third fragment: rest of payload
-        val frag3 = BufferFactory.managed().allocate(2)
+        val frag3 = BufferFactory.managed().allocate(2.bytes)
         frag3.writeByte(0x44)
         frag3.writeByte(0x55)
         frag3.resetForRead()
@@ -1206,12 +1206,12 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorManySmallChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Simulate worst case: single-byte chunks
         for (i in 0 until 20) {
-            val buffer = BufferFactory.managed().allocate(1)
+            val buffer = BufferFactory.managed().allocate(1.bytes)
             buffer.writeByte(i.toByte())
             buffer.resetForRead()
             processor.append(buffer)
@@ -1241,12 +1241,12 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorBuilderCreatesProcessor() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.builder(pool).build()
 
         assertEquals(0, processor.available())
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
 
@@ -1260,7 +1260,7 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorBuilderCreatesSuspendingProcessor() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.builder(pool).buildSuspending()
 
         assertEquals(0, processor.available())
@@ -1274,9 +1274,9 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadBufferExactChunkSizeDataRemainsValid() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         buffer.writeInt(0x12345678)
         buffer.writeInt(0x9ABCDEF0.toInt())
         buffer.resetForRead()
@@ -1291,9 +1291,9 @@ class BufferStreamTests {
 
     @Test
     fun streamProcessorReadBufferPartialThenExactRemainder() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -1312,9 +1312,9 @@ class BufferStreamTests {
 
     @Test
     fun readBufferScopedExactChunkReturnsCorrectData() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         buffer.writeInt(0x12345678)
         buffer.writeInt(0x9ABCDEF0.toInt())
         buffer.resetForRead()
@@ -1331,9 +1331,9 @@ class BufferStreamTests {
 
     @Test
     fun readBufferScopedPartialChunkReturnsCorrectData() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -1348,12 +1348,12 @@ class BufferStreamTests {
 
     @Test
     fun readBufferScopedMultiChunkReturnsCorrectData() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
-        val buf1 = BufferFactory.Default.allocate(4)
+        val buf1 = BufferFactory.Default.allocate(4.bytes)
         buf1.writeInt(0x11223344)
         buf1.resetForRead()
-        val buf2 = BufferFactory.Default.allocate(4)
+        val buf2 = BufferFactory.Default.allocate(4.bytes)
         buf2.writeInt(0x55667788)
         buf2.resetForRead()
         processor.append(buf1)
@@ -1379,11 +1379,11 @@ class BufferStreamTests {
 
     @Test
     fun readBufferAfterSkipHasCorrectRemaining() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Append a 10-byte chunk
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte((it + 0x30).toByte()) } // '0','1',...,'9'
         buffer.resetForRead()
         processor.append(buffer)
@@ -1406,13 +1406,13 @@ class BufferStreamTests {
 
     @Test
     fun readBufferAfterSkipWorksWithReadString() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Simulate a frame: 2-byte header + text payload
         val header = byteArrayOf(0x81.toByte(), 0x05)
         val text = "Hello"
-        val buffer = BufferFactory.managed().allocate(header.size + text.length)
+        val buffer = BufferFactory.managed().allocate((header.size + text.length).bytes)
         buffer.writeBytes(header)
         buffer.writeString(text)
         buffer.resetForRead()
@@ -1433,10 +1433,10 @@ class BufferStreamTests {
 
     @Test
     fun readBufferAfterPartialReadHasCorrectData() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         repeat(10) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
         processor.append(buffer)
@@ -1458,11 +1458,11 @@ class BufferStreamTests {
 
     @Test
     fun readBufferSliceAfterSkipHasCorrectData() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Append a 20-byte chunk
-        val buffer = BufferFactory.managed().allocate(20)
+        val buffer = BufferFactory.managed().allocate(20.bytes)
         repeat(20) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
         processor.append(buffer)

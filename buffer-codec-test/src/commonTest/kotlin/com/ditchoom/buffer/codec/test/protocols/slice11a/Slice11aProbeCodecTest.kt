@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.slice11a
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -116,11 +117,11 @@ class Slice11aProbeCodecTest {
 
     private fun encode(value: ProbeConditional) =
         BufferFactory.Default
-            .allocate(32, ByteOrder.BIG_ENDIAN)
+            .allocate(32.bytes, ByteOrder.BIG_ENDIAN)
             .also { ProbeConditionalCodec.encode(it, value, EncodeContext.Empty) }
 
     private fun encode(value: ProbeRemainingBytesList) =
         BufferFactory.Default
-            .allocate(32, ByteOrder.BIG_ENDIAN)
+            .allocate(32.bytes, ByteOrder.BIG_ENDIAN)
             .also { ProbeRemainingBytesListCodec.encode(it, value, EncodeContext.Empty) }
 }

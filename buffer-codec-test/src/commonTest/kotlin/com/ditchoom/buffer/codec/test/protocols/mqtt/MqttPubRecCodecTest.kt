@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqtt
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -64,7 +65,7 @@ class MqttPubRecCodecTest {
 
     @Test
     fun decodeRestoresBufferLimitAfterCompletion() {
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x50)
         buf.writeByte(0x02)
         buf.writeShort(0x0001.toShort())
@@ -115,7 +116,7 @@ class MqttPubRecCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -125,7 +126,7 @@ class MqttPubRecCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -148,7 +149,7 @@ class MqttPubRecCodecTest {
 
     private fun bigEndianBufferOf(wire: ByteArray) =
         BufferFactory.Default
-            .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+            .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
             .also { it.writeBytes(wire) }
             .also { it.resetForRead() }
 

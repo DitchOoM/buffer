@@ -31,10 +31,10 @@ LinearBuffer's main advantage is **JavaScript interoperability**, not raw speed.
 
 ```kotlin
 // Use Heap for high-frequency allocations (compute-heavy workloads)
-val computeBuffer = BufferFactory.managed().allocate(1024)
+val computeBuffer = BufferFactory.managed().allocate(1024.bytes)
 
 // Use Default for JS interop (shares memory with JavaScript)
-val interopBuffer = BufferFactory.Default.allocate(1024)
+val interopBuffer = BufferFactory.Default.allocate(1024.bytes)
 ```
 
 ## Performance
@@ -144,12 +144,12 @@ WASM is the only target where the default allocation must be released.
 
 ```kotlin
 // CORRECT — the block is returned to the allocator on scope exit
-BufferFactory.Default.allocate(4096).use { buffer ->
+BufferFactory.Default.allocate(4096.bytes).use { buffer ->
     buffer.writeInt(42)
 }
 
 // LEAKS on WASM — nothing reclaims this, and the pool is finite
-val buffer = BufferFactory.Default.allocate(4096)
+val buffer = BufferFactory.Default.allocate(4096.bytes)
 buffer.writeInt(42)
 ```
 
@@ -185,11 +185,11 @@ The single-argument `configureWasmMemory(initialSizeMB)` was removed in 7.0; pas
 
 ```kotlin
 // Good: Long-lived buffer for JS interop
-val wsBuffer = BufferFactory.Default.allocate(8192)
+val wsBuffer = BufferFactory.Default.allocate(8192.bytes)
 
 // Good: High-frequency allocations using managed factory
 val managed = BufferFactory.managed()
-val computeBuffer = managed.allocate(1024)
+val computeBuffer = managed.allocate(1024.bytes)
 ```
 
 ## JavaScript Interoperability
@@ -198,7 +198,7 @@ LinearBuffer enables zero-copy data sharing between Kotlin/WASM and JavaScript:
 
 ```kotlin
 // Kotlin side: allocate in linear memory and get offset for JS
-val buffer = BufferFactory.Default.allocate(1024) as LinearBuffer
+val buffer = BufferFactory.Default.allocate(1024.bytes) as LinearBuffer
 buffer.writeInt(42)
 buffer.writeString("Hello from WASM")
 
@@ -272,7 +272,7 @@ Kotlin/WASM Module    SSL WASM Module     Compression Module
 
 ```kotlin
 // Standard usage - API is identical to other platforms
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(42)
 buffer.writeLong(123456789L)
 buffer.writeString("Hello WASM")
@@ -288,7 +288,7 @@ val s = buffer.readString(10)
 Convert buffers to WASM-native `LinearBuffer` for JavaScript interop:
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeBytes(data)
 buffer.resetForRead()
 
@@ -316,7 +316,7 @@ WASM has two memory spaces: WasmGC heap (where `ByteArray` lives) and linear mem
 
 ```kotlin
 // Kotlin side
-val buffer = BufferFactory.Default.allocate(1024) as LinearBuffer
+val buffer = BufferFactory.Default.allocate(1024.bytes) as LinearBuffer
 buffer.writeInt(42)
 buffer.writeString("Hello from WASM")
 buffer.resetForRead()

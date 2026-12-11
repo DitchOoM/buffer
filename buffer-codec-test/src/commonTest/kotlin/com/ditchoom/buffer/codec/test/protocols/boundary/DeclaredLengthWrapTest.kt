@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -41,7 +42,7 @@ class DeclaredLengthWrapTest {
         ByteArray(8) { i -> (value ushr (8 * (7 - i))).toByte() }.also { it[0] = (it[0].toInt() or 0xC0).toByte() }
 
     private fun bufferOf(data: ByteArray): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(data.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(data.size.bytes, ByteOrder.BIG_ENDIAN)
         for (b in data) buf.writeByte(b)
         buf.resetForRead()
         return buf

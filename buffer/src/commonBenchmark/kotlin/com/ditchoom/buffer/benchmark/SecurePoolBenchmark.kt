@@ -68,10 +68,10 @@ open class SecurePoolBenchmark {
         secureDeterministic = WipeFactory(BufferFactory.deterministic())
         secureFixedPool =
             WipeFactory(BufferFactory.deterministic())
-                .withPooling(BufferPool(defaultBufferSize = keySize, factory = BufferFactory.deterministic()))
+                .withPooling(BufferPool(defaultBufferSize = keySize.bytes, factory = BufferFactory.deterministic()))
         secureSharedPool =
             WipeFactory(BufferFactory.Default)
-                .withPooling(BufferPool(defaultBufferSize = sharedSize, factory = BufferFactory.Default))
+                .withPooling(BufferPool(defaultBufferSize = sharedSize.bytes, factory = BufferFactory.Default))
         plainDeterministic = BufferFactory.deterministic()
     }
 

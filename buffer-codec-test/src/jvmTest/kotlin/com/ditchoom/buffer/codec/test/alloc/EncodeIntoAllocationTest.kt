@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.alloc
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -29,7 +30,7 @@ class EncodeIntoAllocationTest {
     private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
     private fun blob(size: Int): Blob {
-        val b = heap.allocate(size)
+        val b = heap.allocate(size.bytes)
         repeat(size) { b.writeByte(it.toByte()) }
         b.resetForRead()
         return Blob(b)
@@ -74,7 +75,7 @@ class EncodeIntoAllocationTest {
 
     @Test
     fun allExactCodecsEncodeIntoWithoutAllocating() {
-        for (destination in listOf(heap.allocate(4096), BufferFactory.Default.allocate(4096))) {
+        for (destination in listOf(heap.allocate(4096.bytes), BufferFactory.Default.allocate(4096.bytes))) {
             for ((label, packet) in packets) {
                 repeat(WARMUP) {
                     destination.position(0)

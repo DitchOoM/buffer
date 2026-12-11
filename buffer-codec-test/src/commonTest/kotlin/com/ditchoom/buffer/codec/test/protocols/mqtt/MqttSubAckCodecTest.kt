@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqtt
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -130,7 +131,7 @@ class MqttSubAckCodecTest {
     fun decodeRestoresBufferLimitAfterCompletion() {
         // Decode sets the buffer's limit to bound subsequent fields,
         // then restores via try/finally. Caller observes original limit.
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x90.toByte())
         buf.writeByte(0x03)
         buf.writeShort(0x0001.toShort())
@@ -273,7 +274,7 @@ class MqttSubAckCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -283,7 +284,7 @@ class MqttSubAckCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -307,14 +308,14 @@ class MqttSubAckCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             // Drip in just the first byte: NeedsMoreData (need at least header + 1 var-int byte).
-            val b1 = BufferFactory.Default.allocate(1)
+            val b1 = BufferFactory.Default.allocate(1.bytes)
             b1.writeByte(encoded.readByte())
             b1.resetForRead()
             stream.append(b1)
             assertEquals(PeekOutcome.NeedsMoreData, MqttPacketSubAckCodec.peekOutcome(stream))
 
             // Second byte is the first var-int byte (continuation bit set since 200 > 127).
-            val b2 = BufferFactory.Default.allocate(1)
+            val b2 = BufferFactory.Default.allocate(1.bytes)
             b2.writeByte(encoded.readByte())
             b2.resetForRead()
             stream.append(b2)
@@ -325,7 +326,7 @@ class MqttSubAckCodecTest {
             )
 
             // Third byte completes the var-int. peek can now compute total.
-            val b3 = BufferFactory.Default.allocate(1)
+            val b3 = BufferFactory.Default.allocate(1.bytes)
             b3.writeByte(encoded.readByte())
             b3.resetForRead()
             stream.append(b3)
@@ -337,13 +338,13 @@ class MqttSubAckCodecTest {
 
             // Drip-feed the rest, asserting NeedsMoreData until the final byte.
             while (encoded.remaining() > 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
                 assertEquals(PeekOutcome.NeedsMoreData, MqttPacketSubAckCodec.peekOutcome(stream))
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -414,13 +415,13 @@ class MqttSubAckCodecTest {
                 "${case.name} wireSize",
             )
 
-            val outBuf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+            val outBuf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
             case.codec.encode(outBuf, case.singleton, EncodeContext.Empty)
             outBuf.resetForRead()
             assertEquals(1, outBuf.remaining(), "${case.name} encoded byte count")
             assertEquals(case.expectedWireByte, outBuf.readByte(), "${case.name} discriminator byte")
 
-            val inBuf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+            val inBuf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
             inBuf.writeByte(case.expectedWireByte)
             inBuf.resetForRead()
             assertEquals(
@@ -438,7 +439,7 @@ class MqttSubAckCodecTest {
                     (case.codec as FrameDetector).peekOutcome(stream),
                     "${case.name} peek with empty stream",
                 )
-                val byteBuf = BufferFactory.Default.allocate(1, ByteOrder.BIG_ENDIAN)
+                val byteBuf = BufferFactory.Default.allocate(1.bytes, ByteOrder.BIG_ENDIAN)
                 byteBuf.writeByte(case.expectedWireByte)
                 byteBuf.resetForRead()
                 stream.append(byteBuf)
@@ -474,7 +475,7 @@ class MqttSubAckCodecTest {
 
     private fun bigEndianBufferOf(wire: ByteArray) =
         BufferFactory.Default
-            .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+            .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
             .also { it.writeBytes(wire) }
             .also { it.resetForRead() }
 

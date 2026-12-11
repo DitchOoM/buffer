@@ -370,16 +370,16 @@ v4 fixes all of these with a cleaner, more composable API.
 
 ```kotlin
 // Direct memory
-val buf = PlatformBuffer.allocate(1024, AllocationZone.Direct)
+val buf = PlatformBuffer.allocate(1024.bytes, AllocationZone.Direct)
 
 // Heap memory
-val buf = PlatformBuffer.allocate(1024, AllocationZone.Heap)
+val buf = PlatformBuffer.allocate(1024.bytes, AllocationZone.Heap)
 
 // Shared memory (Android IPC)
-val buf = PlatformBuffer.allocate(1024, AllocationZone.SharedMemory)
+val buf = PlatformBuffer.allocate(1024.bytes, AllocationZone.SharedMemory)
 
 // Custom zone (rare)
-val buf = PlatformBuffer.allocate(1024, object : AllocationZone.Custom {
+val buf = PlatformBuffer.allocate(1024.bytes, object : AllocationZone.Custom {
     override fun allocate(size: Int): PlatformBuffer = ...
 })
 ```
@@ -388,13 +388,13 @@ val buf = PlatformBuffer.allocate(1024, object : AllocationZone.Custom {
 
 ```kotlin
 // Direct/native memory (platform-optimal default)
-val buf = BufferFactory.Default.allocate(1024)
+val buf = BufferFactory.Default.allocate(1024.bytes)
 
 // Heap memory
-val buf = BufferFactory.managed().allocate(1024)
+val buf = BufferFactory.managed().allocate(1024.bytes)
 
 // Shared memory (Android IPC)
-val buf = BufferFactory.shared().allocate(1024)
+val buf = BufferFactory.shared().allocate(1024.bytes)
 
 // Custom factory — just implement the interface
 class MyFactory : BufferFactory {
@@ -430,7 +430,7 @@ fun writeTo(buffer: WriteBuffer) { ... }
 
 ```kotlin
 // No built-in deterministic cleanup — relied on GC
-val buf = PlatformBuffer.allocate(1024, AllocationZone.Direct)
+val buf = PlatformBuffer.allocate(1024.bytes, AllocationZone.Direct)
 // Hope the GC collects it before OOM...
 ```
 
@@ -438,7 +438,7 @@ val buf = PlatformBuffer.allocate(1024, AllocationZone.Direct)
 
 ```kotlin
 // Explicit cleanup with CloseableBuffer
-val buf = BufferFactory.deterministic().allocate(1024)
+val buf = BufferFactory.deterministic().allocate(1024.bytes)
 buf.use {
     it.writeInt(42)
     it.resetForRead()
@@ -446,8 +446,8 @@ buf.use {
 } // Memory freed here, guaranteed
 
 // Multiple buffers each get their own deterministic lifetime
-BufferFactory.deterministic().allocate(4096).use { a ->
-    BufferFactory.deterministic().allocate(8192).use { b ->
+BufferFactory.deterministic().allocate(4096.bytes).use { a ->
+    BufferFactory.deterministic().allocate(8192.bytes).use { b ->
         // ... use buffers ...
     } // b freed here
 } // a freed here
@@ -490,7 +490,7 @@ val nativeBuffer: NativeBuffer = nativeData.nativeBuffer // Linux
 ```kotlin
 // SuspendCloseable required coroutine context
 suspend fun process() {
-    val scoped = ScopedBuffer.allocate(1024)
+    val scoped = ScopedBuffer.allocate(1024.bytes)
     try {
         // ... use buffer ...
     } finally {
@@ -504,7 +504,7 @@ suspend fun process() {
 ```kotlin
 // CloseableBuffer works anywhere — no coroutines required
 fun process() {
-    BufferFactory.deterministic().allocate(1024).use { buffer ->
+    BufferFactory.deterministic().allocate(1024.bytes).use { buffer ->
         buffer.writeInt(42)
         buffer.resetForRead()
         buffer.readInt()
@@ -534,7 +534,7 @@ pool.withBuffer(1024) { buffer ->
 
 // Or compose with any factory
 val pooledFactory = BufferFactory.Default.withPooling(pool)
-val buf = pooledFactory.allocate(1024) // From pool if available
+val buf = pooledFactory.allocate(1024.bytes) // From pool if available
 ```
 
 ## Search and Comparison

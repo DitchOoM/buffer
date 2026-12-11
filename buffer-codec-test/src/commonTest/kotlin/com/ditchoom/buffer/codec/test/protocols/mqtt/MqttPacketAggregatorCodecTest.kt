@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqtt
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
@@ -209,7 +210,7 @@ class MqttPacketAggregatorCodecTest {
         // that will never gain a sealed variant. The aggregator's
         // catch-all `else` branch matches the standard dispatcher's
         // row-17 attribution.
-        val buf = BufferFactory.Default.allocate(1).also { it.writeByte(0xF0.toByte()) }
+        val buf = BufferFactory.Default.allocate(1.bytes).also { it.writeByte(0xF0.toByte()) }
         buf.resetForRead()
         val ex =
             assertFailsWith<DecodeException> {

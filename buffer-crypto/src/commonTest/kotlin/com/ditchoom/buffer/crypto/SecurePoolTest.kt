@@ -48,7 +48,7 @@ class SecurePoolTest {
     @Test
     fun secureInnermostPooled_wipesAndReturnsToPool() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         // secure() is the delegate; withPooling borrows from the pool and decorates the borrow.
         val factory = BufferFactory.managed().secure().withPooling(pool)
 
@@ -65,7 +65,7 @@ class SecurePoolTest {
     @Test
     fun secureOutermostPooled_wipesAndReturnsToPool() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         // Opposite order: pool first, then secure on the outside.
         val factory = BufferFactory.managed().withPooling(pool).secure()
 
@@ -83,7 +83,7 @@ class SecurePoolTest {
     fun bothOrders_reuseTheSamePooledBacking() {
         // Prove the buffer actually returns to the pool and is reused (pool hit), not re-allocated.
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         val factory = BufferFactory.managed().secure().withPooling(pool)
 
         factory.allocate(16.bytes).also { it.writeAllFF(16) }.freeNativeMemory()
@@ -116,7 +116,7 @@ class SecurePoolTest {
     @Test
     fun nonSecurePooling_isNotWrappedAndNotWiped() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         val factory = BufferFactory.managed().withPooling(pool)
 
         val buf = factory.allocate(16.bytes)
@@ -136,7 +136,7 @@ class SecurePoolTest {
     fun byteOrderMismatch_fallsBackToFreshSecureBuffer() {
         val raws = CapturingFactory()
         // Pool hands out BIG_ENDIAN buffers; request LITTLE_ENDIAN to force the fallback path.
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
         val factory = BufferFactory.managed().secure().withPooling(pool)
 
         val buf = factory.allocate(16.bytes, ByteOrder.LITTLE_ENDIAN)
@@ -154,14 +154,14 @@ class SecurePoolTest {
             BufferFactory
                 .managed()
                 .secure(maxAllocationBytes = 64.bytes)
-                .withPooling(BufferPool(defaultBufferSize = 16, factory = BufferFactory.managed()))
+                .withPooling(BufferPool(defaultBufferSize = 16.bytes, factory = BufferFactory.managed()))
         innermost.allocate(128.bytes).freeNativeMemory() // does not throw
 
         // secure() outermost: the cap is enforced before delegating to the pool.
         val outermost =
             BufferFactory
                 .managed()
-                .withPooling(BufferPool(defaultBufferSize = 16, factory = BufferFactory.managed()))
+                .withPooling(BufferPool(defaultBufferSize = 16.bytes, factory = BufferFactory.managed()))
                 .secure(maxAllocationBytes = 64.bytes)
         assertFailsWith<IllegalArgumentException> { outermost.allocate(128.bytes) }
     }
@@ -171,7 +171,7 @@ class SecurePoolTest {
     @Test
     fun withSecureBuffer_zeroInitsWipesAndReturns() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
 
         pool.withSecureBuffer(16.bytes) { buf ->
             buf.assertAllZero(16) // zero-init on borrow
@@ -191,7 +191,7 @@ class SecurePoolTest {
     @Test
     fun withSecureBuffer_wipesEvenWhenBlockThrows() {
         val raws = CapturingFactory()
-        val pool = BufferPool(defaultBufferSize = 16, factory = raws)
+        val pool = BufferPool(defaultBufferSize = 16.bytes, factory = raws)
 
         assertFailsWith<IllegalStateException> {
             pool.withSecureBuffer(16.bytes) { buf ->

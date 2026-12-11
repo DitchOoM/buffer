@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.lent
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Frames
@@ -176,7 +177,7 @@ class LentParityTest {
     }
 
     private fun refusal(encode: (com.ditchoom.buffer.PlatformBuffer) -> Unit): String {
-        val out = BufferFactory.Default.allocate(64)
+        val out = BufferFactory.Default.allocate(64.bytes)
         return try {
             encode(out)
             "wrote ${out.position()}"

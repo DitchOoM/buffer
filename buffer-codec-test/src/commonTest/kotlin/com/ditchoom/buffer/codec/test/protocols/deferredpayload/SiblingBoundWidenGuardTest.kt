@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -91,7 +92,7 @@ class SiblingBoundWidenGuardTest {
     /** Control: a sibling length that exactly fills the carved region still decodes. */
     @Test
     fun honestLengthAtTheExactBoundStillDecodes() {
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         writeSmpHeader(buf, payloadLength = 2u)
         buf.writeString("hi")
         val frameEnd = buf.position()
@@ -112,7 +113,7 @@ class SiblingBoundWidenGuardTest {
      * sentinel bytes as payload text with no error at all.
      */
     private fun hostileSmpFrame(): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         writeSmpHeader(buf, payloadLength = 20u) // LIES: the carve leaves 2
         buf.writeString("hi")
         val frameEnd = buf.position()
@@ -141,7 +142,7 @@ class SiblingBoundWidenGuardTest {
      * bytes; the sibling claims 20.
      */
     private fun hostileTrailerFrame(): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUShort(20u) // payloadLength LIES: the carve leaves 2
         buf.writeString("hi")
         buf.writeUShort(0xBEEFu) // checksum

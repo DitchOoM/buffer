@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.codec.test.benchmark
 
+import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -42,8 +44,8 @@ open class GrowableTextBenchmark {
 
     @Setup
     fun setup() {
-        target = BufferFactory.Default.allocate(CAPACITY)
-        room = Reuse(BufferFactory.Default.allocate(CAPACITY))
+        target = BufferFactory.Default.allocate(CAPACITY.bytes)
+        room = Reuse(BufferFactory.Default.allocate(CAPACITY.bytes))
     }
 
     /** Hands out the same buffer every time. */
@@ -51,7 +53,7 @@ open class GrowableTextBenchmark {
         private val buffer: PlatformBuffer,
     ) : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             buffer.resetForWrite()

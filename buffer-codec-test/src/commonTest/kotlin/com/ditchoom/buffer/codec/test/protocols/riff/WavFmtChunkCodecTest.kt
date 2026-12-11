@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.riff
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -105,7 +106,7 @@ class WavFmtChunkCodecTest {
         val totalSize = 8 + pcmBodyWireSize
 
         // Encode into a fresh buffer.
-        val buf = BufferFactory.Default.allocate(totalSize)
+        val buf = BufferFactory.Default.allocate(totalSize.bytes)
         WavFmtChunkCodec.encode(buf, original, EncodeContext.Empty)
         assertEquals(totalSize, buf.position(), "encode wrote exactly $totalSize bytes")
 
@@ -132,7 +133,7 @@ class WavFmtChunkCodecTest {
         // Re-encode and verify wire equality (idempotent under repeated encode —
         // a typed body has no source-buffer position to drain, so this is
         // free for `WavFmtChunkCodec`, unlike a buffer-bearing body).
-        val reBuf = BufferFactory.Default.allocate(totalSize)
+        val reBuf = BufferFactory.Default.allocate(totalSize.bytes)
         WavFmtChunkCodec.encode(reBuf, decoded, EncodeContext.Empty)
         reBuf.resetForRead()
         val reWire = ByteArray(totalSize) { reBuf.readByte() }
@@ -147,7 +148,7 @@ class WavFmtChunkCodecTest {
         // lock #2 contract for the composition case (RIFF chunk
         // inside a RIFF LIST).
         val totalSize = 8 + pcmBodyWireSize
-        val composite = BufferFactory.Default.allocate(totalSize + 3)
+        val composite = BufferFactory.Default.allocate((totalSize + 3).bytes)
         WavFmtChunkCodec.encode(composite, makeChunk(), EncodeContext.Empty)
         composite.writeByte(0x11)
         composite.writeByte(0x22)
@@ -174,7 +175,7 @@ class WavFmtChunkCodecTest {
         // Validates the bound is *applied*, not just declared: without
         // setLimit, the body codec would happily read 16 bytes and silently
         // mis-frame the next message in an enclosing RIFF LIST.
-        val malformed = BufferFactory.Default.allocate(8 + pcmBodyWireSize + 8)
+        val malformed = BufferFactory.Default.allocate((8 + pcmBodyWireSize + 8).bytes)
         // header: fmt ', LE size = 8 (advertise too-small)
         malformed.writeByte(0x66)
         malformed.writeByte(0x6D)
@@ -217,7 +218,7 @@ class WavFmtChunkCodecTest {
         val pool = BufferPool()
         // Build the on-wire form (8 header + 16 body) once.
         val totalSize = 8 + pcmBodyWireSize
-        val encoded = BufferFactory.Default.allocate(totalSize)
+        val encoded = BufferFactory.Default.allocate(totalSize.bytes)
         WavFmtChunkCodec.encode(encoded, makeChunk(), EncodeContext.Empty)
         encoded.resetForRead()
 
@@ -229,7 +230,7 @@ class WavFmtChunkCodecTest {
             // Drip-feed bytes one at a time; every state below totalSize should
             // be NeedsMoreData (header reads at 8, body completes at 8+16).
             for (i in 0 until totalSize - 1) {
-                val oneByte = BufferFactory.Default.allocate(1)
+                val oneByte = BufferFactory.Default.allocate(1.bytes)
                 oneByte.writeByte(encoded.readByte())
                 oneByte.resetForRead()
                 stream.append(oneByte)
@@ -241,7 +242,7 @@ class WavFmtChunkCodecTest {
             }
 
             // Final byte arrives — Complete(totalSize).
-            val lastByte = BufferFactory.Default.allocate(1)
+            val lastByte = BufferFactory.Default.allocate(1.bytes)
             lastByte.writeByte(encoded.readByte())
             lastByte.resetForRead()
             stream.append(lastByte)
@@ -270,7 +271,7 @@ class WavFmtChunkCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             val frameSize = 8 + pcmBodyWireSize
-            val twoChunks = BufferFactory.Default.allocate(frameSize * 2)
+            val twoChunks = BufferFactory.Default.allocate((frameSize * 2).bytes)
             WavFmtChunkCodec.encode(twoChunks, makeChunk(), EncodeContext.Empty)
             WavFmtChunkCodec.encode(twoChunks, makeChunk(), EncodeContext.Empty)
             twoChunks.resetForRead()
@@ -302,12 +303,12 @@ class WavFmtChunkCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             val frameSize = 8 + pcmBodyWireSize
-            val scratch = BufferFactory.Default.allocate(frameSize * 2)
+            val scratch = BufferFactory.Default.allocate((frameSize * 2).bytes)
             WavFmtChunkCodec.encode(scratch, makeChunk(), EncodeContext.Empty)
             WavFmtChunkCodec.encode(scratch, makeChunk(), EncodeContext.Empty)
             scratch.resetForRead()
             val truncatedSize = frameSize * 2 - 1
-            val truncated = BufferFactory.Default.allocate(truncatedSize)
+            val truncated = BufferFactory.Default.allocate(truncatedSize.bytes)
             for (i in 0 until truncatedSize) truncated.writeByte(scratch.readByte())
             truncated.resetForRead()
             stream.append(truncated)
@@ -356,7 +357,7 @@ class WavFmtChunkCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             // 8 bytes: 'fmt ' + LE chunkSize = 0xFFFF_FFFF (4 GiB - 1).
-            val header = BufferFactory.Default.allocate(8)
+            val header = BufferFactory.Default.allocate(8.bytes)
             header.writeByte(0x66)
             header.writeByte(0x6D)
             header.writeByte(0x74)

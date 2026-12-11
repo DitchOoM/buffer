@@ -100,7 +100,7 @@ class PngChunkRoundTripTest {
         sample: PngChunk,
         totalBytes: Int,
     ): PngChunk {
-        val buf = BufferFactory.Default.allocate(totalBytes + 16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate((totalBytes + 16).bytes, ByteOrder.BIG_ENDIAN)
         PngChunkCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(totalBytes, buf.position(), "encoded byte count")
         // Bound the buffer to the chunk's extent — outer protocol would

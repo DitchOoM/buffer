@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadWriteBuffer
@@ -67,7 +68,7 @@ open class PoolChurnBenchmark {
         BufferPool(
             threadingMode = threadingMode,
             maxPoolSize = 16,
-            defaultBufferSize = 1 * kib,
+            defaultBufferSize = (1 * kib).bytes,
             factory = BufferFactory.Default,
         )
 
@@ -87,7 +88,7 @@ open class PoolChurnBenchmark {
     fun interleavedChopAndLargeMultiThreaded(): Int = interleavedChopAndLarge(multiThreaded)
 
     private fun sameSizeHotLoop(pool: BufferPool): Int {
-        val buffer = pool.acquire(8 * kib)
+        val buffer = pool.acquire((8 * kib).bytes)
         buffer.writeByte(1)
         val capacity = buffer.capacity
         pool.release(buffer)
@@ -99,7 +100,7 @@ open class PoolChurnBenchmark {
         val held = ArrayList<ReadWriteBuffer>(mixedSizesKib.size)
         var total = 0
         for (sizeKib in mixedSizesKib) {
-            val buffer = pool.acquire(sizeKib * kib + round * 7 + 1)
+            val buffer = pool.acquire((sizeKib * kib + round * 7 + 1).bytes)
             buffer.writeByte(round.toByte())
             total += buffer.capacity
             held += buffer
@@ -111,8 +112,8 @@ open class PoolChurnBenchmark {
     private fun interleavedChopAndLarge(pool: BufferPool): Int {
         round = (round + 1) and 63
         val chops = ArrayList<ReadWriteBuffer>(4)
-        repeat(4) { chops += pool.acquire(1 * kib) }
-        val big = pool.acquire(29 * kib + round * 13 + 29)
+        repeat(4) { chops += pool.acquire((1 * kib).bytes) }
+        val big = pool.acquire((29 * kib + round * 13 + 29).bytes)
         big.writeByte(0)
         val capacity = big.capacity
         chops.forEach { pool.release(it) }

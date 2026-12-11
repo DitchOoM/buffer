@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.text
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
@@ -27,7 +28,7 @@ class GrowableCharsetTest {
     /** A writer that grows has less room left than the text needs, and takes it all the same. */
     @Test
     fun textInAnotherCharsetGrowsTheEncodersBuffer() {
-        val out = BufferFactory.Default.allocate(1024)
+        val out = BufferFactory.Default.allocate(1024.bytes)
         LengthPrefixedListEncoder.encode(
             out,
             BufferFactory.Default,

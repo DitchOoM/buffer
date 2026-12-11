@@ -12,7 +12,7 @@ Common patterns for reading, writing, and manipulating buffers.
 ### Relative Writes (advance position)
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 
 // Signed types
 buffer.writeByte(42.toByte())
@@ -122,11 +122,11 @@ val owned = buffer.copyToByteArray(5)
 ## Buffer-to-Buffer Copy
 
 ```kotlin
-val source = BufferFactory.Default.allocate(100)
+val source = BufferFactory.Default.allocate(100.bytes)
 source.writeString("Hello")
 source.resetForRead()
 
-val dest = BufferFactory.Default.allocate(100)
+val dest = BufferFactory.Default.allocate(100.bytes)
 
 // Copy remaining bytes from source to dest
 dest.write(source)
@@ -137,7 +137,7 @@ dest.write(source)
 Create a view without copying:
 
 ```kotlin
-val original = BufferFactory.Default.allocate(100)
+val original = BufferFactory.Default.allocate(100.bytes)
 original.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
 original.resetForRead()
 
@@ -153,7 +153,7 @@ val slice = original.slice()
 ## Position and Limit Manipulation
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(100)
+val buffer = BufferFactory.Default.allocate(100.bytes)
 
 // Write some data
 buffer.writeInt(1)

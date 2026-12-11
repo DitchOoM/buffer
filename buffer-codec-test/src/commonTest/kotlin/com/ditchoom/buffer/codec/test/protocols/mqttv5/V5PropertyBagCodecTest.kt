@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -39,7 +40,7 @@ import kotlin.test.assertTrue
 class V5PropertyBagCodecTest {
     @Test
     fun emptyBagEncodesAsSingleZeroVbi() {
-        val buf = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         V5PropertyBagCodec.encode(buf, V5PropertyBag.EMPTY, EncodeContext.Empty)
         buf.resetForRead()
         val written = buf.readByteArray(buf.remaining())
@@ -48,7 +49,7 @@ class V5PropertyBagCodecTest {
 
     @Test
     fun emptyBagRoundTrips() {
-        val buf = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         V5PropertyBagCodec.encode(buf, V5PropertyBag.EMPTY, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = V5PropertyBagCodec.decode(buf, DecodeContext.Empty)
@@ -91,7 +92,7 @@ class V5PropertyBagCodecTest {
                 subscriptionIdentifiersAvailable = MqttV5Property.SubscriptionIdentifiersAvailable(value = 1u),
                 sharedSubscriptionAvailable = MqttV5Property.SharedSubscriptionAvailable(value = 0u),
             )
-        val buf = BufferFactory.Default.allocate(512, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(512.bytes, ByteOrder.BIG_ENDIAN)
         V5PropertyBagCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = V5PropertyBagCodec.decode(buf, DecodeContext.Empty)
@@ -144,7 +145,7 @@ class V5PropertyBagCodecTest {
                 sessionExpiryInterval = MqttV5Property.SessionExpiryInterval(seconds = 60u),
                 reasonString = MqttV5Property.ReasonString(value = "ok"),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         V5PropertyBagCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = V5PropertyBagCodec.decode(buf, DecodeContext.Empty)
@@ -162,7 +163,7 @@ class V5PropertyBagCodecTest {
                         MqttV5Property.UserProperty(key = "a", value = "3"), // same key, different value — both kept
                     ),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         V5PropertyBagCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = V5PropertyBagCodec.decode(buf, DecodeContext.Empty)
@@ -186,7 +187,7 @@ class V5PropertyBagCodecTest {
                         MqttV5Property.SubscriptionIdentifier(value = 9_999u),
                     ),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         V5PropertyBagCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = V5PropertyBagCodec.decode(buf, DecodeContext.Empty)
@@ -212,7 +213,7 @@ class V5PropertyBagCodecTest {
                 0x00,
                 0x06,
             )
-        val buf = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeBytes(wire)
         buf.resetForRead()
         val ex =
@@ -244,7 +245,7 @@ class V5PropertyBagCodecTest {
                 0x01,
                 'b'.code.toByte(),
             )
-        val buf = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeBytes(wire)
         buf.resetForRead()
         val ex =
@@ -269,7 +270,7 @@ class V5PropertyBagCodecTest {
                 0x00,
                 0x20, // ReceiveMaximum = 32
             )
-        val buf = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeBytes(wire)
         buf.resetForRead()
         val ex =

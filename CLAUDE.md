@@ -149,7 +149,7 @@ guaranteed resource cleanup independent of garbage collection. Pair it with the
 memory is released immediately rather than waiting on GC:
 
 ```kotlin
-BufferFactory.deterministic().allocate(8192).use { buffer ->
+BufferFactory.deterministic().allocate(8192.bytes).use { buffer ->
     buffer.writeInt(42)
     buffer.resetForRead()
     val value = buffer.readInt()
@@ -384,11 +384,11 @@ class MyProtocol(private val factory: BufferFactory = BufferFactory.Default) {
 
 ```kotlin
 // CORRECT
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 val wrapped = BufferFactory.Default.wrap(byteArray)
 
 // WRONG — do not use these
-val buffer = PlatformBuffer.allocate(1024)
+val buffer = PlatformBuffer.allocate(1024.bytes)
 val wrapped = PlatformBuffer.wrap(byteArray)
 ```
 

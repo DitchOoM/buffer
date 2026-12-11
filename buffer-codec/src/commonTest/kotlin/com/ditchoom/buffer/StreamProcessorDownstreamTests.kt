@@ -27,10 +27,10 @@ class StreamProcessorDownstreamTests {
      */
     @Test
     fun mqttVariableByteIntegerSingleByte() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.managed().allocate(1)
+        val buffer = BufferFactory.managed().allocate(1.bytes)
         buffer.writeByte(0x7F) // 127, no continuation
         buffer.resetForRead()
         processor.append(buffer)
@@ -44,11 +44,11 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun mqttVariableByteIntegerTwoBytes() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Encode 128: first byte = 0x80 (0 + continuation), second byte = 0x01
-        val buffer = BufferFactory.managed().allocate(2)
+        val buffer = BufferFactory.managed().allocate(2.bytes)
         buffer.writeByte(0x80.toByte())
         buffer.writeByte(0x01)
         buffer.resetForRead()
@@ -63,11 +63,11 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun mqttVariableByteIntegerFourBytes() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Encode 268435455 (max MQTT VBI): 0xFF 0xFF 0xFF 0x7F
-        val buffer = BufferFactory.managed().allocate(4)
+        val buffer = BufferFactory.managed().allocate(4.bytes)
         buffer.writeByte(0xFF.toByte())
         buffer.writeByte(0xFF.toByte())
         buffer.writeByte(0xFF.toByte())
@@ -84,16 +84,16 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun mqttVariableByteIntegerFragmented() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // VBI encoding of 16383: 0xFF 0x7F, split across two chunks
-        val buf1 = BufferFactory.managed().allocate(1)
+        val buf1 = BufferFactory.managed().allocate(1.bytes)
         buf1.writeByte(0xFF.toByte())
         buf1.resetForRead()
         processor.append(buf1)
 
-        val buf2 = BufferFactory.managed().allocate(1)
+        val buf2 = BufferFactory.managed().allocate(1.bytes)
         buf2.writeByte(0x7F)
         buf2.resetForRead()
         processor.append(buf2)
@@ -111,11 +111,11 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun mqttLengthPrefixedPacket() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Simulate MQTT PUBLISH: byte1 (0x30) + VBI length (5) + payload
-        val buffer = BufferFactory.managed().allocate(7)
+        val buffer = BufferFactory.managed().allocate(7.bytes)
         buffer.writeByte(0x30) // PUBLISH fixed header
         buffer.writeByte(0x05) // remaining length = 5 (VBI single byte)
         buffer.writeByte(0x00) // topic length MSB
@@ -155,14 +155,14 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun fragmentedAppendSmallChunks() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Append 1024 bytes in 8-byte chunks
         val totalBytes = 1024
         val chunkSize = 8
         for (chunkStart in 0 until totalBytes step chunkSize) {
-            val chunk = BufferFactory.managed().allocate(chunkSize)
+            val chunk = BufferFactory.managed().allocate(chunkSize.bytes)
             for (i in 0 until chunkSize) {
                 chunk.writeByte(((chunkStart + i) % 256).toByte())
             }
@@ -189,10 +189,10 @@ class StreamProcessorDownstreamTests {
     @Test
     fun byteOrderConsistencyFastPath() {
         // Write ints in BIG_ENDIAN, read from StreamProcessor (default BIG_ENDIAN) - single chunk
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
-        val buffer = BufferFactory.Default.allocate(16, byteOrder = ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(16.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.writeInt(0xAABBCCDD.toInt())
@@ -213,17 +213,17 @@ class StreamProcessorDownstreamTests {
     @Test
     fun byteOrderConsistencySlowPath() {
         // Write ints in BIG_ENDIAN, read spanning chunks (slow path)
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Split 0x11223344 across two chunks: [0x11, 0x22] and [0x33, 0x44]
-        val buf1 = BufferFactory.Default.allocate(2, byteOrder = ByteOrder.BIG_ENDIAN)
+        val buf1 = BufferFactory.Default.allocate(2.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
         buf1.writeByte(0x11)
         buf1.writeByte(0x22)
         buf1.resetForRead()
         processor.append(buf1)
 
-        val buf2 = BufferFactory.Default.allocate(2, byteOrder = ByteOrder.BIG_ENDIAN)
+        val buf2 = BufferFactory.Default.allocate(2.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
         buf2.writeByte(0x33)
         buf2.writeByte(0x44)
         buf2.resetForRead()
@@ -237,16 +237,16 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun byteOrderConsistencyShortSlowPath() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Split short across chunks
-        val buf1 = BufferFactory.Default.allocate(1)
+        val buf1 = BufferFactory.Default.allocate(1.bytes)
         buf1.writeByte(0xAB.toByte())
         buf1.resetForRead()
         processor.append(buf1)
 
-        val buf2 = BufferFactory.Default.allocate(1)
+        val buf2 = BufferFactory.Default.allocate(1.bytes)
         buf2.writeByte(0xCD.toByte())
         buf2.resetForRead()
         processor.append(buf2)
@@ -259,13 +259,13 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun byteOrderConsistencyLongSlowPath() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Split long across 8 single-byte chunks
         val bytes = byteArrayOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08)
         for (b in bytes) {
-            val buf = BufferFactory.managed().allocate(1)
+            val buf = BufferFactory.managed().allocate(1.bytes)
             buf.writeByte(b)
             buf.resetForRead()
             processor.append(buf)
@@ -283,11 +283,11 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun mixedPeekAndRead() {
-        val pool = BufferPool(defaultBufferSize = 1024)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes)
         val processor = StreamProcessor.create(pool)
 
         // Simulate WebSocket frame: 2-byte header + 4-byte mask + payload
-        val buffer = BufferFactory.managed().allocate(10)
+        val buffer = BufferFactory.managed().allocate(10.bytes)
         buffer.writeByte(0x81.toByte()) // FIN + TEXT opcode
         buffer.writeByte(0x84.toByte()) // MASK + length=4
         buffer.writeInt(0x12345678) // masking key
@@ -328,12 +328,12 @@ class StreamProcessorDownstreamTests {
 
     @Test
     fun releaseFreesPooledBuffers() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 10)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 10)
         val processor = StreamProcessor.create(pool)
 
         // Acquire pooled buffers and append
         for (i in 0 until 5) {
-            val buf = pool.acquire(64)
+            val buf = pool.acquire(64.bytes)
             buf.writeInt(i)
             buf.resetForRead()
             processor.append(buf)
@@ -345,7 +345,7 @@ class StreamProcessorDownstreamTests {
         processor.release()
 
         // Pool should still function after release
-        val buf = pool.acquire(64)
+        val buf = pool.acquire(64.bytes)
         assertTrue(buf.capacity >= 64)
         pool.release(buf)
         pool.clear()
@@ -433,7 +433,7 @@ class StreamProcessorDownstreamTests {
     }
 
     private fun makeReadBuffer(data: ByteArray): ReadBuffer {
-        val buf = BufferFactory.managed().allocate(data.size)
+        val buf = BufferFactory.managed().allocate(data.size.bytes)
         buf.writeBytes(data)
         buf.resetForRead()
         return buf

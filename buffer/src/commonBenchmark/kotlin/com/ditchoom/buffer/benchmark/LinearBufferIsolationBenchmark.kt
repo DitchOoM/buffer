@@ -56,6 +56,6 @@ open class LinearBufferIsolationBenchmark {
     // Benchmark 3: Direct allocation (this is likely to crash)
     // @Benchmark
     // fun directAllocation(): PlatformBuffer {
-    //     return BufferFactory.Default.allocate(1024)
+    //     return BufferFactory.Default.allocate(1024.bytes)
     // }
 }

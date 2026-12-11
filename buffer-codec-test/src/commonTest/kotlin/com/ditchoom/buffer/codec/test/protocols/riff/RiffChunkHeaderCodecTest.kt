@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.riff
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -35,7 +36,7 @@ class RiffChunkHeaderCodecTest {
         val original = RiffChunkHeader(fourCC = riffTag, chunkSize = sampleSize)
 
         // Encode into a fresh buffer.
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         RiffChunkHeaderCodec.encode(buf, original, EncodeContext.Empty)
         assertEquals(8, buf.position(), "encode wrote exactly 8 bytes")
 
@@ -80,7 +81,7 @@ class RiffChunkHeaderCodecTest {
     fun peekFrameSizeWalksNeedsMoreDataToComplete() {
         val pool = BufferPool()
         // Build the on-wire form (8 bytes) once.
-        val encoded = BufferFactory.Default.allocate(8)
+        val encoded = BufferFactory.Default.allocate(8.bytes)
         RiffChunkHeaderCodec.encode(encoded, RiffChunkHeader(riffTag, sampleSize), EncodeContext.Empty)
         encoded.resetForRead()
 
@@ -91,7 +92,7 @@ class RiffChunkHeaderCodecTest {
 
             // Drip-feed 7 bytes one at a time. Each call should still report NeedsMoreData.
             for (i in 0 until 7) {
-                val oneByte = BufferFactory.Default.allocate(1)
+                val oneByte = BufferFactory.Default.allocate(1.bytes)
                 oneByte.writeByte(encoded.readByte())
                 oneByte.resetForRead()
                 stream.append(oneByte)
@@ -103,7 +104,7 @@ class RiffChunkHeaderCodecTest {
             }
 
             // 8th byte arrives — Complete(8).
-            val lastByte = BufferFactory.Default.allocate(1)
+            val lastByte = BufferFactory.Default.allocate(1.bytes)
             lastByte.writeByte(encoded.readByte())
             lastByte.resetForRead()
             stream.append(lastByte)
@@ -128,7 +129,7 @@ class RiffChunkHeaderCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             // Push 12 bytes — that's 8 bytes at baseOffset 0 OR at baseOffset 4.
-            val twelve = BufferFactory.Default.allocate(12)
+            val twelve = BufferFactory.Default.allocate(12.bytes)
             for (i in 0 until 12) twelve.writeByte(i.toByte())
             twelve.resetForRead()
             stream.append(twelve)
@@ -150,7 +151,7 @@ class RiffChunkHeaderCodecTest {
         // RIFF allows 4 GiB chunks (UInt). Verify the codec round-trips the high-bit-set range.
         val largeSize = 0x8000_0000u // 2 GiB — high bit set, would be a negative Int
         val original = RiffChunkHeader(riffTag, largeSize)
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         RiffChunkHeaderCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = RiffChunkHeaderCodec.decode(buf, DecodeContext.Empty)

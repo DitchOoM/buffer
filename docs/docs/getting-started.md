@@ -59,7 +59,7 @@ kotlin {
 ```kotlin
 import com.ditchoom.buffer.BufferFactory
 
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(42)
 buffer.writeString("Hello, Buffer!")
 buffer.resetForRead()
@@ -133,7 +133,7 @@ data class DeviceReport(
 )
 
 // Generated codec — type-safe encode/decode at compile time
-val buffer = BufferFactory.Default.allocate(64)
+val buffer = BufferFactory.Default.allocate(64.bytes)
 DeviceReportCodec.encode(buffer, report, EncodeContext.Empty)
 buffer.resetForRead()
 val decoded = DeviceReportCodec.decode(buffer, DecodeContext.Empty)
@@ -182,16 +182,16 @@ Choose how buffers are allocated:
 
 ```kotlin
 // Platform-optimal native memory (recommended)
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 
 // GC-managed heap memory
-val heapBuffer = BufferFactory.managed().allocate(1024)
+val heapBuffer = BufferFactory.managed().allocate(1024.bytes)
 
 // Cross-process shared memory (for IPC on Android)
-val sharedBuffer = BufferFactory.shared().allocate(1024)
+val sharedBuffer = BufferFactory.shared().allocate(1024.bytes)
 
 // Deterministic cleanup (explicit free, no GC dependency)
-BufferFactory.deterministic().allocate(1024).use { buf ->
+BufferFactory.deterministic().allocate(1024.bytes).use { buf ->
     buf.writeInt(42)
 } // freed immediately
 ```
@@ -218,7 +218,7 @@ buffer.readInt()  // 0x00010203 (big-endian)
 ## Reading and Writing Primitives
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 
 // Write (advances position automatically)
 buffer.writeByte(0x42)
@@ -246,7 +246,7 @@ See [Basic Operations](./recipes/basic-operations) for absolute reads/writes, sl
 ## Searching and Comparing
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(100)
+val buffer = BufferFactory.Default.allocate(100.bytes)
 buffer.writeString("Hello, World!")
 buffer.resetForRead()
 
@@ -265,8 +265,8 @@ buf1.mismatch(buf2)       // 2
 Default is `ByteOrder.BIG_ENDIAN`. Specify when needed:
 
 ```kotlin
-val bigEndian = BufferFactory.Default.allocate(1024, ByteOrder.BIG_ENDIAN)
-val littleEndian = BufferFactory.Default.allocate(1024, ByteOrder.LITTLE_ENDIAN)
+val bigEndian = BufferFactory.Default.allocate(1024.bytes, ByteOrder.BIG_ENDIAN)
+val littleEndian = BufferFactory.Default.allocate(1024.bytes, ByteOrder.LITTLE_ENDIAN)
 ```
 
 See [Byte Order](./core-concepts/byte-order) for protocol-specific guidance.

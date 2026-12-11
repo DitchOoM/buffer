@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -18,7 +19,7 @@ import kotlin.test.assertEquals
  */
 class OwnedBytesHandleAliasingTest {
     private fun handleOf(size: Int = 8): OwnedBytesHandle {
-        val buffer = BufferFactory.Default.allocate(size, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(size.bytes, ByteOrder.BIG_ENDIAN)
         buffer.writeBytes(ByteArray(size) { it.toByte() })
         buffer.resetForRead()
         return ownedBytesFrom(buffer)

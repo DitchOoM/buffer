@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.grpc
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -31,7 +32,7 @@ class GrpcLengthPrefixedMessageCodecTest {
     private fun message(size: Int): BinaryData {
         // byteSize() == buffer capacity, so allocate exactly `size` (0 allowed —
         // an empty gRPC message is valid).
-        val buf = BufferFactory.Default.allocate(size, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(size.bytes, ByteOrder.BIG_ENDIAN)
         for (i in 0 until size) buf.writeByte((i and 0x7F).toByte())
         buf.resetForRead()
         return BinaryData(ownedBytesFrom(buf))
@@ -51,7 +52,7 @@ class GrpcLengthPrefixedMessageCodecTest {
         for (size in listOf(0, 5, 300)) {
             for (compressed in listOf(false, true)) {
                 val original = frame(compressed, size)
-                val buf = BufferFactory.Default.allocate(size + 16, ByteOrder.BIG_ENDIAN)
+                val buf = BufferFactory.Default.allocate((size + 16).bytes, ByteOrder.BIG_ENDIAN)
                 GrpcLengthPrefixedMessageCodec.encode(buf, original, EncodeContext.Empty)
                 assertEquals(1 + 4 + size, buf.position(), "envelope size (compressed=$compressed, size=$size)")
                 buf.resetForRead()
@@ -76,7 +77,7 @@ class GrpcLengthPrefixedMessageCodecTest {
         expectedTotal: Int,
     ) {
         val pool = BufferPool()
-        val source = BufferFactory.Default.allocate(expectedTotal + 16, ByteOrder.BIG_ENDIAN)
+        val source = BufferFactory.Default.allocate((expectedTotal + 16).bytes, ByteOrder.BIG_ENDIAN)
         GrpcLengthPrefixedMessageCodec.encode(source, frame, EncodeContext.Empty)
         source.resetForRead()
         val total = source.remaining()
@@ -97,7 +98,7 @@ class GrpcLengthPrefixedMessageCodecTest {
                 GrpcLengthPrefixedMessageCodec.peekOutcome(stream),
                 "fully buffered",
             )
-            val decodeBuffer = BufferFactory.Default.allocate(total + 16, ByteOrder.BIG_ENDIAN)
+            val decodeBuffer = BufferFactory.Default.allocate((total + 16).bytes, ByteOrder.BIG_ENDIAN)
             GrpcLengthPrefixedMessageCodec.encode(decodeBuffer, frame, EncodeContext.Empty)
             decodeBuffer.resetForRead()
             GrpcLengthPrefixedMessageCodec.decode(decodeBuffer, DecodeContext.Empty)
@@ -112,7 +113,7 @@ class GrpcLengthPrefixedMessageCodecTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

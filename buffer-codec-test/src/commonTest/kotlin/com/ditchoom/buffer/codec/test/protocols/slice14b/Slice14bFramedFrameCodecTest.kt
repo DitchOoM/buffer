@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.slice14b
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -111,7 +112,7 @@ class Slice14bFramedFrameCodecTest {
     fun strictBoundCheckRejectsOverlongPrefix() {
         // Hand-craft a wire form: prefix says 5, but body only consumes 3 (UByte + UShort).
         val wire = byteArrayOf(0x05, 0x42, 0xAB.toByte(), 0xCD.toByte(), 0x00, 0x00)
-        val buffer = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
         buffer.writeBytes(wire)
         buffer.resetForRead()
         val ex =

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.slice7c
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -69,7 +70,7 @@ class RepeatedBlocksCodecTest {
     fun decodesBlocksUntilBufferLimit() {
         // Wire: stream id (2 bytes) + 3 blocks (9 bytes) = 11 bytes total.
         // Allocate exactly 11; the entire buffer is the body region.
-        val buf = BufferFactory.Default.allocate(11, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(11.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeShort(0x1234.toShort())
         buf.writeShort(0x0010.toShort())
         buf.writeByte(0x00.toByte())
@@ -96,7 +97,7 @@ class RepeatedBlocksCodecTest {
         // Wire allocated as 14 bytes but only the first 11 are the
         // body (caller has set limit accordingly). Trailing bytes
         // simulate a following packet — must not be consumed.
-        val buf = BufferFactory.Default.allocate(14, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(14.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeShort(0xABCD.toShort())
         buf.writeShort(0x0001.toShort())
         buf.writeByte(0x00.toByte())
@@ -181,6 +182,6 @@ class RepeatedBlocksCodecTest {
 
     private fun encode(value: RepeatedBlocks) =
         BufferFactory.Default
-            .allocate(64, ByteOrder.BIG_ENDIAN)
+            .allocate(64.bytes, ByteOrder.BIG_ENDIAN)
             .also { RepeatedBlocksCodec.encode(it, value, EncodeContext.Empty) }
 }

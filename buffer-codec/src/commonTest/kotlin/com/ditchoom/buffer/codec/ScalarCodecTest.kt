@@ -18,7 +18,7 @@ class ScalarCodecTest {
     private fun buffer(
         order: ByteOrder,
         size: Int = 32,
-    ): PlatformBuffer = BufferFactory.managed().allocate(size, order)
+    ): PlatformBuffer = BufferFactory.managed().allocate(size.bytes, order)
 
     private fun IntScalarCodec.roundTrip(
         value: Int,

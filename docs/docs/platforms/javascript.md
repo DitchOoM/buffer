@@ -20,7 +20,7 @@ Buffer on JS wraps `Uint8Array` with optional `SharedArrayBuffer` support.
 For multi-threaded scenarios (Web Workers):
 
 ```kotlin
-val buffer = BufferFactory.shared().allocate(1024)
+val buffer = BufferFactory.shared().allocate(1024.bytes)
 
 // Access the SharedArrayBuffer
 val jsBuffer = buffer as JsBuffer
@@ -57,7 +57,7 @@ Without these headers, falls back to regular `ArrayBuffer`.
 
 ```kotlin
 // Works with Node.js Buffer
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeString("Hello from Kotlin/JS!")
 ```
 
@@ -65,7 +65,7 @@ buffer.writeString("Hello from Kotlin/JS!")
 
 ```kotlin
 // Works with browser APIs
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 
 // Can be used with Fetch API, WebSocket, etc.
 buffer.writeBytes(responseData)
@@ -75,7 +75,7 @@ buffer.writeBytes(responseData)
 
 ```kotlin
 // Main thread
-val sharedBuffer = BufferFactory.shared().allocate(1024)
+val sharedBuffer = BufferFactory.shared().allocate(1024.bytes)
 sharedBuffer.writeInt(42)
 
 // Pass to worker (zero-copy with SharedArrayBuffer)
@@ -91,7 +91,7 @@ val value = buffer.readInt()  // 42
 Convert buffers to JavaScript-native types for Web API interop:
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeBytes(data)
 buffer.resetForRead()
 
@@ -133,7 +133,7 @@ webSocket.onmessage = { event ->
 }
 
 // Send via WebSocket
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(messageId)
 buffer.writeString(payload)
 buffer.resetForRead()

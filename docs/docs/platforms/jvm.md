@@ -20,7 +20,7 @@ Buffer on JVM wraps `java.nio.ByteBuffer` for optimal performance.
 ### Direct Buffers (Default)
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 ```
 
 - On JVM 21+, allocated outside JVM heap via the FFM API (`Arena.ofAuto()`); on pre-21 JVMs, falls back to `ByteBuffer.allocateDirect()`
@@ -31,7 +31,7 @@ val buffer = BufferFactory.Default.allocate(1024)
 ### Heap Buffers
 
 ```kotlin
-val buffer = BufferFactory.managed().allocate(1024)
+val buffer = BufferFactory.managed().allocate(1024.bytes)
 ```
 
 - Allocated on JVM heap
@@ -57,11 +57,11 @@ When passing buffers to JNI:
 
 ```kotlin
 // Direct buffers: zero-copy
-val direct = BufferFactory.Default.allocate(1024)
+val direct = BufferFactory.Default.allocate(1024.bytes)
 nativeFunction(direct.toNativeData().byteBuffer)  // No copy
 
 // Heap buffers: may copy
-val heap = BufferFactory.managed().allocate(1024)
+val heap = BufferFactory.managed().allocate(1024.bytes)
 nativeFunction(heap.toMutableNativeData().byteBuffer)  // JVM may copy to temp direct buffer
 ```
 
@@ -70,7 +70,7 @@ nativeFunction(heap.toMutableNativeData().byteBuffer)  // JVM may copy to temp d
 `BufferFactory.Default` does not always return `JvmBuffer` — it returns `FfmAutoBuffer` on JVM 21+ and `DirectJvmBuffer` on older JVMs, both of which extend `BaseJvmBuffer`. Casting straight to `JvmBuffer` will throw a `ClassCastException`. Cast to `BaseJvmBuffer` instead, or prefer `toNativeData()`/`toMutableNativeData()` (shown below), which work regardless of the concrete implementation:
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024) as BaseJvmBuffer
+val buffer = BufferFactory.Default.allocate(1024.bytes) as BaseJvmBuffer
 val nioBuffer: ByteBuffer = buffer.byteBuffer
 
 // Use with NIO channels
@@ -82,7 +82,7 @@ channel.write(nioBuffer)
 Convert buffers to JVM-native `ByteBuffer` for NIO and JNI interop:
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeBytes(data)
 buffer.resetForRead()
 

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.forwardcompat
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -44,7 +45,7 @@ class ForwardCompatibleOpCodecTest {
         )
 
     private fun bufferOf(bytes: ByteArray): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(bytes.size, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes, ByteOrder.BIG_ENDIAN)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer
@@ -167,7 +168,7 @@ class ForwardCompatibleOpCodecTest {
     @Test
     fun decodesTransparentlyThroughPooledBufferWrapper() {
         val pool = BufferPool()
-        val pooled = pool.acquire(unknownWire.size)
+        val pooled = pool.acquire(unknownWire.size.bytes)
         try {
             pooled.writeBytes(unknownWire)
             pooled.resetForRead()
@@ -184,7 +185,7 @@ class ForwardCompatibleOpCodecTest {
     @Test
     fun decodesTransparentlyThroughTrackedSliceWrapper() {
         val pool = BufferPool()
-        val pooled = pool.acquire(unknownWire.size)
+        val pooled = pool.acquire(unknownWire.size.bytes)
         try {
             pooled.writeBytes(unknownWire)
             pooled.resetForRead()

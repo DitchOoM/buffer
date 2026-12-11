@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -49,7 +50,7 @@ class MqttV5PingReqCodecTest {
     @Test
     fun decodesPingReqFromSpecBytes() {
         val buf =
-            BufferFactory.Default.allocate(2).also {
+            BufferFactory.Default.allocate(2.bytes).also {
                 it.writeByte(0xC0.toByte())
                 it.writeByte(0x00)
             }
@@ -72,7 +73,7 @@ class MqttV5PingReqCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            val two = BufferFactory.Default.allocate(2)
+            val two = BufferFactory.Default.allocate(2.bytes)
             two.writeByte(0xC0.toByte())
             two.writeByte(0x00)
             two.resetForRead()
@@ -93,7 +94,7 @@ class MqttV5PingReqCodecTest {
         try {
             assertEquals(PeekOutcome.NeedsMoreData, jpegDispatcher().peekOutcome(stream))
 
-            val one = BufferFactory.Default.allocate(1)
+            val one = BufferFactory.Default.allocate(1.bytes)
             one.writeByte(0xC0.toByte())
             one.resetForRead()
             stream.append(one)
@@ -103,7 +104,7 @@ class MqttV5PingReqCodecTest {
                 "header alone — peek still needs the var-int byte",
             )
 
-            val two = BufferFactory.Default.allocate(1)
+            val two = BufferFactory.Default.allocate(1.bytes)
             two.writeByte(0x00)
             two.resetForRead()
             stream.append(two)

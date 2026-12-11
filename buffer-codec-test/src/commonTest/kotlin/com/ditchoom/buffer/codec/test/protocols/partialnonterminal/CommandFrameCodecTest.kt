@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.partialnonterminal
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -26,7 +27,7 @@ class CommandFrameCodecTest {
                 frame.payload.text
                     .encodeToByteArray()
                     .size + 2
-        val buffer = BufferFactory.Default.allocate(size, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(size.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buffer, frame, EncodeContext.Empty)
         buffer.resetForRead()
         return buffer

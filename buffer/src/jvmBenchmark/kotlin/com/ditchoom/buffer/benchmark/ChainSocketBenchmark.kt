@@ -114,7 +114,7 @@ open class ChainPrefixSendBenchmark {
     fun setup() {
         net = Loopback()
         source = BufferFactory.Default.allocate(body.bytes).also { b -> repeat(body) { b.writeByte(it.toByte()) } }
-        pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 65536 + 64)
+        pool = BufferPool(maxPoolSize = 64, defaultBufferSize = (65536 + 64).bytes)
         chain = ChainedWriteBuffer(pool)
     }
 
@@ -148,7 +148,7 @@ open class ChainPrefixSendBenchmark {
     fun prependedTwoWrites() {
         writeBody()
         val n = chain.position()
-        val prefix = pool.acquire(5)
+        val prefix = pool.acquire(5.bytes)
         prefix.writeByte(0x30)
         prefix.writeVariableByteInteger(n)
         prefix.resetForRead()
@@ -163,7 +163,7 @@ open class ChainPrefixSendBenchmark {
     fun prependedGathered() {
         writeBody()
         val n = chain.position()
-        val prefix = pool.acquire(5)
+        val prefix = pool.acquire(5.bytes)
         prefix.writeByte(0x30)
         prefix.writeVariableByteInteger(n)
         prefix.resetForRead()
@@ -178,7 +178,7 @@ open class ChainPrefixSendBenchmark {
 
     @Benchmark
     fun sizeFirst() {
-        val dest = pool.acquire(5 + body)
+        val dest = pool.acquire((5 + body).bytes)
         dest.writeByte(0x30)
         dest.writeVariableByteInteger(body)
         source.position(0)
@@ -258,7 +258,7 @@ open class ChainLinkThresholdBenchmark {
     fun setup() {
         net = Loopback()
         source = BufferFactory.Default.allocate(payload.bytes).also { b -> repeat(payload) { b.writeByte(it.toByte()) } }
-        pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 16384)
+        pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 16384.bytes)
         chain = ChainedWriteBuffer(pool)
     }
 

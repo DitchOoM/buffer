@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.asciistring
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.AsciiStringCodec
@@ -17,7 +18,7 @@ class AsciiStringCodecTest {
     @Test
     fun roundTripAsciiText() {
         val original = "STOMP"
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         AsciiStringCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         assertEquals(original.length, buffer.remaining())
@@ -27,7 +28,7 @@ class AsciiStringCodecTest {
 
     @Test
     fun roundTripEmptyString() {
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         AsciiStringCodec.encode(buffer, "", EncodeContext.Empty)
         buffer.resetForRead()
         assertEquals(0, buffer.remaining())
@@ -39,7 +40,7 @@ class AsciiStringCodecTest {
     @Test
     fun roundTripFullAsciiRange() {
         val original = (0..0x7F).map { it.toChar() }.joinToString("")
-        val buffer = BufferFactory.Default.allocate(256)
+        val buffer = BufferFactory.Default.allocate(256.bytes)
         AsciiStringCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         assertEquals(0x80, buffer.remaining())
@@ -56,7 +57,7 @@ class AsciiStringCodecTest {
 
     @Test
     fun encodeRejectsCharactersAbove0x7F() {
-        val buffer = BufferFactory.Default.allocate(32)
+        val buffer = BufferFactory.Default.allocate(32.bytes)
         val ex =
             assertFailsWith<EncodeException> {
                 AsciiStringCodec.encode(buffer, "café", EncodeContext.Empty)
@@ -68,7 +69,7 @@ class AsciiStringCodecTest {
 
     @Test
     fun encodeRejectsHighCodepointAtFirstCharacter() {
-        val buffer = BufferFactory.Default.allocate(32)
+        val buffer = BufferFactory.Default.allocate(32.bytes)
         val ex =
             assertFailsWith<EncodeException> {
                 AsciiStringCodec.encode(buffer, "€USD", EncodeContext.Empty)
@@ -80,7 +81,7 @@ class AsciiStringCodecTest {
     @Test
     fun decodeReadsRemainingBytes() {
         // Simulate an outer-bounded slice: caller has narrowed the limit to body length.
-        val buffer = BufferFactory.Default.allocate(32)
+        val buffer = BufferFactory.Default.allocate(32.bytes)
         buffer.writeByte('H'.code.toByte())
         buffer.writeByte('i'.code.toByte())
         buffer.writeByte(0x42)
@@ -93,7 +94,7 @@ class AsciiStringCodecTest {
     @Test
     fun lengthPrefixedFixtureRoundTrips() {
         val original = AsciiGreeting(command = "CONNECT")
-        val buffer = BufferFactory.Default.allocate(32)
+        val buffer = BufferFactory.Default.allocate(32.bytes)
         AsciiGreetingCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         // 2-byte UShort BE prefix + 7 ASCII bytes = 9.
@@ -121,7 +122,7 @@ class AsciiStringCodecTest {
     @Test
     fun lengthPrefixedFixtureRoundTripsEmpty() {
         val original = AsciiGreeting(command = "")
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         AsciiGreetingCodec.encode(buffer, original, EncodeContext.Empty)
         buffer.resetForRead()
         // 2-byte UShort BE prefix carrying 0; no body.
@@ -132,11 +133,11 @@ class AsciiStringCodecTest {
     @Test
     fun lengthPrefixedFixtureWireBytesMatchManualLayout() {
         val original = AsciiGreeting(command = "SEND")
-        val actual = BufferFactory.Default.allocate(16)
+        val actual = BufferFactory.Default.allocate(16.bytes)
         AsciiGreetingCodec.encode(actual, original, EncodeContext.Empty)
         actual.resetForRead()
 
-        val expected = BufferFactory.Default.allocate(16)
+        val expected = BufferFactory.Default.allocate(16.bytes)
         expected.writeUShort(4u)
         expected.writeByte('S'.code.toByte())
         expected.writeByte('E'.code.toByte())

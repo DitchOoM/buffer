@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
@@ -100,7 +101,7 @@ class CommandPayloadRoundTripTest {
         sample: CommandPayload,
         expectedBytes: ByteArray,
     ): CommandPayload {
-        val buf = BufferFactory.Default.allocate(expectedBytes.size + 16)
+        val buf = BufferFactory.Default.allocate((expectedBytes.size + 16).bytes)
         CommandPayloadCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(expectedBytes.size, buf.position(), "encoded byte count")
         buf.resetForRead()
@@ -115,7 +116,7 @@ class CommandPayloadRoundTripTest {
         sample: DeviceState,
         expectedBytes: ByteArray,
     ): DeviceState {
-        val buf = BufferFactory.Default.allocate(expectedBytes.size + 16)
+        val buf = BufferFactory.Default.allocate((expectedBytes.size + 16).bytes)
         DeviceStateCodec.encode(buf, sample, EncodeContext.Empty)
         assertEquals(expectedBytes.size, buf.position(), "encoded byte count")
         buf.resetForRead()

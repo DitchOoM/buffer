@@ -58,13 +58,13 @@ internal class GrowingScratch(
     private val pool: BufferPool,
     initial: Int,
 ) {
-    var buffer: ReadWriteBuffer = pool.acquire(initial)
+    var buffer: ReadWriteBuffer = pool.acquire(initial.bytes)
 
     fun ensure(more: Int): ReadWriteBuffer {
         if (buffer.remaining() >= more) return buffer
         var size = buffer.capacity * 2
         while (size - buffer.position() < more) size *= 2
-        val bigger = pool.acquire(size)
+        val bigger = pool.acquire(size.bytes)
         buffer.resetForRead()
         bigger.write(buffer)
         pool.release(buffer)
@@ -75,7 +75,7 @@ internal class GrowingScratch(
     fun reset(initial: Int) {
         if (buffer.capacity > initial) {
             pool.release(buffer)
-            buffer = pool.acquire(initial)
+            buffer = pool.acquire(initial.bytes)
         }
         buffer.resetForWrite()
     }
@@ -115,7 +115,7 @@ open class ChainMqttBenchmark {
     @Setup
     fun setup() {
         source = BufferFactory.Default.allocate(payload.bytes).also { b -> repeat(payload) { b.writeByte(it.toByte()) } }
-        pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 8192)
+        pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 8192.bytes)
         chain = ChainedWriteBuffer(pool)
         scratch = GrowingScratch(pool, 256)
     }
@@ -142,7 +142,7 @@ open class ChainMqttBenchmark {
         val s = scratch.ensure(2 + 3 * topic.length + payload)
         body(s)
         val length = s.position()
-        val dest = pool.acquire(1 + variableByteSizeInt(length) + length)
+        val dest = pool.acquire((1 + variableByteSizeInt(length) + length).bytes)
         dest.writeByte(0x30)
         dest.writeVariableByteInteger(length)
         s.resetForRead()
@@ -155,7 +155,7 @@ open class ChainMqttBenchmark {
     @Benchmark
     fun exact(): Int {
         val length = 2 + topic.utf8Size() + payload
-        val dest = pool.acquire(1 + variableByteSizeInt(length) + length)
+        val dest = pool.acquire((1 + variableByteSizeInt(length) + length).bytes)
         dest.writeByte(0x30)
         dest.writeVariableByteInteger(length)
         body(dest)
@@ -181,7 +181,7 @@ open class ChainMqttBenchmark {
     fun chainPrependedSegment(): Int {
         body(chain)
         val length = chain.position()
-        val prefix = pool.acquire(5)
+        val prefix = pool.acquire(5.bytes)
         prefix.writeByte(0x30)
         prefix.writeVariableByteInteger(length)
         val written = prefix.position() + chain.drain()
@@ -225,7 +225,7 @@ open class ChainTextBenchmark {
             buildString { while (length < chars) append(unit) }.substring(0, chars).let {
                 if (it.last().isHighSurrogate()) it.dropLast(1) + "x" else it
             }
-        pool = BufferPool(maxPoolSize = 512, defaultBufferSize = link)
+        pool = BufferPool(maxPoolSize = 512, defaultBufferSize = link.bytes)
         chain = ChainedWriteBuffer(pool)
         contiguousTarget = BufferFactory.Default.allocate((3 * chars + 8).bytes)
     }
@@ -246,10 +246,10 @@ open class ChainTextBenchmark {
 
     @Benchmark
     fun copy(): Int {
-        val s = pool.acquire(3 * text.length) // upper bound: the measured-fastest sizing
+        val s = pool.acquire((3 * text.length).bytes) // upper bound: the measured-fastest sizing
         s.writeText(text)
         val length = s.position()
-        val dest = pool.acquire(4 + length)
+        val dest = pool.acquire((4 + length).bytes)
         dest.writeVariableByteInteger(length)
         s.resetForRead()
         dest.write(s)
@@ -262,7 +262,7 @@ open class ChainTextBenchmark {
     @Benchmark
     fun exact(): Int {
         val length = text.utf8Size()
-        val dest = pool.acquire(4 + length)
+        val dest = pool.acquire((4 + length).bytes)
         dest.writeVariableByteInteger(length)
         dest.writeText(text)
         val written = dest.position()
@@ -308,8 +308,8 @@ open class ChainLargeBenchmark {
     fun setup() {
         source = BufferFactory.Default.allocate(size.bytes)
         while (source.hasRemaining()) source.writeLong(source.position().toLong() * 0x9E3779B97F4A7C15uL.toLong())
-        pool = BufferPool(maxPoolSize = 32, defaultBufferSize = piece)
-        linkPool = BufferPool(maxPoolSize = 8192, defaultBufferSize = link)
+        pool = BufferPool(maxPoolSize = 32, defaultBufferSize = piece.bytes)
+        linkPool = BufferPool(maxPoolSize = 8192, defaultBufferSize = link.bytes)
         chain = ChainedWriteBuffer(linkPool)
         scratch = GrowingScratch(pool, piece)
     }
@@ -339,7 +339,7 @@ open class ChainLargeBenchmark {
         stream { n -> scratch.ensure(n).write(source) }
         val s = scratch.buffer
         val length = s.position()
-        val dest = pool.acquire(4 + length)
+        val dest = pool.acquire((4 + length).bytes)
         dest.writeVariableByteInteger(length)
         s.resetForRead()
         dest.write(s)
@@ -350,7 +350,7 @@ open class ChainLargeBenchmark {
 
     @Benchmark
     fun exact(): Int {
-        val dest = pool.acquire(4 + size)
+        val dest = pool.acquire((4 + size).bytes)
         dest.writeVariableByteInteger(size)
         stream { _ -> dest.write(source) }
         val written = dest.position()
@@ -396,7 +396,7 @@ open class ChainNestedBenchmark {
     fun setup() {
         source = BufferFactory.Default.allocate(body.bytes).also { b -> repeat(body) { b.writeByte(it.toByte()) } }
         recursiveTarget = BufferFactory.Default.allocate((body + 9 * 9).bytes)
-        pool = BufferPool(maxPoolSize = 256, defaultBufferSize = 16384)
+        pool = BufferPool(maxPoolSize = 256, defaultBufferSize = 16384.bytes)
         closing = ChainedWriteBuffer(pool).also { it.gapCloseLimit = Int.MAX_VALUE }
         splitting = ChainedWriteBuffer(pool).also { it.gapCloseLimit = 0 }
     }
@@ -411,12 +411,12 @@ open class ChainNestedBenchmark {
     /** Each level encoded into its own scratch, then copied whole into the level outside it. */
     @Benchmark
     fun copy(): Int {
-        var inner = pool.acquire(body)
+        var inner = pool.acquire(body.bytes)
         source.position(0)
         inner.write(source)
         for (level in 0 until depth) {
             val length = inner.position().toLong()
-            val outer = pool.acquire(1 + quicVarintSize(length) + length.toInt())
+            val outer = pool.acquire((1 + quicVarintSize(length) + length.toInt()).bytes)
             outer.writeByte(level.toByte())
             outer.writeQuicVarint(length)
             inner.resetForRead()
@@ -436,7 +436,7 @@ open class ChainNestedBenchmark {
             sizes[level] = length
             length += 1 + quicVarintSize(length.toLong())
         }
-        val dest = pool.acquire(length)
+        val dest = pool.acquire(length.bytes)
         for (level in 0 until depth) {
             dest.writeByte((depth - 1 - level).toByte())
             dest.writeQuicVarint(sizes[level].toLong())
@@ -525,7 +525,7 @@ object ChainLinkCounts {
             linkSize: Int,
             block: (ChainedWriteBuffer) -> Unit,
         ) {
-            val pool = BufferPool(maxPoolSize = 8192, defaultBufferSize = linkSize)
+            val pool = BufferPool(maxPoolSize = 8192, defaultBufferSize = linkSize.bytes)
             val chain = ChainedWriteBuffer(pool)
             block(chain)
             report.append("$label link=$linkSize links=${chain.seal().links()} bytes=${chain.position()}\n")

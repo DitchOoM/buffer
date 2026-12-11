@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -71,7 +72,7 @@ class SimpleHeaderCodecTest {
 
             // Drip-feed everything but the last byte. Each call must report NeedsMoreData.
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -82,7 +83,7 @@ class SimpleHeaderCodecTest {
                 )
             }
 
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -113,6 +114,6 @@ class SimpleHeaderCodecTest {
 
     private fun encode(value: SimpleHeader) =
         BufferFactory.Default
-            .allocate(256)
+            .allocate(256.bytes)
             .also { SimpleHeaderCodec.encode(it, value, EncodeContext.Empty) }
 }

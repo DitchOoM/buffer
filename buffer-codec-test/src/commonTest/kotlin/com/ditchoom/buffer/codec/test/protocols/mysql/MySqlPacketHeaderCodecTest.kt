@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mysql
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -30,7 +31,7 @@ class MySqlPacketHeaderCodecTest {
 
     @Test
     fun roundTripsByteExact() {
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         MySqlPacketHeaderCodec.encode(buf, sampleHeader, EncodeContext.Empty)
         assertEquals(4, buf.position(), "encode wrote exactly 4 bytes")
 
@@ -51,7 +52,7 @@ class MySqlPacketHeaderCodecTest {
     fun gettersDecomposeRawCorrectly() {
         // Encode payloadLength = 0x123456, sequenceId = 0x42 → wire = 56 34 12 42 (LE).
         val composed = MySqlPacketHeader.of(payloadLength = 0x123456u, sequenceId = 0x42u)
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         MySqlPacketHeaderCodec.encode(buf, composed, EncodeContext.Empty)
         buf.resetForRead()
         val wire = ByteArray(4) { buf.readByte() }
@@ -81,7 +82,7 @@ class MySqlPacketHeaderCodecTest {
             assertEquals(WireSize.exact(4), MySqlPacketHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
             assertEquals(PeekOutcome.NeedsMoreData, MySqlPacketHeaderCodec.peekOutcome(stream))
             for (i in 0 until 3) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(sampleWire[i])
                 one.resetForRead()
                 stream.append(one)
@@ -91,7 +92,7 @@ class MySqlPacketHeaderCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(sampleWire[3])
             last.resetForRead()
             stream.append(last)

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.http3
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -45,7 +46,7 @@ class Http3FrameCodecTest {
     private val long = 200
 
     private fun payload(size: Int): BinaryData {
-        val buf = BufferFactory.Default.allocate(size)
+        val buf = BufferFactory.Default.allocate(size.bytes)
         for (i in 0 until size) buf.writeByte((i and 0x7F).toByte())
         buf.resetForRead()
         return BinaryData(ownedBytesFrom(buf))
@@ -75,7 +76,7 @@ class Http3FrameCodecTest {
     @Test
     fun roundTripsEveryVariantAcrossDiscriminatorAndLengthWidths() {
         for ((frame, total) in cases()) {
-            val buf = BufferFactory.Default.allocate(256)
+            val buf = BufferFactory.Default.allocate(256.bytes)
             Http3FrameCodec.encode(buf, frame, EncodeContext.Empty)
             assertEquals(total, buf.position(), "encoded size for $frame")
             buf.resetForRead()
@@ -94,7 +95,7 @@ class Http3FrameCodecTest {
         // The Length varint bounds the payload; bytes appended past the frame
         // must not be swallowed by the trailing @RemainingBytes field.
         val frame = Http3Frame.Data(length = short.toULong(), payload = payload(short))
-        val buf = BufferFactory.Default.allocate(64)
+        val buf = BufferFactory.Default.allocate(64.bytes)
         Http3FrameCodec.encode(buf, frame, EncodeContext.Empty)
         buf.writeByte(0x7F) // trailing bytes past the frame
         buf.writeByte(0x7E)
@@ -116,7 +117,7 @@ class Http3FrameCodecTest {
         expectedTotal: Int,
     ) {
         val pool = BufferPool()
-        val source = BufferFactory.Default.allocate(256)
+        val source = BufferFactory.Default.allocate(256.bytes)
         Http3FrameCodec.encode(source, frame, EncodeContext.Empty)
         source.resetForRead()
         val total = source.remaining()
@@ -138,7 +139,7 @@ class Http3FrameCodecTest {
                 "fully buffered $frame",
             )
             // Peeked frame size must equal what decode consumes.
-            val decodeBuffer = BufferFactory.Default.allocate(256)
+            val decodeBuffer = BufferFactory.Default.allocate(256.bytes)
             Http3FrameCodec.encode(decodeBuffer, frame, EncodeContext.Empty)
             decodeBuffer.resetForRead()
             Http3FrameCodec.decode(decodeBuffer, DecodeContext.Empty)
@@ -153,7 +154,7 @@ class Http3FrameCodecTest {
         stream: StreamProcessor,
         byte: Byte,
     ) {
-        val one: PlatformBuffer = BufferFactory.Default.allocate(1)
+        val one: PlatformBuffer = BufferFactory.Default.allocate(1.bytes)
         one.writeByte(byte)
         one.resetForRead()
         stream.append(one)

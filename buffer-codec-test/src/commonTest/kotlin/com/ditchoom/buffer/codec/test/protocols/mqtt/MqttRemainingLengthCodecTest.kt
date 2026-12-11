@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqtt
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
@@ -93,7 +94,7 @@ class MqttRemainingLengthCodecTest {
     @Test
     fun roundTripsBoundaryValues() {
         for (value in listOf(0u, 127u, 128u, 16_383u, 16_384u, 2_097_151u, 2_097_152u, 0x0FFF_FFFFu)) {
-            val buffer = BufferFactory.Default.allocate(8)
+            val buffer = BufferFactory.Default.allocate(8.bytes)
             MqttRemainingLengthCodec.encode(buffer, value, EncodeContext.Empty)
             buffer.resetForRead()
             assertEquals(value, MqttRemainingLengthCodec.decode(buffer, DecodeContext.Empty))
@@ -104,7 +105,7 @@ class MqttRemainingLengthCodecTest {
     fun decodeOfFiveContinuationBytesThrowsDecodeException() {
         // 5 bytes all with the continuation bit set is malformed per §2.2.3.
         // After 4 bytes the codec must throw rather than read a 5th.
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         repeat(5) { buffer.writeByte(0xFF.toByte()) }
         buffer.resetForRead()
         val ex =
@@ -116,7 +117,7 @@ class MqttRemainingLengthCodecTest {
 
     @Test
     fun encodeRejectsValueAboveMax() {
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         assertFailsWith<IllegalArgumentException> {
             MqttRemainingLengthCodec.encode(buffer, 0x1000_0000u, EncodeContext.Empty)
         }
@@ -136,7 +137,7 @@ class MqttRemainingLengthCodecTest {
 
     @Test
     fun applyBoundNarrowsLimitToPositionPlusValue() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         repeat(64) { buffer.writeByte(0x00) }
         buffer.resetForRead()
         // Advance position to 5; outer limit is 64.
@@ -152,7 +153,7 @@ class MqttRemainingLengthCodecTest {
         value: UInt,
         expected: ByteArray,
     ) {
-        val buffer = BufferFactory.Default.allocate(8)
+        val buffer = BufferFactory.Default.allocate(8.bytes)
         MqttRemainingLengthCodec.encode(buffer, value, EncodeContext.Empty)
         val written = buffer.position()
         buffer.resetForRead()
@@ -165,7 +166,7 @@ class MqttRemainingLengthCodecTest {
         wire: ByteArray,
         expected: UInt,
     ) {
-        val buffer = BufferFactory.Default.allocate(wire.size + 4)
+        val buffer = BufferFactory.Default.allocate((wire.size + 4).bytes)
         for (b in wire) buffer.writeByte(b)
         buffer.resetForRead()
         assertEquals(expected, MqttRemainingLengthCodec.decode(buffer, DecodeContext.Empty))

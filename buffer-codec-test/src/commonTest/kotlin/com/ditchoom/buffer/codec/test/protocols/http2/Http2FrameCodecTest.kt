@@ -409,7 +409,7 @@ class Http2FrameCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, binaryDispatcher().peekOutcome(stream))
 
             // Three bytes — still not enough.
-            val three = BufferFactory.Default.allocate(3)
+            val three = BufferFactory.Default.allocate(3.bytes)
             three.writeByte(0x00.toByte())
             three.writeByte(0x00.toByte())
             three.writeByte(0x08.toByte())
@@ -441,7 +441,7 @@ class Http2FrameCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -451,7 +451,7 @@ class Http2FrameCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -477,7 +477,7 @@ class Http2FrameCodecTest {
                 payload = Http2BinaryPayload(byteArrayOf(0x01, 0x02, 0x03, 0x04)),
             )
         val codec = Http2FrameCodec(Http2BinaryPayloadCodec)
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, original, EncodeContext.Empty)
         val written = buf.position()
         // 4 (header) + 1 (flags) + 4 (streamId) + 4 (payload) = 13
@@ -502,7 +502,7 @@ class Http2FrameCodecTest {
                 streamId = Http2StreamId(1u),
                 payload = Http2BinaryPayload(byteArrayOf(0x11, 0x22, 0x33)),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, msg, EncodeContext.Empty)
         buf.resetForRead()
         val actual = buf.readByteArray(buf.remaining())
@@ -540,7 +540,7 @@ class Http2FrameCodecTest {
                 payload = Http2OpaquePayload(0x0123_4567_89AB_CDEFu),
             )
         val codec = Http2FrameCodec(Http2OpaquePayloadCodec)
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, original, EncodeContext.Empty)
         val written = buf.position()
         buf.resetForRead()
@@ -580,7 +580,7 @@ class Http2FrameCodecTest {
                 streamId = Http2StreamId(1u),
                 windowSizeIncrement = 1024u,
             )
-        val buf = BufferFactory.Default.allocate(32, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(32.bytes, ByteOrder.BIG_ENDIAN)
         opaqueDispatcher.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(original, opaqueDispatcher.decode(buf, DecodeContext.Empty))
@@ -599,7 +599,7 @@ class Http2FrameCodecTest {
 
     private fun bigEndianBufferOf(wire: ByteArray) =
         BufferFactory.Default
-            .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+            .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
             .also { it.writeBytes(wire) }
             .also { it.resetForRead() }
 
@@ -609,7 +609,7 @@ class Http2FrameCodecTest {
     @Suppress("UNCHECKED_CAST")
     private fun encode(value: Http2Frame<*>) =
         BufferFactory.Default
-            .allocate(256, ByteOrder.BIG_ENDIAN)
+            .allocate(256.bytes, ByteOrder.BIG_ENDIAN)
             .also {
                 (binaryDispatcher() as Codec<Http2Frame<*>>)
                     .encode(it, value, EncodeContext.Empty)

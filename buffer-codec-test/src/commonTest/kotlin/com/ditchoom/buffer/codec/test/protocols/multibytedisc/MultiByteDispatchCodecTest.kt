@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.multibytedisc
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -171,7 +172,7 @@ class MultiByteDispatchCodecTest {
     fun unmatchedDiscriminatorThrows() {
         // 0x00000000_00000099 — low byte 0x99 is not a named variant; the
         // dispatcher else-branch fires after reconstructing the ULong.
-        val buf = BufferFactory.Default.allocate(12)
+        val buf = BufferFactory.Default.allocate(12.bytes)
         repeat(7) { buf.writeByte(0x00) }
         buf.writeByte(0x99.toByte())
         buf.writeInt(0)
@@ -186,7 +187,7 @@ class MultiByteDispatchCodecTest {
     // — helpers —
 
     private fun encode(block: (PlatformBuffer) -> Unit): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(64)
+        val buf = BufferFactory.Default.allocate(64.bytes)
         block(buf)
         buf.resetForRead()
         return buf
@@ -203,14 +204,14 @@ class MultiByteDispatchCodecTest {
         encodeBlock: (PlatformBuffer) -> Unit,
     ) {
         val pool = BufferPool()
-        val source = BufferFactory.Default.allocate(64)
+        val source = BufferFactory.Default.allocate(64.bytes)
         encodeBlock(source)
         source.resetForRead()
         val total = source.remaining()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             for (i in 0 until total - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(source.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -220,7 +221,7 @@ class MultiByteDispatchCodecTest {
                     "after ${i + 1}/$total bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(source.readByte())
             last.resetForRead()
             stream.append(last)

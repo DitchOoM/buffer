@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.websocket
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
@@ -40,7 +41,7 @@ class WsFrameHeaderCodecTest {
         assertNull(header.extendedLength64)
         assertNull(header.maskingKey)
 
-        val buf = BufferFactory.Default.allocate(2)
+        val buf = BufferFactory.Default.allocate(2.bytes)
         WsFrameHeaderCodec.encode(buf, header, EncodeContext.Empty)
         assertEquals(2, buf.position(), "encode wrote exactly 2 bytes")
 
@@ -73,7 +74,7 @@ class WsFrameHeaderCodecTest {
         assertNotNull(header.maskingKey)
         assertTrue(header.byte2.masked)
 
-        val buf = BufferFactory.Default.allocate(6)
+        val buf = BufferFactory.Default.allocate(6.bytes)
         WsFrameHeaderCodec.encode(buf, header, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(0x81.toByte(), buf.readByte())
@@ -114,7 +115,7 @@ class WsFrameHeaderCodecTest {
         assertNull(header.extendedLength64)
         assertEquals(200L, header.payloadLength)
 
-        val buf = BufferFactory.Default.allocate(4)
+        val buf = BufferFactory.Default.allocate(4.bytes)
         WsFrameHeaderCodec.encode(buf, header, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(0x82.toByte(), buf.readByte(), "FIN | Binary")
@@ -146,7 +147,7 @@ class WsFrameHeaderCodecTest {
         assertNull(header.extendedLength16)
         assertEquals(0x10000L, header.extendedLength64)
 
-        val buf = BufferFactory.Default.allocate(10)
+        val buf = BufferFactory.Default.allocate(10.bytes)
         WsFrameHeaderCodec.encode(buf, header, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(0x82.toByte(), buf.readByte())
@@ -181,7 +182,7 @@ class WsFrameHeaderCodecTest {
             )
         assertEquals(8, header.wireSize, "byte1 + byte2 + ext16 + mask = 1+1+2+4")
 
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         WsFrameHeaderCodec.encode(buf, header, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(0x82.toByte(), buf.readByte())
@@ -209,7 +210,7 @@ class WsFrameHeaderCodecTest {
                 payloadSize = 5L,
                 maskingKey = null,
             )
-        val buf = BufferFactory.Default.allocate(2)
+        val buf = BufferFactory.Default.allocate(2.bytes)
         WsFrameHeaderCodec.encode(buf, header, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(0xC1.toByte(), buf.readByte(), "FIN | RSV1 | Text = 0x80 | 0x40 | 0x01 = 0xC1")
@@ -231,7 +232,7 @@ class WsFrameHeaderCodecTest {
                 payloadSize = 3L,
                 maskingKey = null,
             )
-        val buf = BufferFactory.Default.allocate(2)
+        val buf = BufferFactory.Default.allocate(2.bytes)
         WsFrameHeaderCodec.encode(buf, header, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(0x01.toByte(), buf.readByte(), "FIN=0 | Text = 0x01")

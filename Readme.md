@@ -79,7 +79,7 @@ import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeString
 
 // Works identically on JVM, Android, iOS, macOS, Linux, JS, WASM
-val buffer = BufferFactory.Default.allocate(1024)
+val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(42)
 buffer.writeString("Hello!")
 buffer.resetForRead()
@@ -106,7 +106,7 @@ data class SensorReading(
 The KSP processor generates a full `Codec<SensorReading>` — encode, decode, and wireSize — at compile time:
 
 ```kotlin
-val buffer = BufferFactory.Default.allocate(64)
+val buffer = BufferFactory.Default.allocate(64.bytes)
 SensorReadingCodec.encode(buffer, reading, EncodeContext.Empty)
 buffer.resetForRead()
 
@@ -246,7 +246,7 @@ bufferFlow
 For explicit memory management without relying on GC:
 
 ```kotlin
-BufferFactory.deterministic().allocate(8192).use { buffer ->
+BufferFactory.deterministic().allocate(8192.bytes).use { buffer ->
     buffer.writeInt(42)
     buffer.writeString("Hello")
     buffer.resetForRead()

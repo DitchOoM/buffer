@@ -27,14 +27,14 @@ class StreamProcessorReadBufferPoolLeakTest {
     /** One frame: header bytes consumed, then an exact readBuffer of the payload. */
     @Test
     fun readBufferExactWithConsumedHeaderReturnsChunkToPool() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val processor = StreamProcessor.create(pool)
 
         val headerSize = 2
         val payloadSize = 10
 
         // A pooled chunk carrying [header || payload], as a socket read would deliver.
-        val chunk = pool.acquire(headerSize + payloadSize) as PlatformBuffer
+        val chunk = pool.acquire((headerSize + payloadSize).bytes) as PlatformBuffer
         repeat(headerSize + payloadSize) { chunk.writeByte(it.toByte()) }
         chunk.resetForRead()
         processor.append(chunk)
@@ -62,14 +62,14 @@ class StreamProcessorReadBufferPoolLeakTest {
     /** The hot path: one frame per pool buffer, repeated. Every acquire after the first must reuse. */
     @Test
     fun repeatedFrameReadsConvergeToFullPoolReuse() {
-        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512)
+        val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
         val processor = StreamProcessor.create(pool)
         val headerSize = 2
         val payloadSize = 64
         val iterations = 200
 
         repeat(iterations) {
-            val chunk = pool.acquire(headerSize + payloadSize) as PlatformBuffer
+            val chunk = pool.acquire((headerSize + payloadSize).bytes) as PlatformBuffer
             repeat(headerSize + payloadSize) { i -> chunk.writeByte(i.toByte()) }
             chunk.resetForRead()
             processor.append(chunk)

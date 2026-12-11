@@ -46,7 +46,7 @@ object CryptoBackings {
             when (kind) {
                 Backing.HEAP, Backing.SLICE -> BufferFactory.managed().allocate(n.bytes)
                 Backing.DIRECT -> BufferFactory.Default.allocate(n.bytes)
-                Backing.POOLED -> pool.acquire(n)
+                Backing.POOLED -> pool.acquire(n.bytes)
             }
         for (i in 0 until n) backing.writeByte(source.get(start + i))
         backing.resetForRead()
@@ -62,7 +62,7 @@ object CryptoBackings {
         when (kind) {
             Backing.HEAP -> BufferFactory.managed().allocate(size.bytes)
             Backing.DIRECT -> BufferFactory.Default.allocate(size.bytes)
-            Backing.POOLED -> pool.acquire(size)
+            Backing.POOLED -> pool.acquire(size.bytes)
             Backing.SLICE -> error("slice is read-only; not a valid destination")
         }
 }

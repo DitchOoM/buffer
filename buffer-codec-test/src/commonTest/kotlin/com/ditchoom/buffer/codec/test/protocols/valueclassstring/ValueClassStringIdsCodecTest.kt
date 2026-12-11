@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -217,5 +218,5 @@ class ValueClassStringIdsCodecTest {
 
     // ---- helpers --------------------------------------------------------
 
-    private fun encode(block: (PlatformBuffer) -> Unit) = BufferFactory.Default.allocate(256).also(block)
+    private fun encode(block: (PlatformBuffer) -> Unit) = BufferFactory.Default.allocate(256.bytes).also(block)
 }

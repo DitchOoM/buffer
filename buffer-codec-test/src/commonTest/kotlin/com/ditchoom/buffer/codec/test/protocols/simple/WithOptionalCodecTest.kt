@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -53,7 +54,7 @@ class WithOptionalCodecTest {
 
     @Test
     fun decodePredicateFalseLeavesExtraNull() {
-        val buf = BufferFactory.Default.allocate(1)
+        val buf = BufferFactory.Default.allocate(1.bytes)
         buf.writeByte(0)
         buf.resetForRead()
         val decoded = WithOptionalCodec.decode(buf, DecodeContext.Empty)
@@ -86,7 +87,7 @@ class WithOptionalCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            val one = BufferFactory.Default.allocate(1)
+            val one = BufferFactory.Default.allocate(1.bytes)
             one.writeByte(0)
             one.resetForRead()
             stream.append(one)
@@ -110,7 +111,7 @@ class WithOptionalCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, WithOptionalCodec.peekOutcome(stream))
 
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -120,7 +121,7 @@ class WithOptionalCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(encoded.readByte())
             last.resetForRead()
             stream.append(last)
@@ -151,6 +152,6 @@ class WithOptionalCodecTest {
 
     private fun encode(value: WithOptional) =
         BufferFactory.Default
-            .allocate(256)
+            .allocate(256.bytes)
             .also { WithOptionalCodec.encode(it, value, EncodeContext.Empty) }
 }

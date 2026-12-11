@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -75,7 +76,7 @@ class MqttV5CascadingAcksCodecTest {
         val wire = byteArrayOf(0x40, 0x02, 0x00, 0x2A)
         val buf =
             BufferFactory.Default
-                .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+                .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
                 .also {
                     it.writeBytes(wire)
                     it.resetForRead()
@@ -91,7 +92,7 @@ class MqttV5CascadingAcksCodecTest {
         val wire = byteArrayOf(0x40, 0x03, 0x00, 0x2A, 0x10)
         val buf =
             BufferFactory.Default
-                .allocate(wire.size, ByteOrder.BIG_ENDIAN)
+                .allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
                 .also {
                     it.writeBytes(wire)
                     it.resetForRead()
@@ -327,7 +328,7 @@ class MqttV5CascadingAcksCodecTest {
             // Drip-feed each byte; only the final byte makes the bounded RL
             // peek complete.
             for (i in 0 until totalBytes - 1) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(buf.readByte())
                 one.resetForRead()
                 stream.append(one)
@@ -337,7 +338,7 @@ class MqttV5CascadingAcksCodecTest {
                     "after ${i + 1} bytes",
                 )
             }
-            val last = BufferFactory.Default.allocate(1)
+            val last = BufferFactory.Default.allocate(1.bytes)
             last.writeByte(buf.readByte())
             last.resetForRead()
             stream.append(last)

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.wire
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
@@ -9,7 +10,7 @@ import kotlin.test.assertTrue
 
 class WireRuntimeTest {
     private fun bytes(vararg b: Int): ReadBuffer {
-        val buf = BufferFactory.Default.allocate(maxOf(b.size, 1))
+        val buf = BufferFactory.Default.allocate((maxOf(b.size, 1)).bytes)
         for (x in b) buf.writeByte(x.toByte())
         buf.resetForRead()
         buf.setLimit(b.size)

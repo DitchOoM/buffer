@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.slice14cgeneric
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -146,7 +147,7 @@ class Slice14cGenericFramedDispatchCodecTest {
         // Headered is 3 body bytes (UByte + UShort). Wire form whose prefix
         // claims 5 bytes — under-consumption must throw.
         val wire = byteArrayOf(0x10, 0x05, 0x42, 0xAB.toByte(), 0xCD.toByte(), 0x00, 0x00)
-        val buffer = BufferFactory.Default.allocate(wire.size, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(wire.size.bytes, ByteOrder.BIG_ENDIAN)
         buffer.writeBytes(wire)
         buffer.resetForRead()
         val codec = Slice14cGenericFramedDispatchCodec(TextPayloadCodec)

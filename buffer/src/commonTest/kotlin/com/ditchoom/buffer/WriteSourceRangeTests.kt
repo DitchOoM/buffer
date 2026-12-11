@@ -79,9 +79,9 @@ class WriteSourceRangeTests {
 
     @Test
     fun copiesFromSlicesAndPooledWrappers() {
-        val pool = BufferPool(defaultBufferSize = SOURCE_SIZE)
+        val pool = BufferPool(defaultBufferSize = SOURCE_SIZE.bytes)
         try {
-            pool.withBuffer(SOURCE_SIZE) { pooled ->
+            pool.withBuffer(SOURCE_SIZE.bytes) { pooled ->
                 for (i in 0 until SOURCE_SIZE) pooled.writeByte(i.toByte())
                 pooled.position(SOURCE_POSITION)
                 pooled.setLimit(SOURCE_LIMIT)
@@ -93,7 +93,7 @@ class WriteSourceRangeTests {
                         destination.freeNativeMemory()
                     }
                 }
-                pool.withBuffer(SOURCE_SIZE) { pooledDestination ->
+                pool.withBuffer(SOURCE_SIZE.bytes) { pooledDestination ->
                     assertCopied("pooled -> pooled", pooled, pooledDestination, 5, 40)
                 }
             }

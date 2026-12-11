@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.benchmark
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -73,7 +74,7 @@ open class EncodeSizingBenchmark {
         utf8Large = TwoStrings("x".repeat(LARGE_CHARS / 2), "y".repeat(LARGE_CHARS / 2))
         fixedControl = CountFixedList(id = 1u, points = List(MEDIUM_CHARS / 3) { CountPoint(it.toUShort(), 0u) })
         largeAsciiText = "x".repeat(LARGE_CHARS)
-        scratch = BufferFactory.Default.allocate(LARGE_CHARS + SCRATCH_SLACK)
+        scratch = BufferFactory.Default.allocate((LARGE_CHARS + SCRATCH_SLACK).bytes)
     }
 
     // ---- encodeToPlatformBuffer: @UseCodec ASCII (promotion target) -------

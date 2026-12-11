@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.payload
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -48,7 +49,7 @@ class MqttPublishV3GenericCodecTest {
                     ),
             )
         val codec = MqttPublishV3Codec(JpegImageCodec)
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, msg, EncodeContext.Empty)
         buf.resetForRead()
         val actual = buf.readByteArray(buf.remaining())
@@ -84,7 +85,7 @@ class MqttPublishV3GenericCodecTest {
                 packetId = PacketId(0x0042u),
                 payload = JpegImage(320u, 240u, ByteArray(32) { (it * 5).toByte() }),
             )
-        val buf = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(original, codec.decode(buf, DecodeContext.Empty))
@@ -103,7 +104,7 @@ class MqttPublishV3GenericCodecTest {
                 packetId = PacketId(0x0007u),
                 payload = TextPayload("hello, slice 10b"),
             )
-        val buf = BufferFactory.Default.allocate(128, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(128.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         assertEquals(original, codec.decode(buf, DecodeContext.Empty))
@@ -119,7 +120,7 @@ class MqttPublishV3GenericCodecTest {
                 packetId = PacketId(1u),
                 payload = JpegImage(2u, 3u, byteArrayOf(0x11, 0x22)),
             )
-        val buf = BufferFactory.Default.allocate(64, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         codec.encode(buf, original, EncodeContext.Empty)
         val publishBytes = buf.position()
         // Trailing bytes that the publish decode must NOT read.

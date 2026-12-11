@@ -199,17 +199,17 @@ class Base64CodecTest {
     @Test
     fun roundTripsThroughPooledBufferWrappers() {
         BufferPool().let { pool ->
-            val src = pool.acquire(8)
+            val src = pool.acquire(8.bytes)
             src.writeString("foobar")
             src.resetForRead()
 
-            val b64 = pool.acquire(8)
+            val b64 = pool.acquire(8.bytes)
             src.encodeBase64Into(b64)
             b64.resetForRead()
             assertEquals("Zm9vYmFy", b64.readString(8))
             b64.resetForRead()
 
-            val decoded = pool.acquire(8)
+            val decoded = pool.acquire(8.bytes)
             b64.decodeBase64Into(decoded)
             decoded.resetForRead()
             assertEquals("foobar", decoded.readString(6))

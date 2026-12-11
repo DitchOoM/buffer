@@ -163,8 +163,8 @@ class TextPolicyTests {
 
     @Test
     fun writeTextThroughPooledBufferAndTrackedSliceStaysFluentAndTransparent() {
-        withPool(defaultBufferSize = 256) { pool ->
-            pool.withBuffer(128) { pooled ->
+        withPool(defaultBufferSize = 256.bytes) { pool ->
+            pool.withBuffer(128.bytes) { pooled ->
                 val returned = pooled.writeText(("a" + loneHigh + "€"), Utf8.Lenient)
                 assertSame(pooled, returned, "fluent result must be the wrapper, not the inner buffer")
                 assertEquals(7, pooled.position(), "1 + 3 (U+FFFD) + 3 (€)")

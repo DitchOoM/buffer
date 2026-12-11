@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -47,7 +48,7 @@ class MalformedInputRejectionTest {
     @Test
     fun oversizedIntPrefixThrows() {
         // 4-byte prefix claiming ~2^31 bytes with only 2 bytes present.
-        val buf = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeInt(0x7FFFFFF0)
         buf.writeByte('h'.code.toByte())
         buf.writeByte('i'.code.toByte())
@@ -58,7 +59,7 @@ class MalformedInputRejectionTest {
     @Test
     fun oversizedShortPrefixThrows() {
         // 2-byte prefix claiming 65535 bytes with 3 present.
-        val buf = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeShort(0xFFFF.toShort())
         buf.writeByte('a'.code.toByte())
         buf.writeByte('b'.code.toByte())
@@ -72,7 +73,7 @@ class MalformedInputRejectionTest {
     @Test
     fun countBeyondBufferThrows() {
         // varint count = 5, but only one valid element follows.
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x05.toByte()) // count = 5
         buf.writeShort(0x0002.toShort()) // element 0: LP len 2
         buf.writeByte('h'.code.toByte())
@@ -84,7 +85,7 @@ class MalformedInputRejectionTest {
     @Test
     fun hugeCountWithEmptyBodyThrows() {
         // varint count = 127 with zero element bytes.
-        val buf = BufferFactory.Default.allocate(4, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(4.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x7F.toByte())
         buf.resetForRead()
         assertFails { CountVariableListCodec.decode(buf, DecodeContext.Empty) }
@@ -94,7 +95,7 @@ class MalformedInputRejectionTest {
 
     @Test
     fun unknownDiscriminatorThrowsDecodeException() {
-        val buf = BufferFactory.Default.allocate(8, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x63.toByte()) // no BoundaryDisp variant uses 0x63
         buf.resetForRead()
         assertFailsWith<DecodeException> { BoundaryDispCodec.decode(buf, DecodeContext.Empty) }
@@ -104,7 +105,7 @@ class MalformedInputRejectionTest {
     fun unknownNestedDiscriminatorThrowsDecodeException() {
         // Valid host string, then a bogus discriminator for the nested
         // sealed field.
-        val buf = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeShort(0x0002.toShort())
         buf.writeByte('h'.code.toByte())
         buf.writeByte('i'.code.toByte())

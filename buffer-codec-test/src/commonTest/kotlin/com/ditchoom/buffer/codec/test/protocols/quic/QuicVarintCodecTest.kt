@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.quic
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -44,7 +45,7 @@ class QuicVarintCodecTest {
     fun encodeMatchesCanonicalBytes() {
         for ((value, bytes) in vectors) {
             assertEquals(bytes.size, QuicVarintCodec.encodedLength(value), "encodedLength($value)")
-            val buf = BufferFactory.Default.allocate(8)
+            val buf = BufferFactory.Default.allocate(8.bytes)
             QuicVarintCodec.encode(buf, value, EncodeContext.Empty)
             assertEquals(bytes.size, buf.position(), "encoded byte count for $value")
             buf.resetForRead()
@@ -57,7 +58,7 @@ class QuicVarintCodecTest {
     @Test
     fun decodeRecoversValue() {
         for ((value, bytes) in vectors) {
-            val buf = BufferFactory.Default.allocate(bytes.size, ByteOrder.BIG_ENDIAN)
+            val buf = BufferFactory.Default.allocate(bytes.size.bytes, ByteOrder.BIG_ENDIAN)
             bytes.forEach { buf.writeByte(it.toByte()) }
             buf.resetForRead()
             assertEquals(value, QuicVarintCodec.decode(buf, DecodeContext.Empty), "decode of $value")
@@ -92,7 +93,7 @@ class QuicVarintCodecTest {
     @Test
     fun decodeAcceptsNonMinimalEncoding() {
         // RFC 9000 §16: 0x40 0x25 is a non-minimal 2-byte encoding of 37.
-        val buf = BufferFactory.Default.allocate(2, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(2.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeByte(0x40)
         buf.writeByte(0x25)
         buf.resetForRead()
@@ -131,7 +132,7 @@ class QuicVarintCodecTest {
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
             if (bytes.isNotEmpty()) {
-                val buf = BufferFactory.Default.allocate(bytes.size)
+                val buf = BufferFactory.Default.allocate(bytes.size.bytes)
                 bytes.forEach { buf.writeByte(it.toByte()) }
                 buf.resetForRead()
                 stream.append(buf)

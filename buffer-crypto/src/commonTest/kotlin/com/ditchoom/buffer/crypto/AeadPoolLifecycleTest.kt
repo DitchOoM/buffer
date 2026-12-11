@@ -300,7 +300,7 @@ private fun countedPool(): Pair<BufferPool, CountingBufferFactory> {
     val pool =
         BufferPool(
             maxPoolSize = POOL_MAX_BUFFERS,
-            defaultBufferSize = POOL_CHUNK_BYTES,
+            defaultBufferSize = POOL_CHUNK_BYTES.bytes,
             factory = backing,
         )
     return pool to backing
@@ -321,7 +321,7 @@ private fun pooledCopy(
 ): PlatformBuffer {
     val start = source.position()
     val n = source.remaining()
-    val chunk = pool.acquire(n) as PlatformBuffer
+    val chunk = pool.acquire(n.bytes) as PlatformBuffer
     for (i in 0 until n) {
         val b = source.get(start + i)
         chunk.writeByte(if (i == flipIndex) (b.toInt() xor FLIP_MASK).toByte() else b)

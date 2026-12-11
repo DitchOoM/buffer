@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
@@ -33,7 +34,7 @@ import kotlin.test.assertTrue
 class WideLengthFramePeekTest {
     private fun streamOf(bytes: ByteArray): StreamProcessor {
         val stream = StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN)
-        val buf: PlatformBuffer = BufferFactory.Default.allocate(bytes.size, ByteOrder.BIG_ENDIAN)
+        val buf: PlatformBuffer = BufferFactory.Default.allocate(bytes.size.bytes, ByteOrder.BIG_ENDIAN)
         for (b in bytes) buf.writeByte(b)
         buf.resetForRead()
         stream.append(buf)
@@ -142,7 +143,7 @@ class WideLengthFramePeekTest {
     @Test
     fun roundTripsThroughTheStreamingLoop() {
         val value = WideLengthFrame(length = 2u, flags = 0x07u, payload = "hi")
-        val encoded = BufferFactory.Default.allocate(16, ByteOrder.BIG_ENDIAN)
+        val encoded = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         WideLengthFrameCodec.encode(encoded, value, EncodeContext.Empty)
         encoded.resetForRead()
         val stream = StreamProcessor.create(BufferPool(), ByteOrder.BIG_ENDIAN)
@@ -150,7 +151,7 @@ class WideLengthFramePeekTest {
             // Byte at a time: every prefix must wait, only the last byte completes.
             val total = encoded.remaining()
             for (i in 0 until total) {
-                val one = BufferFactory.Default.allocate(1)
+                val one = BufferFactory.Default.allocate(1.bytes)
                 one.writeByte(encoded.readByte())
                 one.resetForRead()
                 stream.append(one)

@@ -33,9 +33,9 @@ class PositionLimitBoundsTests {
                 parent.freeNativeMemory()
             }
         }
-        val pool = BufferPool(defaultBufferSize = CAPACITY)
+        val pool = BufferPool(defaultBufferSize = CAPACITY.bytes)
         try {
-            pool.withBuffer(CAPACITY) { pooled -> block("pooled", pooled) }
+            pool.withBuffer(CAPACITY.bytes) { pooled -> block("pooled", pooled) }
         } finally {
             pool.clear()
         }

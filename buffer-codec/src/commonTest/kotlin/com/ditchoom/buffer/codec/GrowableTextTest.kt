@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.MalformedTextException
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.counting
@@ -88,9 +89,9 @@ class GrowableTextTest {
         assertEquals(1L, counting.allocationCount)
         g.writeText("y".repeat(30)) // 90 bytes at worst, 30 in fact, 22 left: grown once, for the worst case
         assertEquals(2L, counting.allocationCount)
-        assertEquals(128, counting.largestAllocationSize)
+        assertEquals(128.bytes, counting.largestAllocationSize)
         g.writeText("z".repeat(900)) // 2,700 bytes at worst
-        assertEquals(4096, counting.largestAllocationSize)
+        assertEquals(4096.bytes, counting.largestAllocationSize)
         g.freeAndDetach()
     }
 

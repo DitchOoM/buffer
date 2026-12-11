@@ -56,7 +56,7 @@ class WriteEmptyBufferTests {
     @Test
     fun combineEmptyAndNonEmptyFragments() {
         val pool = BufferPool()
-        val combined = pool.acquire(20)
+        val combined = pool.acquire(20.bytes)
 
         combined.write(EMPTY_BUFFER)
         val payload = BufferFactory.managed().allocate(20.bytes)
@@ -75,7 +75,7 @@ class WriteEmptyBufferTests {
     @Test
     fun combineEmptyAndNonEmptyFragmentsDefaultFactory() {
         val pool = BufferPool(factory = BufferFactory.Default)
-        val combined = pool.acquire(20)
+        val combined = pool.acquire(20.bytes)
 
         combined.write(EMPTY_BUFFER)
         val payload = BufferFactory.Default.allocate(20.bytes)
@@ -96,7 +96,7 @@ class WriteEmptyBufferTests {
         if (!isDeterministicAllocateSupported) return
         val factory = BufferFactory.deterministic()
         val pool = BufferPool(factory = factory)
-        val combined = pool.acquire(20)
+        val combined = pool.acquire(20.bytes)
 
         combined.write(EMPTY_BUFFER)
         val payload = factory.allocate(20.bytes)

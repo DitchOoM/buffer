@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.lent
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.test.lent.gen.AckProperties
@@ -112,7 +113,7 @@ class LentAllocationGateTest {
 
     @Test
     fun encodeIntoAReusedBuffer() {
-        val out = BufferFactory.Default.allocate(1024)
+        val out = BufferFactory.Default.allocate(1024.bytes)
         val payload = bufferOf(ByteArray(64))
         val delivery = Delivery.atLeastOnce(PacketId.of(5))
         gate("PUBLISH encode, PublishProperties.None") {

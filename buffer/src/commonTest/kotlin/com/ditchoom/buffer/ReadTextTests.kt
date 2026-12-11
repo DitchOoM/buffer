@@ -197,8 +197,8 @@ class ReadTextTests {
 
     @Test
     fun readTextThroughPooledBufferAndTrackedSlice() {
-        withPool(defaultBufferSize = 128) { pool ->
-            pool.withBuffer(64) { pooled ->
+        withPool(defaultBufferSize = 128.bytes) { pool ->
+            pool.withBuffer(64.bytes) { pooled ->
                 pooled.writeBytes(truncated3Mid)
                 pooled.resetForRead()
                 val r = pooled.readText(4, Utf8.Checked)

@@ -159,7 +159,7 @@ try {
     output += decompressor.decompress(compressedData)
 
     // Feed the sync marker separately (no copy of compressed data)
-    val marker = BufferFactory.Default.allocate(4)
+    val marker = BufferFactory.Default.allocate(4.bytes)
     marker.writeInt(DeflateFormat.SYNC_FLUSH_MARKER)
     marker.resetForRead()
     output += decompressor.decompress(marker)

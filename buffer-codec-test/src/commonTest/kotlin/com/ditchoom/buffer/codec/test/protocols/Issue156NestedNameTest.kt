@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
@@ -23,7 +24,7 @@ class Issue156NestedNameTest {
     @Test
     fun commandLedStateSetRoundTrips() {
         val original: Issue156Command = Issue156Command.LedStateSet(ledId = 0x05u, duty = 750u)
-        val buf = BufferFactory.Default.allocate(64)
+        val buf = BufferFactory.Default.allocate(64.bytes)
         Issue156CommandCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = Issue156CommandCodec.decode(buf, DecodeContext.Empty)
@@ -33,7 +34,7 @@ class Issue156NestedNameTest {
     @Test
     fun responseLedStateSetRoundTrips() {
         val original: Issue156Response = Issue156Response.LedStateSet(ledId = 0x05u, duty = 750u)
-        val buf = BufferFactory.Default.allocate(64)
+        val buf = BufferFactory.Default.allocate(64.bytes)
         Issue156ResponseCodec.encode(buf, original, EncodeContext.Empty)
         buf.resetForRead()
         val decoded = Issue156ResponseCodec.decode(buf, DecodeContext.Empty)
