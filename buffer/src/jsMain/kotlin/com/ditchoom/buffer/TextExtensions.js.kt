@@ -43,7 +43,7 @@ internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence
         }
     }
 
-// A reader or writer this platform does not know, copied through a JS typed array and the engine's own codec:
+// A reader this platform does not know, copied through a JS typed array and the engine's own codec:
 // the generic path would link a second UTF-8 codec into every program that only ever uses the buffers here.
 
 private fun ReadBuffer.readForeignUtf8(length: Int): String {
@@ -64,11 +64,5 @@ private fun ReadBuffer.readForeignUtf8(length: Int): String {
     }
 }
 
-private fun WriteBuffer.writeForeignUtf8(text: CharSequence): Int {
-    val sunk = writeUtf8Sinks(text)
-    if (sunk >= 0) return sunk
-    val staged = JsBuffer(Int8Array(text.length * 3))
-    val written = staged.writeUtf8Substituting(text)
-    for (i in 0 until written) writeByte(staged.buffer.asDynamic()[i].unsafeCast<Byte>())
-    return written
-}
+// A writer this platform does not know: encoded a byte at a time through its own writeByte, with no staging array.
+private fun WriteBuffer.writeForeignUtf8(text: CharSequence): Int = writeUtf8SubstitutingFallback(text)
