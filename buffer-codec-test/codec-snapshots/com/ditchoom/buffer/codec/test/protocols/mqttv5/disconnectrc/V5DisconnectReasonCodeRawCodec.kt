@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object V5DisconnectReasonCodeRawCodec : Codec<V5DisconnectReasonCodeRaw>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCodeRaw {
     val raw = buffer.readUByte()
     return V5DisconnectReasonCodeRaw(raw = raw)

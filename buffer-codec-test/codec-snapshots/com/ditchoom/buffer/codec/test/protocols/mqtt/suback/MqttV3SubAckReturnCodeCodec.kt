@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object MqttV3SubAckReturnCodeCodec : Codec<MqttV3SubAckReturnCode>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV3SubAckReturnCode {
     val discriminatorPosition = buffer.position()
     val __discriminator = MqttV3SubAckReturnCodeRawCodec.decode(buffer, context)

@@ -10,6 +10,8 @@ import com.ditchoom.buffer.codec.test.protocols.quic.QuicVarintCodec
 import kotlin.Int
 
 public object Http3FcSettingCodec : Codec<Http3FcSetting> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3FcSetting {
     val identifier = QuicVarintCodec.decode(buffer, context)
     val value = QuicVarintCodec.decode(buffer, context)

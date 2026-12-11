@@ -19,6 +19,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object BytePrefixedStringCodec : Codec<BytePrefixedString>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BytePrefixedString {
     val namePrefix = buffer.readUByte().toUInt()
     val nameLength = namePrefix.toInt()

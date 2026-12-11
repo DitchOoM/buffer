@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object UnsignedMagicFrameCodec : Codec<UnsignedMagicFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): UnsignedMagicFrame {
     val discriminatorPosition = buffer.position()
     val __discriminator = UnsignedMagicCodec.decode(buffer, context)

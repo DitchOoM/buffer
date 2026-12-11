@@ -21,6 +21,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttV5PropertyReasonStringCodec : Codec<MqttV5Property.ReasonString>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.ReasonString {
     val id = MqttV5PropertyId(buffer.readUByte())
     val valuePrefixRaw = buffer.readShort()

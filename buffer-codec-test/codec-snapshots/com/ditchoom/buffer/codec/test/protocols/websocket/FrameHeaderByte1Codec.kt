@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object FrameHeaderByte1Codec : Codec<FrameHeaderByte1>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): FrameHeaderByte1 {
     val raw = buffer.readUByte()
     return FrameHeaderByte1(raw = raw)

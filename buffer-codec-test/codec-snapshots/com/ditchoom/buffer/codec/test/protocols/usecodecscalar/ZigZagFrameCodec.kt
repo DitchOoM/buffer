@@ -9,6 +9,8 @@ import com.ditchoom.buffer.codec.WireSize
 import kotlin.Int
 
 public object ZigZagFrameCodec : Codec<ZigZagFrame> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ZigZagFrame {
     val id = buffer.readInt()
     val value = ZigZagUIntCodec.decode(buffer, context)

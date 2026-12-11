@@ -2,11 +2,13 @@ package com.ditchoom.buffer.codec.test.protocols.quic
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.PeekedInteger
 import com.ditchoom.buffer.codec.VariableLengthCodec
+import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 
@@ -33,6 +35,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * value round-trips, the bytes do not.
  */
 object QuicVarintCodec : VariableLengthCodec<ULong> {
+    override val wireSize: WireSize = WireSize.between(1.bytes, 8.bytes)
+
     /** Largest value a QUIC varint can represent: 2^62 - 1. */
     const val MAX_VALUE: ULong = 0x3FFF_FFFF_FFFF_FFFFuL
 

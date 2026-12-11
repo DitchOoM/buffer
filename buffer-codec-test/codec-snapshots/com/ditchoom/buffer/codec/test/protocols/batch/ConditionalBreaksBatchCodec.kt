@@ -16,6 +16,8 @@ import kotlin.Int
 import kotlin.UByte
 
 public object ConditionalBreaksBatchCodec : Codec<ConditionalBreaksBatch>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConditionalBreaksBatch {
     val header = buffer.readUByte()
     val hasExtra = buffer.readByte() != 0.toByte()

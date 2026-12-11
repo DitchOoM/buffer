@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object EightUBytesCodec : Codec<EightUBytes>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EightUBytes {
     val __batch1 = buffer.readLong()
     val a: kotlin.UByte

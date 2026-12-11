@@ -400,6 +400,7 @@ class LengthFromValidatorTest {
                 data class Blob(val n: Int) : Payload
 
                 object BlobCodec : Codec<Blob> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Blob = Blob(0)
                     override fun encode(buffer: WriteBuffer, value: Blob, context: EncodeContext) {}
                     override fun wireSize(value: Blob, context: EncodeContext): WireSize = WireSize.Unknown
@@ -461,6 +462,7 @@ class LengthFromValidatorTest {
                 data class Plain(val n: Int)
 
                 object PlainCodec : Codec<Plain> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Plain = Plain(0)
                     override fun encode(buffer: WriteBuffer, value: Plain, context: EncodeContext) {}
                     override fun wireSize(value: Plain, context: EncodeContext): WireSize = WireSize.Unknown

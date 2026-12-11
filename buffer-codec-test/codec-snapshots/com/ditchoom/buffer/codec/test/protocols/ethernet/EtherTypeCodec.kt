@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object EtherTypeCodec : Codec<EtherType>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EtherType {
     val raw = buffer.readUShort()
     return EtherType(raw = raw)

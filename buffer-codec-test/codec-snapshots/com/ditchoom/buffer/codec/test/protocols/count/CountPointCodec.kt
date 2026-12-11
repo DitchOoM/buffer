@@ -16,6 +16,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object CountPointCodec : Codec<CountPoint>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountPoint {
     val xRaw = buffer.readShort()
     val x = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) xRaw else swapBytes(xRaw)).toUShort()

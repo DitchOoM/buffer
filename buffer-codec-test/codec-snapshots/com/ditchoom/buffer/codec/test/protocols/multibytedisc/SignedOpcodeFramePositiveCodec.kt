@@ -14,6 +14,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object SignedOpcodeFramePositiveCodec : Codec<SignedOpcodeFrame.Positive>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedOpcodeFrame.Positive {
     val opcodeRaw = buffer.readShort()
     val opcode = SignedOpcode(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) opcodeRaw else swapBytes(opcodeRaw))

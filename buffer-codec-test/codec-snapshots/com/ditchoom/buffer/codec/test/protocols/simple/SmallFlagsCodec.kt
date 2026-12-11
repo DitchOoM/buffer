@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object SmallFlagsCodec : Codec<SmallFlags>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmallFlags {
     val raw = buffer.readUByte()
     return SmallFlags(raw = raw)

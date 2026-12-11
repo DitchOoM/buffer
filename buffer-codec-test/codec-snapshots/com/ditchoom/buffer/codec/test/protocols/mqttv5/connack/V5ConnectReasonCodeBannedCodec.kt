@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object V5ConnectReasonCodeBannedCodec : Codec<V5ConnectReasonCode.Banned>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode.Banned {
     val id = V5ConnectReasonCodeRaw(buffer.readUByte())
     return V5ConnectReasonCode.Banned(id = id)

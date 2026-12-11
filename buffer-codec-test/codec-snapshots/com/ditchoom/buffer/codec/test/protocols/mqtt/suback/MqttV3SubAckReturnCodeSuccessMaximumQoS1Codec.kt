@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object MqttV3SubAckReturnCodeSuccessMaximumQoS1Codec : Codec<MqttV3SubAckReturnCode.SuccessMaximumQoS1>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV3SubAckReturnCode.SuccessMaximumQoS1 {
     buffer.readUByte()
     return MqttV3SubAckReturnCode.SuccessMaximumQoS1

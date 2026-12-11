@@ -17,6 +17,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TlsHandshakeCodec : Codec<TlsHandshake>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshake {
     val msgType = buffer.readUByte()
     val lengthB0 = buffer.readUByte().toUInt()

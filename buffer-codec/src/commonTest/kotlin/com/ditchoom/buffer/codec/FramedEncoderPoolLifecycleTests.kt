@@ -52,6 +52,8 @@ class FramedEncoderPoolLifecycleTests {
      * is provable from buffer-codec's own surface.
      */
     private object U16LengthCodec : BoundingLengthCodec<UInt> {
+        override val wireSize: WireSize = WireSize.Unknown // phase 4
+
         override val maxWireSize: Int = 2
 
         override fun decode(

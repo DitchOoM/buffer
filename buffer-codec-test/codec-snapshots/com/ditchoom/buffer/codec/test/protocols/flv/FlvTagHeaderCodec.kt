@@ -15,6 +15,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object FlvTagHeaderCodec : Codec<FlvTagHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): FlvTagHeader {
     val tagType = buffer.readUByte()
     val dataSizeB0 = buffer.readUByte().toUInt()

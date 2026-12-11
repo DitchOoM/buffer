@@ -10,6 +10,8 @@ import com.ditchoom.buffer.codec.WireSize
 import kotlin.Int
 
 public object ProbeConditionalCodec : Codec<ProbeConditional> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ProbeConditional {
     val present = buffer.readByte() != 0.toByte()
     val seal: ProbeSealed? = if (present) ProbeSealedDelegateCodec.decode(buffer, context) else null

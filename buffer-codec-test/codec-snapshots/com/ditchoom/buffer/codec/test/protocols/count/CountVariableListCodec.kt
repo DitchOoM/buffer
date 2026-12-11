@@ -11,6 +11,8 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import kotlin.Int
 
 public object CountVariableListCodec : Codec<CountVariableList> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountVariableList {
     val __namesCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
     val names = ArrayList<CountNamed>(__namesCount.coerceIn(0, 1_024))

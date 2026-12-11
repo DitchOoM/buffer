@@ -19,6 +19,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object LpIntValueClassIdCodec : Codec<LpIntValueClassId>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpIntValueClassId {
     val idPrefixRaw = buffer.readInt()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUInt()

@@ -22,6 +22,8 @@ import kotlin.Int
 import kotlin.collections.List
 
 public object TaggedPropertyBagCodec : Codec<TaggedPropertyBag>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TaggedPropertyBag {
     val tag = buffer.readUByte()
     val __propertiesOuterLimit = buffer.limit()

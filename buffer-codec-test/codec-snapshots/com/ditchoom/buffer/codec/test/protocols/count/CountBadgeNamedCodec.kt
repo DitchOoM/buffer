@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object CountBadgeNamedCodec : Codec<CountBadge.Named>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountBadge.Named {
     val namePrefixRaw = buffer.readShort()
     val namePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefixRaw else swapBytes(namePrefixRaw)).toUShort().toUInt()

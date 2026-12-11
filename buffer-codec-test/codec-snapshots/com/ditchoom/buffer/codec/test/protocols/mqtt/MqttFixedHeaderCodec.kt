@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttFixedHeaderCodec : Codec<MqttFixedHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttFixedHeader {
     val raw = buffer.readUByte()
     return MqttFixedHeader(raw = raw)

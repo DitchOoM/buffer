@@ -17,6 +17,8 @@ public class Http2FrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<Http2Frame<P>>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   private val dataCodec: Http2FrameDataCodec<P> = Http2FrameDataCodec(payloadCodec)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame<P> {

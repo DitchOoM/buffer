@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object V5AuthReasonCodeSuccessCodec : Codec<V5AuthReasonCode.Success>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5AuthReasonCode.Success {
     val id = V5AuthReasonCodeRaw(buffer.readUByte())
     return V5AuthReasonCode.Success(id = id)

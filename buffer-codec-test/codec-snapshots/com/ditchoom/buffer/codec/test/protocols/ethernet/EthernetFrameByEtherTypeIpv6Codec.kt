@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object EthernetFrameByEtherTypeIpv6Codec : Codec<EthernetFrameByEtherType.Ipv6>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EthernetFrameByEtherType.Ipv6 {
     val etherType = EtherType(buffer.readUShort())
     return EthernetFrameByEtherType.Ipv6(etherType = etherType)

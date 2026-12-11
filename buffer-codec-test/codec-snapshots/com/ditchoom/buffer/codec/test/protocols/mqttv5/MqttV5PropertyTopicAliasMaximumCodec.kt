@@ -17,6 +17,8 @@ import kotlin.Int
 
 public object MqttV5PropertyTopicAliasMaximumCodec : Codec<MqttV5Property.TopicAliasMaximum>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.TopicAliasMaximum {
     val id = MqttV5PropertyId(buffer.readUByte())
     val valueRaw = buffer.readShort()

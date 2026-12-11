@@ -18,6 +18,8 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedLengthFromFrame {
     val __batch1Raw = buffer.readShort().toInt() and 0xFFFF
     val __batch1 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch1Raw else swapBytes(__batch1Raw.toShort()).toInt() and 0xFFFF

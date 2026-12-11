@@ -14,6 +14,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object MixedOrderFlushCodec : Codec<MixedOrderFlush>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MixedOrderFlush {
     val leadingBigRaw = buffer.readShort()
     val leadingBig = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) leadingBigRaw else swapBytes(leadingBigRaw)).toUShort()

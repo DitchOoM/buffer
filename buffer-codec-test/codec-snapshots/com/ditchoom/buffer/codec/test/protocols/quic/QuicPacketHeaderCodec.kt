@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object QuicPacketHeaderCodec : Codec<QuicPacketHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): QuicPacketHeader {
     val discriminatorPosition = buffer.position()
     val __discriminator = QuicHeaderByteCodec.decode(buffer, context)

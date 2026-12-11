@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object SimpleHeaderCodec : Codec<SimpleHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SimpleHeader {
     val id = buffer.readInt()
     val namePrefixRaw = buffer.readShort()

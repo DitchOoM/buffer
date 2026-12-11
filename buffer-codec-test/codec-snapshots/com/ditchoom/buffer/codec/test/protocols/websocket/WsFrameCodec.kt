@@ -17,6 +17,8 @@ public class WsFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<WsFrame<P>>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   private val continuationCodec: WsFrameContinuationCodec<P> =
       WsFrameContinuationCodec(payloadCodec)
 

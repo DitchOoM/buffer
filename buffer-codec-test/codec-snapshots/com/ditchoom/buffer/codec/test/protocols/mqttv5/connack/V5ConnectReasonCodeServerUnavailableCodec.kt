@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5ConnectReasonCodeServerUnavailableCodec : Codec<V5ConnectReasonCode.ServerUnavailable>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode.ServerUnavailable {
     val id = V5ConnectReasonCodeRaw(buffer.readUByte())
     return V5ConnectReasonCode.ServerUnavailable(id = id)

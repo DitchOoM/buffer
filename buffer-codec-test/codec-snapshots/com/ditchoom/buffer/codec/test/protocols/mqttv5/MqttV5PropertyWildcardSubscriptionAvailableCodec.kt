@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object MqttV5PropertyWildcardSubscriptionAvailableCodec : Codec<MqttV5Property.WildcardSubscriptionAvailable>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.WildcardSubscriptionAvailable {
     val id = MqttV5PropertyId(buffer.readUByte())
     val value = buffer.readUByte()

@@ -21,6 +21,8 @@ import kotlin.Int
 import kotlin.String
 
 public object MqttPublishV3ConcreteCodec : Codec<MqttPublishV3Concrete> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttPublishV3Concrete {
     val header = MqttFixedHeader(buffer.readUByte())
     val topicPrefixRaw = buffer.readShort()

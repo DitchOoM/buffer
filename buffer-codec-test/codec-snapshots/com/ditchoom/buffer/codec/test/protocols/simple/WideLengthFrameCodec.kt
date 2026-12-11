@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object WideLengthFrameCodec : Codec<WideLengthFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WideLengthFrame {
     val lengthRaw = buffer.readInt()
     val length = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) lengthRaw else swapBytes(lengthRaw)).toUInt()

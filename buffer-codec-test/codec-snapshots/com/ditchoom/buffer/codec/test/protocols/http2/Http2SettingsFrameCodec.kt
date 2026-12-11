@@ -21,6 +21,8 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object Http2SettingsFrameCodec : Codec<Http2SettingsFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2SettingsFrame {
     val lengthB0 = buffer.readUByte().toUInt()
     val lengthB1 = buffer.readUByte().toUInt()

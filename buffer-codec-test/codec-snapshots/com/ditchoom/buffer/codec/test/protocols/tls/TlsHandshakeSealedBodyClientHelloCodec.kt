@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object TlsHandshakeSealedBodyClientHelloCodec : Codec<TlsHandshakeSealedBody.ClientHello>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshakeSealedBody.ClientHello {
     val legacyVersion = buffer.readUShort()
     return TlsHandshakeSealedBody.ClientHello(legacyVersion = legacyVersion)

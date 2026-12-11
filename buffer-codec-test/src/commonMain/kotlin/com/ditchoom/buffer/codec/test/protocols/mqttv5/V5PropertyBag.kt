@@ -387,6 +387,8 @@ private fun dupMsg(
  * VBI prefix is irrelevant for packet-level framing.
  */
 object V5PropertyBagCodec : Codec<V5PropertyBag> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

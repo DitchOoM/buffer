@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TcpSegmentByFlagsAckCodec : Codec<TcpSegmentByFlags.Ack>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TcpSegmentByFlags.Ack {
     val flags = TcpFlagsByte(buffer.readUByte())
     return TcpSegmentByFlags.Ack(flags = flags)

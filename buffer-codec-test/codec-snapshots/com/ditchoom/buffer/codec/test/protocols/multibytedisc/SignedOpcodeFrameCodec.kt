@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object SignedOpcodeFrameCodec : Codec<SignedOpcodeFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedOpcodeFrame {
     val discriminatorPosition = buffer.position()
     val __discriminator = SignedOpcodeCodec.decode(buffer, context)

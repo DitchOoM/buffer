@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object QuicPacketHeaderShortHeaderCodec : Codec<QuicPacketHeader.ShortHeader>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): QuicPacketHeader.ShortHeader {
     val firstByte = QuicHeaderByte(buffer.readUByte())
     return QuicPacketHeader.ShortHeader(firstByte = firstByte)

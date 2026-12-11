@@ -13,6 +13,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object StyleCodec : Codec<Style> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Style {
     val __colorOrdinal = UnsignedVarIntCodec.decode(buffer, context).toInt()
     val color = Color.entries.getOrElse(__colorOrdinal) { Color.Unknown }

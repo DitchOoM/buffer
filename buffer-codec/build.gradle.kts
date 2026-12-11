@@ -156,6 +156,9 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest.dependencies {
+            implementation(libs.lincheck)
+        }
 
         // AGP 9 no longer auto-provides the default instrumentation runner;
         // declare androidx.test.runner (AndroidJUnitRunner) explicitly so it is
@@ -283,11 +286,31 @@ tasks.register<Test>("jvmJava8Test") {
     }
 }
 
+// Model checking in its own task, so jvmTest stays quick; no coverage agent may be attached to it (Lincheck
+// then explores nothing and passes: see LincheckHarnessProbe).
+tasks.register<Test>("lincheckTest") {
+    description = "Model checks the single-owner release of an Encoded message with Lincheck"
+    group = "verification"
+    dependsOn("compileTestKotlinJvm")
+    jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED", "-Djdk.util.jar.enableMultiRelease=false")
+}
+
 afterEvaluate {
     val jvmTestTask = tasks.named<Test>("jvmTest").get()
     tasks.named<Test>("jvmJava8Test") {
         testClassesDirs = jvmTestTask.testClassesDirs
         classpath = jvmTestTask.classpath
+    }
+    tasks.named<Test>("lincheckTest") {
+        testClassesDirs = jvmTestTask.testClassesDirs
+        classpath = jvmTestTask.classpath
+        filter { includeTestsMatching("*Lincheck*") }
+    }
+    tasks.named<Test>("jvmTest") {
+        filter {
+            excludeTestsMatching("*Lincheck*")
+            isFailOnNoMatchingTests = false
+        }
     }
 }
 

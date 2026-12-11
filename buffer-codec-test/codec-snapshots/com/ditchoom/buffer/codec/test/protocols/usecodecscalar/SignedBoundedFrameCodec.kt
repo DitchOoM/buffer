@@ -17,6 +17,8 @@ import kotlin.Int
 import kotlin.Short
 
 public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedBoundedFrame {
     val tag = buffer.readShort()
     val __lengthOuterLimit = buffer.limit()

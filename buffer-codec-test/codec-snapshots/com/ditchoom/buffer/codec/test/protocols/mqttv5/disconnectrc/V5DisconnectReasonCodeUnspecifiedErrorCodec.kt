@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5DisconnectReasonCodeUnspecifiedErrorCodec : Codec<V5DisconnectReasonCode.UnspecifiedError>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.UnspecifiedError {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
     return V5DisconnectReasonCode.UnspecifiedError(id = id)

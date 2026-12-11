@@ -19,6 +19,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object AsciiGreetingCodec : Codec<AsciiGreeting>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): AsciiGreeting {
     val commandPrefixRaw = buffer.readShort()
     val commandPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) commandPrefixRaw else swapBytes(commandPrefixRaw)).toUShort().toUInt()

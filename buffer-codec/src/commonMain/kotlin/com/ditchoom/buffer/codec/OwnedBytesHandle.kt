@@ -143,8 +143,7 @@ object OwnedBytesHandleCodec : Codec<OwnedBytesHandle> {
         buffer.write(value.asReadBuffer())
     }
 
-    override fun wireSize(
-        value: OwnedBytesHandle,
-        context: EncodeContext,
-    ): WireSize = WireSize.exact(value.byteSize())
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
+    override fun wireSize(value: OwnedBytesHandle): WireSize = WireSize.exact(value.byteSize())
 }

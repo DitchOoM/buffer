@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object OptionalValueClassIdCodec : Codec<OptionalValueClassId>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): OptionalValueClassId {
     val hasId = buffer.readByte() != 0.toByte()
     val id: UserId? = if (hasId) {

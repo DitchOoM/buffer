@@ -18,6 +18,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object LpWrappedTailCodec : Codec<LpWrappedTail>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpWrappedTail {
     val kind = buffer.readByte()
     val bodyPrefixRaw = buffer.readShort()

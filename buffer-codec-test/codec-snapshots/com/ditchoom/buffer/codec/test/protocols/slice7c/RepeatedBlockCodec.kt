@@ -16,6 +16,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object RepeatedBlockCodec : Codec<RepeatedBlock>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RepeatedBlock {
     val blockIdRaw = buffer.readShort()
     val blockId = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) blockIdRaw else swapBytes(blockIdRaw)).toUShort()

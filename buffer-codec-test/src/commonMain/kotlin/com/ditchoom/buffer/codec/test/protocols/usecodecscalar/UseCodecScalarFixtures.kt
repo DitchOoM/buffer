@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundingLengthCodec
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
@@ -38,6 +39,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * zig-zag-encoded value.
  */
 object ZigZagUIntCodec : Codec<UInt> {
+    override val wireSize: WireSize = WireSize.exact(4.bytes)
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
@@ -71,6 +74,8 @@ object ZigZagUIntCodec : Codec<UInt> {
  * substitute correctly.
  */
 object Le32LengthCodec : BoundingLengthCodec<UInt> {
+    override val wireSize: WireSize = WireSize.exact(4.bytes)
+
     override val maxWireSize: Int = 4
 
     override fun decode(
@@ -166,6 +171,8 @@ data class BoundedFrame(
 
 /** `BoundingLengthCodec<ULong>` over a raw 8-byte big-endian length: reaches the full u64 range. */
 object Be64LengthCodec : BoundingLengthCodec<ULong> {
+    override val wireSize: WireSize = WireSize.exact(8.bytes)
+
     override val maxWireSize: Int = 8
 
     override fun decode(
@@ -206,6 +213,8 @@ object Be64LengthCodec : BoundingLengthCodec<ULong> {
 
 /** `BoundingLengthCodec<Int>` over a signed 4-byte big-endian length: can declare a negative. */
 object SignedBe32LengthCodec : BoundingLengthCodec<Int> {
+    override val wireSize: WireSize = WireSize.exact(4.bytes)
+
     override val maxWireSize: Int = 4
 
     override fun decode(

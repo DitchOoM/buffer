@@ -19,6 +19,8 @@ public class DeferredDispatchFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<DeferredDispatchFrame<P>>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   private val commandCodec: DeferredDispatchFrameCommandCodec<P> =
       DeferredDispatchFrameCommandCodec(payloadCodec)
 

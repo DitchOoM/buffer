@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5DisconnectReasonCodePayloadFormatInvalidCodec : Codec<V5DisconnectReasonCode.PayloadFormatInvalid>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.PayloadFormatInvalid {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
     return V5DisconnectReasonCode.PayloadFormatInvalid(id = id)

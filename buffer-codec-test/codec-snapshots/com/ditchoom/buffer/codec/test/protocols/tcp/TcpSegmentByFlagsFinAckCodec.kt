@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TcpSegmentByFlagsFinAckCodec : Codec<TcpSegmentByFlags.FinAck>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TcpSegmentByFlags.FinAck {
     val flags = TcpFlagsByte(buffer.readUByte())
     return TcpSegmentByFlags.FinAck(flags = flags)

@@ -16,6 +16,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TaggedCodec : Codec<Tagged>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Tagged {
     val __levelOrdinal = UnsignedVarIntCodec.decode(buffer, context).toInt()
     val level = Priority.entries.getOrElse(__levelOrdinal) { throw DecodeException(fieldPath = "Tagged.level", bufferPosition = buffer.position(), expected = "an ordinal in 0 until 3", actual = __levelOrdinal.toString()) }

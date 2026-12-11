@@ -58,6 +58,8 @@ class Blob(
 
 /** Reports [WireSize.exact]: the frame is written straight into the caller's buffer. */
 object ExactBlobCodec : Codec<Blob> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
@@ -79,6 +81,8 @@ object ExactBlobCodec : Codec<Blob> {
 
 /** Reports [WireSize.Unknown]: the part is staged through a chain. Records where it was encoded. */
 object UnsizedBlobCodec : Codec<Blob> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     var encodedInto: List<String> = emptyList()
 
     override fun decode(
@@ -453,6 +457,8 @@ class EncodeIntoAgreementTest {
     fun aPartWhoseSizeLiesIsReportedTyped() {
         val liar =
             object : Codec<Blob> {
+                override val wireSize: WireSize = WireSize.Unknown // phase 4
+
                 override fun decode(
                     buffer: ReadBuffer,
                     context: DecodeContext,

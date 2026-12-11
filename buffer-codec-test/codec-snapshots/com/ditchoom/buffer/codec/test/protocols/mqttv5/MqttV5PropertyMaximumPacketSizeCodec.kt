@@ -17,6 +17,8 @@ import kotlin.Int
 
 public object MqttV5PropertyMaximumPacketSizeCodec : Codec<MqttV5Property.MaximumPacketSize>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.MaximumPacketSize {
     val id = MqttV5PropertyId(buffer.readUByte())
     val valueRaw = buffer.readInt()

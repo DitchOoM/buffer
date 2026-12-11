@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object WithOptionalCodec : Codec<WithOptional>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithOptional {
     val hasExtra = buffer.readByte() != 0.toByte()
     val extra: Int? = if (hasExtra) buffer.readInt() else null

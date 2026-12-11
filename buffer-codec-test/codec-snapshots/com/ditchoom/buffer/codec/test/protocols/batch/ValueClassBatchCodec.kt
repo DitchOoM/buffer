@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object ValueClassBatchCodec : Codec<ValueClassBatch>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ValueClassBatch {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val header: com.ditchoom.buffer.codec.test.protocols.batch.HeaderByte

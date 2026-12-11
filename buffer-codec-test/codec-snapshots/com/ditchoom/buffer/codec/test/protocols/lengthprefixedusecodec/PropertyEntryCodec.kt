@@ -16,6 +16,8 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object PropertyEntryCodec : Codec<PropertyEntry>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PropertyEntry {
     val id = buffer.readUByte()
     val value = buffer.readUInt()

@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5DisconnectReasonCodeQoSNotSupportedCodec : Codec<V5DisconnectReasonCode.QoSNotSupported>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.QoSNotSupported {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
     return V5DisconnectReasonCode.QoSNotSupported(id = id)

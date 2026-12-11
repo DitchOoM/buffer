@@ -1,8 +1,11 @@
 package com.ditchoom.buffer.codec.processor
 
 import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.MemberName
+import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.U_LONG
 
 /*
@@ -166,3 +169,15 @@ internal const val COUNT_PREFETCH_CAP = 1024
 
 /** The variant decode a `@DispatchOn` dispatcher calls with the header it already read. */
 internal const val DECODE_AFTER_HEADER = "decodeAfterHeader"
+
+/**
+ * The static size range every [com.ditchoom.buffer.codec.Codec] must declare. Phase 3 of the WireSize
+ * redesign composes it from the fields; until then a generated codec reports that it knows nothing.
+ */
+internal fun TypeSpec.Builder.addUnknownWireSizeRange(): TypeSpec.Builder =
+    addProperty(
+        PropertySpec
+            .builder("wireSize", WIRE_SIZE_CN, KModifier.OVERRIDE)
+            .initializer("%T.Unknown", WIRE_SIZE_CN)
+            .build(),
+    )

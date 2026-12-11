@@ -19,6 +19,8 @@ public class SimpleGenericFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<SimpleGenericFrame<P>>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   private val commandCodec: SimpleGenericFrameCommandCodec<P> =
       SimpleGenericFrameCommandCodec(payloadCodec)
 

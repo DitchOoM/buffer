@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec : Codec<V5DisconnectReasonCode.SubscriptionIdentifiersNotSupported>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.SubscriptionIdentifiersNotSupported {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
     return V5DisconnectReasonCode.SubscriptionIdentifiersNotSupported(id = id)

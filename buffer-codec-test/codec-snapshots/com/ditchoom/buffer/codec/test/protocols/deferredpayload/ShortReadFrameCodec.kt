@@ -18,6 +18,8 @@ import kotlin.Int
 import kotlin.UShort
 
 public object ShortReadFrameCodec : Codec<ShortReadFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ShortReadFrame {
     val payloadLength = buffer.readUShort()
     val payloadBytes = payloadLength.toInt()

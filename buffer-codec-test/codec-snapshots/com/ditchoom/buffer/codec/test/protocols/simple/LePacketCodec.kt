@@ -18,6 +18,8 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object LePacketCodec : Codec<LePacket>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LePacket {
     val headerRaw = buffer.readShort()
     val header = LeHeader((if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) headerRaw else swapBytes(headerRaw)).toUShort())

@@ -15,6 +15,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object CountBadgeCodec : Codec<CountBadge>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountBadge {
     val discriminatorPosition = buffer.position()
     val discriminator = buffer.readUByte().toInt()

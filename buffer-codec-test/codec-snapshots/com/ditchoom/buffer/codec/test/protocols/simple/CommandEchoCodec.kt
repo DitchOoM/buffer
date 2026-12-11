@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object CommandEchoCodec : Codec<Command.Echo>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Command.Echo {
     val msgPrefixRaw = buffer.readShort()
     val msgPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) msgPrefixRaw else swapBytes(msgPrefixRaw)).toUShort().toUInt()

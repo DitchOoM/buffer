@@ -20,12 +20,26 @@ internal val EncodeLinks: BufferPool =
 
 private val IdleChains = SlotPool<ChainedWriteBuffer>()
 
+// Chains bounded by the default message budget, which every [encodeOwned] without an explicit budget uses.
+private val IdleBudgetedChains = SlotPool<ChainedWriteBuffer>()
+
 private fun acquireChain(): ChainedWriteBuffer = IdleChains.poll() ?: ChainedWriteBuffer(EncodeLinks, maxBytes = MAX_ENCODE_BYTES)
 
+/** A chain that holds [budget] bytes at most: pooled when it is the default budget, else made for this encode. */
+internal fun acquireChain(budget: Int): ChainedWriteBuffer =
+    if (budget == DEFAULT_MESSAGE_BUDGET_BYTES) {
+        IdleBudgetedChains.poll() ?: ChainedWriteBuffer(EncodeLinks, maxBytes = budget)
+    } else {
+        ChainedWriteBuffer(EncodeLinks, maxBytes = budget)
+    }
+
 /** Returns [chain]'s links to the pool and keeps the chain for the next encode. */
-private fun returnChain(chain: ChainedWriteBuffer) {
+internal fun returnChain(chain: ChainedWriteBuffer) {
     chain.release()
-    IdleChains.offer(chain)
+    when (chain.maxBytes) {
+        MAX_ENCODE_BYTES -> IdleChains.offer(chain)
+        DEFAULT_MESSAGE_BUDGET_BYTES -> IdleBudgetedChains.offer(chain)
+    }
 }
 
 /**

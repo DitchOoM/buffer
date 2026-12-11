@@ -15,6 +15,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object VarintLengthFrameCodec : Codec<VarintLengthFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): VarintLengthFrame {
     val value = QuicVarintCodec.decode(buffer, context)
     val tag = buffer.readUByte()

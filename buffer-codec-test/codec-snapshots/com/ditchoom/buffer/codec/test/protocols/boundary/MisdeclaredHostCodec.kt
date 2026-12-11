@@ -18,6 +18,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MisdeclaredHostCodec : Codec<MisdeclaredHost>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MisdeclaredHost {
     val kind = buffer.readByte()
     val innerPrefixRaw = buffer.readShort()

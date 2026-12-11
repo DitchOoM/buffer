@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundingLengthCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -29,6 +30,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * bundling — each consumer authors the codec it needs.
  */
 object MqttRemainingLengthCodec : BoundingLengthCodec<UInt> {
+    override val wireSize: WireSize = WireSize.between(1.bytes, 4.bytes)
+
     private const val MAX_VALUE: UInt = 0x0FFF_FFFFu
 
     override val maxWireSize: Int = 4

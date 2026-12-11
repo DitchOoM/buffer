@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object EthernetFrameByEtherTypeVlanTagCodec : Codec<EthernetFrameByEtherType.VlanTag>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EthernetFrameByEtherType.VlanTag {
     val etherType = EtherType(buffer.readUShort())
     return EthernetFrameByEtherType.VlanTag(etherType = etherType)

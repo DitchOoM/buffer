@@ -18,6 +18,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object WavFmtChunkCodec : Codec<WavFmtChunk>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WavFmtChunk {
     val fourCCRaw = buffer.readInt()
     val fourCC = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fourCCRaw else swapBytes(fourCCRaw)).toUInt()

@@ -15,6 +15,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object Http3FrameCodec : Codec<Http3Frame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3Frame {
     val discriminatorPosition = buffer.position()
     val __discriminator = Http3FrameTypeCodec.decode(buffer, context)

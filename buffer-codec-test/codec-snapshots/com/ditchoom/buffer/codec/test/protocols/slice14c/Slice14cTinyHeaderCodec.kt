@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object Slice14cTinyHeaderCodec : Codec<Slice14cTinyHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14cTinyHeader {
     val raw = buffer.readUByte()
     return Slice14cTinyHeader(raw = raw)

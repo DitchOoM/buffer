@@ -16,6 +16,8 @@ import kotlin.Long
 import kotlin.UShort
 
 public object WsFrameCloseCodec : Codec<WsFrame.Close> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrame.Close {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val byte1: com.ditchoom.buffer.codec.test.protocols.websocket.FrameHeaderByte1

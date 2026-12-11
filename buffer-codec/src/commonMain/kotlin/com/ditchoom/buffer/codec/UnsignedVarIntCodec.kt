@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 
@@ -29,7 +30,11 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * enum-discriminator codec (a `@ProtocolMessage` enum field's ordinal rides as an
  * `UnsignedVarIntCodec` value), and available to consumers via `@UseCodec(UnsignedVarIntCodec::class)`.
  */
-object UnsignedVarIntCodec : VariableLengthCodec<UInt> {
+object UnsignedVarIntCodec :
+    VariableLengthCodec<UInt>,
+    BoundedCodec<UInt> {
+    override val wireSize: WireSize = WireSize.between(1.bytes, MAX_BYTES.bytes)
+
     /** Maximum encoded length of a 32-bit value: ceil(32 / 7) = 5 bytes. */
     const val MAX_BYTES: Int = 5
 

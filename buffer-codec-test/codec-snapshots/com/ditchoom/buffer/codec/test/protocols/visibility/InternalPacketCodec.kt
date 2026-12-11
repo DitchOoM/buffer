@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 internal object InternalPacketCodec : Codec<InternalPacket>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): InternalPacket {
     val id = buffer.readInt()
     val namePrefixRaw = buffer.readShort()

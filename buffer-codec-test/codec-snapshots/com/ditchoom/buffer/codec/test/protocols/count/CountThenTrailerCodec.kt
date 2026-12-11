@@ -13,6 +13,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object CountThenTrailerCodec : Codec<CountThenTrailer> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountThenTrailer {
     val __pointsCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
     val points = ArrayList<CountPoint>(__pointsCount.coerceIn(0, 1_024))

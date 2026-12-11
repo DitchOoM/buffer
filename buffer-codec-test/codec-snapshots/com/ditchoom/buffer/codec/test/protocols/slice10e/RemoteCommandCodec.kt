@@ -17,6 +17,8 @@ import kotlin.Int
 import kotlin.String
 
 public object RemoteCommandCodec : Codec<RemoteCommand> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteCommand {
     val idPrefixRaw = buffer.readShort()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()

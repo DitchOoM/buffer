@@ -11,6 +11,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object RepeatedBlocksCodec : Codec<RepeatedBlocks> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RepeatedBlocks {
     val streamIdRaw = buffer.readShort()
     val streamId = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) streamIdRaw else swapBytes(streamIdRaw)).toUShort()

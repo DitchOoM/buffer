@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5UnsubAckReasonCodePacketIdentifierInUseCodec : Codec<V5UnsubAckReasonCode.PacketIdentifierInUse>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5UnsubAckReasonCode.PacketIdentifierInUse {
     val id = V5UnsubAckReasonCodeRaw(buffer.readUByte())
     return V5UnsubAckReasonCode.PacketIdentifierInUse(id = id)
