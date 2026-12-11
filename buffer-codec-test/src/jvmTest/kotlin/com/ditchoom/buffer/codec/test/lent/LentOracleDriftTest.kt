@@ -10,7 +10,7 @@ import kotlin.test.fail
  * The oracle copy in `lent/mqtt` is mqtt b9134f6's `mqtt-core`, `mqtt-v5` and `mqtt-v311` code with only the package
  * and import qualifiers changed. Each file, with its package line, its `com.ditchoom.mqtt` imports and
  * every package qualifier removed and its whitespace collapsed, hashes to the committed
- * `lent-baseline/oracle-b9134f6.sha256`. The one other change is [ADDED_IMPORTS], part of the hashed text. Anything that serves the generator lives beside the schemas,
+ * `lent-baseline/oracle-b9134f6.sha256`. The other changes, part of the hashed text, are [ADDED_IMPORTS] and the `ByteCount` arguments buffer 7's `allocate`, `acquire` and `WireSize` take (`.bytes`). Anything that serves the generator lives beside the schemas,
  * never in the oracle.
  *
  * Regenerate from an mqtt checkout at b9134f6, which also compares the text itself:

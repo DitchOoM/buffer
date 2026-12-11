@@ -392,6 +392,7 @@ import com.ditchoom.buffer.bytes
                 import com.ditchoom.buffer.codec.DecodeContext
                 import com.ditchoom.buffer.codec.EncodeContext
                 import com.ditchoom.buffer.codec.Payload
+                import com.ditchoom.buffer.bytes
                 import com.ditchoom.buffer.codec.WireSize
                 import com.ditchoom.buffer.codec.annotations.LengthPrefixed
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage

@@ -38,7 +38,7 @@ public object Http3FcFrameCodec : FrameDetector {
         }
         val __fcFrameEnd = buffer.position() + __fcLength.toInt()
         val __fcFactory = context[ForwardCompatibleFactoryKey] ?: BufferFactory.managed()
-        val __fcRaw = __fcFactory.allocate((__fcLength.toLong()).bytes)
+        val __fcRaw = __fcFactory.allocate(__fcLength.toLong().bytes)
         val __fcSavedLimit = buffer.limit()
         buffer.setLimit(__fcFrameEnd)
         __fcRaw.write(buffer)
