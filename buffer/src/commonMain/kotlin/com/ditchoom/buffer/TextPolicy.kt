@@ -434,7 +434,7 @@ fun CharSequence.toReadBuffer(
                 if (policy is CustomTextPolicy) policy.size(this) else length * UTF8_MAX_BYTES_PER_CHAR
             is SizeHint.BytesPerChar -> (length * sizing.ratio).toInt().coerceAtLeast(1)
         }
-    val buffer = factory.allocate(capacity)
+    val buffer = factory.allocate(capacity.bytes)
     // The write can fail after the allocation succeeds — [Utf8.Strict] on ill-formed input
     // under [SizeHint.UpperBound], or an undersized [SizeHint.BytesPerChar] guess overflowing.
     // Dropping the buffer there is only harmless where the allocation is GC-managed, and

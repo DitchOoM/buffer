@@ -98,7 +98,7 @@ internal fun ReadBuffer.readUtf8StringCommon(length: Int): String {
     // Decoded by this platform's own buffer rather than by a decoder of the generic path's own: a program
     // that only ever reads from this library's buffers then links one decoder, not two.
     val start = position()
-    val scratch = BufferFactory.managed().allocate(length)
+    val scratch = BufferFactory.managed().allocate(length.bytes)
     try {
         scratch.write(readBytes(length))
         scratch.resetForRead()
@@ -117,7 +117,7 @@ internal fun <D> ReadBuffer.readTextCommon(
 /** Substituting UTF-8 for any writer: encoded by this platform's own buffer into a staging buffer, then copied. */
 internal fun WriteBuffer.writeUtf8SubstitutingCommon(text: CharSequence): Int {
     // UTF-16 to UTF-8 is at most three bytes a char (a surrogate pair is four bytes for two chars).
-    val scratch = BufferFactory.managed().allocate(text.length * 3)
+    val scratch = BufferFactory.managed().allocate((text.length * 3).bytes)
     val written = scratch.writeUtf8SubstitutingPlatform(text)
     scratch.resetForRead()
     write(scratch)

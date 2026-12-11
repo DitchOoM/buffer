@@ -235,7 +235,7 @@ fun ReadBuffer.indexOf(text: CharSequence): Int {
     if (text.isEmpty()) return 0
 
     // Encode the string to bytes
-    val needle = BufferFactory.Default.allocate(text.length * 4) // Max 4 bytes per char in UTF-8
+    val needle = BufferFactory.Default.allocate((text.length * 4).bytes) // Max 4 bytes per char in UTF-8
     return try {
         needle.writeString(text)
         needle.resetForRead()

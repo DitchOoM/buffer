@@ -469,7 +469,7 @@ fun bufferHashCode(self: ReadBuffer): Int {
  * singleton.
  */
 private object EmptyBufferHolder {
-    val buffer: PlatformBuffer = emptyBufferFactory.allocate(0).also { it.resetForRead() }
+    val buffer: PlatformBuffer = emptyBufferFactory.allocate(0.bytes).also { it.resetForRead() }
 }
 
 /**

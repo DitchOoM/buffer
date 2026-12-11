@@ -73,7 +73,7 @@ interface BufferFactory {
      * @throws IllegalArgumentException if [size] is negative
      */
     fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
     ): PlatformBuffer
 
@@ -257,7 +257,7 @@ inline fun <reified T> BufferFactory.preferring(): BufferFactory = PreferringFac
  * factory.allocate(2_000_000) // throws IllegalArgumentException
  * ```
  */
-fun BufferFactory.withSizeLimit(maxBytes: Int): BufferFactory = SizeLimitedFactory(this, maxBytes)
+fun BufferFactory.withSizeLimit(maxBytes: ByteCount): BufferFactory = SizeLimitedFactory(this, maxBytes)
 
 // =============================================================================
 // Decorator implementations
@@ -269,7 +269,7 @@ internal class RequiringFactory(
     private val capability: kotlin.reflect.KClass<*>,
 ) : BufferFactory {
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
         val buffer = delegate.allocate(size, byteOrder)
@@ -316,7 +316,7 @@ internal class PreferringFactory(
     private val capability: kotlin.reflect.KClass<*>,
 ) : BufferFactory {
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
         val buffer = delegate.allocate(size, byteOrder)
@@ -352,14 +352,14 @@ internal class PreferringFactory(
 
 internal class SizeLimitedFactory(
     private val delegate: BufferFactory,
-    private val maxBytes: Int,
+    private val maxBytes: ByteCount,
 ) : BufferFactory {
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
         require(size <= maxBytes) {
-            "Requested allocation of $size bytes exceeds limit of $maxBytes bytes"
+            "Requested allocation of $size exceeds limit of $maxBytes"
         }
         return delegate.allocate(size, byteOrder)
     }
@@ -368,8 +368,8 @@ internal class SizeLimitedFactory(
         array: ByteArray,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        require(array.size <= maxBytes) {
-            "Array size of ${array.size} bytes exceeds limit of $maxBytes bytes"
+        require(array.size.bytes <= maxBytes) {
+            "Array size of ${array.size.bytes} exceeds limit of $maxBytes"
         }
         return delegate.wrap(array, byteOrder)
     }
