@@ -279,7 +279,7 @@ class LinearMemoryReclamationTest {
     fun toReadBufferReclaimsItsAllocationWhenTheStrictWriteRejects() {
         val before = watermark()
         assertFailsWith<MalformedTextException.UnpairedSurrogate> {
-            ("\uD83D" + "tail").toReadBuffer(Utf8.Strict, SizeHint.UpperBound, BufferFactory.Default)
+            (("" + Char(0xD83D)) + "tail").toReadBuffer(Utf8.Strict, SizeHint.UpperBound, BufferFactory.Default)
         }
         assertEquals(
             before,

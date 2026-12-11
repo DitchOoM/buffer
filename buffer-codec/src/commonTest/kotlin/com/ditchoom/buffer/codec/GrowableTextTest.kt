@@ -71,10 +71,10 @@ class GrowableTextTest {
     @Test
     fun substitutionAndRejectionAreThePolicysNotTheWrappers() {
         val g = growable(BufferFactory.Default, 4)
-        g.writeText("a\uD800b")
+        g.writeText(("a" + Char(0xD800) + "b"))
         assertEquals(5, g.position())
-        assertFailsWith<MalformedTextException> { g.writeText("a\uD800", Utf8.Strict) }
-        assertEquals(TextOutcome.Malformed(1), g.writeText("a\uD800", Utf8.Checked))
+        assertFailsWith<MalformedTextException> { g.writeText(("a" + Char(0xD800)), Utf8.Strict) }
+        assertEquals(TextOutcome.Malformed(1), g.writeText(("a" + Char(0xD800)), Utf8.Checked))
         assertEquals(5, g.position())
         assertEquals("a�b", g.toReadBuffer().readText(5))
         g.freeAndDetach()

@@ -296,6 +296,40 @@ final class com.ditchoom.buffer/BufferUnderflowException : kotlin/RuntimeExcepti
     constructor <init>(kotlin/String) // com.ditchoom.buffer/BufferUnderflowException.<init>|<init>(kotlin.String){}[0]
 }
 
+final class com.ditchoom.buffer/ByteCountInvalidDivisorException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountInvalidDivisorException|null[0]
+    constructor <init>(com.ditchoom.buffer/ByteCount, kotlin/Int) // com.ditchoom.buffer/ByteCountInvalidDivisorException.<init>|<init>(com.ditchoom.buffer.ByteCount;kotlin.Int){}[0]
+
+    final val divisor // com.ditchoom.buffer/ByteCountInvalidDivisorException.divisor|{}divisor[0]
+        final fun <get-divisor>(): kotlin/Int // com.ditchoom.buffer/ByteCountInvalidDivisorException.divisor.<get-divisor>|<get-divisor>(){}[0]
+    final val operand // com.ditchoom.buffer/ByteCountInvalidDivisorException.operand|{}operand[0]
+        final fun <get-operand>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountInvalidDivisorException.operand.<get-operand>|<get-operand>(){}[0]
+}
+
+final class com.ditchoom.buffer/ByteCountInvalidFactorException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountInvalidFactorException|null[0]
+    constructor <init>(com.ditchoom.buffer/ByteCount, kotlin/Int) // com.ditchoom.buffer/ByteCountInvalidFactorException.<init>|<init>(com.ditchoom.buffer.ByteCount;kotlin.Int){}[0]
+
+    final val factor // com.ditchoom.buffer/ByteCountInvalidFactorException.factor|{}factor[0]
+        final fun <get-factor>(): kotlin/Int // com.ditchoom.buffer/ByteCountInvalidFactorException.factor.<get-factor>|<get-factor>(){}[0]
+    final val operand // com.ditchoom.buffer/ByteCountInvalidFactorException.operand|{}operand[0]
+        final fun <get-operand>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountInvalidFactorException.operand.<get-operand>|<get-operand>(){}[0]
+}
+
+final class com.ditchoom.buffer/ByteCountOutOfIntRangeException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountOutOfIntRangeException|null[0]
+    constructor <init>(com.ditchoom.buffer/ByteCount) // com.ditchoom.buffer/ByteCountOutOfIntRangeException.<init>|<init>(com.ditchoom.buffer.ByteCount){}[0]
+
+    final val bytes // com.ditchoom.buffer/ByteCountOutOfIntRangeException.bytes|{}bytes[0]
+        final fun <get-bytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountOutOfIntRangeException.bytes.<get-bytes>|<get-bytes>(){}[0]
+}
+
+final class com.ditchoom.buffer/ByteCountUnderflowException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/ByteCountUnderflowException|null[0]
+    constructor <init>(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount) // com.ditchoom.buffer/ByteCountUnderflowException.<init>|<init>(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount){}[0]
+
+    final val minuend // com.ditchoom.buffer/ByteCountUnderflowException.minuend|{}minuend[0]
+        final fun <get-minuend>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountUnderflowException.minuend.<get-minuend>|<get-minuend>(){}[0]
+    final val subtrahend // com.ditchoom.buffer/ByteCountUnderflowException.subtrahend|{}subtrahend[0]
+        final fun <get-subtrahend>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountUnderflowException.subtrahend.<get-subtrahend>|<get-subtrahend>(){}[0]
+}
+
 final class com.ditchoom.buffer/CharacterDecodingException : kotlin/Exception { // com.ditchoom.buffer/CharacterDecodingException|null[0]
     constructor <init>(kotlin/String, kotlin/Int = ...) // com.ditchoom.buffer/CharacterDecodingException.<init>|<init>(kotlin.String;kotlin.Int){}[0]
 
@@ -349,6 +383,13 @@ final class com.ditchoom.buffer/NativeData { // com.ditchoom.buffer/NativeData|n
         final fun <get-linearBuffer>(): com.ditchoom.buffer/LinearBuffer // com.ditchoom.buffer/NativeData.linearBuffer.<get-linearBuffer>|<get-linearBuffer>(){}[0]
 }
 
+final class com.ditchoom.buffer/NegativeByteCountException : com.ditchoom.buffer/ByteCountException { // com.ditchoom.buffer/NegativeByteCountException|null[0]
+    constructor <init>(kotlin/Long) // com.ditchoom.buffer/NegativeByteCountException.<init>|<init>(kotlin.Long){}[0]
+
+    final val count // com.ditchoom.buffer/NegativeByteCountException.count|{}count[0]
+        final fun <get-count>(): kotlin/Long // com.ditchoom.buffer/NegativeByteCountException.count.<get-count>|<get-count>(){}[0]
+}
+
 final class com.ditchoom.buffer/PreferringFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/PreferringFactory|null[0]
     constructor <init>(com.ditchoom.buffer/BufferFactory, kotlin.reflect/KClass<*>) // com.ditchoom.buffer/PreferringFactory.<init>|<init>(com.ditchoom.buffer.BufferFactory;kotlin.reflect.KClass<*>){}[0]
 
@@ -394,11 +435,44 @@ final class com.ditchoom.buffer/StreamingStringDecoderConfig { // com.ditchoom.b
     }
 }
 
+final value class com.ditchoom.buffer/ByteCount : kotlin/Comparable<com.ditchoom.buffer/ByteCount> { // com.ditchoom.buffer/ByteCount|null[0]
+    final val inWholeBytes // com.ditchoom.buffer/ByteCount.inWholeBytes|{}inWholeBytes[0]
+        final fun <get-inWholeBytes>(): kotlin/Long // com.ditchoom.buffer/ByteCount.inWholeBytes.<get-inWholeBytes>|<get-inWholeBytes>(){}[0]
+    final val inWholeGiB // com.ditchoom.buffer/ByteCount.inWholeGiB|{}inWholeGiB[0]
+        final fun <get-inWholeGiB>(): kotlin/Long // com.ditchoom.buffer/ByteCount.inWholeGiB.<get-inWholeGiB>|<get-inWholeGiB>(){}[0]
+    final val inWholeKiB // com.ditchoom.buffer/ByteCount.inWholeKiB|{}inWholeKiB[0]
+        final fun <get-inWholeKiB>(): kotlin/Long // com.ditchoom.buffer/ByteCount.inWholeKiB.<get-inWholeKiB>|<get-inWholeKiB>(){}[0]
+    final val inWholeMiB // com.ditchoom.buffer/ByteCount.inWholeMiB|{}inWholeMiB[0]
+        final fun <get-inWholeMiB>(): kotlin/Long // com.ditchoom.buffer/ByteCount.inWholeMiB.<get-inWholeMiB>|<get-inWholeMiB>(){}[0]
+
+    final fun coerceAtLeast(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.coerceAtLeast|coerceAtLeast(com.ditchoom.buffer.ByteCount){}[0]
+    final fun coerceAtMost(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.coerceAtMost|coerceAtMost(com.ditchoom.buffer.ByteCount){}[0]
+    final fun compareTo(com.ditchoom.buffer/ByteCount): kotlin/Int // com.ditchoom.buffer/ByteCount.compareTo|compareTo(com.ditchoom.buffer.ByteCount){}[0]
+    final fun div(kotlin/Int): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.div|div(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/ByteCount.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/ByteCount.hashCode|hashCode(){}[0]
+    final fun minus(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.minus|minus(com.ditchoom.buffer.ByteCount){}[0]
+    final fun plus(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.plus|plus(com.ditchoom.buffer.ByteCount){}[0]
+    final fun times(kotlin/Int): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.times|times(kotlin.Int){}[0]
+    final fun toIntClamped(): kotlin/Int // com.ditchoom.buffer/ByteCount.toIntClamped|toIntClamped(){}[0]
+    final fun toIntOrThrow(): kotlin/Int // com.ditchoom.buffer/ByteCount.toIntOrThrow|toIntOrThrow(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer/ByteCount.toString|toString(){}[0]
+
+    final object Companion { // com.ditchoom.buffer/ByteCount.Companion|null[0]
+        final val MAX // com.ditchoom.buffer/ByteCount.Companion.MAX|{}MAX[0]
+            final fun <get-MAX>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.Companion.MAX.<get-MAX>|<get-MAX>(){}[0]
+        final val ZERO // com.ditchoom.buffer/ByteCount.Companion.ZERO|{}ZERO[0]
+            final fun <get-ZERO>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCount.Companion.ZERO.<get-ZERO>|<get-ZERO>(){}[0]
+    }
+}
+
 sealed class <#A: out kotlin/Any?, #B: out kotlin/Any?> com.ditchoom.buffer/TextPolicy { // com.ditchoom.buffer/TextPolicy|null[0]
     final object Companion { // com.ditchoom.buffer/TextPolicy.Companion|null[0]
         final fun custom(com.ditchoom.buffer/TextEncoder, com.ditchoom.buffer/TextDecoder): com.ditchoom.buffer/FluentTextPolicy // com.ditchoom.buffer/TextPolicy.Companion.custom|custom(com.ditchoom.buffer.TextEncoder;com.ditchoom.buffer.TextDecoder){}[0]
     }
 }
+
+sealed class com.ditchoom.buffer/ByteCountException : kotlin/ArithmeticException // com.ditchoom.buffer/ByteCountException|null[0]
 
 sealed class com.ditchoom.buffer/FluentTextPolicy : com.ditchoom.buffer/TextPolicy<com.ditchoom.buffer/WriteBuffer, kotlin/String> { // com.ditchoom.buffer/FluentTextPolicy|null[0]
     final val decoder // com.ditchoom.buffer/FluentTextPolicy.decoder|{}decoder[0]
@@ -484,6 +558,22 @@ final const val com.ditchoom.buffer/VARIABLE_BYTE_INT_MAX // com.ditchoom.buffer
 
 final val com.ditchoom.buffer/Default // com.ditchoom.buffer/Default|@com.ditchoom.buffer.BufferFactory.Companion{}Default[0]
     final fun (com.ditchoom.buffer/BufferFactory.Companion).<get-Default>(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/Default.<get-Default>|<get-Default>@com.ditchoom.buffer.BufferFactory.Companion(){}[0]
+final val com.ditchoom.buffer/GiB // com.ditchoom.buffer/GiB|@kotlin.Int{}GiB[0]
+    final fun (kotlin/Int).<get-GiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/GiB.<get-GiB>|<get-GiB>@kotlin.Int(){}[0]
+final val com.ditchoom.buffer/GiB // com.ditchoom.buffer/GiB|@kotlin.Long{}GiB[0]
+    final fun (kotlin/Long).<get-GiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/GiB.<get-GiB>|<get-GiB>@kotlin.Long(){}[0]
+final val com.ditchoom.buffer/KiB // com.ditchoom.buffer/KiB|@kotlin.Int{}KiB[0]
+    final fun (kotlin/Int).<get-KiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/KiB.<get-KiB>|<get-KiB>@kotlin.Int(){}[0]
+final val com.ditchoom.buffer/KiB // com.ditchoom.buffer/KiB|@kotlin.Long{}KiB[0]
+    final fun (kotlin/Long).<get-KiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/KiB.<get-KiB>|<get-KiB>@kotlin.Long(){}[0]
+final val com.ditchoom.buffer/MiB // com.ditchoom.buffer/MiB|@kotlin.Int{}MiB[0]
+    final fun (kotlin/Int).<get-MiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/MiB.<get-MiB>|<get-MiB>@kotlin.Int(){}[0]
+final val com.ditchoom.buffer/MiB // com.ditchoom.buffer/MiB|@kotlin.Long{}MiB[0]
+    final fun (kotlin/Long).<get-MiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/MiB.<get-MiB>|<get-MiB>@kotlin.Long(){}[0]
+final val com.ditchoom.buffer/bytes // com.ditchoom.buffer/bytes|@kotlin.Int{}bytes[0]
+    final fun (kotlin/Int).<get-bytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/bytes.<get-bytes>|<get-bytes>@kotlin.Int(){}[0]
+final val com.ditchoom.buffer/bytes // com.ditchoom.buffer/bytes|@kotlin.Long{}bytes[0]
+    final fun (kotlin/Long).<get-bytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/bytes.<get-bytes>|<get-bytes>@kotlin.Long(){}[0]
 final val com.ditchoom.buffer/managedMemoryAccess // com.ditchoom.buffer/managedMemoryAccess|@com.ditchoom.buffer.PlatformBuffer{}managedMemoryAccess[0]
     final fun (com.ditchoom.buffer/PlatformBuffer).<get-managedMemoryAccess>(): com.ditchoom.buffer/ManagedMemoryAccess? // com.ditchoom.buffer/managedMemoryAccess.<get-managedMemoryAccess>|<get-managedMemoryAccess>@com.ditchoom.buffer.PlatformBuffer(){}[0]
 final val com.ditchoom.buffer/managedMemoryAccess // com.ditchoom.buffer/managedMemoryAccess|@com.ditchoom.buffer.ReadBuffer{}managedMemoryAccess[0]

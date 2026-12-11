@@ -221,13 +221,22 @@ class KotlinxCodecSurrogateTest {
     @Test
     fun strictReportsTheIndexWithinTheString() {
         val failure =
-            assertFailsWith<KotlinxEncodeException> { Json.codec<Plain>(Utf8.Strict).encodeToPlatformBuffer(Plain("ab\uD800cd")) }
+            assertFailsWith<KotlinxEncodeException> {
+                Json.codec<Plain>(Utf8.Strict).encodeToPlatformBuffer(
+                    Plain(
+                        (
+                            "ab" + Char(0xD800) +
+                                "cd"
+                        ),
+                    ),
+                )
+            }
         assertEquals(2, assertIs<MalformedTextException.UnpairedSurrogate>(failure.cause).charIndex)
     }
 
     @Test
     fun lenientWritesExactlyEfBfBd() {
-        val buffer = Json.codec<Plain>(Utf8.Lenient).encodeToPlatformBuffer(Plain("a\uD800b\uDC00"))
+        val buffer = Json.codec<Plain>(Utf8.Lenient).encodeToPlatformBuffer(Plain(("a" + Char(0xD800) + "b" + Char(0xDC00))))
         val bytes = List(buffer.remaining()) { buffer.readByte().toInt() and 0xFF }
         val expected =
             """{"s":"a""".encodeToByteArray().map { it.toInt() } + listOf(0xEF, 0xBF, 0xBD, 'b'.code, 0xEF, 0xBF, 0xBD) +
@@ -246,7 +255,7 @@ class KotlinxCodecSurrogateTest {
 
     @Test
     fun aBadStringInASubtypeFieldIsCaughtUnderStrictAndReplacedUnderLenient() {
-        val bad = Drawing(Circle("a\uD800b"), listOf(Circle("ok"), Circle("c\uDC00")))
+        val bad = Drawing(Circle(("a" + Char(0xD800) + "b")), listOf(Circle("ok"), Circle(("c" + Char(0xDC00)))))
         val destination = BufferFactory.Default.allocate(256)
         val failure =
             assertFailsWith<KotlinxEncodeException> { Json.codec<Drawing>(Utf8.Strict).encode(destination, bad, EncodeContext.Empty) }
@@ -267,10 +276,10 @@ class KotlinxCodecSurrogateTest {
         val clean = strict.encodeToPlatformBuffer(Hidden(Circle("x")))
         assertEquals("""{"v":{"type":"circle","label":"x"}}""", clean.readString(clean.remaining()))
         repeat(2) {
-            assertFailsWith<KotlinxEncodeException> { strict.encodeToPlatformBuffer(Hidden(Circle("a\uD800"))) }
+            assertFailsWith<KotlinxEncodeException> { strict.encodeToPlatformBuffer(Hidden(Circle(("a" + Char(0xD800))))) }
         }
         val lenient = Json.codec<Hidden>(Utf8.Lenient)
-        val replaced = lenient.encodeToPlatformBuffer(Hidden(Circle("a\uD800")))
+        val replaced = lenient.encodeToPlatformBuffer(Hidden(Circle(("a" + Char(0xD800)))))
         assertEquals("""{"v":{"type":"circle","label":"a$replacement"}}""", replaced.readString(replaced.remaining()))
     }
 
@@ -290,8 +299,8 @@ class KotlinxCodecSurrogateTest {
         val clean = JsonObject(mapOf("k" to JsonArray(listOf(JsonPrimitive("v"), JsonPrimitive(1)))))
         Surrogates.check(clean)
         for (dirty in listOf(
-            JsonObject(mapOf("b\uD800" to JsonPrimitive("x"))),
-            JsonObject(mapOf("c" to JsonArray(listOf(JsonPrimitive("y\uDC00"))))),
+            JsonObject(mapOf(("b" + Char(0xD800)) to JsonPrimitive("x"))),
+            JsonObject(mapOf("c" to JsonArray(listOf(JsonPrimitive(("y" + Char(0xDC00))))))),
         )) {
             assertFailsWith<MalformedTextException.UnpairedSurrogate> { Surrogates.check(dirty) }
         }
