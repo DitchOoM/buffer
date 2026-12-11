@@ -5,6 +5,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toHexString
@@ -42,10 +43,10 @@ fun main() = Unit
 @JsName("CryptoDemo")
 object CryptoDemo {
     /** A fresh AES-256 key as 64 lowercase hex chars, drawn from the platform CSPRNG. */
-    fun generateKeyHex(): String = cryptoRandom(AES_256_KEY_BYTES).toHexString()
+    fun generateKeyHex(): String = cryptoRandom(AES_256_KEY_BYTES.bytes).toHexString()
 
     /** A fresh 12-byte AES-GCM nonce as 24 lowercase hex chars. */
-    fun generateNonceHex(): String = cryptoRandom(AEAD_NONCE_BYTES).toHexString()
+    fun generateNonceHex(): String = cryptoRandom(AEAD_NONCE_BYTES.bytes).toHexString()
 
     /**
      * **Demo-only.** Seals with a *caller-supplied* nonce so the playground can pin the nonce while

@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlin.test.Test
@@ -28,7 +29,7 @@ class HmacSha384Sha512Test {
 
     /** A 200-byte key (bytes 0,1,2,…,199), longer than the 128-byte block. */
     private fun longKey() =
-        BufferFactory.Default.allocate(200).also { b ->
+        BufferFactory.Default.allocate(200.bytes).also { b ->
             for (i in 0 until 200) b.writeByte(i.toByte())
             b.resetForRead()
         }
@@ -51,7 +52,7 @@ class HmacSha384Sha512Test {
     fun incrementalMatchesOneShot() {
         val inc =
             HmacSha512Mac(ascii("Jefe")).update(ascii("what do ya want ")).update(ascii("for nothing?")).let { m ->
-                BufferFactory.Default.allocate(HMAC_SHA512_BYTES).also {
+                BufferFactory.Default.allocate(HMAC_SHA512_BYTES.bytes).also {
                     m.doFinalInto(it)
                     it.resetForRead()
                 }
@@ -62,10 +63,10 @@ class HmacSha384Sha512Test {
     @Test
     fun destTooSmallThrows() {
         assertFailsWith<IllegalArgumentException> {
-            hmacSha512(ascii("Jefe"), ascii("x"), BufferFactory.Default.allocate(HMAC_SHA512_BYTES - 1))
+            hmacSha512(ascii("Jefe"), ascii("x"), BufferFactory.Default.allocate((HMAC_SHA512_BYTES - 1).bytes))
         }
         assertFailsWith<IllegalArgumentException> {
-            hmacSha384(ascii("Jefe"), ascii("x"), BufferFactory.Default.allocate(HMAC_SHA384_BYTES - 1))
+            hmacSha384(ascii("Jefe"), ascii("x"), BufferFactory.Default.allocate((HMAC_SHA384_BYTES - 1).bytes))
         }
     }
 }

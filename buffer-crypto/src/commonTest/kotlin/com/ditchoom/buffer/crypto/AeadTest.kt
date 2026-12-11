@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -151,7 +152,7 @@ class AeadTest {
     fun chaChaPolyExplicitNonceKat() {
         if (!chaChaPolyReachable) return
         val key = ChaChaPolyKey.of(hexBuffer(chachaRfc8439.key))
-        val out = BufferFactory.Default.allocate(messageLen(chachaRfc8439.pt) + AEAD_TAG_BYTES)
+        val out = BufferFactory.Default.allocate((messageLen(chachaRfc8439.pt) + AEAD_TAG_BYTES).bytes)
         chaChaPolySeal(key, hexBuffer(chachaRfc8439.iv), hexBuffer(chachaRfc8439.aad), hexBuffer(chachaRfc8439.pt), out)
         out.resetForRead()
         assertEquals(chachaRfc8439.ct + chachaRfc8439.tag, out.toHex(), "ChaCha20-Poly1305 RFC 8439 ct+tag")

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.repeatedByte
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -20,7 +21,7 @@ class HkdfTest {
 
     @Test
     fun rfc5869Case1Extract() {
-        val prk = BufferFactory.Default.allocate(HMAC_SHA256_BYTES)
+        val prk = BufferFactory.Default.allocate(HMAC_SHA256_BYTES.bytes)
         Hkdf.extractInto(salt = Salt.Of(hexBuffer("000102030405060708090a0b0c")), ikm = repeatedByte(0x0b, 22), dest = prk)
         prk.resetForRead()
         assertEquals("077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5", prk.toHex())

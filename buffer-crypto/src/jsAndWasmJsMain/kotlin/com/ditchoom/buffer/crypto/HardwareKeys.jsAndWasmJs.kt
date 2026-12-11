@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.toHexString
 import com.ditchoom.buffer.use
@@ -127,7 +128,7 @@ internal fun buildWebCryptoAesGcmKey(
         // catastrophic, so the nonce is drawn from the library CSPRNG per seal, never from a caller.
         gatedSeal = { aad, plaintext, factory ->
             if (!spec.authorization.authorize()) throw AuthorizationFailed()
-            cryptoRandom(AEAD_NONCE_BYTES).use { nonce ->
+            cryptoRandom(AEAD_NONCE_BYTES.bytes).use { nonce ->
                 val ctTagHex =
                     webCryptoAesGcmSealHandle(
                         token = token,

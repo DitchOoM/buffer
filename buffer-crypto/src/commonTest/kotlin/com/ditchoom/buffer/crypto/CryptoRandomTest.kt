@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,18 +10,18 @@ import kotlin.test.assertTrue
 class CryptoRandomTest {
     @Test
     fun producesRequestedLength() {
-        assertEquals(32, cryptoRandom(32).remaining())
+        assertEquals(32, cryptoRandom(32.bytes).remaining())
     }
 
     @Test
     fun twoDrawsDiffer() {
         // Astronomically unlikely to collide; a constant generator would fail here.
-        assertNotEquals(cryptoRandom(32).toHex(), cryptoRandom(32).toHex())
+        assertNotEquals(cryptoRandom(32.bytes).toHex(), cryptoRandom(32.bytes).toHex())
     }
 
     @Test
     fun notAllZero() {
-        val hex = cryptoRandom(32).toHex()
+        val hex = cryptoRandom(32.bytes).toHex()
         assertTrue(hex.any { it != '0' }, "CSPRNG returned all zero bytes")
     }
 

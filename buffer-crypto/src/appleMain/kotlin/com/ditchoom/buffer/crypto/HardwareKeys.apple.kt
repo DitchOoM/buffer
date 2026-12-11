@@ -7,6 +7,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_AUTH
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_INPUT
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_OK
@@ -250,7 +251,7 @@ internal class SecureEnclaveHardwareKeyProvider : HardwareKeyProvider {
                 val peer = generateKeyPairPlatform(KeyAgreementCurve.P256)
                 try {
                     val secret = enclaveAgreeP256(key.blob, peer.publicKey.encoded, laHandle = 0L)
-                    val ok = secret != null && secret.remaining() == KeyAgreementCurve.P256.sharedSecretBytes
+                    val ok = secret != null && secret.remaining().bytes == KeyAgreementCurve.P256.sharedSecretBytes
                     secret?.freeNativeMemory()
                     ok
                 } finally {
@@ -590,8 +591,8 @@ internal inline fun enclaveGenerate(
         pointLen: kotlinx.cinterop.CPointer<size_tVar>,
     ) -> Int,
 ): EnclaveP256Key {
-    val blob = BufferFactory.Default.allocate(ENCLAVE_BLOB_CAP)
-    val point = BufferFactory.Default.allocate(P256_POINT_BYTES)
+    val blob = BufferFactory.Default.allocate(ENCLAVE_BLOB_CAP.bytes)
+    val point = BufferFactory.Default.allocate(P256_POINT_BYTES.bytes)
     var status = -1
     var blobWritten = 0
     var pointWritten = 0
@@ -639,7 +640,7 @@ private fun enclaveSignP256Into(
     factory: BufferFactory,
 ): PlatformBuffer? {
     val cap = maxSignatureBytes(SignatureScheme.EcdsaP256)
-    val out = factory.allocate(cap)
+    val out = factory.allocate(cap.bytes)
     var status = -1
     var sigWritten = 0
     memScoped {

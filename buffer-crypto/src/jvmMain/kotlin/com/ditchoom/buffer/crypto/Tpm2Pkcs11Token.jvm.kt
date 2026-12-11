@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import java.math.BigInteger
 import java.security.AlgorithmParameters
@@ -61,7 +62,7 @@ internal fun agreeP256OnToken(
         rawSecretBytes.fill(0)
         throw HardwareKeyException.UnsupportedHardwareKey()
     }
-    val raw = secureScratch.allocate(P256_FIELD_BYTES)
+    val raw = secureScratch.allocate(P256_FIELD_BYTES.bytes)
     raw.writeBytes(rawSecretBytes)
     rawSecretBytes.fill(0)
     raw.resetForRead()
@@ -112,7 +113,7 @@ internal fun p256PublicKeyFromSec1(encoded: ReadBuffer): PublicKey {
     val curve = KeyAgreementCurve.P256
     val view = encoded.slice()
     val n = view.remaining()
-    if (n != curve.publicKeyBytes || (view.get(view.position()).toInt() and UBYTE_MASK) != SEC1_UNCOMPRESSED) {
+    if (n != curve.publicKeyBytes.toIntOrThrow() || (view.get(view.position()).toInt() and UBYTE_MASK) != SEC1_UNCOMPRESSED) {
         throw InvalidPublicKey(curve)
     }
     // ByteArray at the unavoidable JCA seam (BigInteger/ECPoint), never a library data structure.

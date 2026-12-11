@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.repeatedByte
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -38,7 +39,7 @@ class Sha256Test {
     @Test
     fun incrementalUpdateMatchesOneShot() {
         // Hashing "abc" in two updates must equal the one-shot digest.
-        val out = BufferFactory.Default.allocate(SHA256_DIGEST_BYTES)
+        val out = BufferFactory.Default.allocate(SHA256_DIGEST_BYTES.bytes)
         Sha256Digest().update(ascii("a")).update(ascii("bc")).digestInto(out)
         out.resetForRead()
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", out.toHex())

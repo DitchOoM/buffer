@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * Elliptic-curve key-agreement primitives: X25519 (Curve25519 ECDH, RFC 7748) and ECDH over
@@ -55,45 +57,45 @@ sealed interface KeyAgreementCurve {
     /** Human-readable curve name, used only in [InvalidPublicKey.curve] (never carries secrets). */
     val curveName: String
 
-    /** Encoded length of a public key on this curve, in bytes. */
-    val publicKeyBytes: Int
+    /** Encoded length of a public key on this curve. */
+    val publicKeyBytes: ByteCount
 
-    /** Encoded length of a private key on this curve, in bytes. */
-    val privateKeyBytes: Int
+    /** Encoded length of a private key on this curve. */
+    val privateKeyBytes: ByteCount
 
-    /** Length of the raw Diffie–Hellman shared secret on this curve, in bytes. */
-    val sharedSecretBytes: Int
+    /** Length of the raw Diffie–Hellman shared secret on this curve. */
+    val sharedSecretBytes: ByteCount
 
     /** Curve25519 (RFC 7748). 32-byte raw u-coordinate public keys, 32-byte scalars. */
     data object X25519 : KeyAgreementCurve {
         override val curveName: String get() = "X25519"
-        override val publicKeyBytes: Int get() = 32
-        override val privateKeyBytes: Int get() = 32
-        override val sharedSecretBytes: Int get() = 32
+        override val publicKeyBytes: ByteCount get() = 32.bytes
+        override val privateKeyBytes: ByteCount get() = 32.bytes
+        override val sharedSecretBytes: ByteCount get() = 32.bytes
     }
 
     /** NIST P-256 (secp256r1). Uncompressed-point public keys (65 bytes), 32-byte scalars. */
     data object P256 : KeyAgreementCurve {
         override val curveName: String get() = "P-256"
-        override val publicKeyBytes: Int get() = 65
-        override val privateKeyBytes: Int get() = 32
-        override val sharedSecretBytes: Int get() = 32
+        override val publicKeyBytes: ByteCount get() = 65.bytes
+        override val privateKeyBytes: ByteCount get() = 32.bytes
+        override val sharedSecretBytes: ByteCount get() = 32.bytes
     }
 
     /** NIST P-384 (secp384r1). Uncompressed-point public keys (97 bytes), 48-byte scalars. */
     data object P384 : KeyAgreementCurve {
         override val curveName: String get() = "P-384"
-        override val publicKeyBytes: Int get() = 97
-        override val privateKeyBytes: Int get() = 48
-        override val sharedSecretBytes: Int get() = 48
+        override val publicKeyBytes: ByteCount get() = 97.bytes
+        override val privateKeyBytes: ByteCount get() = 48.bytes
+        override val sharedSecretBytes: ByteCount get() = 48.bytes
     }
 
     /** NIST P-521 (secp521r1). Uncompressed-point public keys (133 bytes), 66-byte scalars. */
     data object P521 : KeyAgreementCurve {
         override val curveName: String get() = "P-521"
-        override val publicKeyBytes: Int get() = 133
-        override val privateKeyBytes: Int get() = 66
-        override val sharedSecretBytes: Int get() = 66
+        override val publicKeyBytes: ByteCount get() = 133.bytes
+        override val privateKeyBytes: ByteCount get() = 66.bytes
+        override val sharedSecretBytes: ByteCount get() = 66.bytes
     }
 }
 
@@ -138,8 +140,8 @@ sealed interface KeyAgreementPublicKey {
             curve: KeyAgreementCurve,
             encoded: ReadBuffer,
         ): KeyAgreementPublicKey {
-            require(encoded.remaining() == curve.publicKeyBytes) {
-                "${curve.curveName} public key must be ${curve.publicKeyBytes} bytes, was ${encoded.remaining()}"
+            require(encoded.remaining().bytes == curve.publicKeyBytes) {
+                "${curve.curveName} public key must be ${curve.publicKeyBytes.inWholeBytes} bytes, was ${encoded.remaining()}"
             }
             return InMemoryKeyAgreementPublicKey(curve, encoded.slice())
         }
@@ -322,8 +324,8 @@ fun importPrivateKey(
     curve: KeyAgreementCurve,
     encoded: ReadBuffer,
 ): KeyAgreementPrivateKey {
-    require(encoded.remaining() == curve.privateKeyBytes) {
-        "${curve.curveName} private key must be ${curve.privateKeyBytes} bytes, was ${encoded.remaining()}"
+    require(encoded.remaining().bytes == curve.privateKeyBytes) {
+        "${curve.curveName} private key must be ${curve.privateKeyBytes.inWholeBytes} bytes, was ${encoded.remaining()}"
     }
     return keyAgreementPrivateKeyOf(curve, copyBuffer(encoded, secureScratch))
 }

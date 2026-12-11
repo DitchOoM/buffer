@@ -5,6 +5,7 @@ import com.ditchoom.buffer.CountingBufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.counting
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -58,7 +59,7 @@ class AeadPoolLifecycleTest {
             repeat(ITERATIONS) {
                 val chunk = pooledCopy(sealed, pool)
                 try {
-                    val dest = BufferFactory.Default.allocate(ptHex.length / 2)
+                    val dest = BufferFactory.Default.allocate((ptHex.length / 2).bytes)
                     aesGcmOpen(key, hexBuffer(ivHex), hexBuffer(aadHex), chunk, dest)
                     dest.resetForRead()
                     assertEquals(ptHex, dest.toHex(), "AES-GCM sync open must round-trip")
@@ -82,7 +83,7 @@ class AeadPoolLifecycleTest {
             repeat(ITERATIONS) {
                 val chunk = pooledCopy(sealed, pool, flipIndex = tagByte)
                 try {
-                    val dest = BufferFactory.Default.allocate(ptHex.length / 2)
+                    val dest = BufferFactory.Default.allocate((ptHex.length / 2).bytes)
                     assertFailsWith<VerificationFailed>("flipped tag byte must reject") {
                         aesGcmOpen(key, hexBuffer(ivHex), hexBuffer(aadHex), chunk, dest)
                     }
@@ -105,7 +106,7 @@ class AeadPoolLifecycleTest {
             repeat(ITERATIONS) {
                 val chunk = pooledCopy(sealed, pool)
                 try {
-                    val dest = BufferFactory.Default.allocate(ptHex.length / 2)
+                    val dest = BufferFactory.Default.allocate((ptHex.length / 2).bytes)
                     chaChaPolyOpen(key, hexBuffer(ivHex), hexBuffer(aadHex), chunk, dest)
                     dest.resetForRead()
                     assertEquals(ptHex, dest.toHex(), "ChaCha20-Poly1305 sync open must round-trip")
@@ -129,7 +130,7 @@ class AeadPoolLifecycleTest {
             repeat(ITERATIONS) {
                 val chunk = pooledCopy(sealed, pool, flipIndex = tagByte)
                 try {
-                    val dest = BufferFactory.Default.allocate(ptHex.length / 2)
+                    val dest = BufferFactory.Default.allocate((ptHex.length / 2).bytes)
                     assertFailsWith<VerificationFailed>("flipped tag byte must reject") {
                         chaChaPolyOpen(key, hexBuffer(ivHex), hexBuffer(aadHex), chunk, dest)
                     }
@@ -214,14 +215,14 @@ class AeadPoolLifecycleTest {
             val sealed = sealAesGcm(key)
             val sealedLen = sealed.remaining()
 
-            val padded = BufferFactory.Default.allocate(PAD_BYTES + sealedLen)
+            val padded = BufferFactory.Default.allocate((PAD_BYTES + sealedLen).bytes)
             repeat(PAD_BYTES) { padded.writeByte(0xAB.toByte()) }
             padded.write(sealed)
             padded.resetForRead()
             padded.position(PAD_BYTES)
             assertEquals(sealedLen, padded.remaining(), "padding must not change the frame length")
 
-            val out = BufferFactory.Default.allocate(sealedLen - AEAD_TAG_BYTES)
+            val out = BufferFactory.Default.allocate((sealedLen - AEAD_TAG_BYTES).bytes)
             aesGcmOpen(key, hexBuffer(ivHex), hexBuffer(aadHex), padded, out)
             out.resetForRead()
             assertEquals(ptHex, out.toHex(), "plaintext from a non-zero start must match")
@@ -243,12 +244,12 @@ class AeadPoolLifecycleTest {
                     key,
                     hexBuffer(ivHex),
                     hexBuffer(aadHex),
-                    BufferFactory.managed().allocate(0).also { it.resetForRead() },
+                    BufferFactory.managed().allocate(0.bytes).also { it.resetForRead() },
                     BufferFactory.managed(),
                 )
             assertEquals(AEAD_TAG_BYTES, sealedEmpty.remaining(), "an empty seal is tag-only")
 
-            val out = BufferFactory.managed().allocate(0)
+            val out = BufferFactory.managed().allocate(0.bytes)
             aesGcmOpen(key, hexBuffer(ivHex), hexBuffer(aadHex), sealedEmpty, out)
             assertEquals(0, out.position(), "nothing to write for an empty plaintext")
         }
@@ -265,7 +266,7 @@ class AeadPoolLifecycleTest {
 
     /** ChaCha20-Poly1305 mirror of [sealAesGcm]; only called when the blocking bridge exists. */
     private fun sealChaChaPoly(key: ChaChaPolyKey): ReadBuffer {
-        val out = BufferFactory.Default.allocate(ptHex.length / 2 + AEAD_TAG_BYTES)
+        val out = BufferFactory.Default.allocate((ptHex.length / 2 + AEAD_TAG_BYTES).bytes)
         chaChaPolySeal(key, hexBuffer(ivHex), hexBuffer(aadHex), hexBuffer(ptHex), out)
         out.resetForRead()
         return out

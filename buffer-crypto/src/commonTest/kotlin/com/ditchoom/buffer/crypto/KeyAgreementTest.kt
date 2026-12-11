@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlinx.coroutines.test.runTest
@@ -79,7 +80,7 @@ class KeyAgreementTest {
         try {
             val exported = a.privateKey.exportEncoded()
             assertEquals(
-                curve.privateKeyBytes,
+                curve.privateKeyBytes.toIntOrThrow(),
                 exported.remaining(),
                 "${curve.curveName} exportEncoded must be the raw ${curve.privateKeyBytes}-byte scalar",
             )
@@ -129,11 +130,11 @@ class KeyAgreementTest {
         for (curve in curves) {
             if (supportsSync(curve)) continue
             val privBuf = BufferFactory.Default.allocate(curve.privateKeyBytes)
-            repeat(curve.privateKeyBytes) { privBuf.writeByte(0) }
+            repeat(curve.privateKeyBytes.toIntOrThrow()) { privBuf.writeByte(0) }
             privBuf.resetForRead()
             val priv = importPrivateKey(curve, privBuf)
             val pubBuf = BufferFactory.Default.allocate(curve.publicKeyBytes)
-            repeat(curve.publicKeyBytes) { pubBuf.writeByte(0) }
+            repeat(curve.publicKeyBytes.toIntOrThrow()) { pubBuf.writeByte(0) }
             pubBuf.resetForRead()
             val pub = KeyAgreementPublicKey.of(curve, pubBuf)
             assertFailsWith<UnsupportedOperationException>(
@@ -173,7 +174,7 @@ class KeyAgreementTest {
                 val good = deriveSharedSecretAsync(a.privateKey, b.publicKey, info(), 32).toHex()
                 val start = b.publicKey.encoded.position()
                 val n = b.publicKey.encoded.remaining()
-                val tampered = BufferFactory.Default.allocate(n)
+                val tampered = BufferFactory.Default.allocate(n.bytes)
                 for (i in 0 until n) {
                     val byte = b.publicKey.encoded.get(start + i)
                     tampered.writeByte(if (i == n - 1) (byte.toInt() xor 0x01).toByte() else byte)
@@ -203,7 +204,7 @@ class KeyAgreementTest {
         if (!supportsSync(curve)) return
         val a = generateKeyPair(curve)
         try {
-            val coord = curve.privateKeyBytes
+            val coord = curve.privateKeyBytes.toIntOrThrow()
             val pt = BufferFactory.Default.allocate(curve.publicKeyBytes)
             pt.writeByte(0x04)
             repeat(coord) { pt.writeByte(0) } // X = 0

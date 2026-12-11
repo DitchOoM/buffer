@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import com.ditchoom.buffer.use
@@ -187,7 +188,7 @@ class WebCryptoProtectedKeyProviderTest {
     ): ReadBuffer {
         val start = source.position()
         val n = source.remaining()
-        val out = BufferFactory.Default.allocate(n)
+        val out = BufferFactory.Default.allocate(n.bytes)
         for (k in 0 until n) {
             val b = source.get(start + k)
             out.writeByte(if (k == i) (b.toInt() xor 0x01).toByte() else b)

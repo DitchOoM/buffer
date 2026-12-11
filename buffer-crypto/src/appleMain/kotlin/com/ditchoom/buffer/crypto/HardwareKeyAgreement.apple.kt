@@ -7,6 +7,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_AUTH
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_INPUT
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_PEER
@@ -84,8 +85,8 @@ internal fun enclaveAgreeP256(
     peerPoint: ReadBuffer,
     laHandle: Long = 0L,
 ): PlatformBuffer? {
-    val cap = KeyAgreementCurve.P256.sharedSecretBytes
-    val out = secureScratch.allocate(cap)
+    val cap = KeyAgreementCurve.P256.sharedSecretBytes.toIntOrThrow()
+    val out = secureScratch.allocate(cap.bytes)
     var status = -1
     var written = 0
     memScoped {
@@ -172,7 +173,7 @@ internal fun frameEnclaveRecord(
     blob: ReadBuffer,
 ): PlatformBuffer {
     val pointLen = point.remaining()
-    val out = BufferFactory.Default.allocate(RECORD_HEADER_BYTES + pointLen + blob.remaining())
+    val out = BufferFactory.Default.allocate((RECORD_HEADER_BYTES + pointLen + blob.remaining()).bytes)
     out.writeByte(kind.tag.toByte())
     out.writeShort(pointLen.toShort())
     appendPreservingPosition(out, point)

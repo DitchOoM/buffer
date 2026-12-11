@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.SignatureTestSupport.signingKey
 import com.ditchoom.buffer.crypto.SignatureTestSupport.verifyKey
@@ -88,7 +89,7 @@ class SignatureTamperTest {
         val n = target.remaining()
         require(n > 0)
         for (i in 0 until n) {
-            val mutant = BufferFactory.Default.allocate(n)
+            val mutant = BufferFactory.Default.allocate(n.bytes)
             for (j in 0 until n) {
                 val b = target.get(start + j)
                 mutant.writeByte(if (j == i) (b.toInt() xor 0x01).toByte() else b)

@@ -1,10 +1,12 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /*
  * Raw single-block AES (ECB) — the bare AES block permutation, not a general-purpose cipher.
@@ -58,8 +60,8 @@ sealed interface AesEcbKey : AutoCloseable {
     /** Whether the key material is in software memory or hardware-backed. Derived from [custody]. */
     val provenance: KeyProvenance get() = custody.provenance
 
-    /** Key size in bytes (16 for AES-128, 32 for AES-256). */
-    val sizeBytes: Int get() = sizeBits / 8
+    /** This key's size (16 B for AES-128, 32 B for AES-256). */
+    val sizeBytes: ByteCount get() = (sizeBits / 8).bytes
 
     companion object {
         /**
@@ -148,7 +150,7 @@ interface AesEcbOps {
         block: ReadBuffer,
         factory: BufferFactory = BufferFactory.Default,
     ): PlatformBuffer {
-        val out = factory.allocate(AES_ECB_BLOCK_BYTES)
+        val out = factory.allocate(AES_ECB_BLOCK_BYTES.bytes)
         encryptBlock(key, block, out)
         out.resetForRead()
         return out
@@ -160,7 +162,7 @@ interface AesEcbOps {
         block: ReadBuffer,
         factory: BufferFactory = BufferFactory.Default,
     ): PlatformBuffer {
-        val out = factory.allocate(AES_ECB_BLOCK_BYTES)
+        val out = factory.allocate(AES_ECB_BLOCK_BYTES.bytes)
         decryptBlock(key, block, out)
         out.resetForRead()
         return out

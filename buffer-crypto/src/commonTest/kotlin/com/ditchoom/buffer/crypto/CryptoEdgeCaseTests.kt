@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.repeatedByte
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -79,14 +80,14 @@ class CryptoEdgeCaseTests {
     @Test
     fun sha256DestTooSmallThrows() {
         assertFailsWith<IllegalArgumentException> {
-            sha256(ascii("abc"), BufferFactory.Default.allocate(SHA256_DIGEST_BYTES - 1))
+            sha256(ascii("abc"), BufferFactory.Default.allocate((SHA256_DIGEST_BYTES - 1).bytes))
         }
     }
 
     @Test
     fun hmacDestTooSmallThrows() {
         assertFailsWith<IllegalArgumentException> {
-            hmacSha256(ascii("Jefe"), ascii("abc"), BufferFactory.Default.allocate(HMAC_SHA256_BYTES - 1))
+            hmacSha256(ascii("Jefe"), ascii("abc"), BufferFactory.Default.allocate((HMAC_SHA256_BYTES - 1).bytes))
         }
     }
 
@@ -94,7 +95,7 @@ class CryptoEdgeCaseTests {
     fun cryptoRandomFillsOnlyRemainingLeavingPrefixIntact() {
         // Write a known prefix, advance past it, then fill the rest with random bytes.
         // The prefix must be untouched and the random tail must not be all-zero.
-        val buf = BufferFactory.Default.allocate(8 + SHA256_DIGEST_BYTES)
+        val buf = BufferFactory.Default.allocate((8 + SHA256_DIGEST_BYTES).bytes)
         repeat(8) { buf.writeByte(0x7f) }
         cryptoRandomInto(buf) // fills the remaining 32 bytes at the current position
         buf.resetForRead()

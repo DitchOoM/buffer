@@ -1,7 +1,9 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ThreadingMode
@@ -22,7 +24,7 @@ import com.ditchoom.buffer.withPooling
  * for the next, possibly unrelated, borrower to read.
  *
  * ```kotlin
- * pool.withSecureBuffer(32) { key ->
+ * pool.withSecureBuffer(32.bytes) { key ->
  *     deriveKeyInto(key)
  *     encrypt(message, key)
  * } // key zeroed, buffer returned to pool
@@ -36,10 +38,10 @@ import com.ditchoom.buffer.withPooling
  * @param block runs against the secure view; do not let the buffer escape the block
  */
 inline fun <T> BufferPool.withSecureBuffer(
-    minSize: Int = 0,
+    minSize: ByteCount = 0.bytes,
     block: (PlatformBuffer) -> T,
 ): T {
-    val pooled = acquire(minSize) as PlatformBuffer
+    val pooled = acquire(minSize.toIntOrThrow()) as PlatformBuffer
     val secure = pooled.toSecureBuffer(zeroFirst = true)
     return try {
         block(secure)
@@ -60,8 +62,8 @@ inline fun <T> BufferPool.withSecureBuffer(
  * recommended shape for repeatedly deriving/holding same-size key material:
  *
  * ```kotlin
- * val keyPool = secureFixedPool(bufferSize = 32)
- * keyPool.allocate(32).use { key ->     // borrowed + zeroed
+ * val keyPool = secureFixedPool(bufferSize = 32.bytes)
+ * keyPool.allocate(32.bytes).use { key ->     // borrowed + zeroed
  *     deriveKeyInto(key)
  *     encrypt(message, key)
  * }                                      // wiped, returned to the pool
@@ -70,7 +72,7 @@ inline fun <T> BufferPool.withSecureBuffer(
  * The secure layer wraps the pool-borrowed buffer (via [BufferFactory.decorate]), so the buffer
  * cached in the pool is the plain backing — no [SecureBuffer] wrapper lingers between borrows.
  *
- * @param bufferSize the fixed capacity, in bytes, of every buffer in the pool
+ * @param bufferSize the fixed capacity of every buffer in the pool
  * @param maxPoolSize maximum number of buffers the pool retains
  * @param threadingMode [ThreadingMode.SingleThreaded] (default, fastest) or
  *   [ThreadingMode.MultiThreaded] for concurrent access
@@ -78,13 +80,13 @@ inline fun <T> BufferPool.withSecureBuffer(
  *   [deterministic][BufferFactory.Companion.deterministic] so the wipe is guaranteed to run
  */
 fun secureFixedPool(
-    bufferSize: Int,
+    bufferSize: ByteCount,
     maxPoolSize: Int = 64,
     threadingMode: ThreadingMode = ThreadingMode.SingleThreaded,
     base: BufferFactory = BufferFactory.deterministic(),
 ): BufferFactory {
-    require(bufferSize >= 1) { "bufferSize must be >= 1, was $bufferSize" }
-    val pool = BufferPool(threadingMode, maxPoolSize, defaultBufferSize = bufferSize, factory = base)
+    require(bufferSize >= 1.bytes) { "bufferSize must be >= 1, was $bufferSize" }
+    val pool = BufferPool(threadingMode, maxPoolSize, defaultBufferSize = bufferSize.toIntOrThrow(), factory = base)
     // secure() is the delegate; withPooling borrows from `pool` and applies secure().decorate()
     // to the borrowed buffer → SecureBuffer(zeroInit(pooled)), wipe-then-return-to-pool on free.
     return base.secure(maxAllocationBytes = bufferSize).withPooling(pool)

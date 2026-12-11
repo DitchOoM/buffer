@@ -56,7 +56,7 @@ class KeyAgreementWycheproofTest {
                     privateKey = priv,
                     peerPublicKey = pub,
                     info = CryptoTestVectors.ascii(wpInfo),
-                    length = curve.sharedSecretBytes,
+                    length = curve.sharedSecretBytes.toIntOrThrow(),
                     salt = CryptoTestVectors.ascii(wpSalt),
                 )
             // For valid cases the published `shared` is the raw secret; accept iff KDF(shared) matches.
@@ -64,7 +64,7 @@ class KeyAgreementWycheproofTest {
             if (sharedHex.isNullOrEmpty()) {
                 true // no expected secret (some acceptable cases) — derive simply succeeded
             } else {
-                derived.toHex() == expectedDerived(sharedHex, curve.sharedSecretBytes)
+                derived.toHex() == expectedDerived(sharedHex, curve.sharedSecretBytes.toIntOrThrow())
             }
         } finally {
             priv.close()

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -17,7 +18,7 @@ import kotlin.test.assertFailsWith
 class DigestFinalizeContractTest {
     private val key = ascii("contract test key")
 
-    private fun out(bytes: Int): WriteBuffer = BufferFactory.Default.allocate(bytes)
+    private fun out(bytes: Int): WriteBuffer = BufferFactory.Default.allocate(bytes.bytes)
 
     @Test
     fun sha256DoubleFinalizeThrows() {

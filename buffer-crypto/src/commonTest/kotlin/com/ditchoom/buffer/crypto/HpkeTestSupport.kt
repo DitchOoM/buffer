@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 
 /**
@@ -90,7 +91,7 @@ internal object HpkeTestSupport {
         a: ReadBuffer,
         b: ReadBuffer,
     ): ReadBuffer {
-        val out = BufferFactory.Default.allocate(a.remaining() + b.remaining())
+        val out = BufferFactory.Default.allocate((a.remaining() + b.remaining()).bytes)
         val aStart = a.position()
         val bStart = b.position()
         for (i in 0 until a.remaining()) out.writeByte(a.get(aStart + i))

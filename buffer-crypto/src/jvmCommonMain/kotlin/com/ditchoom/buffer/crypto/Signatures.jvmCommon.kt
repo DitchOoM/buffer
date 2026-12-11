@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.toByteArray
 import com.ditchoom.buffer.writeBytes
@@ -399,7 +400,7 @@ internal actual suspend fun signAsyncPlatform(
     factory: BufferFactory,
 ): ReadBuffer {
     val signature = signToByteArray(key, message)
-    val out: PlatformBuffer = factory.allocate(signature.size)
+    val out: PlatformBuffer = factory.allocate(signature.size.bytes)
     out.writeBytes(signature)
     out.resetForRead()
     return out
@@ -422,7 +423,7 @@ actual val supportsEcdsaSigningFromScalar: Boolean
 
 /** Read-ready buffer wrapping [bytes] (a fresh copy). */
 private fun bufferOf(bytes: ByteArray): PlatformBuffer {
-    val b = BufferFactory.Default.allocate(bytes.size)
+    val b = BufferFactory.Default.allocate(bytes.size.bytes)
     b.writeBytes(bytes)
     b.resetForRead()
     return b
@@ -451,7 +452,7 @@ private fun generateEd25519(factory: BufferFactory): SyncCapableSigningKey {
     val verifyKey = VerifyKey.ed25519(bufferOf(ed25519PublicFromSpki(kp.public.encoded)))
     // Stage the secret seed in a wiped buffer; the import factory copies it into `factory`.
     val seedBuf =
-        secureScratch.allocate(seedBytes.size).also {
+        secureScratch.allocate(seedBytes.size.bytes).also {
             it.writeBytes(seedBytes)
             it.resetForRead()
         }

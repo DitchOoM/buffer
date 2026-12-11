@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 
 /**
@@ -18,12 +19,12 @@ internal class Sha512FamilyHmac(
 ) {
     // inner accumulates H(ipad ‖ message); opad (a managed buffer) is held for the outer hash.
     private val inner = Sha512Core(mode384)
-    private val opad: PlatformBuffer = BufferFactory.managed().allocate(SHA512_BLOCK_BYTES)
+    private val opad: PlatformBuffer = BufferFactory.managed().allocate(SHA512_BLOCK_BYTES.bytes)
 
     init {
         // Normalize the key to a single block (managed buffer, zero-initialized): hash it if
         // longer than a block, else zero-pad.
-        val kBlock: PlatformBuffer = BufferFactory.managed().allocate(SHA512_BLOCK_BYTES)
+        val kBlock: PlatformBuffer = BufferFactory.managed().allocate(SHA512_BLOCK_BYTES.bytes)
         val n = key.remaining()
         val start = key.position()
         if (n > SHA512_BLOCK_BYTES) {

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 
 /**
@@ -29,7 +30,7 @@ internal class Sha1Core {
 
     // 64-byte message block (bytes 0..63 = schedule words 0..15) plus room for the
     // expanded schedule words 16..79 (bytes 64..319). One allocation, no arrays.
-    private val work: PlatformBuffer = BufferFactory.managed().allocate(SCHEDULE_BYTES, ByteOrder.BIG_ENDIAN)
+    private val work: PlatformBuffer = BufferFactory.managed().allocate(SCHEDULE_BYTES.bytes, ByteOrder.BIG_ENDIAN)
     private var blockLen = 0
     private var totalBytes = 0L
 

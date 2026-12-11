@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -157,7 +158,7 @@ internal class FakeHardware(
         ) {
             throw HardwareKeyException.UnsupportedHardwareKey()
         }
-        val material = cryptoRandom(spec.aesKeySizeBits / Byte.SIZE_BITS)
+        val material = cryptoRandom((spec.aesKeySizeBits / Byte.SIZE_BITS).bytes)
         // Two independent in-memory keys over the SAME bytes: one drives the gated closures (the
         // "secure element"), one is the software twin the test opens with. A real element exposes
         // neither — copying material out is exactly what a hardware key forbids; the fake peeks only
@@ -174,7 +175,7 @@ internal class FakeHardware(
                     // A real secure element generates the nonce itself, so the seam hands the closure
                     // none: the fake mints a fresh CSPRNG nonce and frames nonce ‖ ciphertext ‖ tag,
                     // exactly as the Android keystore path frames its keystore-chosen IV.
-                    val nonce = cryptoRandom(AEAD_NONCE_BYTES)
+                    val nonce = cryptoRandom(AEAD_NONCE_BYTES.bytes)
                     val ctTag = aesGcmSealWithNonceAsync(inner, nonce, aad, plaintext, factory)
                     val out = allocateFramed(plaintext.remaining(), factory)
                     out.write(nonce)

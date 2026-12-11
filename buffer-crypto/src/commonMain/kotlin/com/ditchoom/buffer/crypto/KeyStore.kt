@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readBytes
 
 /**
@@ -273,7 +274,7 @@ private fun encodeBlob(
 ): PlatformBuffer {
     val privLen = privateEncoded.remaining()
     val pubLen = publicEncoded.remaining()
-    val out = factory.allocate(BLOB_HEADER_BYTES + privLen + pubLen)
+    val out = factory.allocate((BLOB_HEADER_BYTES + privLen + pubLen).bytes)
     out.writeByte(BLOB_VERSION.toByte())
     out.writeByte(kind.toByte())
     out.writeByte(tag.toByte())
@@ -377,7 +378,7 @@ internal class SoftwareKeyStore(
             "AES-GCM key must be ${AES_128_KEY_BYTES * Byte.SIZE_BITS} or ${AES_256_KEY_BYTES * Byte.SIZE_BITS} bits, " +
                 "was ${spec.aesKeySizeBits}"
         }
-        val keyBytes = cryptoRandom(keySizeBytes, secureFactory)
+        val keyBytes = cryptoRandom(keySizeBytes.bytes, secureFactory)
         try {
             persist(alias, encodeBlob(KIND_AES_GCM, 0, keyBytes, emptyBuffer, secureFactory))
             return AesGcmKey.of(keyBytes)
@@ -482,6 +483,6 @@ internal class SoftwareKeyStore(
 
     private companion object {
         val secureFactory: BufferFactory = BufferFactory.deterministicSecure()
-        val emptyBuffer: ReadBuffer = BufferFactory.Default.allocate(0).also { it.resetForRead() }
+        val emptyBuffer: ReadBuffer = BufferFactory.Default.allocate(0.bytes).also { it.resetForRead() }
     }
 }

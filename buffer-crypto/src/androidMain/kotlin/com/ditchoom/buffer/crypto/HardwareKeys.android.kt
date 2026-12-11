@@ -15,6 +15,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -296,7 +297,7 @@ internal class AndroidKeystoreHardwareKeyProvider : HardwareKeyProvider {
                         val nonce = cipher.iv
                         aad?.let { cipher.updateAADRemaining(it.slice()) }
                         val plaintextView = plaintext.slice()
-                        val out = factory.allocate(nonce.size + plaintextView.remaining() + AEAD_TAG_BYTES)
+                        val out = factory.allocate((nonce.size + plaintextView.remaining() + AEAD_TAG_BYTES).bytes)
                         out.writeBytes(nonce)
                         finalInto(cipher, plaintextView, out)
                         out.resetForRead()
@@ -318,7 +319,7 @@ internal class AndroidKeystoreHardwareKeyProvider : HardwareKeyProvider {
                     use = { cipher ->
                         aad?.let { cipher.updateAADRemaining(it.slice()) }
                         val ctView = ciphertextAndTag.slice()
-                        val out = factory.allocate(maxOf(0, ctView.remaining() - AEAD_TAG_BYTES))
+                        val out = factory.allocate((maxOf(0, ctView.remaining() - AEAD_TAG_BYTES)).bytes)
                         openInto(cipher, ctView, out)
                         out.resetForRead()
                         out
@@ -366,7 +367,7 @@ internal class AndroidKeystoreHardwareKeyProvider : HardwareKeyProvider {
                     use = { signer ->
                         signer.update(message.slice().remainingBytes())
                         val der = signer.sign()
-                        val out: PlatformBuffer = factory.allocate(der.size)
+                        val out: PlatformBuffer = factory.allocate(der.size.bytes)
                         out.writeBytes(der)
                         out.resetForRead()
                         out

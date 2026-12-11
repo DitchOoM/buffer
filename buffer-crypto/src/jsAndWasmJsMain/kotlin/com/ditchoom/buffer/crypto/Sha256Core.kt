@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 
 /**
@@ -31,7 +32,7 @@ internal class Sha256Core {
 
     // 64-byte message block (bytes 0..63 = schedule words 0..15) plus room for the
     // expanded schedule words 16..63 (bytes 64..255). One allocation, no arrays.
-    private val work: PlatformBuffer = BufferFactory.managed().allocate(256, ByteOrder.BIG_ENDIAN)
+    private val work: PlatformBuffer = BufferFactory.managed().allocate(256.bytes, ByteOrder.BIG_ENDIAN)
     private var blockLen = 0
     private var totalBytes = 0L
 
@@ -166,7 +167,7 @@ internal class Sha256Core {
                 "748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2"
 
         private val K: ReadBuffer =
-            BufferFactory.managed().allocate(256, ByteOrder.BIG_ENDIAN).apply {
+            BufferFactory.managed().allocate(256.bytes, ByteOrder.BIG_ENDIAN).apply {
                 for (i in 0 until SHA256_K_BYTES) set(i, K_HEX.substring(i * 2, i * 2 + 2).toInt(HEX_RADIX).toByte())
             }
     }

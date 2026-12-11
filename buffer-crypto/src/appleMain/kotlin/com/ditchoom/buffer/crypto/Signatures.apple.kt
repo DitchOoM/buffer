@@ -7,6 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_OK
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ecdsa_sign_from_scalar
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_public_key
@@ -360,7 +361,7 @@ internal actual suspend fun signAsyncPlatform(
     factory: BufferFactory,
 ): ReadBuffer {
     val sig = cryptoKitSign(key, message)
-    val out = factory.allocate(sig.size)
+    val out = factory.allocate(sig.size.bytes)
     out.writeBytes(sig)
     out.resetForRead()
     return out
@@ -384,14 +385,14 @@ actual val supportsEcdsaSigningFromScalar: Boolean get() = true
 
 /** Read-ready buffer wrapping [bytes] (a fresh copy). */
 private fun bufferOf(bytes: ByteArray): PlatformBuffer {
-    val b = BufferFactory.Default.allocate(bytes.size)
+    val b = BufferFactory.Default.allocate(bytes.size.bytes)
     b.writeBytes(bytes)
     b.resetForRead()
     return b
 }
 
 private fun generateEd25519(factory: BufferFactory): SyncCapableSigningKey {
-    val seedBuf = secureScratch.allocate(ED25519_KEY_BYTES)
+    val seedBuf = secureScratch.allocate(ED25519_KEY_BYTES.bytes)
     cryptoRandomInto(seedBuf)
     seedBuf.resetForRead()
     val pubBytes = ByteArray(ED25519_KEY_BYTES)
@@ -442,7 +443,7 @@ private fun generateEcdsa(
         val verifyKey = verifyKeyOf(scheme, pair.publicKey.encoded)
         val x963 = pair.privateKey.exportEncoded(secureScratch)
         val field = ecFieldBytes(scheme)
-        val scalar = secureScratch.allocate(field)
+        val scalar = secureScratch.allocate(field.bytes)
         val start = x963.position()
         val total = x963.remaining()
         for (i in 0 until field) scalar.writeByte(x963.get(start + total - field + i))

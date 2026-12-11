@@ -4,6 +4,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlinx.cinterop.get
 import kotlin.test.Test
@@ -31,8 +32,8 @@ private const val OVERSHOOT_BYTES = 8
 class AppleCryptoBridgeWindowTest {
     private fun backings() =
         listOf(
-            "native" to BufferFactory.Default.allocate(WINDOW_BYTES),
-            "managed" to BufferFactory.managed().allocate(WINDOW_BYTES),
+            "native" to BufferFactory.Default.allocate(WINDOW_BYTES.bytes),
+            "managed" to BufferFactory.managed().allocate(WINDOW_BYTES.bytes),
         ).map { (name, buffer) ->
             repeat(WINDOW_BYTES) { buffer.writeByte(it.toByte()) }
             buffer.resetForRead()

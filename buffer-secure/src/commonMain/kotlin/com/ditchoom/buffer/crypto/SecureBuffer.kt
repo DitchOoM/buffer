@@ -1,8 +1,11 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.MiB
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * A [PlatformBuffer] decorator that zeroes its full backing storage when it is freed,
@@ -20,7 +23,7 @@ import com.ditchoom.buffer.PlatformBuffer
  * deterministic factory and be released with `use {}`:
  *
  * ```kotlin
- * BufferFactory.deterministic().secure().allocate(32).use { key ->
+ * BufferFactory.deterministic().secure().allocate(32.bytes).use { key ->
  *     // ... key is zeroed here, at end of block ...
  * }
  * ```
@@ -71,20 +74,20 @@ class SecureBuffer internal constructor(
  */
 internal class SecureBufferFactory(
     private val delegate: BufferFactory,
-    private val maxAllocationBytes: Int,
+    private val maxAllocationBytes: ByteCount,
 ) : BufferFactory {
     init {
-        require(maxAllocationBytes >= 1) {
+        require(maxAllocationBytes >= 1.bytes) {
             "maxAllocationBytes must be >= 1, was $maxAllocationBytes"
         }
     }
 
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        require(size in 0..maxAllocationBytes) {
-            "secure allocation of $size bytes exceeds the configured maximum of $maxAllocationBytes"
+        require(size <= maxAllocationBytes) {
+            "secure allocation of $size exceeds the configured maximum of $maxAllocationBytes"
         }
         return SecureBuffer(zeroInitBuffer(delegate.allocate(size, byteOrder)))
     }
@@ -93,8 +96,8 @@ internal class SecureBufferFactory(
         array: ByteArray,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        require(array.size <= maxAllocationBytes) {
-            "secure wrap of ${array.size} bytes exceeds the configured maximum of $maxAllocationBytes"
+        require(array.size.bytes <= maxAllocationBytes) {
+            "secure wrap of ${array.size.bytes} exceeds the configured maximum of $maxAllocationBytes"
         }
         // wrap takes ownership of an array whose existing contents are the secret to protect —
         // so it does NOT zero-init (that would destroy the caller's data). The wipe still runs
@@ -152,7 +155,7 @@ internal fun zeroInitBuffer(buffer: PlatformBuffer): PlatformBuffer {
  * [withSecureBuffer][com.ditchoom.buffer.pool.BufferPool] / [secureFixedPool] which guarantee the
  * wipe runs:
  * ```kotlin
- * BufferFactory.deterministic().allocate(32).toSecureBuffer().use { key -> /* ... */ }
+ * BufferFactory.deterministic().allocate(32.bytes).toSecureBuffer().use { key -> /* ... */ }
  * ```
  *
  * @param zeroFirst if true, zero the full backing *before* returning (use when adopting a reused
@@ -170,7 +173,7 @@ private fun PlatformBuffer.zeroInitIf(zero: Boolean): PlatformBuffer = if (zero)
  * delegate so the wipe is guaranteed to run:
  * ```kotlin
  * val secure = BufferFactory.deterministic().secure()
- * secure.allocate(32).use { key -> /* ... */ } // zeroed at end of block
+ * secure.allocate(32.bytes).use { key -> /* ... */ } // zeroed at end of block
  * ```
  *
  * [maxAllocationBytes] bounds every secure allocation/wrap — a defense against
@@ -181,13 +184,13 @@ private fun PlatformBuffer.zeroInitIf(zero: Boolean): PlatformBuffer = if (zero)
  * Pass a tighter, protocol-specific bound when an attacker controls the length (key material
  * is normally well under a kilobyte):
  * ```kotlin
- * val secure = BufferFactory.deterministic().secure(maxAllocationBytes = 4 * 1024)
- * secure.allocate(attackerControlledLength) // throws if length > 4096
+ * val secure = BufferFactory.deterministic().secure(maxAllocationBytes = 4.KiB)
+ * secure.allocate(attackerControlledLength) // throws if length > 4096 bytes
  * ```
  *
- * @param maxAllocationBytes upper bound, in bytes, on a single secure buffer. Must be >= 1.
+ * @param maxAllocationBytes upper bound on a single secure buffer. Must be at least 1 byte.
  */
-fun BufferFactory.secure(maxAllocationBytes: Int = DEFAULT_MAX_SECURE_ALLOCATION_BYTES): BufferFactory =
+fun BufferFactory.secure(maxAllocationBytes: ByteCount = DEFAULT_MAX_SECURE_ALLOCATION_BYTES): BufferFactory =
     SecureBufferFactory(this, maxAllocationBytes)
 
 /**
@@ -195,4 +198,4 @@ fun BufferFactory.secure(maxAllocationBytes: Int = DEFAULT_MAX_SECURE_ALLOCATION
  * material or crypto scratch reaches it, small enough to bound a runaway or attacker-driven
  * allocation. Override with a tighter, protocol-specific cap when parsing untrusted input.
  */
-const val DEFAULT_MAX_SECURE_ALLOCATION_BYTES: Int = 16 * 1024 * 1024
+val DEFAULT_MAX_SECURE_ALLOCATION_BYTES: ByteCount = 16.MiB
