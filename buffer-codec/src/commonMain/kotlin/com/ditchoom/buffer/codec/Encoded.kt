@@ -5,10 +5,9 @@ import com.ditchoom.buffer.MiB
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
-import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.jvm.JvmInline
 
 /** How many bytes of one message are held before it must stream: 1 MiB. See [encodeOwned]. */
 val DEFAULT_MESSAGE_BUDGET: ByteCount = 1.MiB
@@ -21,42 +20,63 @@ internal val ReturnToSharedLinks: (ChainedWriteBuffer) -> Unit = ::returnChain
 /**
  * One encoded message, held as pooled links until it is released.
  *
- * - [Single] is one contiguous buffer; [Chain] is several links for a gather write. Both lend their bytes
- *   through [forEachLink] (nothing is allocated) or copy them with [copyTo]; both are valid until [close].
+ * A handle, not an object: a value over one `Long` (a pool slot and the generation it was issued under), so
+ * encoding allocates nothing for it. Copying the handle copies the reference to the same message, and it is one
+ * message with one owner whoever holds the copies.
+ *
+ * - It is one contiguous buffer or several links; [fold] tells which. Both lend their bytes through [forEachLink]
+ *   (nothing is allocated) or copy them with [copyTo]; both are valid until [close].
  * - **One owner at a time.** The encoder owns it from [encodeOwned] until it calls [handOff]; from then the
  *   consumer owns it and releases it. [close] returns every link to the pool exactly once, from either
  *   owner, however many times and from however many threads it is called: a cancelled or failed send
  *   closes it in a `finally` without knowing whether the sender got there first.
- * - Use after [close] is an [EncodedReleasedException]; a second [handOff] is an [EncodedOwnershipException].
+ * - **A stale handle fails, it never reads another message.** Once released, the slot may carry a new message under
+ *   a new generation; this handle's generation no longer matches, so every use of it is an
+ *   [EncodedReleasedException] and its [close] does nothing to the new message.
  *
  * Reading is for the current owner, one thread at a time.
  */
+@JvmInline
 @OptIn(ExperimentalAtomicApi::class)
-sealed class Encoded protected constructor(
-    private val chain: ChainedWriteBuffer,
-    private val giveBack: (ChainedWriteBuffer) -> Unit,
-) : AutoCloseable {
-    private val owner = AtomicInt(HELD_BY_ENCODER)
-
+value class Encoded internal constructor(
+    private val handle: Long,
+) {
     /** The encoded size. */
-    val size: ByteCount = chain.position().bytes
+    val size: ByteCount get() = live().size.bytes
 
-    /** Who holds this now. */
+    /** Who holds this now; a released or stale handle is [Ownership.Released]. */
     val ownership: Ownership
-        get() =
-            when (owner.load()) {
-                HELD_BY_ENCODER -> Ownership.Encoder
-                HELD_BY_CONSUMER -> Ownership.Consumer
-                else -> Ownership.Released
-            }
+        get() {
+            val slot = LeaseTable.slot(handle)
+            val state = slot.state.load()
+            if (!LeaseTable.isCurrent(state, handle)) return Ownership.Released
+            return if (LeaseTable.phaseOf(state) == LeaseTable.HELD_BY_ENCODER) Ownership.Encoder else Ownership.Consumer
+        }
+
+    /** Branches on the shape: [single] for one contiguous run, [chain] with its link count for several. */
+    inline fun <R> fold(
+        single: () -> R,
+        chain: (linkCount: Int) -> R,
+    ): R {
+        val links = linkCount()
+        return if (links == 1) single() else chain(links)
+    }
+
+    /** How many contiguous runs [forEachLink] lends: 1 for a single run. */
+    fun linkCount(): Int = live().linkCount
 
     /**
      * The encoder gives this to the consumer; the consumer releases it from here on. A second hand-off, or one after
      * [close], is an [EncodedOwnershipException].
      */
     fun handOff() {
-        if (!owner.compareAndSet(HELD_BY_ENCODER, HELD_BY_CONSUMER)) {
-            throw EncodedOwnershipException(ownership)
+        val slot = LeaseTable.slot(handle)
+        while (true) {
+            val state = slot.state.load()
+            if (!LeaseTable.isCurrent(state, handle) || LeaseTable.phaseOf(state) != LeaseTable.HELD_BY_ENCODER) {
+                throw EncodedOwnershipException(ownership)
+            }
+            if (slot.state.compareAndSet(state, LeaseTable.withPhase(state, LeaseTable.HELD_BY_CONSUMER))) return
         }
     }
 
@@ -68,12 +88,26 @@ sealed class Encoded protected constructor(
         held().copyTo(destination)
     }
 
-    /** Returns every link to the pool, once, whoever calls it and however often. */
-    override fun close() {
+    /** Runs [block] and releases the message after it, whatever it does. */
+    inline fun <R> use(block: (Encoded) -> R): R {
+        try {
+            return block(this)
+        } finally {
+            close()
+        }
+    }
+
+    /** Returns every link to the pool, once, whoever calls it and however often; a stale handle does nothing. */
+    fun close() {
+        val slot = LeaseTable.slot(handle)
         while (true) {
-            val current = owner.load()
-            if (current == RELEASED) return
-            if (owner.compareAndSet(current, RELEASED)) {
+            val state = slot.state.load()
+            if (!LeaseTable.isCurrent(state, handle)) return
+            // Read before the release: once the slot is free another encoder may refill it.
+            val chain = slot.chain!!
+            val giveBack = slot.giveBack
+            if (slot.state.compareAndSet(state, LeaseTable.withPhase(state, LeaseTable.RELEASED))) {
+                LeaseTable.hintFree(slot.index)
                 giveBack(chain)
                 return
             }
@@ -81,32 +115,33 @@ sealed class Encoded protected constructor(
     }
 
     @PublishedApi
-    internal fun held(): ChainedWriteBuffer {
-        if (owner.load() == RELEASED) throw EncodedReleasedException()
-        return chain
+    internal fun held(): ChainedWriteBuffer = live().chain!!
+
+    private fun live(): LeaseSlot {
+        val slot = LeaseTable.slot(handle)
+        if (!LeaseTable.isCurrent(slot.state.load(), handle)) throw EncodedReleasedException()
+        return slot
     }
-
-    /** A message that fits one contiguous buffer. */
-    class Single internal constructor(
-        chain: ChainedWriteBuffer,
-        giveBack: (ChainedWriteBuffer) -> Unit = ReturnToSharedLinks,
-    ) : Encoded(chain, giveBack)
-
-    /** A message of several links, for a gather write. */
-    class Chain internal constructor(
-        chain: ChainedWriteBuffer,
-        /** How many contiguous runs [forEachLink] lends. */
-        val linkCount: Int,
-        giveBack: (ChainedWriteBuffer) -> Unit = ReturnToSharedLinks,
-    ) : Encoded(chain, giveBack)
 
     /** Who may use and release an [Encoded]. */
     enum class Ownership { Encoder, Consumer, Released }
 
-    private companion object {
-        const val HELD_BY_ENCODER = 0
-        const val HELD_BY_CONSUMER = 1
-        const val RELEASED = 2
+    internal companion object {
+        /** Takes a slot for [chain], already sealed at [size] bytes in [linkCount] runs, owned by the encoder. */
+        fun issue(
+            chain: ChainedWriteBuffer,
+            size: Int,
+            linkCount: Int,
+            giveBack: (ChainedWriteBuffer) -> Unit,
+        ): Encoded {
+            val handle = LeaseTable.take()
+            val slot = LeaseTable.slot(handle)
+            slot.chain = chain
+            slot.giveBack = giveBack
+            slot.size = size
+            slot.linkCount = linkCount
+            return Encoded(handle)
+        }
     }
 }
 
@@ -138,25 +173,31 @@ class EncodeTooLargeException(
  * A value that must be bigger than the budget needs a streaming body (a QUIC stream end, HTTP/2 DATA frames,
  * chunked), not this.
  *
- * The result is a [Encoded.Single] when it fits one contiguous run, else an [Encoded.Chain]. A failure from the
+ * The result is one contiguous run or several links: [Encoded.fold] tells which. A failure from the
  * encoder returns the links before it escapes. This runs on the caller's thread: see [Codec] for where to call it.
  * A [budget] other than [DEFAULT_MESSAGE_BUDGET] makes one chain object per call rather than reusing a pooled one.
  */
-@OptIn(ExperimentalAtomicApi::class)
 fun <T> Codec<T>.encodeOwned(
     value: T,
     context: EncodeContext = EncodeContext.Empty,
     budget: ByteCount = DEFAULT_MESSAGE_BUDGET,
+): Encoded = encodeOwnedInto(value, context, budget, ReturnToSharedLinks)
+
+internal fun <T> Codec<T>.encodeOwnedInto(
+    value: T,
+    context: EncodeContext,
+    budget: ByteCount,
+    giveBack: (ChainedWriteBuffer) -> Unit,
 ): Encoded {
     val min = wireSize(value).min
     if (min > budget) throw EncodeTooLargeException(min, budget)
     val chain = acquireChain(budget.toIntClamped())
     try {
         encode(chain, value, context)
-        return when (val seal = chain.seal()) {
-            is ChainSeal.Fits -> if (seal.linkCount == 1) Encoded.Single(chain) else Encoded.Chain(chain, seal.linkCount)
-            is ChainSeal.TooLarge -> throw EncodeTooLargeException(seal.needed.bytes, budget)
-        }
+        chain.endValue()
+        val written = chain.position()
+        if (written > chain.maxBytes) throw EncodeTooLargeException(written.bytes, budget)
+        return Encoded.issue(chain, written, chain.runCount(), giveBack)
     } catch (
         @Suppress("TooGenericExceptionCaught") failure: Throwable,
     ) {

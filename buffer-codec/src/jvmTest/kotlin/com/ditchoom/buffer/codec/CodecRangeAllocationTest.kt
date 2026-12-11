@@ -6,7 +6,6 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import java.lang.management.ManagementFactory
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -54,12 +53,25 @@ class CodecRangeAllocationTest {
         val target = BufferFactory.managed().allocate(64)
         val fits = Run(16, WireSize.between(8.bytes, 32.bytes))
         val tooBig = Run(16, WireSize.between(100.bytes, 200.bytes))
+        // The range cannot decide these: the encode runs, into a scratch chain that counts instead of throwing.
+        val ambiguousFits = Run(16, WireSize.between(8.bytes, 200.bytes))
+        val ambiguousOverflows = Run(100, WireSize.between(8.bytes, 200.bytes))
         val results =
             mapOf(
                 "max fits" to
                     bytesPerCall {
                         target.resetForWrite()
                         fits.encodeIfFits(target, Unit).writtenOrThrow().inWholeBytes
+                    },
+                "ambiguous, fits" to
+                    bytesPerCall {
+                        target.resetForWrite()
+                        ambiguousFits.encodeIfFits(target, Unit).writtenOrThrow().inWholeBytes
+                    },
+                "ambiguous, overflows" to
+                    bytesPerCall {
+                        target.resetForWrite()
+                        ambiguousOverflows.encodeIfFits(target, Unit).fold(written = { 0L }, tooLarge = { min, _ -> min.inWholeBytes })
                     },
                 "min over the room" to
                     bytesPerCall {
@@ -88,55 +100,44 @@ class CodecRangeAllocationTest {
     }
 
     @Test
-    fun anOwnedMessageCostsItsHandleWhateverItsLinkCount() {
+    fun anOwnedMessageAllocatesNothingWhateverItsLinkCount() {
         val one = Run(100, WireSize.exact(100))
         val five = Run(40_000, WireSize.exact(40_000))
         val small =
             bytesPerCall {
-                one
-                    .encodeOwned(Unit)
-                    .also { it.close() }
-                    .size.inWholeBytes
+                one.encodeOwned(Unit).use { it.size.inWholeBytes }
             }
         val large =
             bytesPerCall {
-                five
-                    .encodeOwned(Unit)
-                    .also { it.close() }
-                    .size.inWholeBytes
+                five.encodeOwned(Unit).use { it.size.inWholeBytes }
             }
-        // A chain's handle also holds its link count (8 bytes with alignment); the five 8 KB links themselves add nothing.
-        assertTrue(abs(large - small) <= SPREAD_BYTES, "one link $small bytes, five links $large")
-        assertTrue(maxOf(small, large) <= HANDLE_BYTES, "the handle is ${maxOf(small, large)} bytes")
+        assertEquals(0L, small, "one link")
+        assertEquals(0L, large, "five links")
     }
 
     @Test
-    fun aPreparedMessageCostsItsHandlesWhateverItsLinkCountAndCopiesWithoutAllocating() {
+    fun aPreparedMessageAllocatesNothingAndCopiesWithoutAllocating() {
         val one = Run(100, WireSize.exact(100))
         val five = Run(40_000, WireSize.exact(40_000))
         val target = BufferFactory.managed().allocate(40_000)
         val small =
             bytesPerCall {
-                one
-                    .prepare(Unit)
-                    .also {
-                        target.resetForWrite()
-                        it.writeTo(target)
-                        it.close()
-                    }.size.inWholeBytes
+                one.prepare(Unit).use {
+                    target.resetForWrite()
+                    it.writeTo(target)
+                    it.size.inWholeBytes
+                }
             }
         val large =
             bytesPerCall {
-                five
-                    .prepare(Unit)
-                    .also {
-                        target.resetForWrite()
-                        it.writeTo(target)
-                        it.close()
-                    }.size.inWholeBytes
+                five.prepare(Unit).use {
+                    target.resetForWrite()
+                    it.writeTo(target)
+                    it.size.inWholeBytes
+                }
             }
-        assertTrue(abs(large - small) <= SPREAD_BYTES, "one link $small bytes, five links $large")
-        assertTrue(maxOf(small, large) <= HANDLE_BYTES + PREPARED_BYTES, "the handles are ${maxOf(small, large)} bytes")
+        assertEquals(0L, small, "one link")
+        assertEquals(0L, large, "five links")
     }
 
     @Test
@@ -150,14 +151,5 @@ class CodecRangeAllocationTest {
                     .toLong()
             } > 0,
         )
-    }
-
-    private companion object {
-        // Encoded + its owner AtomicInt (and Prepared's reference): a handle is what makes a stale reference detectable.
-        const val HANDLE_BYTES = 64L
-        const val PREPARED_BYTES = 40L
-
-        // Escape analysis may elide part of a handle in one loop and not the other; a link is 8 KB, so any real cost dwarfs this.
-        const val SPREAD_BYTES = 24L
     }
 }

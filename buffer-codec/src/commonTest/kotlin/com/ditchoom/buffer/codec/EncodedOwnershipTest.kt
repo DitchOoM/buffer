@@ -14,9 +14,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertIs
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /** Pooled links an [Encoded] holds are returned to the pool exactly once, whoever releases and whenever. */
 class EncodedOwnershipTest {
@@ -33,16 +32,16 @@ class EncodedOwnershipTest {
     @Test
     fun aSmallValueIsSingleAndALargeOneIsAChainOfTheSameBytes() {
         LongRunCodec.encodeOwned(3).use { single ->
-            assertIs<Encoded.Single>(single)
             assertEquals(25.bytes, single.size)
+            single.fold(single = { }, chain = { fail("one run was reported as $it links") })
         }
         LongRunCodec.encodeOwned(5_000).use { chain ->
-            assertIs<Encoded.Chain>(chain)
             assertEquals((1 + 8 * 5_000).bytes, chain.size)
-            assertTrue(chain.linkCount > 1)
+            val links = chain.fold(single = { fail("five links were reported as one run") }, chain = { it })
+            assertTrue(links > 1)
             var runs = 0
             chain.forEachLink { runs++ }
-            assertEquals(chain.linkCount, runs)
+            assertEquals(links, runs)
         }
     }
 
@@ -66,7 +65,7 @@ class EncodedOwnershipTest {
     fun aLengthPrefixIsBackfilledIntoItsEarlierLinkAfterTheBodyFilledLaterOnes() {
         val body = 30_000
         BackfilledPrefixCodec.encodeOwned(body).use { encoded ->
-            assertIs<Encoded.Chain>(encoded)
+            encoded.fold(single = { fail("a 30 KB body is several links") }, chain = { })
             val copy = BufferFactory.managed().allocate(encoded.size.toIntOrThrow())
             encoded.copyTo(copy)
             copy.resetForRead()
@@ -134,6 +133,33 @@ class EncodedOwnershipTest {
         encoded.close()
         assertEquals(Encoded.Ownership.Released, encoded.ownership)
         assertEquals(Encoded.Ownership.Released, assertFailsWith<EncodedOwnershipException> { encoded.handOff() }.actual)
+    }
+
+    @Test
+    fun aStaleHandleNeverReadsOrReleasesTheMessageThatReusedItsSlot() {
+        val idle = idleLinks()
+        val stale = LongRunCodec.encodeOwned(10)
+        stale.close()
+        // The freed slot is the first one a new message is given, under a new generation.
+        val reused = LongRunCodec.encodeOwned(20)
+        assertEquals(Encoded.Ownership.Released, stale.ownership)
+        assertEquals(Encoded.Ownership.Encoder, reused.ownership)
+        assertFailsWith<EncodedReleasedException> { stale.forEachLink { } }
+        assertFailsWith<EncodedReleasedException> { stale.size }
+        assertEquals(Encoded.Ownership.Released, assertFailsWith<EncodedOwnershipException> { stale.handOff() }.actual)
+        stale.close()
+        assertEquals(Encoded.Ownership.Encoder, reused.ownership)
+        assertEquals(161.bytes, reused.size)
+        reused.close()
+        assertEquals(idle, EncodeLinks.stats().currentPoolSize)
+    }
+
+    @Test
+    fun manySlotsHeldAtOnceAreEachTheirOwnMessage() {
+        val held = List(40) { LongRunCodec.encodeOwned(it) } // past the table's first capacity
+        held.forEachIndexed { i, encoded -> assertEquals((1 + 8 * i).bytes, encoded.size) }
+        held.forEach { it.close() }
+        held.forEach { assertEquals(Encoded.Ownership.Released, it.ownership) }
     }
 
     @Test
@@ -216,7 +242,7 @@ class EncodedOwnershipTest {
             encoded.handOff()
             queue.send(encoded)
             val got = queue.receive()
-            assertSame(encoded, got)
+            assertEquals(encoded, got)
             got.close()
             encoded.close()
             assertEquals(idle, EncodeLinks.stats().currentPoolSize)

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import kotlin.jvm.JvmInline
 
 /**
  * A message encoded once and kept, so its exact size is known before the first byte goes out and the same
@@ -11,14 +12,15 @@ import com.ditchoom.buffer.WriteBuffer
  * [size] is exact. [forEachLink] lends the pooled links for a gather write; [writeTo] copies them once into a
  * buffer. Either may run any number of times until [close], which returns the links to the pool once, however
  * often it is called. The caller owns it throughout: it is the encoder and the consumer both, so there is no hand-off.
- * Use after [close] is an [EncodedReleasedException].
+ * A copy of the handle is the same message; a stale copy fails. Use after [close] is an [EncodedReleasedException].
  *
  * Needed only when the size must be known first and cannot be backfilled, or the message goes out more than once;
  * otherwise [encodeOwned] and a length prefix backfilled in place cost no more.
  */
-class Prepared internal constructor(
+@JvmInline
+value class Prepared internal constructor(
     private val encoded: Encoded,
-) : AutoCloseable {
+) {
     /** The exact encoded size. */
     val size: ByteCount get() = encoded.size
 
@@ -29,7 +31,16 @@ class Prepared internal constructor(
     fun writeTo(destination: WriteBuffer) = encoded.copyTo(destination)
 
     /** Returns the links to the pool, once. */
-    override fun close() = encoded.close()
+    fun close() = encoded.close()
+
+    /** Runs [block] and releases the links after it, whatever it does. */
+    inline fun <R> use(block: (Prepared) -> R): R {
+        try {
+            return block(this)
+        } finally {
+            close()
+        }
+    }
 
     @PublishedApi
     internal fun encoded(): Encoded = encoded

@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.codec
 
-import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -72,8 +71,9 @@ public class UnitTooLargeException(
  *
  * - The value's maximum is at most the room: it fits, and is written.
  * - Its minimum is over the room: [Fit] says too large, and nothing is encoded.
- * - Otherwise it is encoded into the room; if that overflows, the position is restored and [Fit] says
- *   too large. Nothing partial is left visible.
+ * - Otherwise it is encoded into a pooled scratch chain that counts what does not fit rather than throwing, and copied
+ *   across only if it fits; else [Fit] says too large. Nothing partial is left in [buffer], and no exception is
+ *   raised or allocated for the overflow.
  *
  * The range is [Codec.wireSize] of [value], so it costs O(1) and allocates nothing.
  */
@@ -92,13 +92,34 @@ public fun <T> Codec<T>.encodeIfFits(
         encode(buffer, value, context)
         return Fit.written(buffer.position() - start)
     }
-    return try {
+    return encodeAmbiguous(buffer, value, context, room, min)
+}
+
+// The value may or may not fit: encode it into a scratch chain that counts what does not fit instead of throwing,
+// then copy it across only if it fits. An overflow is a number the check reads, never an exception.
+private fun <T> Codec<T>.encodeAmbiguous(
+    buffer: WriteBuffer,
+    value: T,
+    context: EncodeContext,
+    room: Int,
+    min: Long,
+): Fit {
+    val scratch = acquireChain(DEFAULT_MESSAGE_BUDGET_BYTES)
+    try {
+        encode(scratch, value, context)
+        scratch.endValue()
+        val needed = scratch.position()
+        if (needed > room) return Fit.tooLarge(min, room)
+        if (needed <= scratch.maxBytes) {
+            scratch.copyTo(buffer)
+            return Fit.written(needed)
+        }
+        // Past the scratch bound the bytes were counted, not kept: the count is exact and fits the room (a room beyond
+        // the bound), so the value is encoded again, directly, where it cannot overflow.
+        val start = buffer.position()
         encode(buffer, value, context)
-        Fit.written(buffer.position() - start)
-    } catch (
-        @Suppress("SwallowedException") overflow: BufferOverflowException,
-    ) {
-        buffer.position(start)
-        Fit.tooLarge(min, room)
+        return Fit.written(buffer.position() - start)
+    } finally {
+        returnChain(scratch)
     }
 }
