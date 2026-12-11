@@ -19,7 +19,9 @@ import kotlin.UByte
 import kotlin.UShort
 
 public object SmpFrameCodec : Codec<SmpFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(8) + TextPayloadCodec.wireSize
+
+  override fun wireSize(`value`: SmpFrame, context: EncodeContext): WireSize = WireSize.exact(8) + TextPayloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpFrame {
     val __batch1 = buffer.readLong()
@@ -79,8 +81,6 @@ public object SmpFrameCodec : Codec<SmpFrame>, FrameDetector {
     }
     TextPayloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: SmpFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SmpFrame, context: EncodeContext): Int = 8
 

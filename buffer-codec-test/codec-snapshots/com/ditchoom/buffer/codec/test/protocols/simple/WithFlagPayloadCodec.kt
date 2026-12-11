@@ -4,7 +4,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -21,8 +22,11 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 import kotlin.String
 
-public object WithFlagPayloadCodec : Codec<WithFlagPayload>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object WithFlagPayloadCodec : BoundedCodec<WithFlagPayload>, FrameDetector {
+  override val wireSize: WireSize =
+      WireSize.exact(1) + (WireSize.exact(2) + WireSize.atMost(65_535.bytes)).or(WireSize.exact(0))
+
+  override fun wireSize(`value`: WithFlagPayload, context: EncodeContext): WireSize = WireSize.exact(1) + value.payload.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(2) + WireSize.text(__present.length, Utf8.Strict) }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithFlagPayload {
     val flags = SmallFlags(buffer.readUByte())
@@ -60,8 +64,6 @@ public object WithFlagPayloadCodec : Codec<WithFlagPayload>, FrameDetector {
       buffer.position(payloadEndPosition)
     }
   }
-
-  override fun wireSize(`value`: WithFlagPayload, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WithFlagPayload, context: EncodeContext): Int = 1
 

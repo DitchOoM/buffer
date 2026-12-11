@@ -4,7 +4,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -19,8 +20,10 @@ import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object CountTaggedEntryCodec : Codec<CountTaggedEntry>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object CountTaggedEntryCodec : BoundedCodec<CountTaggedEntry>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atMost(65_535.bytes)
+
+  override fun wireSize(`value`: CountTaggedEntry, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.tag.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountTaggedEntry {
     val tagPrefixRaw = buffer.readShort()
@@ -49,8 +52,6 @@ public object CountTaggedEntryCodec : Codec<CountTaggedEntry>, FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefix.toShort() else swapBytes(tagPrefix.toShort()))
     buffer.position(tagEndPosition)
   }
-
-  override fun wireSize(`value`: CountTaggedEntry, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountTaggedEntry, context: EncodeContext): Int = 2 + value.tag.value.length
 

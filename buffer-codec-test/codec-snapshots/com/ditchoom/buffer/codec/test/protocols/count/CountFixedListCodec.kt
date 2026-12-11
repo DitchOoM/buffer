@@ -13,7 +13,10 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object CountFixedListCodec : Codec<CountFixedList> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(1) + UnsignedVarIntCodec.wireSize + CountPointCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: CountFixedList, context: EncodeContext): WireSize = WireSize.exact(1) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.points.size.toUInt())) + CountPointCodec.wireSize.repeated(value.points.size, value.points.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountFixedList {
     val id = buffer.readUByte()
@@ -35,16 +38,6 @@ public object CountFixedListCodec : Codec<CountFixedList> {
     for (__elem in value.points) {
       CountPointCodec.encode(buffer, __elem, context)
     }
-  }
-
-  override fun wireSize(`value`: CountFixedList, context: EncodeContext): WireSize {
-    val __pointsCountSize = UnsignedVarIntCodec.encodedLength(value.points.size.toUInt())
-    var __pointsElementsSize = 0
-    for (__elem in value.points) {
-      __pointsElementsSize += CountPointCodec.wireSize(__elem, context).fold(exact = { it }) { return WireSize.Unknown }
-    }
-    val __pointsSize = __pointsCountSize + __pointsElementsSize
-    return WireSize.exact(1 + __pointsSize)
   }
 
   override fun sizeHint(`value`: CountFixedList, context: EncodeContext): Int {

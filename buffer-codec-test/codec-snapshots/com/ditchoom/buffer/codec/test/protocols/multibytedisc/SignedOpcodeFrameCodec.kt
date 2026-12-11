@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.multibytedisc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,14 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object SignedOpcodeFrameCodec : Codec<SignedOpcodeFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object SignedOpcodeFrameCodec : BoundedCodec<SignedOpcodeFrame>, FrameDetector {
+  override val wireSize: WireSize =
+      SignedOpcodeFrameNegativeCodec.wireSize.or(SignedOpcodeFramePositiveCodec.wireSize)
+
+  override fun wireSize(`value`: SignedOpcodeFrame, context: EncodeContext): WireSize = when (value) {
+    is SignedOpcodeFrame.Negative -> SignedOpcodeFrameNegativeCodec.wireSize(value, context)
+    is SignedOpcodeFrame.Positive -> SignedOpcodeFramePositiveCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedOpcodeFrame {
     val discriminatorPosition = buffer.position()
@@ -38,11 +44,6 @@ public object SignedOpcodeFrameCodec : Codec<SignedOpcodeFrame>, FrameDetector {
       is SignedOpcodeFrame.Negative -> SignedOpcodeFrameNegativeCodec.encode(buffer, value, context)
       is SignedOpcodeFrame.Positive -> SignedOpcodeFramePositiveCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: SignedOpcodeFrame, context: EncodeContext): WireSize = when (value) {
-    is SignedOpcodeFrame.Negative -> SignedOpcodeFrameNegativeCodec.wireSize(value, context)
-    is SignedOpcodeFrame.Positive -> SignedOpcodeFramePositiveCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: SignedOpcodeFrame, context: EncodeContext): Int = when (value) {

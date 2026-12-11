@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.http2
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -21,7 +22,9 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object Http2SettingsFrameCodec : Codec<Http2SettingsFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(9) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: Http2SettingsFrame, context: EncodeContext): WireSize = WireSize.exact(9) + WireSize.exact(value.length.toInt())
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2SettingsFrame {
     val lengthB0 = buffer.readUByte().toUInt()
@@ -71,8 +74,6 @@ public object Http2SettingsFrameCodec : Codec<Http2SettingsFrame>, FrameDetector
       Http2SettingCodec.encode(buffer, __elem, context)
     }
   }
-
-  override fun wireSize(`value`: Http2SettingsFrame, context: EncodeContext): WireSize = WireSize.exact(9 + value.length.toInt())
 
   override fun sizeHint(`value`: Http2SettingsFrame, context: EncodeContext): Int = 9
 

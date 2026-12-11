@@ -9,7 +9,9 @@ import com.ditchoom.buffer.codec.WireSize
 import kotlin.Int
 
 public object ProbeRemainingBytesListCodec : Codec<ProbeRemainingBytesList> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = ProbeSealedCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: ProbeRemainingBytesList, context: EncodeContext): WireSize = ProbeSealedCodec.wireSize.repeated(value.xs.size, value.xs.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ProbeRemainingBytesList {
     val xs = mutableListOf<ProbeSealed>()
@@ -28,8 +30,6 @@ public object ProbeRemainingBytesListCodec : Codec<ProbeRemainingBytesList> {
       ProbeSealedCodec.encode(buffer, __elem, context)
     }
   }
-
-  override fun wireSize(`value`: ProbeRemainingBytesList, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ProbeRemainingBytesList, context: EncodeContext): Int {
     var __hint = 0

@@ -130,7 +130,10 @@ internal class CodecEmitter(
     private val collectedDispatchShapes = mutableListOf<DispatchShape>()
     private val schemaSourceFiles = linkedSetOf<KSFile>()
 
-    fun tryEmit(symbol: KSClassDeclaration) {
+    fun tryEmit(
+        symbol: KSClassDeclaration,
+        sizes: SizeGraph,
+    ) {
         val sourceFile = symbol.containingFile ?: return
         if (Modifier.SEALED in symbol.modifiers && symbol.classKind == ClassKind.INTERFACE) {
             // Compute the unified dispatch shape once: try the @DispatchOn
@@ -151,7 +154,7 @@ internal class CodecEmitter(
                     parity?.unsupported(symbol.qualifiedName!!.asString(), "a sealed dispatcher")
                     collectedDispatchShapes += shape
                     schemaSourceFiles += sourceFile
-                    val file = withBufferExtensionImports(buildDispatchFileSpec(shape))
+                    val file = withBufferExtensionImports(buildDispatchFileSpec(shape, sizes))
                     codeGenerator
                         .createNewFile(
                             Dependencies(aggregating = false, sourceFile),
@@ -177,7 +180,7 @@ internal class CodecEmitter(
                 parity?.offer(symbol, shape)
                 collectedCodecShapes += shape
                 schemaSourceFiles += sourceFile
-                val file = withBufferExtensionImports(buildFileSpec(shape))
+                val file = withBufferExtensionImports(buildFileSpec(shape, sizes))
                 codeGenerator
                     .createNewFile(
                         Dependencies(aggregating = false, sourceFile),
@@ -364,13 +367,17 @@ internal class CodecEmitter(
         val variableAfter = afterField as? FieldSpec.UseCodecScalar
         if (variableAfter != null) {
             body.addStatement(
-                "val __framingHeaderSize = %T.wireSize(value.%L, context).fold(exact = { it }) { throw %T(%S) }",
+                "val __framingHeaderRange = %T.wireSize(value.%L, context)",
                 variableAfter.codecType,
                 variableAfter.name,
+            )
+            body.addStatement(
+                "if (!__framingHeaderRange.isExact) throw %T(%S)",
                 ILLEGAL_ARGUMENT_EXCEPTION_CN,
                 "framing header codec returned an unknown wire size for " +
                     "${shape.ownerSimpleName}.${variableAfter.name}",
             )
+            body.addStatement("val __framingHeaderSize = __framingHeaderRange.min.inWholeBytes.toInt()")
         }
         val headerWireWidthLiteral: Int? =
             if (variableAfter == null) {
@@ -508,7 +515,10 @@ internal class CodecEmitter(
             else -> WireWidth.Zero
         }
 
-    private fun buildFileSpec(shape: CodecShape): FileSpec {
+    private fun buildFileSpec(
+        shape: CodecShape,
+        sizes: SizeGraph,
+    ): FileSpec {
         // Reset per-file so __batchN locals are stable across builds.
         // Otherwise the monotonic counter shifts when KSP processes shapes
         // in a different order between runs — the snapshot baseline would
@@ -535,16 +545,16 @@ internal class CodecEmitter(
         }
         val codecType =
             if (shape.payloadTypeParameter != null) {
-                buildGenericCodecTypeSpec(shape, shape.payloadTypeParameter)
+                buildGenericCodecTypeSpec(shape, shape.payloadTypeParameter, sizes)
             } else {
+                val range = buildWireRange(shape, sizes)
                 TypeSpec
                     .objectBuilder(shape.codecSimpleName)
                     .withVisibility(shape.visibility)
-                    .addSuperinterface(CODEC_CN.parameterizedBy(shape.messageClassName))
-                    .addUnknownWireSizeRange()
+                    .addSuperinterface(range.codecInterface(shape.messageClassName))
+                    .also { range.addTo(it) }
                     .addFunction(buildDecodeFun(shape))
                     .addFunction(buildEncodeFun(shape))
-                    .addFunction(buildWireSizeFun(shape))
                     .addFunction(buildSizeHintFun(shape))
                     // An `object` codec is already its own static receiver, so
                     // the body stays on it — no companion needed. This is the
@@ -585,7 +595,10 @@ internal class CodecEmitter(
     private fun buildGenericCodecTypeSpec(
         shape: CodecShape,
         binding: PayloadTypeParameter,
+        sizes: SizeGraph,
     ): TypeSpec {
+        val range =
+            buildWireRange(shape, sizes, shape.messageClassName.parameterizedBy(TypeVariableName(binding.typeVariableName, binding.bound)))
         val typeVar = TypeVariableName(binding.typeVariableName, binding.bound)
         val parameterizedMessage = shape.messageClassName.parameterizedBy(typeVar)
         val codecOfP = CODEC_CN.parameterizedBy(typeVar)
@@ -604,11 +617,10 @@ internal class CodecEmitter(
                     .builder(binding.codecParameterName, codecOfP, KModifier.PRIVATE)
                     .initializer(binding.codecParameterName)
                     .build(),
-            ).addSuperinterface(CODEC_CN.parameterizedBy(parameterizedMessage))
-            .addUnknownWireSizeRange()
+            ).addSuperinterface(range.codecInterface(parameterizedMessage))
+            .also { range.addTo(it) }
             .addFunction(buildDecodeFun(shape, parameterizedMessage))
             .addFunction(buildEncodeFun(shape, parameterizedMessage))
-            .addFunction(buildWireSizeFun(shape, parameterizedMessage))
             .addFunction(buildSizeHintFun(shape, parameterizedMessage))
             .also { builder ->
                 if (peek != null) {

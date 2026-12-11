@@ -114,14 +114,18 @@ public object MqttV5PacketPubRelCodec : FrameDetector {
   ) {
     val __reasonCodeBytes = if (value.reasonCode != null) {
       val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("PubRel.reasonCode", "remaining >= 1")
-      val __reasonCodeContent = V5PubAckReasonCodeCodec.wireSize(reasonCodeValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      val __reasonCodeContentRange = V5PubAckReasonCodeCodec.wireSize(reasonCodeValue, context)
+      if (!__reasonCodeContentRange.isExact) return encodeIntoStaged(buffer, value, context)
+      val __reasonCodeContent = __reasonCodeContentRange.min.inWholeBytes.toInt()
       __reasonCodeContent
     } else {
       0
     }
     val __propertiesBytes = if (value.properties != null) {
       val propertiesValue = value.properties ?: throw WhenFieldMissingException("PubRel.properties", "remaining >= 1")
-      val __propertiesContent = V5PropertyBagCodec.wireSize(propertiesValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      val __propertiesContentRange = V5PropertyBagCodec.wireSize(propertiesValue, context)
+      if (!__propertiesContentRange.isExact) return encodeIntoStaged(buffer, value, context)
+      val __propertiesContent = __propertiesContentRange.min.inWholeBytes.toInt()
       __propertiesContent
     } else {
       0

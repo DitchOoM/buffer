@@ -20,7 +20,9 @@ import kotlin.UByte
 public class Http2FrameDataCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<Http2Frame.Data<P>> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(9) + payloadCodec.wireSize
+
+  override fun wireSize(`value`: Http2Frame.Data<P>, context: EncodeContext): WireSize = WireSize.exact(9) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame.Data<P> {
     val headerRaw = buffer.readInt()
@@ -42,8 +44,6 @@ public class Http2FrameDataCodec<P : Payload>(
     buffer.writeUInt(value.streamId.raw)
     payloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: Http2Frame.Data<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: Http2Frame.Data<P>, context: EncodeContext): Int = 9
 

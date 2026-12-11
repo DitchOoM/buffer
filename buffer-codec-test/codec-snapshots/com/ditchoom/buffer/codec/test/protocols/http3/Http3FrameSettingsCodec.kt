@@ -17,7 +17,10 @@ import kotlin.Int
 import kotlin.ULong
 
 public object Http3FrameSettingsCodec : Codec<Http3Frame.Settings>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      Http3FrameTypeCodec.wireSize + Http3LengthCodec.wireSize + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: Http3Frame.Settings, context: EncodeContext): WireSize = Http3FrameTypeCodec.wireSize(value.frameType, context) + Http3LengthCodec.wireSize(value.length, context) + BinaryDataCodec.wireSize(value.parameters, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3Frame.Settings {
     val frameType = Http3FrameTypeCodec.decode(buffer, context)
@@ -54,8 +57,6 @@ public object Http3FrameSettingsCodec : Codec<Http3Frame.Settings>, FrameDetecto
     Http3LengthCodec.encode(buffer, value.length, context)
     BinaryDataCodec.encode(buffer, value.parameters, context)
   }
-
-  override fun wireSize(`value`: Http3Frame.Settings, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: Http3Frame.Settings, context: EncodeContext): Int = 0
 

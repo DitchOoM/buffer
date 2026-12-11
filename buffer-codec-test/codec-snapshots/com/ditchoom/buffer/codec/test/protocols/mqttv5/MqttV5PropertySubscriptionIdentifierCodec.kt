@@ -11,7 +11,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttV5PropertySubscriptionIdentifierCodec : Codec<MqttV5Property.SubscriptionIdentifier> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(1) + VariableByteIntegerCodec.wireSize
+
+  override fun wireSize(`value`: MqttV5Property.SubscriptionIdentifier, context: EncodeContext): WireSize = WireSize.exact(1) + VariableByteIntegerCodec.wireSize(value.value, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.SubscriptionIdentifier {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -26,11 +28,6 @@ public object MqttV5PropertySubscriptionIdentifierCodec : Codec<MqttV5Property.S
   ) {
     buffer.writeUByte(value.id.raw)
     VariableByteIntegerCodec.encode(buffer, value.value, context)
-  }
-
-  override fun wireSize(`value`: MqttV5Property.SubscriptionIdentifier, context: EncodeContext): WireSize {
-    val __valueSize = VariableByteIntegerCodec.wireSize(value.value, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(1 + __valueSize)
   }
 
   override fun sizeHint(`value`: MqttV5Property.SubscriptionIdentifier, context: EncodeContext): Int = 1

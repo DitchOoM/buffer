@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.tcp
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,17 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object TcpSegmentByFlagsCodec : Codec<TcpSegmentByFlags>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object TcpSegmentByFlagsCodec : BoundedCodec<TcpSegmentByFlags>, FrameDetector {
+  override val wireSize: WireSize =
+      TcpSegmentByFlagsSynCodec.wireSize.or(TcpSegmentByFlagsRstCodec.wireSize).or(TcpSegmentByFlagsAckCodec.wireSize).or(TcpSegmentByFlagsFinAckCodec.wireSize).or(TcpSegmentByFlagsSynAckCodec.wireSize)
+
+  override fun wireSize(`value`: TcpSegmentByFlags, context: EncodeContext): WireSize = when (value) {
+    is TcpSegmentByFlags.Syn -> TcpSegmentByFlagsSynCodec.wireSize(value, context)
+    is TcpSegmentByFlags.Rst -> TcpSegmentByFlagsRstCodec.wireSize(value, context)
+    is TcpSegmentByFlags.Ack -> TcpSegmentByFlagsAckCodec.wireSize(value, context)
+    is TcpSegmentByFlags.FinAck -> TcpSegmentByFlagsFinAckCodec.wireSize(value, context)
+    is TcpSegmentByFlags.SynAck -> TcpSegmentByFlagsSynAckCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TcpSegmentByFlags {
     val discriminatorPosition = buffer.position()
@@ -44,14 +53,6 @@ public object TcpSegmentByFlagsCodec : Codec<TcpSegmentByFlags>, FrameDetector {
       is TcpSegmentByFlags.FinAck -> TcpSegmentByFlagsFinAckCodec.encode(buffer, value, context)
       is TcpSegmentByFlags.SynAck -> TcpSegmentByFlagsSynAckCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: TcpSegmentByFlags, context: EncodeContext): WireSize = when (value) {
-    is TcpSegmentByFlags.Syn -> TcpSegmentByFlagsSynCodec.wireSize(value, context)
-    is TcpSegmentByFlags.Rst -> TcpSegmentByFlagsRstCodec.wireSize(value, context)
-    is TcpSegmentByFlags.Ack -> TcpSegmentByFlagsAckCodec.wireSize(value, context)
-    is TcpSegmentByFlags.FinAck -> TcpSegmentByFlagsFinAckCodec.wireSize(value, context)
-    is TcpSegmentByFlags.SynAck -> TcpSegmentByFlagsSynAckCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: TcpSegmentByFlags, context: EncodeContext): Int = when (value) {

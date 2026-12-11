@@ -21,7 +21,9 @@ import kotlin.Int
 
 public object MqttV5PropertyAuthenticationDataCodec : Codec<MqttV5Property.AuthenticationData>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(3) + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: MqttV5Property.AuthenticationData, context: EncodeContext): WireSize = WireSize.exact(3) + BinaryDataCodec.wireSize(value.data, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.AuthenticationData {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -60,11 +62,6 @@ public object MqttV5PropertyAuthenticationDataCodec : Codec<MqttV5Property.Authe
     val dataPrefix = dataByteCount.toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefix.toShort() else swapBytes(dataPrefix.toShort()))
     buffer.position(dataEndPosition)
-  }
-
-  override fun wireSize(`value`: MqttV5Property.AuthenticationData, context: EncodeContext): WireSize {
-    val __dataSize = 2 + BinaryDataCodec.wireSize(value.data, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(1 + __dataSize)
   }
 
   override fun sizeHint(`value`: MqttV5Property.AuthenticationData, context: EncodeContext): Int = 3

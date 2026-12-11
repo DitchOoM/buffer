@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.tls
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -17,7 +18,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TlsHandshakeWithSealedBodyCodec : Codec<TlsHandshakeWithSealedBody>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(4) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: TlsHandshakeWithSealedBody, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.exact(value.length.toInt())
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshakeWithSealedBody {
     val msgType = buffer.readUByte()
@@ -56,8 +59,6 @@ public object TlsHandshakeWithSealedBodyCodec : Codec<TlsHandshakeWithSealedBody
     buffer.writeUByte((value.length and 0xFFu).toUByte())
     TlsHandshakeSealedBodyCodec.encode(buffer, value.body, context)
   }
-
-  override fun wireSize(`value`: TlsHandshakeWithSealedBody, context: EncodeContext): WireSize = WireSize.exact(4 + value.length.toInt())
 
   override fun sizeHint(`value`: TlsHandshakeWithSealedBody, context: EncodeContext): Int = 4
 

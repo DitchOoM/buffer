@@ -10,7 +10,7 @@ import com.ditchoom.buffer.writeText
 
 /** Writes one odd byte, then `count` longs `0, 1, 2, ...`, so the longs sit at every alignment against a link end. */
 internal object LongRunCodec : Codec<Int> {
-    override val wireSize: WireSize = WireSize.Unknown
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes)
 
     override fun wireSize(value: Int): WireSize = WireSize.exact(1 + 8 * value)
 
@@ -58,7 +58,7 @@ internal object BackfilledPrefixCodec : Codec<Int> {
 
 /** UTF-8 text of any length: from one byte a char to three, so the range is [WireSize.utf8] of the char count. */
 internal object Utf8TextCodec : Codec<String> {
-    override val wireSize: WireSize = WireSize.Unknown
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes)
 
     override fun wireSize(value: String): WireSize = WireSize.utf8(value.length)
 
@@ -83,7 +83,7 @@ internal class FailingCodec(
     var encodes = 0
         private set
 
-    override val wireSize: WireSize = WireSize.Unknown
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes)
 
     override fun encode(
         buffer: WriteBuffer,

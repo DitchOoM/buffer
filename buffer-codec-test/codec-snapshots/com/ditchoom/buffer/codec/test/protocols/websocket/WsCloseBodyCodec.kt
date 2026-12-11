@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.websocket
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
@@ -14,7 +15,9 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object WsCloseBodyCodec : Codec<WsCloseBody> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: WsCloseBody, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.reason.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsCloseBody {
     val statusCodeRaw = buffer.readShort()
@@ -32,8 +35,6 @@ public object WsCloseBodyCodec : Codec<WsCloseBody> {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) statusCodeRaw else swapBytes(statusCodeRaw))
     buffer.writeText(value.reason, Utf8.Strict)
   }
-
-  override fun wireSize(`value`: WsCloseBody, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsCloseBody, context: EncodeContext): Int = 2 + value.reason.length
 }

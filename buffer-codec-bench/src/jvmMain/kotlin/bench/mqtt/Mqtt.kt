@@ -1,5 +1,6 @@
 package bench.mqtt
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
@@ -33,7 +34,7 @@ value class SlicePayload(
 ) : Payload
 
 object SlicePayloadCodec : Codec<SlicePayload> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,

@@ -9,6 +9,7 @@ import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -75,7 +76,7 @@ import kotlinx.serialization.serializer
  *   to one document, and the parser reads to the end of it so trailing non-whitespace is a failure.
  *   The document must be fully buffered before [decode] is called; the [Decoder][com.ditchoom.buffer.codec.Decoder]
  *   contract is synchronous, so a body arriving in pieces is assembled by the caller first.
- * - The size is [com.ditchoom.buffer.codec.WireSize.Unknown]: [com.ditchoom.buffer.codec.encodeToPlatformBuffer]
+ * - The size is an open-ended [com.ditchoom.buffer.codec.WireSize]: [com.ditchoom.buffer.codec.encodeToPlatformBuffer]
  *   encodes once into pooled links and copies once into a buffer of exactly the document's size;
  *   [com.ditchoom.buffer.codec.encodeToChain] hands the links over without that copy.
  * - A malformed document, a value the format cannot represent or a serializer's own rejection is
@@ -94,7 +95,7 @@ public class KotlinxCodec<T>(
     private val serializer: KSerializer<T>,
     private val text: FluentTextPolicy = Utf8.Strict,
 ) : Codec<T> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun encode(
         buffer: WriteBuffer,

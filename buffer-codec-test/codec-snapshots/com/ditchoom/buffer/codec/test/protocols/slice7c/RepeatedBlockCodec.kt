@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice7c
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -15,8 +15,8 @@ import com.ditchoom.buffer.swapBytes
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object RepeatedBlockCodec : Codec<RepeatedBlock>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object RepeatedBlockCodec : BoundedCodec<RepeatedBlock>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(3)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RepeatedBlock {
     val blockIdRaw = buffer.readShort()
@@ -34,8 +34,6 @@ public object RepeatedBlockCodec : Codec<RepeatedBlock>, FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) blockIdRaw else swapBytes(blockIdRaw))
     buffer.writeUByte(value.blockKind)
   }
-
-  override fun wireSize(`value`: RepeatedBlock, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: RepeatedBlock, context: EncodeContext): Int = 3
 

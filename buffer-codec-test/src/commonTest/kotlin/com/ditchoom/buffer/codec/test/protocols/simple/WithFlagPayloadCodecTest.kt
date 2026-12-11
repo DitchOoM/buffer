@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.PeekOutcome
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -22,7 +23,7 @@ import kotlin.test.assertNull
  * as the bound (inner) shape: round-trip across both predicate
  * values, encoder zero-byte skip when predicate false (entire slot
  * including the length prefix), decoder nullness round-trip,
- * `WireSize.Unknown` per, and
+ * a size range per value, and
  * `peekFrameSize` walking from `NeedsMoreData` to `Complete` via
  * drip-feeding the flags byte and the conditional length-prefixed
  * body.
@@ -93,18 +94,13 @@ class WithFlagPayloadCodecTest {
 
     @Test
     fun wireSizeIsBackPatch() {
-        // Any @When field collapses message wireSize to BackPatch.
-        assertEquals(
-            WireSize.Unknown,
-            WithFlagPayloadCodec.wireSize(
-                WithFlagPayload(flags = SmallFlags.WANT, payload = "hi"),
-                EncodeContext.Empty,
-            ),
+        // Present, the string is its prefix and its CharWidth range; absent, nothing.
+        assertRange(
+            WithFlagPayloadCodec.wireSize(WithFlagPayload(flags = SmallFlags.WANT, payload = "hi"), EncodeContext.Empty),
+            min = 5,
+            max = 9,
         )
-        assertEquals(
-            WireSize.Unknown,
-            WithFlagPayloadCodec.wireSize(WithFlagPayload(flags = SmallFlags.NONE), EncodeContext.Empty),
-        )
+        assertEquals(WireSize.exact(1), WithFlagPayloadCodec.wireSize(WithFlagPayload(flags = SmallFlags.NONE), EncodeContext.Empty))
     }
 
     @Test

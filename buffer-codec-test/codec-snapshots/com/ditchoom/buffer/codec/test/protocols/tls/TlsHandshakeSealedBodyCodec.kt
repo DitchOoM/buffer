@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.tls
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,8 +14,14 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object TlsHandshakeSealedBodyCodec : Codec<TlsHandshakeSealedBody>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object TlsHandshakeSealedBodyCodec : BoundedCodec<TlsHandshakeSealedBody>, FrameDetector {
+  override val wireSize: WireSize =
+      WireSize.exact(1) + TlsHandshakeSealedBodyClientHelloCodec.wireSize.or(TlsHandshakeSealedBodyEndOfEarlyDataCodec.wireSize)
+
+  override fun wireSize(`value`: TlsHandshakeSealedBody, context: EncodeContext): WireSize = when (value) {
+    is TlsHandshakeSealedBody.ClientHello -> WireSize.exact(1) + TlsHandshakeSealedBodyClientHelloCodec.wireSize(value, context)
+    is TlsHandshakeSealedBody.EndOfEarlyData -> WireSize.exact(1) + TlsHandshakeSealedBodyEndOfEarlyDataCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshakeSealedBody {
     val discriminatorPosition = buffer.position()
@@ -44,11 +50,6 @@ public object TlsHandshakeSealedBodyCodec : Codec<TlsHandshakeSealedBody>, Frame
         TlsHandshakeSealedBodyEndOfEarlyDataCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: TlsHandshakeSealedBody, context: EncodeContext): WireSize = when (value) {
-    is TlsHandshakeSealedBody.ClientHello -> WireSize.exact(3)
-    is TlsHandshakeSealedBody.EndOfEarlyData -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: TlsHandshakeSealedBody, context: EncodeContext): Int = 1 + when (value) {

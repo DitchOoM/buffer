@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.riff
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,8 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object WavFmtBodyCodec : Codec<WavFmtBody>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object WavFmtBodyCodec : BoundedCodec<WavFmtBody>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(16)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WavFmtBody {
     val __batch1Raw = buffer.readLong()
@@ -40,8 +40,6 @@ public object WavFmtBodyCodec : Codec<WavFmtBody>, FrameDetector {
     val __batch4 = (value.byteRate.toLong() and 0xFFFFFFFFL) or ((value.blockAlign.toLong() and 0xFFFFL) shl 32) or ((value.bitsPerSample.toLong() and 0xFFFFL) shl 48)
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) __batch4 else swapBytes(__batch4))
   }
-
-  override fun wireSize(`value`: WavFmtBody, context: EncodeContext): WireSize = WireSize.exact(16)
 
   override fun sizeHint(`value`: WavFmtBody, context: EncodeContext): Int = 16
 

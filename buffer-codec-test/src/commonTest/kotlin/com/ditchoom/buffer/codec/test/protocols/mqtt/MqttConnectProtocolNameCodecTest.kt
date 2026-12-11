@@ -4,7 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.test.assertRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -57,9 +57,6 @@ class MqttConnectProtocolNameCodecTest {
 
     @Test
     fun wireSizeIsBackPatch() {
-        assertEquals(
-            WireSize.Unknown,
-            MqttConnectProtocolNameCodec.wireSize(MqttConnectProtocolName("MQTT"), EncodeContext.Empty),
-        )
+        assertRange(MqttConnectProtocolNameCodec.wireSize(MqttConnectProtocolName("MQTT"), EncodeContext.Empty), min = 6, max = 14)
     }
 }

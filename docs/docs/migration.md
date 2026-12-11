@@ -215,7 +215,7 @@ If you do not use `buffer-codec`, the only thing to know is that
 |----------|----------|
 | `Codec<T>` (single interface) | `Codec<T>` = `Encoder<in T>` + `Decoder<out T>` + `FrameDetector` |
 | `fun sizeOf(value): SizeEstimate` | `fun wireSize(value, context): WireSize` |
-| `SizeEstimate.Exact` / `.UnableToPrecalculate` | `WireSize.exact(bytes)` / `WireSize.Unknown` |
+| `SizeEstimate.Exact` / `.UnableToPrecalculate` | `WireSize.exact(bytes)` / `WireSize.atLeast(0.bytes)` (or an honest range) |
 | `PeekResult` in `com.ditchoom.buffer.stream` | `PeekResult` in `com.ditchoom.buffer.codec` |
 | `PeekResult.Size(n)` | `PeekResult.Complete(n)` |
 | `CodecContext.Key<T>` | `DecodeKey<T>` / `EncodeKey<T>` / `CodecKey<T>` |
@@ -249,9 +249,10 @@ override fun wireSize(value: MyMessage, context: EncodeContext): WireSize =
 ```
 
 Return `WireSize.exact(n)` for fixed-size codecs. For variable-length codecs that
-cannot precompute the size, return `WireSize.Unknown` — the framework encodes into a
-`GrowableWriteBuffer` and back-patches length prefixes afterward (`WireSize.Unknown`
-replaces `SizeEstimate.UnableToPrecalculate`). Generated codecs handle this for you.
+cannot precompute the size, state what you know as a range (`WireSize.atMost`, `between`, `atLeast`) —
+the framework encodes into pooled links and back-patches length prefixes afterward (a range
+replaces `SizeEstimate.UnableToPrecalculate`). Generated codecs compose their range from their
+fields; a generated codec whose range has a maximum is a `BoundedCodec`.
 
 ### `PeekResult` moved and reshaped
 

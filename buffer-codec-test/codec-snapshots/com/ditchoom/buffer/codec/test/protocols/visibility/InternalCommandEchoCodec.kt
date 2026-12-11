@@ -4,7 +4,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -19,8 +20,10 @@ import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-internal object InternalCommandEchoCodec : Codec<InternalCommand.Echo>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+internal object InternalCommandEchoCodec : BoundedCodec<InternalCommand.Echo>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atMost(65_535.bytes)
+
+  override fun wireSize(`value`: InternalCommand.Echo, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.msg.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): InternalCommand.Echo {
     val msgPrefixRaw = buffer.readShort()
@@ -49,8 +52,6 @@ internal object InternalCommandEchoCodec : Codec<InternalCommand.Echo>, FrameDet
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) msgPrefix.toShort() else swapBytes(msgPrefix.toShort()))
     buffer.position(msgEndPosition)
   }
-
-  override fun wireSize(`value`: InternalCommand.Echo, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: InternalCommand.Echo, context: EncodeContext): Int = 2 + value.msg.length
 

@@ -50,10 +50,11 @@ public object FramedEncoder {
             growable.position(maxSlack)
             writeBody(growable)
             val bodyBytes = growable.position() - maxSlack
-            val actualPrefixWidth =
-                framingCodec.wireSize(bodyBytes.toUInt(), context).fold(exact = { it }) {
-                    throw IllegalArgumentException("framing codec ${framingCodec::class.simpleName} returned an unknown wire size")
-                }
+            val prefixSize = framingCodec.wireSize(bodyBytes.toUInt(), context)
+            if (!prefixSize.isExact) {
+                throw IllegalArgumentException("framing codec ${framingCodec::class.simpleName} returned an unknown wire size")
+            }
+            val actualPrefixWidth = prefixSize.min.inWholeBytes.toInt()
             val sliceStart = maxSlack - actualPrefixWidth - headerWireWidth
             val buffer: PlatformBuffer = growable.innerBuffer()
             buffer.position(sliceStart)

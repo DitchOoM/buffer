@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.quic
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,8 +13,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object QuicPacketHeaderLongHeaderCodec : Codec<QuicPacketHeader.LongHeader>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object QuicPacketHeaderLongHeaderCodec : BoundedCodec<QuicPacketHeader.LongHeader>,
+    FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(1)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): QuicPacketHeader.LongHeader {
     val firstByte = QuicHeaderByte(buffer.readUByte())
@@ -28,8 +29,6 @@ public object QuicPacketHeaderLongHeaderCodec : Codec<QuicPacketHeader.LongHeade
   ) {
     buffer.writeUByte(value.firstByte.raw)
   }
-
-  override fun wireSize(`value`: QuicPacketHeader.LongHeader, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: QuicPacketHeader.LongHeader, context: EncodeContext): Int = 1
 

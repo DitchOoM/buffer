@@ -8,6 +8,7 @@ import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.PeekOutcome
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -69,12 +70,8 @@ class CommandCodecTest {
 
     @Test
     fun wireSizeEchoIsBackPatch() {
-        // Echo's terminal is @LengthPrefixed val: String
-        // forces BackPatch on that field shape; the dispatcher propagates.
-        assertEquals(
-            WireSize.Unknown,
-            CommandCodec.wireSize(Command.Echo(msg = "anything"), EncodeContext.Empty),
-        )
+        // The discriminator byte, the 2-byte prefix, and 8 chars of UTF-8: 1 to 3 bytes each.
+        assertRange(CommandCodec.wireSize(Command.Echo(msg = "anything"), EncodeContext.Empty), min = 11, max = 27)
     }
 
     @Test

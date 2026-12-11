@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.assertNotAFrameDetector
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.test.Test
@@ -175,7 +176,8 @@ class CountPrefixedListCodecTest {
         // collapses the containing message to BackPatch (the encode path uses a
         // growable buffer and reports the actual byte count after the body).
         val msg = CountVariableList(names = listOf(CountNamed("hi"), CountNamed("abc")))
-        assertEquals(WireSize.Unknown, CountVariableListCodec.wireSize(msg, EncodeContext.Empty))
+        // The count's varint, then the element range (2 to 65,537 bytes) twice.
+        assertRange(CountVariableListCodec.wireSize(msg, EncodeContext.Empty), min = 5, max = 131_075)
     }
 
     // ---- non-terminal @Count + trailer -----------------------------------

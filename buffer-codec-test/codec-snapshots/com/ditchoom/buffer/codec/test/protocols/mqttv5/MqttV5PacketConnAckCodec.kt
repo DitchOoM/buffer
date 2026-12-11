@@ -98,9 +98,13 @@ public object MqttV5PacketConnAckCodec : FrameDetector {
     `value`: MqttV5Packet.ConnAck,
     context: EncodeContext,
   ) {
-    val __reasonCodeContent = V5ConnectReasonCodeCodec.wireSize(value.reasonCode, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __reasonCodeContentRange = V5ConnectReasonCodeCodec.wireSize(value.reasonCode, context)
+    if (!__reasonCodeContentRange.isExact) return encodeIntoStaged(buffer, value, context)
+    val __reasonCodeContent = __reasonCodeContentRange.min.inWholeBytes.toInt()
     val __reasonCodeBytes = __reasonCodeContent
-    val __propertiesContent = V5PropertyBagCodec.wireSize(value.properties, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __propertiesContentRange = V5PropertyBagCodec.wireSize(value.properties, context)
+    if (!__propertiesContentRange.isExact) return encodeIntoStaged(buffer, value, context)
+    val __propertiesContent = __propertiesContentRange.min.inWholeBytes.toInt()
     val __propertiesBytes = __propertiesContent
     val __bodyBytes = 1 + __reasonCodeBytes + __propertiesBytes
     buffer.writeUByte(value.header.raw)

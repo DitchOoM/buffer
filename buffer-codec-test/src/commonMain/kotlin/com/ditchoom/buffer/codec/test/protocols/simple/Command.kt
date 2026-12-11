@@ -9,7 +9,7 @@ import com.ditchoom.buffer.codec.annotations.ProtocolMessage
  *
  * `Ping` exercises the all-scalar variant path (dispatcher reports
  * `WireSize.exact(1 + 8)`); `Echo` exercises the variable-terminal
- * variant path (dispatcher reports `WireSize.Unknown` because the
+ * variant path (dispatcher reports a range because the
  * variant terminal is `@LengthPrefixed val: String`).
  *
  * Wire layout:

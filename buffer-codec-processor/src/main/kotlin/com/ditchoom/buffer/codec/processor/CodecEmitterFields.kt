@@ -1137,20 +1137,13 @@ internal fun appendEncodeLengthPrefixed(
 ) {
     val fieldPath = "${field.ownerSimpleName}.${field.name}"
     val sizeVar = "${field.name}WireSize"
-    body.add("%T.wireSize(value.%L, context).fold(\n", field.codecType, field.name)
-    body.indent()
-    body.add("exact = { %L ->\n", sizeVar)
-    body.indent()
+    body.addStatement("val %LRange = %T.wireSize(value.%L, context)", sizeVar, field.codecType, field.name)
+    body.beginControlFlow("if (%LRange.isExact)", sizeVar)
+    body.addStatement("val %L = %LRange.min.inWholeBytes.toInt()", sizeVar, sizeVar)
     appendLengthPrefixedExactBranch(body, field, fieldPath, sizeVar)
-    body.unindent()
-    body.add("},\n")
-    body.add("unknown = {\n")
-    body.indent()
+    body.nextControlFlow("else")
     appendLengthPrefixedBackPatchBranch(body, field, fieldPath)
-    body.unindent()
-    body.add("},\n")
-    body.unindent()
-    body.add(")\n")
+    body.endControlFlow()
 }
 
 /** Exact branch: prefix from the declared size, then verify encode agreed. */
@@ -2295,12 +2288,12 @@ internal fun appendEncodeLengthPrefixedListBody(
         body.addStatement("var %L = 0L", bodyBytesVar)
         body.addStatement("var %L = true", allExactVar)
         body.beginControlFlow("for (__elem in %L)", accessor)
-        body.addStatement(
-            "%L += %T.wireSize(__elem, context).fold(exact = { it }) { %L = false; break }",
-            bodyBytesVar,
-            spec.elementCodecClassName,
-            allExactVar,
-        )
+        body.addStatement("val __elemRange = %T.wireSize(__elem, context)", spec.elementCodecClassName)
+        body.beginControlFlow("if (!__elemRange.isExact)")
+        body.addStatement("%L = false", allExactVar)
+        body.addStatement("break")
+        body.endControlFlow()
+        body.addStatement("%L += __elemRange.min.inWholeBytes", bodyBytesVar)
         body.endControlFlow()
         // A body past Int range takes the staging encoder, the same bound wireBytes uses.
         body.beginControlFlow("if (%L && %L <= Int.MAX_VALUE)", allExactVar, bodyBytesVar)

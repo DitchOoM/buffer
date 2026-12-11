@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.flv
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -14,8 +14,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object FlvTagHeaderCodec : Codec<FlvTagHeader>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object FlvTagHeaderCodec : BoundedCodec<FlvTagHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(11)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): FlvTagHeader {
     val tagType = buffer.readUByte()
@@ -61,8 +61,6 @@ public object FlvTagHeaderCodec : Codec<FlvTagHeader>, FrameDetector {
     buffer.writeUByte(((value.streamId shr 8) and 0xFFu).toUByte())
     buffer.writeUByte((value.streamId and 0xFFu).toUByte())
   }
-
-  override fun wireSize(`value`: FlvTagHeader, context: EncodeContext): WireSize = WireSize.exact(11)
 
   override fun sizeHint(`value`: FlvTagHeader, context: EncodeContext): Int = 11
 

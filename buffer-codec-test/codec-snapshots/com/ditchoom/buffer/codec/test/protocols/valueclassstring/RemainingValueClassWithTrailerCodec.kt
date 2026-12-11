@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
@@ -14,7 +15,9 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWithTrailer> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(5) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: RemainingValueClassWithTrailer, context: EncodeContext): WireSize = WireSize.exact(5) + WireSize.text(value.id.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemainingValueClassWithTrailer {
     val kind = buffer.readByte()
@@ -32,8 +35,6 @@ public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWit
     buffer.writeText(value.id.value, Utf8.Strict)
     buffer.writeUInt(value.crc)
   }
-
-  override fun wireSize(`value`: RemainingValueClassWithTrailer, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: RemainingValueClassWithTrailer, context: EncodeContext): Int = 5 + value.id.value.length
 }

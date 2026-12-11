@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.boundary
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -23,7 +24,7 @@ import com.ditchoom.buffer.writeUInt
 
 /** Contract violation on purpose: declares 3 bytes, encode writes 4. */
 object MisdeclaredSizeCodec : Codec<UInt> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,
@@ -46,7 +47,7 @@ object MisdeclaredSizeCodec : Codec<UInt> {
 
 /** Honest twin: declares 4 bytes, encode writes 4. */
 object HonestSizeCodec : Codec<UInt> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,

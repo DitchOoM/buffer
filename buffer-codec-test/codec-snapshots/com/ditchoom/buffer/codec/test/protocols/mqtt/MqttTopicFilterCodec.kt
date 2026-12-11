@@ -4,7 +4,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -20,8 +21,10 @@ import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object MqttTopicFilterCodec : Codec<MqttTopicFilter>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object MqttTopicFilterCodec : BoundedCodec<MqttTopicFilter>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(3) + WireSize.atMost(65_535.bytes)
+
+  override fun wireSize(`value`: MqttTopicFilter, context: EncodeContext): WireSize = WireSize.exact(3) + WireSize.text(value.filter.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttTopicFilter {
     val filterPrefixRaw = buffer.readShort()
@@ -52,8 +55,6 @@ public object MqttTopicFilterCodec : Codec<MqttTopicFilter>, FrameDetector {
     buffer.position(filterEndPosition)
     buffer.writeUByte(value.qos)
   }
-
-  override fun wireSize(`value`: MqttTopicFilter, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: MqttTopicFilter, context: EncodeContext): Int = 3 + value.filter.length
 

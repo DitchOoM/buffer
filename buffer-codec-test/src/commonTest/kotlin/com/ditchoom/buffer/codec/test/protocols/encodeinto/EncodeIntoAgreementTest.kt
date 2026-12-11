@@ -7,6 +7,7 @@ import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -58,7 +59,7 @@ class Blob(
 
 /** Reports [WireSize.exact]: the frame is written straight into the caller's buffer. */
 object ExactBlobCodec : Codec<Blob> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,
@@ -79,9 +80,9 @@ object ExactBlobCodec : Codec<Blob> {
     ): WireSize = WireSize.exact(value.bytes.remaining())
 }
 
-/** Reports [WireSize.Unknown]: the part is staged through a chain. Records where it was encoded. */
+/** Reports [WireSize.atLeast(0.bytes)]: the part is staged through a chain. Records where it was encoded. */
 object UnsizedBlobCodec : Codec<Blob> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     var encodedInto: List<String> = emptyList()
 
@@ -457,7 +458,7 @@ class EncodeIntoAgreementTest {
     fun aPartWhoseSizeLiesIsReportedTyped() {
         val liar =
             object : Codec<Blob> {
-                override val wireSize: WireSize = WireSize.Unknown // phase 4
+                override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
                 override fun decode(
                     buffer: ReadBuffer,

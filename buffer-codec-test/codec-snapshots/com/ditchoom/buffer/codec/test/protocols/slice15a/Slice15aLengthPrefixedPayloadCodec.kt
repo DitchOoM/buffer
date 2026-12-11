@@ -20,7 +20,9 @@ import kotlin.Int
 
 public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedPayload>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize(value.data, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Slice15aLengthPrefixedPayload {
     val dataPrefixRaw = buffer.readShort()
@@ -57,11 +59,6 @@ public object Slice15aLengthPrefixedPayloadCodec : Codec<Slice15aLengthPrefixedP
     val dataPrefix = dataByteCount.toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefix.toShort() else swapBytes(dataPrefix.toShort()))
     buffer.position(dataEndPosition)
-  }
-
-  override fun wireSize(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): WireSize {
-    val __dataSize = 2 + BinaryDataCodec.wireSize(value.data, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(0 + __dataSize)
   }
 
   override fun sizeHint(`value`: Slice15aLengthPrefixedPayload, context: EncodeContext): Int = 2

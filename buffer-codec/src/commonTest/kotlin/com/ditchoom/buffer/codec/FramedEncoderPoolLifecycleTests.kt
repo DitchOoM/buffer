@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.withPooling
@@ -52,7 +53,7 @@ class FramedEncoderPoolLifecycleTests {
      * is provable from buffer-codec's own surface.
      */
     private object U16LengthCodec : BoundingLengthCodec<UInt> {
-        override val wireSize: WireSize = WireSize.Unknown // phase 4
+        override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
         override val maxWireSize: Int = 2
 

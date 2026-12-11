@@ -6,6 +6,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.test.assertBoundedFrom
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -101,7 +102,7 @@ class Slice11aProbeCodecTest {
         // @LengthPrefixed val: String), so the collapse fires.
         val msg = ProbeRemainingBytesList(xs = listOf(ProbeSealed.Tag1(n = 0x00u)))
         val ws = ProbeRemainingBytesListCodec.wireSize(msg, EncodeContext.Empty)
-        assertEquals(WireSize.Unknown, ws, "expected Unknown from sealed-element widening")
+        assertBoundedFrom(ws, min = 2)
     }
 
     @Test
@@ -110,7 +111,7 @@ class Slice11aProbeCodecTest {
         // (row 19) regardless of the inner shape — sanity check.
         val msg = ProbeConditional(present = true, seal = ProbeSealed.Tag1(n = 0x00u))
         val ws = ProbeConditionalCodec.wireSize(msg, EncodeContext.Empty)
-        assertEquals(WireSize.Unknown, ws)
+        assertEquals(WireSize.exact(3), ws)
     }
 
     private fun encode(value: ProbeConditional) =

@@ -13,7 +13,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object Http3FrameTypeCodec : Codec<Http3FrameType>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = QuicVarintCodec.wireSize
+
+  override fun wireSize(`value`: Http3FrameType, context: EncodeContext): WireSize = QuicVarintCodec.wireSize(value.raw, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3FrameType {
     val raw = QuicVarintCodec.decode(buffer, context)
@@ -26,11 +28,6 @@ public object Http3FrameTypeCodec : Codec<Http3FrameType>, FrameDetector {
     context: EncodeContext,
   ) {
     QuicVarintCodec.encode(buffer, value.raw, context)
-  }
-
-  override fun wireSize(`value`: Http3FrameType, context: EncodeContext): WireSize {
-    val __rawSize = QuicVarintCodec.wireSize(value.raw, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(0 + __rawSize)
   }
 
   override fun sizeHint(`value`: Http3FrameType, context: EncodeContext): Int = 0

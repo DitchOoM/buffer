@@ -9,7 +9,9 @@ import com.ditchoom.buffer.codec.WireSize
 import kotlin.Int
 
 public object DispatchVarintUnionPlainCodec : Codec<DispatchVarintUnion.Plain> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = ZigZagUIntCodec.wireSize
+
+  override fun wireSize(`value`: DispatchVarintUnion.Plain, context: EncodeContext): WireSize = ZigZagUIntCodec.wireSize(value.value, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DispatchVarintUnion.Plain {
     val value = ZigZagUIntCodec.decode(buffer, context)
@@ -22,11 +24,6 @@ public object DispatchVarintUnionPlainCodec : Codec<DispatchVarintUnion.Plain> {
     context: EncodeContext,
   ) {
     ZigZagUIntCodec.encode(buffer, value.value, context)
-  }
-
-  override fun wireSize(`value`: DispatchVarintUnion.Plain, context: EncodeContext): WireSize {
-    val __valueSize = ZigZagUIntCodec.wireSize(value.value, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(0 + __valueSize)
   }
 
   override fun sizeHint(`value`: DispatchVarintUnion.Plain, context: EncodeContext): Int = 0

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.png
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -92,7 +93,7 @@ class PngChunkRoundTripTest {
                 data = BinaryData(byteArrayOf(0, 1, 2, 3)),
                 crc = 0xCAFEBABEu,
             )
-        assertEquals(WireSize.Unknown, PngChunkCodec.wireSize(chunk, EncodeContext.Empty))
+        assertEquals(WireSize.exact(16), PngChunkCodec.wireSize(chunk, EncodeContext.Empty))
     }
 
     private fun roundTripPngChunk(

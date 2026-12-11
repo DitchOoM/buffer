@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,8 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object BigDispatchFrameTypeACodec : Codec<BigDispatchFrame.TypeA>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object BigDispatchFrameTypeACodec : BoundedCodec<BigDispatchFrame.TypeA>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(8)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigDispatchFrame.TypeA {
     val __batch1Raw = buffer.readLong()
@@ -34,8 +34,6 @@ public object BigDispatchFrameTypeACodec : Codec<BigDispatchFrame.TypeA>, FrameD
     val __batch2 = ((value.a.toLong() and 0xFFL) shl 56) or ((value.b.toLong() and 0xFFL) shl 48) or ((value.c.toLong() and 0xFFFFL) shl 32) or (value.d.toLong() and 0xFFFFFFFFL)
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch2 else swapBytes(__batch2))
   }
-
-  override fun wireSize(`value`: BigDispatchFrame.TypeA, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: BigDispatchFrame.TypeA, context: EncodeContext): Int = 8
 

@@ -20,7 +20,10 @@ import kotlin.UShort
 public class WsFrameTextCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<WsFrame.Text<P>> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(2) + (WireSize.exact(2)).or(WireSize.exact(0)) + (WireSize.exact(8)).or(WireSize.exact(0)) + (WireSize.exact(4)).or(WireSize.exact(0)) + payloadCodec.wireSize
+
+  override fun wireSize(`value`: WsFrame.Text<P>, context: EncodeContext): WireSize = WireSize.exact(2) + value.extendedLength16.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(2) } + value.extendedLength64.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(8) } + value.maskingKey.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(4) } + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrame.Text<P> {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
@@ -76,8 +79,6 @@ public class WsFrameTextCodec<P : Payload>(
     }
     payloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: WsFrame.Text<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsFrame.Text<P>, context: EncodeContext): Int = 2
 

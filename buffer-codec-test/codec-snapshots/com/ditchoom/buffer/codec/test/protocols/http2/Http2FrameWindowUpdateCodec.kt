@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http2
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -17,8 +17,8 @@ import com.ditchoom.buffer.writeUByte
 import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
-public object Http2FrameWindowUpdateCodec : Codec<Http2Frame.WindowUpdate>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object Http2FrameWindowUpdateCodec : BoundedCodec<Http2Frame.WindowUpdate>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(13)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame.WindowUpdate {
     val headerRaw = buffer.readInt()
@@ -42,8 +42,6 @@ public object Http2FrameWindowUpdateCodec : Codec<Http2Frame.WindowUpdate>, Fram
     val windowSizeIncrementRaw = value.windowSizeIncrement.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) windowSizeIncrementRaw else swapBytes(windowSizeIncrementRaw))
   }
-
-  override fun wireSize(`value`: Http2Frame.WindowUpdate, context: EncodeContext): WireSize = WireSize.exact(13)
 
   override fun sizeHint(`value`: Http2Frame.WindowUpdate, context: EncodeContext): Int = 13
 

@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5.unsuback
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,19 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5UnsubAckReasonCodeCodec : Codec<V5UnsubAckReasonCode>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object V5UnsubAckReasonCodeCodec : BoundedCodec<V5UnsubAckReasonCode>, FrameDetector {
+  override val wireSize: WireSize =
+      V5UnsubAckReasonCodeSuccessCodec.wireSize.or(V5UnsubAckReasonCodeNoSubscriptionExistedCodec.wireSize).or(V5UnsubAckReasonCodeUnspecifiedErrorCodec.wireSize).or(V5UnsubAckReasonCodeImplementationSpecificErrorCodec.wireSize).or(V5UnsubAckReasonCodeNotAuthorizedCodec.wireSize).or(V5UnsubAckReasonCodeTopicFilterInvalidCodec.wireSize).or(V5UnsubAckReasonCodePacketIdentifierInUseCodec.wireSize)
+
+  override fun wireSize(`value`: V5UnsubAckReasonCode, context: EncodeContext): WireSize = when (value) {
+    is V5UnsubAckReasonCode.Success -> V5UnsubAckReasonCodeSuccessCodec.wireSize(value, context)
+    is V5UnsubAckReasonCode.NoSubscriptionExisted -> V5UnsubAckReasonCodeNoSubscriptionExistedCodec.wireSize(value, context)
+    is V5UnsubAckReasonCode.UnspecifiedError -> V5UnsubAckReasonCodeUnspecifiedErrorCodec.wireSize(value, context)
+    is V5UnsubAckReasonCode.ImplementationSpecificError -> V5UnsubAckReasonCodeImplementationSpecificErrorCodec.wireSize(value, context)
+    is V5UnsubAckReasonCode.NotAuthorized -> V5UnsubAckReasonCodeNotAuthorizedCodec.wireSize(value, context)
+    is V5UnsubAckReasonCode.TopicFilterInvalid -> V5UnsubAckReasonCodeTopicFilterInvalidCodec.wireSize(value, context)
+    is V5UnsubAckReasonCode.PacketIdentifierInUse -> V5UnsubAckReasonCodePacketIdentifierInUseCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5UnsubAckReasonCode {
     val discriminatorPosition = buffer.position()
@@ -48,16 +59,6 @@ public object V5UnsubAckReasonCodeCodec : Codec<V5UnsubAckReasonCode>, FrameDete
       is V5UnsubAckReasonCode.TopicFilterInvalid -> V5UnsubAckReasonCodeTopicFilterInvalidCodec.encode(buffer, value, context)
       is V5UnsubAckReasonCode.PacketIdentifierInUse -> V5UnsubAckReasonCodePacketIdentifierInUseCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: V5UnsubAckReasonCode, context: EncodeContext): WireSize = when (value) {
-    is V5UnsubAckReasonCode.Success -> V5UnsubAckReasonCodeSuccessCodec.wireSize(value, context)
-    is V5UnsubAckReasonCode.NoSubscriptionExisted -> V5UnsubAckReasonCodeNoSubscriptionExistedCodec.wireSize(value, context)
-    is V5UnsubAckReasonCode.UnspecifiedError -> V5UnsubAckReasonCodeUnspecifiedErrorCodec.wireSize(value, context)
-    is V5UnsubAckReasonCode.ImplementationSpecificError -> V5UnsubAckReasonCodeImplementationSpecificErrorCodec.wireSize(value, context)
-    is V5UnsubAckReasonCode.NotAuthorized -> V5UnsubAckReasonCodeNotAuthorizedCodec.wireSize(value, context)
-    is V5UnsubAckReasonCode.TopicFilterInvalid -> V5UnsubAckReasonCodeTopicFilterInvalidCodec.wireSize(value, context)
-    is V5UnsubAckReasonCode.PacketIdentifierInUse -> V5UnsubAckReasonCodePacketIdentifierInUseCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: V5UnsubAckReasonCode, context: EncodeContext): Int = when (value) {

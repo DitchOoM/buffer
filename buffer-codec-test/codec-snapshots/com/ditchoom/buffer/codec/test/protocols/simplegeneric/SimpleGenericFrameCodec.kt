@@ -19,10 +19,19 @@ public class SimpleGenericFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<SimpleGenericFrame<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
-
   private val commandCodec: SimpleGenericFrameCommandCodec<P> =
       SimpleGenericFrameCommandCodec(payloadCodec)
+
+  override val wireSize: WireSize =
+      WireSize.exact(1) + commandCodec.wireSize.or(SimpleGenericFrameStatusCodec.wireSize)
+
+  override fun wireSize(`value`: SimpleGenericFrame<P>, context: EncodeContext): WireSize {
+    @Suppress("UNCHECKED_CAST")
+    return when (value) {
+      is SimpleGenericFrame.Command<*> -> WireSize.exact(1) + commandCodec.wireSize(value as SimpleGenericFrame.Command<P>, context)
+      is SimpleGenericFrame.Status -> WireSize.exact(1) + SimpleGenericFrameStatusCodec.wireSize(value, context)
+    }
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SimpleGenericFrame<P> {
     val discriminatorPosition = buffer.position()
@@ -52,11 +61,6 @@ public class SimpleGenericFrameCodec<P : Payload>(
         SimpleGenericFrameStatusCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: SimpleGenericFrame<P>, context: EncodeContext): WireSize = when (value) {
-    is SimpleGenericFrame.Command<*> -> WireSize.Unknown
-    is SimpleGenericFrame.Status -> WireSize.exact(2)
   }
 
   override fun sizeHint(`value`: SimpleGenericFrame<P>, context: EncodeContext): Int {

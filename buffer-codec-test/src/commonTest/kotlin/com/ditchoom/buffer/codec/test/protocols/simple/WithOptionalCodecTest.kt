@@ -7,6 +7,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.PeekOutcome
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -18,7 +19,7 @@ import kotlin.test.assertNull
  * Slice-2 doctrine vector. Validates round-trip across both
  * predicate values for `@When("hasExtra")`, encoder zero-byte
  * skip when the predicate is false, decoder nullness round-trip,
- * `WireSize.Unknown` per, and
+ * a size range per value, and
  * `peekFrameSize` walking from `NeedsMoreData` to `Complete` via
  * drip-feeding the boolean and the conditional body bytes.
  */
@@ -62,15 +63,10 @@ class WithOptionalCodecTest {
 
     @Test
     fun wireSizeIsBackPatch() {
-        // Any @When field collapses message wireSize to BackPatch.
-        assertEquals(
-            WireSize.Unknown,
-            WithOptionalCodec.wireSize(WithOptional(hasExtra = true, extra = 1), EncodeContext.Empty),
-        )
-        assertEquals(
-            WireSize.Unknown,
-            WithOptionalCodec.wireSize(WithOptional(hasExtra = false), EncodeContext.Empty),
-        )
+        // Present, the optional field is its width; absent, nothing: both exact for the value.
+        assertEquals(WireSize.exact(5), WithOptionalCodec.wireSize(WithOptional(hasExtra = true, extra = 1), EncodeContext.Empty))
+        assertEquals(WireSize.exact(1), WithOptionalCodec.wireSize(WithOptional(hasExtra = false), EncodeContext.Empty))
+        assertRange(WithOptionalCodec.wireSize, min = 1, max = 5)
     }
 
     @Test

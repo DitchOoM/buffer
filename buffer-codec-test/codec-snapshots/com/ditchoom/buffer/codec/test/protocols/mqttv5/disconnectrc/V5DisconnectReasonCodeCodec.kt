@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5.disconnectrc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,40 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5DisconnectReasonCodeCodec : Codec<V5DisconnectReasonCode>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object V5DisconnectReasonCodeCodec : BoundedCodec<V5DisconnectReasonCode>, FrameDetector {
+  override val wireSize: WireSize =
+      V5DisconnectReasonCodeNormalDisconnectionCodec.wireSize.or(V5DisconnectReasonCodeDisconnectWithWillMessageCodec.wireSize).or(V5DisconnectReasonCodeUnspecifiedErrorCodec.wireSize).or(V5DisconnectReasonCodeMalformedPacketCodec.wireSize).or(V5DisconnectReasonCodeProtocolErrorCodec.wireSize).or(V5DisconnectReasonCodeImplementationSpecificErrorCodec.wireSize).or(V5DisconnectReasonCodeNotAuthorizedCodec.wireSize).or(V5DisconnectReasonCodeServerBusyCodec.wireSize).or(V5DisconnectReasonCodeServerShuttingDownCodec.wireSize).or(V5DisconnectReasonCodeKeepAliveTimeoutCodec.wireSize).or(V5DisconnectReasonCodeSessionTakenOverCodec.wireSize).or(V5DisconnectReasonCodeTopicFilterInvalidCodec.wireSize).or(V5DisconnectReasonCodeTopicNameInvalidCodec.wireSize).or(V5DisconnectReasonCodeReceiveMaximumExceededCodec.wireSize).or(V5DisconnectReasonCodeTopicAliasInvalidCodec.wireSize).or(V5DisconnectReasonCodePacketTooLargeCodec.wireSize).or(V5DisconnectReasonCodeQuotaExceededCodec.wireSize).or(V5DisconnectReasonCodeAdministrativeActionCodec.wireSize).or(V5DisconnectReasonCodePayloadFormatInvalidCodec.wireSize).or(V5DisconnectReasonCodeRetainNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeQoSNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeUseAnotherServerCodec.wireSize).or(V5DisconnectReasonCodeServerMovedCodec.wireSize).or(V5DisconnectReasonCodeSharedSubscriptionsNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeConnectionRateExceededCodec.wireSize).or(V5DisconnectReasonCodeMaximumConnectTimeCodec.wireSize).or(V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.wireSize)
+
+  override fun wireSize(`value`: V5DisconnectReasonCode, context: EncodeContext): WireSize = when (value) {
+    is V5DisconnectReasonCode.NormalDisconnection -> V5DisconnectReasonCodeNormalDisconnectionCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.DisconnectWithWillMessage -> V5DisconnectReasonCodeDisconnectWithWillMessageCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.UnspecifiedError -> V5DisconnectReasonCodeUnspecifiedErrorCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.MalformedPacket -> V5DisconnectReasonCodeMalformedPacketCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.ProtocolError -> V5DisconnectReasonCodeProtocolErrorCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.ImplementationSpecificError -> V5DisconnectReasonCodeImplementationSpecificErrorCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.NotAuthorized -> V5DisconnectReasonCodeNotAuthorizedCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.ServerBusy -> V5DisconnectReasonCodeServerBusyCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.ServerShuttingDown -> V5DisconnectReasonCodeServerShuttingDownCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.KeepAliveTimeout -> V5DisconnectReasonCodeKeepAliveTimeoutCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.SessionTakenOver -> V5DisconnectReasonCodeSessionTakenOverCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.TopicFilterInvalid -> V5DisconnectReasonCodeTopicFilterInvalidCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.TopicNameInvalid -> V5DisconnectReasonCodeTopicNameInvalidCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.ReceiveMaximumExceeded -> V5DisconnectReasonCodeReceiveMaximumExceededCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.TopicAliasInvalid -> V5DisconnectReasonCodeTopicAliasInvalidCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.PacketTooLarge -> V5DisconnectReasonCodePacketTooLargeCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.QuotaExceeded -> V5DisconnectReasonCodeQuotaExceededCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.AdministrativeAction -> V5DisconnectReasonCodeAdministrativeActionCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.PayloadFormatInvalid -> V5DisconnectReasonCodePayloadFormatInvalidCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.RetainNotSupported -> V5DisconnectReasonCodeRetainNotSupportedCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.QoSNotSupported -> V5DisconnectReasonCodeQoSNotSupportedCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.UseAnotherServer -> V5DisconnectReasonCodeUseAnotherServerCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.ServerMoved -> V5DisconnectReasonCodeServerMovedCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.SharedSubscriptionsNotSupported -> V5DisconnectReasonCodeSharedSubscriptionsNotSupportedCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.ConnectionRateExceeded -> V5DisconnectReasonCodeConnectionRateExceededCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.MaximumConnectTime -> V5DisconnectReasonCodeMaximumConnectTimeCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.SubscriptionIdentifiersNotSupported -> V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.wireSize(value, context)
+    is V5DisconnectReasonCode.WildcardSubscriptionsNotSupported -> V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode {
     val discriminatorPosition = buffer.position()
@@ -90,37 +122,6 @@ public object V5DisconnectReasonCodeCodec : Codec<V5DisconnectReasonCode>, Frame
       is V5DisconnectReasonCode.SubscriptionIdentifiersNotSupported -> V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.encode(buffer, value, context)
       is V5DisconnectReasonCode.WildcardSubscriptionsNotSupported -> V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: V5DisconnectReasonCode, context: EncodeContext): WireSize = when (value) {
-    is V5DisconnectReasonCode.NormalDisconnection -> V5DisconnectReasonCodeNormalDisconnectionCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.DisconnectWithWillMessage -> V5DisconnectReasonCodeDisconnectWithWillMessageCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.UnspecifiedError -> V5DisconnectReasonCodeUnspecifiedErrorCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.MalformedPacket -> V5DisconnectReasonCodeMalformedPacketCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.ProtocolError -> V5DisconnectReasonCodeProtocolErrorCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.ImplementationSpecificError -> V5DisconnectReasonCodeImplementationSpecificErrorCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.NotAuthorized -> V5DisconnectReasonCodeNotAuthorizedCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.ServerBusy -> V5DisconnectReasonCodeServerBusyCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.ServerShuttingDown -> V5DisconnectReasonCodeServerShuttingDownCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.KeepAliveTimeout -> V5DisconnectReasonCodeKeepAliveTimeoutCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.SessionTakenOver -> V5DisconnectReasonCodeSessionTakenOverCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.TopicFilterInvalid -> V5DisconnectReasonCodeTopicFilterInvalidCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.TopicNameInvalid -> V5DisconnectReasonCodeTopicNameInvalidCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.ReceiveMaximumExceeded -> V5DisconnectReasonCodeReceiveMaximumExceededCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.TopicAliasInvalid -> V5DisconnectReasonCodeTopicAliasInvalidCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.PacketTooLarge -> V5DisconnectReasonCodePacketTooLargeCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.QuotaExceeded -> V5DisconnectReasonCodeQuotaExceededCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.AdministrativeAction -> V5DisconnectReasonCodeAdministrativeActionCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.PayloadFormatInvalid -> V5DisconnectReasonCodePayloadFormatInvalidCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.RetainNotSupported -> V5DisconnectReasonCodeRetainNotSupportedCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.QoSNotSupported -> V5DisconnectReasonCodeQoSNotSupportedCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.UseAnotherServer -> V5DisconnectReasonCodeUseAnotherServerCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.ServerMoved -> V5DisconnectReasonCodeServerMovedCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.SharedSubscriptionsNotSupported -> V5DisconnectReasonCodeSharedSubscriptionsNotSupportedCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.ConnectionRateExceeded -> V5DisconnectReasonCodeConnectionRateExceededCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.MaximumConnectTime -> V5DisconnectReasonCodeMaximumConnectTimeCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.SubscriptionIdentifiersNotSupported -> V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.wireSize(value, context)
-    is V5DisconnectReasonCode.WildcardSubscriptionsNotSupported -> V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: V5DisconnectReasonCode, context: EncodeContext): Int = when (value) {

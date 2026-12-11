@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,8 +14,15 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object CommandPayloadCodec : Codec<CommandPayload>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object CommandPayloadCodec : BoundedCodec<CommandPayload>, FrameDetector {
+  override val wireSize: WireSize =
+      WireSize.exact(1) + CommandPayloadSetRgbStateCodec.wireSize.or(CommandPayloadGetRgbStateCodec.wireSize).or(CommandPayloadResetDeviceCodec.wireSize)
+
+  override fun wireSize(`value`: CommandPayload, context: EncodeContext): WireSize = when (value) {
+    is CommandPayload.SetRgbState -> WireSize.exact(1) + CommandPayloadSetRgbStateCodec.wireSize(value, context)
+    is CommandPayload.GetRgbState -> WireSize.exact(1) + CommandPayloadGetRgbStateCodec.wireSize(value, context)
+    is CommandPayload.ResetDevice -> WireSize.exact(1) + CommandPayloadResetDeviceCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CommandPayload {
     val discriminatorPosition = buffer.position()
@@ -49,12 +56,6 @@ public object CommandPayloadCodec : Codec<CommandPayload>, FrameDetector {
         CommandPayloadResetDeviceCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: CommandPayload, context: EncodeContext): WireSize = when (value) {
-    is CommandPayload.SetRgbState -> WireSize.exact(4)
-    is CommandPayload.GetRgbState -> WireSize.exact(1)
-    is CommandPayload.ResetDevice -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: CommandPayload, context: EncodeContext): Int = 1 + when (value) {

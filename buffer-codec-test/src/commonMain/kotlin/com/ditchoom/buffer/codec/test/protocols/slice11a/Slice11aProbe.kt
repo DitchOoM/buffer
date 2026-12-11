@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice11a
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -53,7 +54,7 @@ sealed interface ProbeSealed {
  * `@UseCodec(V5XReasonCodeCodec::class)`.
  */
 object ProbeSealedDelegateCodec : Codec<ProbeSealed> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,

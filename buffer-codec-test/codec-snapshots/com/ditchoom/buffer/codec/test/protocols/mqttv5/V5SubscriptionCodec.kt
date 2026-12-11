@@ -4,7 +4,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -20,8 +21,10 @@ import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object V5SubscriptionCodec : Codec<V5Subscription>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object V5SubscriptionCodec : BoundedCodec<V5Subscription>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(3) + WireSize.atMost(65_535.bytes)
+
+  override fun wireSize(`value`: V5Subscription, context: EncodeContext): WireSize = WireSize.exact(3) + WireSize.text(value.topicFilter.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5Subscription {
     val topicFilterPrefixRaw = buffer.readShort()
@@ -52,8 +55,6 @@ public object V5SubscriptionCodec : Codec<V5Subscription>, FrameDetector {
     buffer.position(topicFilterEndPosition)
     buffer.writeUByte(value.subscriptionOptions.raw)
   }
-
-  override fun wireSize(`value`: V5Subscription, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: V5Subscription, context: EncodeContext): Int = 3 + value.topicFilter.length
 

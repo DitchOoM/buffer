@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt.suback
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,16 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object MqttV3SubAckReturnCodeCodec : Codec<MqttV3SubAckReturnCode>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object MqttV3SubAckReturnCodeCodec : BoundedCodec<MqttV3SubAckReturnCode>, FrameDetector {
+  override val wireSize: WireSize =
+      MqttV3SubAckReturnCodeSuccessMaximumQoS0Codec.wireSize.or(MqttV3SubAckReturnCodeSuccessMaximumQoS1Codec.wireSize).or(MqttV3SubAckReturnCodeSuccessMaximumQoS2Codec.wireSize).or(MqttV3SubAckReturnCodeFailureCodec.wireSize)
+
+  override fun wireSize(`value`: MqttV3SubAckReturnCode, context: EncodeContext): WireSize = when (value) {
+    is MqttV3SubAckReturnCode.SuccessMaximumQoS0 -> MqttV3SubAckReturnCodeSuccessMaximumQoS0Codec.wireSize(value, context)
+    is MqttV3SubAckReturnCode.SuccessMaximumQoS1 -> MqttV3SubAckReturnCodeSuccessMaximumQoS1Codec.wireSize(value, context)
+    is MqttV3SubAckReturnCode.SuccessMaximumQoS2 -> MqttV3SubAckReturnCodeSuccessMaximumQoS2Codec.wireSize(value, context)
+    is MqttV3SubAckReturnCode.Failure -> MqttV3SubAckReturnCodeFailureCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV3SubAckReturnCode {
     val discriminatorPosition = buffer.position()
@@ -42,13 +50,6 @@ public object MqttV3SubAckReturnCodeCodec : Codec<MqttV3SubAckReturnCode>, Frame
       is MqttV3SubAckReturnCode.SuccessMaximumQoS2 -> MqttV3SubAckReturnCodeSuccessMaximumQoS2Codec.encode(buffer, value, context)
       is MqttV3SubAckReturnCode.Failure -> MqttV3SubAckReturnCodeFailureCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: MqttV3SubAckReturnCode, context: EncodeContext): WireSize = when (value) {
-    is MqttV3SubAckReturnCode.SuccessMaximumQoS0 -> MqttV3SubAckReturnCodeSuccessMaximumQoS0Codec.wireSize(value, context)
-    is MqttV3SubAckReturnCode.SuccessMaximumQoS1 -> MqttV3SubAckReturnCodeSuccessMaximumQoS1Codec.wireSize(value, context)
-    is MqttV3SubAckReturnCode.SuccessMaximumQoS2 -> MqttV3SubAckReturnCodeSuccessMaximumQoS2Codec.wireSize(value, context)
-    is MqttV3SubAckReturnCode.Failure -> MqttV3SubAckReturnCodeFailureCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: MqttV3SubAckReturnCode, context: EncodeContext): Int = when (value) {

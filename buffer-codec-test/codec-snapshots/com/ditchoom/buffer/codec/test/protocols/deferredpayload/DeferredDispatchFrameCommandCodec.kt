@@ -24,7 +24,9 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<DeferredDispatchFrame.Command<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(6) + payloadCodec.wireSize
+
+  override fun wireSize(`value`: DeferredDispatchFrame.Command<P>, context: EncodeContext): WireSize = WireSize.exact(6) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DeferredDispatchFrame.Command<P> {
     val __batch1 = buffer.readInt()
@@ -74,8 +76,6 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
     payloadCodec.encode(buffer, value.payload, context)
     buffer.writeUShort(value.checksum)
   }
-
-  override fun wireSize(`value`: DeferredDispatchFrame.Command<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: DeferredDispatchFrame.Command<P>, context: EncodeContext): Int = 6
 

@@ -19,10 +19,19 @@ public class DeferredDispatchFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<DeferredDispatchFrame<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
-
   private val commandCodec: DeferredDispatchFrameCommandCodec<P> =
       DeferredDispatchFrameCommandCodec(payloadCodec)
+
+  override val wireSize: WireSize =
+      WireSize.exact(1) + commandCodec.wireSize.or(DeferredDispatchFrameStatusCodec.wireSize)
+
+  override fun wireSize(`value`: DeferredDispatchFrame<P>, context: EncodeContext): WireSize {
+    @Suppress("UNCHECKED_CAST")
+    return when (value) {
+      is DeferredDispatchFrame.Command<*> -> WireSize.exact(1) + commandCodec.wireSize(value as DeferredDispatchFrame.Command<P>, context)
+      is DeferredDispatchFrame.Status -> WireSize.exact(1) + DeferredDispatchFrameStatusCodec.wireSize(value, context)
+    }
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DeferredDispatchFrame<P> {
     val discriminatorPosition = buffer.position()
@@ -52,11 +61,6 @@ public class DeferredDispatchFrameCodec<P : Payload>(
         DeferredDispatchFrameStatusCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: DeferredDispatchFrame<P>, context: EncodeContext): WireSize = when (value) {
-    is DeferredDispatchFrame.Command<*> -> WireSize.Unknown
-    is DeferredDispatchFrame.Status -> WireSize.exact(2)
   }
 
   override fun sizeHint(`value`: DeferredDispatchFrame<P>, context: EncodeContext): Int {

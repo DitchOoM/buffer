@@ -4,6 +4,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -27,7 +28,10 @@ import kotlin.String
 import kotlin.UShort
 
 public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(6) + TextPayloadCodec.wireSize + WireSize.atMost(65_535.bytes)
+
+  override fun wireSize(`value`: SmpFrameWithTrailer, context: EncodeContext): WireSize = WireSize.exact(6) + TextPayloadCodec.wireSize(value.payload, context) + WireSize.text(value.note.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpFrameWithTrailer {
     val payloadLength = buffer.readUShort()
@@ -81,8 +85,6 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetect
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefix.toShort() else swapBytes(notePrefix.toShort()))
     buffer.position(noteEndPosition)
   }
-
-  override fun wireSize(`value`: SmpFrameWithTrailer, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SmpFrameWithTrailer, context: EncodeContext): Int = 6 + value.note.length
 

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
@@ -18,7 +19,9 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: SignedLengthFromFrame, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.exact(value.length.toInt())
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedLengthFromFrame {
     val __batch1Raw = buffer.readShort().toInt() and 0xFFFF
@@ -41,8 +44,6 @@ public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame>, FrameDe
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch2 else swapBytes(__batch2))
     buffer.writeText(value.payload, Utf8.Strict)
   }
-
-  override fun wireSize(`value`: SignedLengthFromFrame, context: EncodeContext): WireSize = WireSize.exact(2 + value.length.toInt())
 
   override fun sizeHint(`value`: SignedLengthFromFrame, context: EncodeContext): Int = 2 + value.payload.length
 

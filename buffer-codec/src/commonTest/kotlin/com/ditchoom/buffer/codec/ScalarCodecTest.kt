@@ -280,6 +280,6 @@ class ScalarCodecTest {
         assertEquals(9.bytes, FillerCodec(WireSize.atMost(9.bytes)).bounded().max)
         val unbounded = assertFailsWith<UnboundedCodecException> { FillerCodec(WireSize.atLeast(3.bytes)).bounded() }
         assertEquals(3.bytes, unbounded.min)
-        assertFailsWith<UnboundedCodecException> { FillerCodec(WireSize.Unknown).bounded() }
+        assertFailsWith<UnboundedCodecException> { FillerCodec(WireSize.atLeast(0.bytes)).bounded() }
     }
 }

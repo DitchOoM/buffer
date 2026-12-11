@@ -3,8 +3,8 @@ package com.ditchoom.buffer.codec.test.protocols.boundary
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
+import com.ditchoom.buffer.codec.test.assertRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -25,7 +25,8 @@ class LpNestedMessageBackPatchTest {
     @Test
     fun wireSizeDegradesToBackPatchNotThrow() {
         val msg = LpWrappedTail(kind = 1, body = WrappedLabel("hello"))
-        assertEquals(WireSize.Unknown, LpWrappedTailCodec.wireSize(msg, EncodeContext.Empty))
+        // Kind, the prefix, and the nested label: its own prefix and 5 chars of 1 to 3 bytes.
+        assertRange(LpWrappedTailCodec.wireSize(msg, EncodeContext.Empty), min = 10, max = 20)
     }
 
     @Test

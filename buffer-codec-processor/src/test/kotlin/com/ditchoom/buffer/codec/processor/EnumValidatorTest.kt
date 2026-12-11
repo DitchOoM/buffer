@@ -106,7 +106,7 @@ class EnumValidatorTest {
                 enum class Color { Red, Green, Blue }
 
                 object ColorByteCodec : Codec<Color> {
-                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun encode(buffer: WriteBuffer, value: Color, context: EncodeContext) {
                         buffer.writeByte(value.ordinal.toByte())
                     }

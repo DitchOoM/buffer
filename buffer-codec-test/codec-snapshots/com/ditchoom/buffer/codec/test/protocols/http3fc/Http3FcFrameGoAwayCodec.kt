@@ -46,7 +46,9 @@ public object Http3FcFrameGoAwayCodec : FrameDetector {
     context: EncodeContext,
     factory: BufferFactory,
   ): ReadBuffer {
-    val __framingHeaderSize = Http3FcFrameTypeCodec.wireSize(value.frameType, context).fold(exact = { it }) { throw IllegalArgumentException("framing header codec returned an unknown wire size for GoAway.frameType") }
+    val __framingHeaderRange = Http3FcFrameTypeCodec.wireSize(value.frameType, context)
+    if (!__framingHeaderRange.isExact) throw IllegalArgumentException("framing header codec returned an unknown wire size for GoAway.frameType")
+    val __framingHeaderSize = __framingHeaderRange.min.inWholeBytes.toInt()
     return FramedEncoder.encode(
       factory = factory,
       framingCodec = Http3FcLengthCodec,
@@ -68,7 +70,9 @@ public object Http3FcFrameGoAwayCodec : FrameDetector {
     `value`: Http3FcFrame.GoAway,
     context: EncodeContext,
   ) {
-    val __idContent = QuicVarintCodec.wireSize(value.id, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __idContentRange = QuicVarintCodec.wireSize(value.id, context)
+    if (!__idContentRange.isExact) return encodeIntoStaged(buffer, value, context)
+    val __idContent = __idContentRange.min.inWholeBytes.toInt()
     val __idBytes = __idContent
     val __bodyBytes = 0 + __idBytes
     Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)

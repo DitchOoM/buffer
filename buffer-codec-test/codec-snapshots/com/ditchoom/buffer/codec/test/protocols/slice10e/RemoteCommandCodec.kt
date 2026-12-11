@@ -4,6 +4,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -17,7 +18,10 @@ import kotlin.Int
 import kotlin.String
 
 public object RemoteCommandCodec : Codec<RemoteCommand> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(2) + WireSize.atMost(65_535.bytes) + RemoteCommandPayloadCodec.wireSize
+
+  override fun wireSize(`value`: RemoteCommand, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.id.length, Utf8.Strict) + RemoteCommandPayloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteCommand {
     val idPrefixRaw = buffer.readShort()
@@ -48,8 +52,6 @@ public object RemoteCommandCodec : Codec<RemoteCommand> {
     buffer.position(idEndPosition)
     RemoteCommandPayloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: RemoteCommand, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: RemoteCommand, context: EncodeContext): Int = 2 + value.id.length
 

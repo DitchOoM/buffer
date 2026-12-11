@@ -14,7 +14,7 @@ private const val MAX_ENCODE_CAPACITY = 1 shl 30 // 1 GiB safety ceiling
  *
  * - An encoder reporting an exact [WireSize.exact] size gets one allocation of that size and one
  *   encode; one that then writes past it misdeclared, and the capacity doubles and it encodes again.
- * - A [WireSize.Unknown] encoder is encoded once into pooled links ([encodeToChain]), then those
+ * - An encoder whose size is a range, not exact, is encoded once into pooled links ([encodeToChain]), then those
  *   are copied once into a buffer of the exact size: one encode, one copy, no guessed capacity and
  *   no re-encode. A value over 1 GiB is a [BufferOverflowException].
  *
@@ -31,11 +31,14 @@ public fun <T> Encoder<T>.encodeToPlatformBuffer(
     value: T,
     factory: BufferFactory = BufferFactory.Default,
     context: EncodeContext = EncodeContext.Empty,
-): PlatformBuffer =
-    wireSize(value, context).fold(
-        exact = { size -> encodeExactToPlatformBuffer(value, size, factory, context) },
-        unknown = { encodeUnknownSizeToPlatformBuffer(value, factory, context) },
-    )
+): PlatformBuffer {
+    val size = wireSize(value, context)
+    return if (size.isExact) {
+        encodeExactToPlatformBuffer(value, size.min.inWholeBytes.toInt(), factory, context)
+    } else {
+        encodeUnknownSizeToPlatformBuffer(value, factory, context)
+    }
+}
 
 // One allocation of the declared size. An encoder that wrote past it misdeclared its size: the
 // capacity doubles and the value is encoded again (capped at 1 GiB).

@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.wireorderMismatch
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,8 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object BigWireFrameStatusCodec : Codec<BigWireFrame.Status>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object BigWireFrameStatusCodec : BoundedCodec<BigWireFrame.Status>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(12)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigWireFrame.Status {
     val flagsRaw = buffer.readInt()
@@ -34,8 +34,6 @@ public object BigWireFrameStatusCodec : Codec<BigWireFrame.Status>, FrameDetecto
     val ratioRaw = value.ratio.toRawBits()
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) ratioRaw else swapBytes(ratioRaw))
   }
-
-  override fun wireSize(`value`: BigWireFrame.Status, context: EncodeContext): WireSize = WireSize.exact(12)
 
   override fun sizeHint(`value`: BigWireFrame.Status, context: EncodeContext): Int = 12
 

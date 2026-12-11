@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,8 +14,14 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object CommandCodec : Codec<Command>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object CommandCodec : BoundedCodec<Command>, FrameDetector {
+  override val wireSize: WireSize =
+      WireSize.exact(1) + CommandPingCodec.wireSize.or(CommandEchoCodec.wireSize)
+
+  override fun wireSize(`value`: Command, context: EncodeContext): WireSize = when (value) {
+    is Command.Ping -> WireSize.exact(1) + CommandPingCodec.wireSize(value, context)
+    is Command.Echo -> WireSize.exact(1) + CommandEchoCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Command {
     val discriminatorPosition = buffer.position()
@@ -44,11 +50,6 @@ public object CommandCodec : Codec<Command>, FrameDetector {
         CommandEchoCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: Command, context: EncodeContext): WireSize = when (value) {
-    is Command.Ping -> WireSize.exact(9)
-    is Command.Echo -> WireSize.Unknown
   }
 
   override fun sizeHint(`value`: Command, context: EncodeContext): Int = 1 + when (value) {

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
@@ -20,7 +21,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object WideLengthFrameCodec : Codec<WideLengthFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(5) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: WideLengthFrame, context: EncodeContext): WireSize = WireSize.exact(5) + WireSize.exact(value.length.toInt())
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WideLengthFrame {
     val lengthRaw = buffer.readInt()
@@ -43,8 +46,6 @@ public object WideLengthFrameCodec : Codec<WideLengthFrame>, FrameDetector {
     buffer.writeUByte(value.flags)
     buffer.writeText(value.payload, Utf8.Strict)
   }
-
-  override fun wireSize(`value`: WideLengthFrame, context: EncodeContext): WireSize = WireSize.exact(5 + value.length.toInt())
 
   override fun sizeHint(`value`: WideLengthFrame, context: EncodeContext): Int = 5 + value.payload.length
 

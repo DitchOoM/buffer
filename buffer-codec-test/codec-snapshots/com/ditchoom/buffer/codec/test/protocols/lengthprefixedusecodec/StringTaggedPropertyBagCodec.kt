@@ -14,13 +14,17 @@ import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
+import com.ditchoom.buffer.codec.sizeBehindPrefix
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 import kotlin.collections.List
 
 public object StringTaggedPropertyBagCodec : Codec<StringTaggedPropertyBag>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      MqttRemainingLengthCodec.wireSize + StringTaggedPropertyCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: StringTaggedPropertyBag, context: EncodeContext): WireSize = MqttRemainingLengthCodec.sizeBehindPrefix(StringTaggedPropertyCodec.wireSize.repeated(value.properties.size, value.properties.size), context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): StringTaggedPropertyBag {
     val __propertiesOuterLimit = buffer.limit()
@@ -63,8 +67,6 @@ public object StringTaggedPropertyBagCodec : Codec<StringTaggedPropertyBag>, Fra
   ) {
     LengthPrefixedListEncoder.encode(buffer, BufferFactory.Default, MqttRemainingLengthCodec, value.properties, StringTaggedPropertyCodec, context)
   }
-
-  override fun wireSize(`value`: StringTaggedPropertyBag, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: StringTaggedPropertyBag, context: EncodeContext): Int = 0
 

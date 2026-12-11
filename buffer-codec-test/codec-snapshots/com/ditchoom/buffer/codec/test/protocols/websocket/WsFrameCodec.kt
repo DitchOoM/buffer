@@ -17,8 +17,6 @@ public class WsFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<WsFrame<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
-
   private val continuationCodec: WsFrameContinuationCodec<P> =
       WsFrameContinuationCodec(payloadCodec)
 
@@ -29,6 +27,21 @@ public class WsFrameCodec<P : Payload>(
   private val pingCodec: WsFramePingCodec<P> = WsFramePingCodec(payloadCodec)
 
   private val pongCodec: WsFramePongCodec<P> = WsFramePongCodec(payloadCodec)
+
+  override val wireSize: WireSize =
+      continuationCodec.wireSize.or(textCodec.wireSize).or(binaryCodec.wireSize).or(WsFrameCloseCodec.wireSize).or(pingCodec.wireSize).or(pongCodec.wireSize)
+
+  override fun wireSize(`value`: WsFrame<P>, context: EncodeContext): WireSize {
+    @Suppress("UNCHECKED_CAST")
+    return when (value) {
+      is WsFrame.Continuation<*> -> continuationCodec.wireSize(value as WsFrame.Continuation<P>, context)
+      is WsFrame.Text<*> -> textCodec.wireSize(value as WsFrame.Text<P>, context)
+      is WsFrame.Binary<*> -> binaryCodec.wireSize(value as WsFrame.Binary<P>, context)
+      is WsFrame.Close -> WsFrameCloseCodec.wireSize(value, context)
+      is WsFrame.Ping<*> -> pingCodec.wireSize(value as WsFrame.Ping<P>, context)
+      is WsFrame.Pong<*> -> pongCodec.wireSize(value as WsFrame.Pong<P>, context)
+    }
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrame<P> {
     val discriminatorPosition = buffer.position()
@@ -61,18 +74,6 @@ public class WsFrameCodec<P : Payload>(
       is WsFrame.Close -> WsFrameCloseCodec.encode(buffer, value, context)
       is WsFrame.Ping<*> -> pingCodec.encode(buffer, value as WsFrame.Ping<P>, context)
       is WsFrame.Pong<*> -> pongCodec.encode(buffer, value as WsFrame.Pong<P>, context)
-    }
-  }
-
-  override fun wireSize(`value`: WsFrame<P>, context: EncodeContext): WireSize {
-    @Suppress("UNCHECKED_CAST")
-    return when (value) {
-      is WsFrame.Continuation<*> -> continuationCodec.wireSize(value as WsFrame.Continuation<P>, context)
-      is WsFrame.Text<*> -> textCodec.wireSize(value as WsFrame.Text<P>, context)
-      is WsFrame.Binary<*> -> binaryCodec.wireSize(value as WsFrame.Binary<P>, context)
-      is WsFrame.Close -> WsFrameCloseCodec.wireSize(value, context)
-      is WsFrame.Ping<*> -> pingCodec.wireSize(value as WsFrame.Ping<P>, context)
-      is WsFrame.Pong<*> -> pongCodec.wireSize(value as WsFrame.Pong<P>, context)
     }
   }
 

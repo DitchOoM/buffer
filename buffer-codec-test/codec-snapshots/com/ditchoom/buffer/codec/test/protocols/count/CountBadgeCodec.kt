@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.count
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,8 +14,14 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object CountBadgeCodec : Codec<CountBadge>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object CountBadgeCodec : BoundedCodec<CountBadge>, FrameDetector {
+  override val wireSize: WireSize =
+      WireSize.exact(1) + CountBadgeNamedCodec.wireSize.or(CountBadgeAnonymousCodec.wireSize)
+
+  override fun wireSize(`value`: CountBadge, context: EncodeContext): WireSize = when (value) {
+    is CountBadge.Named -> WireSize.exact(1) + CountBadgeNamedCodec.wireSize(value, context)
+    is CountBadge.Anonymous -> WireSize.exact(1) + CountBadgeAnonymousCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountBadge {
     val discriminatorPosition = buffer.position()
@@ -44,11 +50,6 @@ public object CountBadgeCodec : Codec<CountBadge>, FrameDetector {
         CountBadgeAnonymousCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: CountBadge, context: EncodeContext): WireSize = when (value) {
-    is CountBadge.Named -> WireSize.Unknown
-    is CountBadge.Anonymous -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: CountBadge, context: EncodeContext): Int = 1 + when (value) {

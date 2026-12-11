@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.multibytedisc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,14 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object UnsignedMagicFrameCodec : Codec<UnsignedMagicFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object UnsignedMagicFrameCodec : BoundedCodec<UnsignedMagicFrame>, FrameDetector {
+  override val wireSize: WireSize =
+      UnsignedMagicFrameFirstCodec.wireSize.or(UnsignedMagicFrameSecondCodec.wireSize)
+
+  override fun wireSize(`value`: UnsignedMagicFrame, context: EncodeContext): WireSize = when (value) {
+    is UnsignedMagicFrame.First -> UnsignedMagicFrameFirstCodec.wireSize(value, context)
+    is UnsignedMagicFrame.Second -> UnsignedMagicFrameSecondCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): UnsignedMagicFrame {
     val discriminatorPosition = buffer.position()
@@ -38,11 +44,6 @@ public object UnsignedMagicFrameCodec : Codec<UnsignedMagicFrame>, FrameDetector
       is UnsignedMagicFrame.First -> UnsignedMagicFrameFirstCodec.encode(buffer, value, context)
       is UnsignedMagicFrame.Second -> UnsignedMagicFrameSecondCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: UnsignedMagicFrame, context: EncodeContext): WireSize = when (value) {
-    is UnsignedMagicFrame.First -> UnsignedMagicFrameFirstCodec.wireSize(value, context)
-    is UnsignedMagicFrame.Second -> UnsignedMagicFrameSecondCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: UnsignedMagicFrame, context: EncodeContext): Int = when (value) {

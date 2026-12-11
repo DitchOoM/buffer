@@ -1,0 +1,35 @@
+@@ -1364,6 +1364,8 @@
+ final value class com.ditchoom.buffer.codec/WireSize { // com.ditchoom.buffer.codec/WireSize|null[0]
+     final val bits // com.ditchoom.buffer.codec/WireSize.bits|{}bits[0]
+         final fun <get-bits>(): kotlin/Long // com.ditchoom.buffer.codec/WireSize.bits.<get-bits>|<get-bits>(){}[0]
++    final val isExact // com.ditchoom.buffer.codec/WireSize.isExact|{}isExact[0]
++        final fun <get-isExact>(): kotlin/Boolean // com.ditchoom.buffer.codec/WireSize.isExact.<get-isExact>|<get-isExact>(){}[0]
+     final val likely // com.ditchoom.buffer.codec/WireSize.likely|{}likely[0]
+         final fun <get-likely>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/WireSize.likely.<get-likely>|<get-likely>(){}[0]
+     final val min // com.ditchoom.buffer.codec/WireSize.min|{}min[0]
+@@ -1382,7 +1384,6 @@
+     final fun times(kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.times|times(kotlin.Int){}[0]
+     final fun toString(): kotlin/String // com.ditchoom.buffer.codec/WireSize.toString|toString(){}[0]
+     final inline fun <#A1: kotlin/Any?> fold(kotlin/Function1<com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function2<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function2<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>, kotlin/Function3<com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount, #A1>): #A1 // com.ditchoom.buffer.codec/WireSize.fold|fold(kotlin.Function1<com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function2<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function2<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>;kotlin.Function3<com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,com.ditchoom.buffer.ByteCount,0:0>){0§<kotlin.Any?>}[0]
+-    final inline fun <#A1: kotlin/Any?> fold(kotlin/Function1<kotlin/Int, #A1>, kotlin/Function0<#A1>): #A1 // com.ditchoom.buffer.codec/WireSize.fold|fold(kotlin.Function1<kotlin.Int,0:0>;kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+ 
+     final object Companion { // com.ditchoom.buffer.codec/WireSize.Companion|null[0]
+         final const val TAG_AT_LEAST // com.ditchoom.buffer.codec/WireSize.Companion.TAG_AT_LEAST|{}TAG_AT_LEAST[0]
+@@ -1392,9 +1393,6 @@
+         final const val TAG_EXACT // com.ditchoom.buffer.codec/WireSize.Companion.TAG_EXACT|{}TAG_EXACT[0]
+             final fun <get-TAG_EXACT>(): kotlin/Int // com.ditchoom.buffer.codec/WireSize.Companion.TAG_EXACT.<get-TAG_EXACT>|<get-TAG_EXACT>(){}[0]
+ 
+-        final val Unknown // com.ditchoom.buffer.codec/WireSize.Companion.Unknown|{}Unknown[0]
+-            final fun <get-Unknown>(): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.Unknown.<get-Unknown>|<get-Unknown>(){}[0]
+-
+         final fun atLeast(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.atLeast|atLeast(com.ditchoom.buffer.ByteCount){}[0]
+         final fun atLeast(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.atLeast|atLeast(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteCount){}[0]
+         final fun atMost(com.ditchoom.buffer/ByteCount): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/WireSize.Companion.atMost|atMost(com.ditchoom.buffer.ByteCount){}[0]
+@@ -1502,6 +1500,7 @@
+ final val com.ditchoom.buffer.codec/DEFAULT_MESSAGE_BUDGET // com.ditchoom.buffer.codec/DEFAULT_MESSAGE_BUDGET|{}DEFAULT_MESSAGE_BUDGET[0]
+     final fun <get-DEFAULT_MESSAGE_BUDGET>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/DEFAULT_MESSAGE_BUDGET.<get-DEFAULT_MESSAGE_BUDGET>|<get-DEFAULT_MESSAGE_BUDGET>(){}[0]
+ 
++final fun (com.ditchoom.buffer.codec/Codec<kotlin/UInt>).com.ditchoom.buffer.codec/sizeBehindPrefix(com.ditchoom.buffer.codec/WireSize, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/sizeBehindPrefix|sizeBehindPrefix@com.ditchoom.buffer.codec.Codec<kotlin.UInt>(com.ditchoom.buffer.codec.WireSize;com.ditchoom.buffer.codec.EncodeContext){}[0]
+ final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec/asReadBuffer(): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.codec/asReadBuffer|asReadBuffer@com.ditchoom.buffer.codec.OwnedBytesHandle(){}[0]
+ final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec/byteSize(): kotlin/Int // com.ditchoom.buffer.codec/byteSize|byteSize@com.ditchoom.buffer.codec.OwnedBytesHandle(){}[0]
+ final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec/handleEquals(com.ditchoom.buffer.codec/OwnedBytesHandle): kotlin/Boolean // com.ditchoom.buffer.codec/handleEquals|handleEquals@com.ditchoom.buffer.codec.OwnedBytesHandle(com.ditchoom.buffer.codec.OwnedBytesHandle){}[0]

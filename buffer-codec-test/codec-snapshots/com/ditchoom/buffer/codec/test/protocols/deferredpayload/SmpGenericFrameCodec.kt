@@ -23,7 +23,9 @@ public class SmpGenericFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<SmpGenericFrame<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(8) + payloadCodec.wireSize
+
+  override fun wireSize(`value`: SmpGenericFrame<P>, context: EncodeContext): WireSize = WireSize.exact(8) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpGenericFrame<P> {
     val __batch1 = buffer.readLong()
@@ -83,8 +85,6 @@ public class SmpGenericFrameCodec<P : Payload>(
     }
     payloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: SmpGenericFrame<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SmpGenericFrame<P>, context: EncodeContext): Int = 8
 

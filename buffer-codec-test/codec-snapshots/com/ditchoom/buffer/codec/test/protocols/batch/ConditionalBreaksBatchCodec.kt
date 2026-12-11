@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -15,8 +15,10 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 import kotlin.UByte
 
-public object ConditionalBreaksBatchCodec : Codec<ConditionalBreaksBatch>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object ConditionalBreaksBatchCodec : BoundedCodec<ConditionalBreaksBatch>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(3) + (WireSize.exact(1)).or(WireSize.exact(0))
+
+  override fun wireSize(`value`: ConditionalBreaksBatch, context: EncodeContext): WireSize = WireSize.exact(3) + value.extra.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(1) }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConditionalBreaksBatch {
     val header = buffer.readUByte()
@@ -39,8 +41,6 @@ public object ConditionalBreaksBatchCodec : Codec<ConditionalBreaksBatch>, Frame
     }
     buffer.writeUByte(value.trailer)
   }
-
-  override fun wireSize(`value`: ConditionalBreaksBatch, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ConditionalBreaksBatch, context: EncodeContext): Int = 3
 

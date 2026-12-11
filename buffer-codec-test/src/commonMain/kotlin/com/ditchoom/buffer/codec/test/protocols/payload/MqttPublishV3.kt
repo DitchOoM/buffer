@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.payload
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -119,7 +120,7 @@ data class TextPayload(
 ) : Payload
 
 object TextPayloadCodec : Codec<TextPayload> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,
@@ -137,7 +138,7 @@ object TextPayloadCodec : Codec<TextPayload> {
     override fun wireSize(
         value: TextPayload,
         context: EncodeContext,
-    ): WireSize = WireSize.Unknown
+    ): WireSize = WireSize.atLeast(0.bytes)
 }
 
 /**
@@ -216,7 +217,7 @@ class JpegImage internal constructor(
  * pixel buffer accessor.
  */
 object JpegImageCodec : Codec<JpegImage> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,

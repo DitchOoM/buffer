@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.wireorderMismatch
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,8 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object BigWireFrameSampleCodec : Codec<BigWireFrame.Sample>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object BigWireFrameSampleCodec : BoundedCodec<BigWireFrame.Sample>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(26)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigWireFrame.Sample {
     val shortRaw = buffer.readShort()
@@ -46,8 +46,6 @@ public object BigWireFrameSampleCodec : Codec<BigWireFrame.Sample>, FrameDetecto
     val doubleRaw = value.double.toRawBits()
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) doubleRaw else swapBytes(doubleRaw))
   }
-
-  override fun wireSize(`value`: BigWireFrame.Sample, context: EncodeContext): WireSize = WireSize.exact(26)
 
   override fun sizeHint(`value`: BigWireFrame.Sample, context: EncodeContext): Int = 26
 

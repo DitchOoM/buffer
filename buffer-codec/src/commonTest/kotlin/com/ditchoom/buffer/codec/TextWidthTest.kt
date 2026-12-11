@@ -126,6 +126,5 @@ class TextWidthTest {
         assertEquals(true, WireSize.between(1.bytes, (link + 1).bytes).shouldEncodeOffThread())
         assertEquals(false, WireSize.atMost(link.bytes).shouldEncodeOffThread())
         assertEquals(true, WireSize.atLeast(0.bytes).shouldEncodeOffThread())
-        assertEquals(true, WireSize.Unknown.shouldEncodeOffThread())
     }
 }

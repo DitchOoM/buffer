@@ -15,7 +15,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object VarintLengthFrameCodec : Codec<VarintLengthFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(1) + QuicVarintCodec.wireSize
+
+  override fun wireSize(`value`: VarintLengthFrame, context: EncodeContext): WireSize = WireSize.exact(1) + QuicVarintCodec.wireSize(value.value, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): VarintLengthFrame {
     val value = QuicVarintCodec.decode(buffer, context)
@@ -30,11 +32,6 @@ public object VarintLengthFrameCodec : Codec<VarintLengthFrame>, FrameDetector {
   ) {
     QuicVarintCodec.encode(buffer, value.value, context)
     buffer.writeUByte(value.tag)
-  }
-
-  override fun wireSize(`value`: VarintLengthFrame, context: EncodeContext): WireSize {
-    val __valueSize = QuicVarintCodec.wireSize(value.value, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(1 + __valueSize)
   }
 
   override fun sizeHint(`value`: VarintLengthFrame, context: EncodeContext): Int = 1

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
@@ -25,7 +26,10 @@ import kotlin.String
 public class MqttPublishV3Codec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<MqttPublishV3<P>> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(5) + WireSize.atMost(65_535.bytes) + payloadCodec.wireSize
+
+  override fun wireSize(`value`: MqttPublishV3<P>, context: EncodeContext): WireSize = WireSize.exact(5) + WireSize.text(value.topic.length, Utf8.Strict) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttPublishV3<P> {
     val header = MqttFixedHeader(buffer.readUByte())
@@ -60,8 +64,6 @@ public class MqttPublishV3Codec<P : Payload>(
     buffer.writeUShort(value.packetId.raw)
     payloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: MqttPublishV3<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: MqttPublishV3<P>, context: EncodeContext): Int = 5 + value.topic.length
 

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
@@ -19,7 +20,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object IntPrefixedStringCodec : Codec<IntPrefixedString>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(4) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: IntPrefixedString, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.text(value.name.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): IntPrefixedString {
     val namePrefixRaw = buffer.readInt()
@@ -48,8 +51,6 @@ public object IntPrefixedStringCodec : Codec<IntPrefixedString>, FrameDetector {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefix.toInt() else swapBytes(namePrefix.toInt()))
     buffer.position(nameEndPosition)
   }
-
-  override fun wireSize(`value`: IntPrefixedString, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: IntPrefixedString, context: EncodeContext): Int = 4 + value.name.length
 

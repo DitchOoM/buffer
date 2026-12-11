@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -12,8 +12,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object EightUBytesCodec : Codec<EightUBytes>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object EightUBytesCodec : BoundedCodec<EightUBytes>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(8)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EightUBytes {
     val __batch1 = buffer.readLong()
@@ -58,8 +58,6 @@ public object EightUBytesCodec : Codec<EightUBytes>, FrameDetector {
       buffer.writeLong((value.a.toLong() and 0xFFL) or ((value.b.toLong() and 0xFFL) shl 8) or ((value.c.toLong() and 0xFFL) shl 16) or ((value.d.toLong() and 0xFFL) shl 24) or ((value.e.toLong() and 0xFFL) shl 32) or ((value.f.toLong() and 0xFFL) shl 40) or ((value.g.toLong() and 0xFFL) shl 48) or ((value.h.toLong() and 0xFFL) shl 56))
     }
   }
-
-  override fun wireSize(`value`: EightUBytes, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: EightUBytes, context: EncodeContext): Int = 8
 

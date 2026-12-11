@@ -5,8 +5,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.PeekOutcome
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -18,8 +18,7 @@ import kotlin.test.assertEquals
  * walk and non-terminal `@LengthPrefixed val: String` support: two
  * consecutive LPS String fields round-trip correctly, encode
  * BackPatches both prefixes in sequence, decode reads both
- * sequentially, `WireSize.Unknown` per
- * (any LPS String → BackPatch), and `peekFrameSize` walks both
+ * sequentially, a range per value, and `peekFrameSize` walks both
  * variable-length bodies via the running offset.
  */
 class TwoStringsCodecTest {
@@ -58,15 +57,9 @@ class TwoStringsCodecTest {
 
     @Test
     fun wireSizeIsBackPatch() {
-        // Any @LengthPrefixed val: String collapses to BackPatch.
-        assertEquals(
-            WireSize.Unknown,
-            TwoStringsCodec.wireSize(TwoStrings("hi", "yo"), EncodeContext.Empty),
-        )
-        assertEquals(
-            WireSize.Unknown,
-            TwoStringsCodec.wireSize(TwoStrings("", ""), EncodeContext.Empty),
-        )
+        // Each string is sized by its CharWidth; two empty ones are exactly the two prefixes.
+        assertRange(TwoStringsCodec.wireSize(TwoStrings("hi", "yo"), EncodeContext.Empty), min = 8, max = 16)
+        assertRange(TwoStringsCodec.wireSize(TwoStrings("", ""), EncodeContext.Empty), min = 4, max = 4)
     }
 
     @Test
