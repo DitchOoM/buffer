@@ -93,7 +93,7 @@ class ChainedWriteBufferTests {
     @Test
     fun lenientSubstitutionOfUnpairedSurrogatesAtEveryOffsetMatchesContiguous() {
         for (lead in 0..20) {
-            val text = "x".repeat(lead) + "\uD800" + "y" + "\uDC00" + "z".repeat(lead) + "\uD83D"
+            val text = "x".repeat(lead) + ("" + Char(0xD800)) + "y" + ("" + Char(0xDC00)) + "z".repeat(lead) + ("" + Char(0xD83D))
             val chain = ChainedWriteBuffer(smallPool())
             chain.writeText(text, Utf8.Lenient)
             assertContentEquals(contiguous { it.writeText(text, Utf8.Lenient) }, chain.handOutBytes(), "lead=$lead")
@@ -103,7 +103,7 @@ class ChainedWriteBufferTests {
 
     @Test
     fun everyNativeLinkWriteStrategyMatchesContiguous() {
-        val text = "ab\u00e9" + "x".repeat(40) + "\u4e16\uD83D\uDE00\uD800z".repeat(200) + "\u00ff".repeat(30)
+        val text = "ab\u00e9" + "x".repeat(40) + ("\u4e16\uD83D\uDE00" + Char(0xD800) + "z").repeat(200) + "\u00ff".repeat(30)
         val expected =
             contiguous {
                 it.writeInt(7)
@@ -137,7 +137,7 @@ class ChainedWriteBufferTests {
     fun surrogatesAtEveryOffsetAroundTheTextWindowMatchContiguous() {
         // The chain encodes text 512 chars at a time; pairs and lone surrogates land on that edge.
         for (lead in 505..516) {
-            val text = "a".repeat(lead) + "😀\uD800b\uDC00" + "😀".repeat(300) + "é\uD83D"
+            val text = "a".repeat(lead) + ("😀" + Char(0xD800) + "b" + Char(0xDC00)) + "😀".repeat(300) + ("é" + Char(0xD83D))
             for (input in listOf<CharSequence>(text, StringBuilder(text))) {
                 val chain = ChainedWriteBuffer(smallPool())
                 chain.writeText(input, Utf8.Lenient)
