@@ -2,6 +2,7 @@
 
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -61,8 +62,8 @@ private fun generateX25519(): KeyAgreementKeyPair {
     val curve = KeyAgreementCurve.X25519
     val privBytes = curve.privateKeyBytes.toIntOrThrow()
     val pubBytes = curve.publicKeyBytes.toIntOrThrow()
-    val privBuf = secureScratch.allocate(privBytes)
-    val pubBuf = BufferFactory.Default.allocate(pubBytes)
+    val privBuf = secureScratch.allocate(privBytes.bytes)
+    val pubBuf = BufferFactory.Default.allocate(pubBytes.bytes)
     memScoped {
         val pubOut = allocArray<ByteVar>(pubBytes)
         val privOut = allocArray<ByteVar>(privBytes)
@@ -83,8 +84,8 @@ private fun generateX25519(): KeyAgreementKeyPair {
 private fun generateEc(curve: KeyAgreementCurve): KeyAgreementKeyPair {
     val privBytes = curve.privateKeyBytes.toIntOrThrow()
     val pubBytes = curve.publicKeyBytes.toIntOrThrow()
-    val privBuf = secureScratch.allocate(privBytes)
-    val pubBuf = BufferFactory.Default.allocate(pubBytes)
+    val privBuf = secureScratch.allocate(privBytes.bytes)
+    val pubBuf = BufferFactory.Default.allocate(pubBytes.bytes)
     memScoped {
         val privOut = allocArray<ByteVar>(privBytes)
         val pubOut = allocArray<ByteVar>(pubBytes)
@@ -153,7 +154,7 @@ private fun rawAgreeX25519(
 ): PlatformBuffer {
     val curve = KeyAgreementCurve.X25519
     val secretBytes = curve.sharedSecretBytes.toIntOrThrow()
-    val out = secureScratch.allocate(secretBytes)
+    val out = secureScratch.allocate(secretBytes.bytes)
     memScoped {
         val secretOut = allocArray<ByteVar>(secretBytes)
         var status = -1
@@ -178,7 +179,7 @@ private fun rawAgreeEc(
 ): PlatformBuffer {
     val curve = privateKey.curve
     val secretBytes = curve.sharedSecretBytes.toIntOrThrow()
-    val out = secureScratch.allocate(secretBytes)
+    val out = secureScratch.allocate(secretBytes.bytes)
     memScoped {
         val secretOut = allocArray<ByteVar>(secretBytes)
         val secretLen = alloc<size_tVar>()

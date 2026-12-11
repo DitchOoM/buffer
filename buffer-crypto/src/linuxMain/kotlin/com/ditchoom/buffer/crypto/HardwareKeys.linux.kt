@@ -3,6 +3,7 @@
 
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -296,7 +297,7 @@ private fun probeAgainstSoftwarePeer(
             )
         if (generated != BCL_OK) return@memScoped false
 
-        val peerPoint = BufferFactory.Default.allocate(pubLen.value.toInt())
+        val peerPoint = BufferFactory.Default.allocate(pubLen.value.toInt().bytes)
         for (i in 0 until pubLen.value.toInt()) peerPoint.writeByte(pub[i])
         peerPoint.resetForRead()
 
@@ -390,7 +391,7 @@ internal fun rawEcdsaToDer(
     val rLen = encodedLength(0)
     val sLen = encodedLength(P256_FIELD_BYTES)
     val contentLength = 2 + rLen + 2 + sLen
-    val out = factory.allocate(2 + contentLength)
+    val out = factory.allocate((2 + contentLength).bytes)
     out.writeByte(DER_SEQUENCE_TAG.toByte())
     out.writeByte(contentLength.toByte())
 

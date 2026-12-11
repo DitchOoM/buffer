@@ -3,6 +3,7 @@
 
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
@@ -80,7 +81,7 @@ internal class PosixFileKeyStorage(
             fseek(file, 0, SEEK_END)
             val size = ftell(file).toInt()
             fseek(file, 0, SEEK_SET)
-            val out = BufferFactory.Default.allocate(size)
+            val out = BufferFactory.Default.allocate(size.bytes)
             if (size > 0) {
                 out.withWritablePointer(size) { ptr ->
                     val read = fread(ptr, 1.convert(), size.convert(), file).toInt()
