@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  */
 class TrackedSliceLifetimeTest {
     private fun newPool(size: Int = 256): BufferPool =
-        BufferPool(maxPoolSize = 4, defaultBufferSize = size, factory = BufferFactory.managed())
+        BufferPool(maxPoolSize = 4, defaultBufferSize = size.bytes, factory = BufferFactory.managed())
 
     // ========================================================================
     // (a) Released slice reads must throw
@@ -37,7 +37,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceRelativeReadThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(0x11223344)
         chunk.resetForRead()
 
@@ -54,7 +54,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceAbsoluteReadThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(0x11223344)
         chunk.resetForRead()
 
@@ -71,7 +71,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceReadByteArrayThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeBytes(byteArrayOf(1, 2, 3, 4))
         chunk.resetForRead()
 
@@ -91,7 +91,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceSliceAndReadBytesThrow() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeBytes(byteArrayOf(1, 2, 3, 4))
         chunk.resetForRead()
 
@@ -115,7 +115,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceRelativeWriteThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         val slice = chunk.slice()
         (slice as PoolReleasable).releaseToPool()
 
@@ -129,7 +129,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceAbsoluteWriteThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         val slice = chunk.slice()
         (slice as PoolReleasable).releaseToPool()
 
@@ -143,7 +143,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceBulkWriteAndFillThrow() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         val slice = chunk.slice()
         (slice as PoolReleasable).releaseToPool()
 
@@ -170,7 +170,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceManagedMemoryAccessThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeBytes(byteArrayOf(1, 2, 3))
         chunk.resetForRead()
 
@@ -187,7 +187,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceNativeMemoryAccessThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(42)
         chunk.resetForRead()
 
@@ -204,7 +204,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceUnwrapFullyThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(42)
         chunk.resetForRead()
 
@@ -221,7 +221,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasedSliceToNativeDataThrows() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(42)
         chunk.resetForRead()
 
@@ -242,7 +242,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun releasingOneSliceDoesNotDisableParentOrSiblings() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(0x0A0B0C0D)
         chunk.resetForRead()
 
@@ -280,7 +280,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun parentFreedWhileSliceOutstandingKeepsSliceUsable() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(0x12345678)
         chunk.resetForRead()
 
@@ -308,7 +308,7 @@ class TrackedSliceLifetimeTest {
     fun releasedSliceDoesNotObserveNextAcquirersWrites() {
         val pool = newPool(size = 64)
 
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(0xAAAAAAAA.toInt()) // pattern A
         chunk.resetForRead()
 
@@ -320,7 +320,7 @@ class TrackedSliceLifetimeTest {
         assertEquals(1, pool.stats().currentPoolSize, "raw buffer must be back in the pool")
 
         // Next acquire pops the SAME raw buffer and writes a different pattern.
-        val reused = pool.acquire(64) as PlatformBuffer
+        val reused = pool.acquire(64.bytes) as PlatformBuffer
         assertEquals(0, pool.stats().currentPoolSize, "re-acquire must reuse the pooled buffer")
         reused.writeInt(0xBBBBBBBB.toInt()) // pattern B
         reused.resetForRead()
@@ -341,7 +341,7 @@ class TrackedSliceLifetimeTest {
     @Test
     fun liveSliceStillReadsAndWrites() {
         val pool = newPool()
-        val chunk = pool.acquire(64) as PlatformBuffer
+        val chunk = pool.acquire(64.bytes) as PlatformBuffer
         chunk.writeInt(0x01020304)
         chunk.resetForRead()
 

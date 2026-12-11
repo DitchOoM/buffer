@@ -53,7 +53,7 @@ internal class LockFreeBufferPool(
         byteOrder: ByteOrder,
     ): PlatformBuffer {
         val requested = size.toIntOrThrow()
-        val buffer = acquire(requested)
+        val buffer = acquire(size)
         if (buffer is PlatformBuffer && buffer.byteOrder == byteOrder) return buffer
         release(buffer)
         return allocateOrReclaim {
@@ -69,14 +69,15 @@ internal class LockFreeBufferPool(
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private val generations = AtomicInt(0)
 
-    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(takeUnwrapped(minSize), this, generations.fetchAndAdd(1) + 1)
+    override fun acquire(minSize: ByteCount): ReadWriteBuffer =
+        PooledBuffer(takeUnwrapped(minSize.toIntOrThrow()), this, generations.fetchAndAdd(1) + 1)
 
     // Raw buffers out of this pool, counted only while the raw-release checks are on.
     private val rawOut = AtomicInt(0)
 
     @RawPoolApi
-    override fun acquireRaw(minSize: Int): PlatformBuffer {
-        val buffer = takeUnwrapped(minSize)
+    override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
+        val buffer = takeUnwrapped(minSize.toIntOrThrow())
         if (rawPoolChecks) rawOut.fetchAndAdd(1)
         return buffer
     }

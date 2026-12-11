@@ -53,16 +53,16 @@ class PooledBufferConsumerEscapeTests {
             val original = originalBytes()
             val different = differentBytes()
 
-            withPool(maxPoolSize = 2, defaultBufferSize = size, factory = factory) { pool ->
+            withPool(maxPoolSize = 2, defaultBufferSize = size.bytes, factory = factory) { pool ->
                 var held: ByteArray? = null
-                pool.withBuffer(size) { buf ->
+                pool.withBuffer(size.bytes) { buf ->
                     buf.writeBytes(original)
                     buf.resetForRead()
                     held = buf.copyToByteArray(buf.remaining())
                 }
                 // Buffer is back in pool. Re-acquire and overwrite — same
                 // underlying storage is very likely to be reused.
-                pool.withBuffer(size) { buf2 ->
+                pool.withBuffer(size.bytes) { buf2 ->
                     buf2.writeBytes(different)
                 }
                 assertContentEquals(

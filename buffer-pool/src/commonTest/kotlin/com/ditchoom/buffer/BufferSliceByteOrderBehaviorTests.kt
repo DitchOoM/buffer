@@ -300,7 +300,7 @@ class BufferSliceByteOrderBehaviorTests {
     fun pooledBufferSlicePreservesByteOrder() {
         val pool = BufferPool()
         try {
-            val pooled = pool.acquire(8) as PooledBuffer
+            val pooled = pool.acquire(8.bytes) as PooledBuffer
             // PooledBuffer's byteOrder reflects the underlying buffer.
             val parentOrder = pooled.byteOrder
 
@@ -318,7 +318,7 @@ class BufferSliceByteOrderBehaviorTests {
     fun pooledBufferSliceWithExplicitByteOrderOverrides() {
         val pool = BufferPool()
         try {
-            val pooled = pool.acquire(8) as PooledBuffer
+            val pooled = pool.acquire(8.bytes) as PooledBuffer
             val parentOrder = pooled.byteOrder
             val targetOrder =
                 if (parentOrder == ByteOrder.BIG_ENDIAN) ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN
@@ -336,7 +336,7 @@ class BufferSliceByteOrderBehaviorTests {
     fun trackedSliceSliceOfSliceByteOrderOverride() {
         val pool = BufferPool()
         try {
-            val pooled = pool.acquire(16) as PooledBuffer
+            val pooled = pool.acquire(16.bytes) as PooledBuffer
             val firstSlice = pooled.slice(ByteOrder.BIG_ENDIAN)
             assertEquals(ByteOrder.BIG_ENDIAN, firstSlice.byteOrder, "first slice BE")
 
@@ -356,7 +356,7 @@ class BufferSliceByteOrderBehaviorTests {
         // buffer's underlying memory, just like for non-pooled slices.
         val pool = BufferPool()
         try {
-            val pooled = pool.acquire(8) as PooledBuffer
+            val pooled = pool.acquire(8.bytes) as PooledBuffer
             val slice = pooled.slice() // statically PlatformBuffer
             slice.writeInt(0xCAFEBABE.toInt())
             assertEquals(0xCA.toByte(), pooled[0], "pool slice write must propagate to pooled[0]")
@@ -372,7 +372,7 @@ class BufferSliceByteOrderBehaviorTests {
     fun pooledBufferSliceReadsRespectByteOrder() {
         val pool = BufferPool()
         try {
-            val pooled = pool.acquire(4) as PooledBuffer
+            val pooled = pool.acquire(4.bytes) as PooledBuffer
             (pooled as WriteBuffer).writeInt(0x12345678) // pool buffers default to parent's order, typically BE
             (pooled as ReadBuffer).resetForRead()
 

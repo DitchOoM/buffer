@@ -48,16 +48,17 @@ class PoolOomResilienceTests {
     fun retryAfterSingleOomSucceedsAndDrainsPool() {
         for (mode in ThreadingMode.entries) {
             val factory = FlakyFactory(failuresRemaining = 0)
-            val pool = createBufferPool(mode, maxPoolSize = 8, defaultBufferSize = POOL_BUFFER_SIZE, factory = factory)
+            val pool =
+                createBufferPool(mode, maxPoolSize = 8, defaultBufferSize = POOL_BUFFER_SIZE.bytes, factory = factory)
 
             // Seed one pooled buffer so the reclaim path has something to drain.
-            pool.release(pool.acquire(POOL_BUFFER_SIZE))
+            pool.release(pool.acquire(POOL_BUFFER_SIZE.bytes))
             assertEquals(1, pool.stats().currentPoolSize, "$mode: seed")
 
             // A larger request misses the pooled buffer and hits the factory; make that
             // allocation OOM once so the retry path runs.
             factory.failuresRemaining = 1
-            val buffer = pool.acquire(LARGER_REQUEST_SIZE)
+            val buffer = pool.acquire(LARGER_REQUEST_SIZE.bytes)
 
             assertNotNull(buffer, "$mode: acquire recovered from OOM")
             assertTrue(buffer.capacity >= LARGER_REQUEST_SIZE, "$mode: capacity")
@@ -70,10 +71,10 @@ class PoolOomResilienceTests {
     fun secondConsecutiveOomPropagates() {
         for (mode in ThreadingMode.entries) {
             val factory = FlakyFactory(failuresRemaining = 2)
-            val pool = createBufferPool(mode, defaultBufferSize = POOL_BUFFER_SIZE, factory = factory)
+            val pool = createBufferPool(mode, defaultBufferSize = POOL_BUFFER_SIZE.bytes, factory = factory)
 
             assertFailsWith<OutOfMemoryError>("$mode: second failure propagates") {
-                pool.acquire(POOL_BUFFER_SIZE)
+                pool.acquire(POOL_BUFFER_SIZE.bytes)
             }
             assertEquals(2, factory.allocateCalls, "$mode: original attempt + one retry, then give up")
         }

@@ -40,7 +40,7 @@ class LockFreeBufferPoolLincheckTest {
     fun acquire(
         @Param(name = "size") sizeClass: Int,
     ) {
-        val buffer = pool.acquire(if (sizeClass == 0) 64 else 1024) as PooledBuffer
+        val buffer = pool.acquire((if (sizeClass == 0) 64 else 1024).bytes) as PooledBuffer
         if ((buffer.inner as CountingBuffer).holders.incrementAndGet() != 1) sharedHandOuts.incrementAndGet()
         held.add(buffer)
     }
@@ -57,7 +57,7 @@ class LockFreeBufferPoolLincheckTest {
     fun acquireRaw(
         @Param(name = "size") sizeClass: Int,
     ) {
-        val buffer = pool.acquireRaw(if (sizeClass == 0) 64 else 1024)
+        val buffer = pool.acquireRaw((if (sizeClass == 0) 64 else 1024).bytes)
         if ((buffer as CountingBuffer).holders.incrementAndGet() != 1) sharedHandOuts.incrementAndGet()
         heldRaw.add(buffer)
     }

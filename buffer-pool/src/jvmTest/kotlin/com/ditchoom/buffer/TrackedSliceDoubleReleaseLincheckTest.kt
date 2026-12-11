@@ -46,12 +46,12 @@ class TrackedSliceDoubleReleaseLincheckTest {
         BufferPool(
             threadingMode = ThreadingMode.MultiThreaded,
             maxPoolSize = 0,
-            defaultBufferSize = 64,
+            defaultBufferSize = 64.bytes,
             factory = factory,
         )
 
     /** refCount = 1 (the acquirer's own reference, never dropped here). */
-    private val chunk = pool.acquire(64) as PooledBuffer
+    private val chunk = pool.acquire(64.bytes) as PooledBuffer
 
     /** One slice, taken up front, so refCount = 2 and every operation targets the SAME object. */
     private val slice: PlatformBuffer = chunk.slice()

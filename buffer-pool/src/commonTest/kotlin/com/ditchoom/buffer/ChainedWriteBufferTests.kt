@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * written into one contiguous buffer. Chunks are 16 bytes so every boundary is crossed.
  */
 class ChainedWriteBufferTests {
-    private fun smallPool(maxPoolSize: Int = 4096) = BufferPool(maxPoolSize = maxPoolSize, defaultBufferSize = 16)
+    private fun smallPool(maxPoolSize: Int = 4096) = BufferPool(maxPoolSize = maxPoolSize, defaultBufferSize = 16.bytes)
 
     private fun contiguous(
         byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
@@ -123,7 +123,7 @@ class ChainedWriteBufferTests {
         val long = "\u00e9a".repeat(5000) + "\u4e16\uD83D\uDE00".repeat(3000)
         val links =
             NativeLinkWrites.entries.map { writes ->
-                val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 64, defaultBufferSize = 4096))
+                val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 64, defaultBufferSize = 4096.bytes))
                 chain.nativeWrites = writes
                 chain.writeText(long, Utf8.Lenient)
                 val seal = chain.seal()
@@ -176,7 +176,7 @@ class ChainedWriteBufferTests {
     @Test
     fun minimalLengthPrefixWrittenAfterTheBody() {
         for (payload in listOf(0, 1, 120, 121, 122, 16_000, 16_377, 16_378, 70_000)) {
-            val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 4096, defaultBufferSize = 64))
+            val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 4096, defaultBufferSize = 64.bytes))
             val slot = chain.reserve(5)
             mqttPublish(chain, "a/b", payload)
             val remaining = chain.bytesAfter(slot)
@@ -199,7 +199,7 @@ class ChainedWriteBufferTests {
 
     @Test
     fun aSmallPacketWithItsPrefixIsOneSegment() {
-        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096))
+        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096.bytes))
         val slot = chain.reserve(5)
         mqttPublish(chain, "sensors/1", 64)
         val remaining = chain.bytesAfter(slot)
@@ -273,7 +273,7 @@ class ChainedWriteBufferTests {
         // inside frame 2, so settling it moves the run that holds both stacked gaps' body.
         for (link in listOf(16, 64, 4096)) {
             for (body in listOf(0, 3, 15, 40, 300)) {
-                val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 4096, defaultBufferSize = link))
+                val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 4096, defaultBufferSize = link.bytes))
                 chain.writeByte(0x55)
                 chain.frame(1) {
                     frame(2) {
@@ -417,7 +417,7 @@ class ChainedWriteBufferTests {
     @Test
     fun bytesPastTheBoundAreCountedNotKept() {
         val pool = smallPool()
-        val chain = ChainedWriteBuffer(pool, maxBytes = 40)
+        val chain = ChainedWriteBuffer(pool, maxBytes = 40.bytes)
         repeat(1000) { chain.writeByte(it.toByte()) }
         chain.writeText("é".repeat(100))
         val seal = chain.seal()
@@ -444,7 +444,7 @@ class ChainedWriteBufferTests {
 
     @Test
     fun aNestedGapInsideALinkIsClosedNotSplit() {
-        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096))
+        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096.bytes))
         val outer = chain.reserve(9)
         chain.writeByte(0x00) // inner frame type
         val inner = chain.reserve(8)
@@ -464,7 +464,7 @@ class ChainedWriteBufferTests {
 
     @Test
     fun aGapWhoseSmallerSideIsOverTheLimitSplitsTheLinkInstead() {
-        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096))
+        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096.bytes))
         chain.gapCloseLimit = 50
         repeat(60) { chain.writeByte(7) }
         val inner = chain.reserve(4)
@@ -478,7 +478,7 @@ class ChainedWriteBufferTests {
 
     @Test
     fun theSmallerSideMovesSoTheBodyStaysPut() {
-        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096))
+        val chain = ChainedWriteBuffer(BufferPool(defaultBufferSize = 4096.bytes))
         chain.gapCloseLimit = 50
         chain.writeByte(7) // one byte before the gap, a hundred after: the one byte moves
         val inner = chain.reserve(4)

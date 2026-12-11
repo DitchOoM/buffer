@@ -2,6 +2,7 @@ package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ChainTextSink
 import com.ditchoom.buffer.InternalBufferApi
@@ -40,12 +41,15 @@ import kotlin.jvm.JvmInline
 class ChainedWriteBuffer(
     private val pool: BufferPool,
     override val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-    val maxBytes: Int = Int.MAX_VALUE,
+    val maxBytes: ByteCount = Int.MAX_VALUE.bytes,
 ) : WriteBuffer {
     init {
         // The text extensions reach a chain only through this, so a program that never builds one never links it.
         TextSinks.chain = ChainText
     }
+
+    // The bound against Int cursors. A position cannot exceed Int.MAX_VALUE, so clamping loses nothing.
+    private val maxBytesInt = maxBytes.toIntClamped()
 
     // Links in order: pooled chunks this chain owns, or slices of borrowed buffers ([linkBorrowed]).
     private val links = ArrayList<ReadBuffer>()
@@ -184,17 +188,21 @@ class ChainedWriteBuffer(
     }
 
     /** [maxBytes]: writes past it are counted and reported by [seal], not thrown. */
-    override fun limit(): Int = maxBytes
+    override fun limit(): Int = maxBytesInt
 
     override fun setLimit(limit: Int) {
-        if (limit != maxBytes) throw UnsupportedOperationException("the chain's bound is fixed at construction")
+        if (limit != maxBytesInt) throw UnsupportedOperationException("the chain's bound is fixed at construction")
     }
 
     /** Ends the value. Writes are refused until [release] or [resetForWrite]. */
     fun seal(): ChainSeal {
         endValue()
         val written = position()
-        return if (written > maxBytes) ChainSeal.TooLarge(written, maxBytes) else ChainSeal.Fits(written, linkCount())
+        return if (written > maxBytesInt) {
+            ChainSeal.TooLarge(written, maxBytesInt)
+        } else {
+            ChainSeal.Fits(written, linkCount())
+        }
     }
 
     /**
@@ -335,7 +343,7 @@ class ChainedWriteBuffer(
         if (length == 0) return
         if (phase != Phase.Writing) throw ChainStateException.SealedChain()
         if (segments == 0) advance()
-        if (position() + length > maxBytes || discardLink >= 0) {
+        if (position() + length > maxBytesInt || discardLink >= 0) {
             closedBytes += length // counted, not kept: the value is already too large
             buffer.position(buffer.limit())
             return
@@ -632,7 +640,8 @@ class ChainedWriteBuffer(
     internal fun beginHandOut(): Int {
         when (phase) {
             Phase.Writing, Phase.Patching, Phase.Prefix -> throw ChainStateException.NotSealed()
-            Phase.Sealed -> if (position() > maxBytes) throw ChainStateException.SealedTooLarge(position(), maxBytes)
+            Phase.Sealed ->
+                if (position() > maxBytesInt) throw ChainStateException.SealedTooLarge(position(), maxBytesInt)
         }
         return nextNonEmpty(0)
     }
@@ -696,7 +705,7 @@ class ChainedWriteBuffer(
         }
         val written = position()
         if (segments > 0) closeTail()
-        if (segments > 0 && written >= maxBytes) {
+        if (segments > 0 && written >= maxBytesInt) {
             // Too large already: count the rest in one reused link instead of holding it.
             if (discardLink < 0) {
                 addLink(pool.acquireLink(MIN_LINK_BYTES), isBorrowed = false)

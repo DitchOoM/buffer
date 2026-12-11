@@ -22,7 +22,7 @@ class RawBufferPoolTest {
             BufferPool(
                 threadingMode = it,
                 maxPoolSize = 4,
-                defaultBufferSize = 64,
+                defaultBufferSize = 64.bytes,
                 factory = BufferFactory.managed(),
             )
         }
@@ -36,14 +36,14 @@ class RawBufferPoolTest {
     @Test
     fun aRawReleaseIsReusedByTheNextRawAndHandleAcquire() {
         for (pool in pools()) {
-            val raw = pool.acquireRaw(64)
+            val raw = pool.acquireRaw(64.bytes)
             raw.writeInt(7)
             pool.releaseRaw(raw)
-            val again = pool.acquireRaw(64)
+            val again = pool.acquireRaw(64.bytes)
             assertSame(raw, again, "${pool.threadingMode}: the raw buffer is cached and handed back")
             assertEquals(0, again.position(), "${pool.threadingMode}: handed back write-ready")
             pool.releaseRaw(again)
-            val handle = pool.acquire(64) as PooledBuffer
+            val handle = pool.acquire(64.bytes) as PooledBuffer
             assertSame(raw, handle.inner, "${pool.threadingMode}: the handle path shares the cache")
             handle.freeNativeMemory()
             assertEquals(1, pool.stats().currentPoolSize)
@@ -53,7 +53,7 @@ class RawBufferPoolTest {
     @Test
     fun aHandleGivenToReleaseRawFailsEverywhere() {
         for (pool in pools()) {
-            val handle = pool.acquire(64) as PlatformBuffer
+            val handle = pool.acquire(64.bytes) as PlatformBuffer
             assertFailsWith<RawReleaseException.PooledHandle> { pool.releaseRaw(handle) }
             handle.freeNativeMemory()
             assertEquals(1, pool.stats().currentPoolSize, "${pool.threadingMode}: the refused release cached nothing")
@@ -64,7 +64,7 @@ class RawBufferPoolTest {
     fun aDoubleRawReleaseIsCaught() {
         if (!checksRun()) return
         for (pool in pools()) {
-            val raw = pool.acquireRaw(64)
+            val raw = pool.acquireRaw(64.bytes)
             pool.releaseRaw(raw)
             assertFailsWith<RawReleaseException.AlreadyCached> { pool.releaseRaw(raw) }
             assertEquals(1, pool.stats().currentPoolSize, "${pool.threadingMode}: cached once, not twice")
@@ -75,9 +75,9 @@ class RawBufferPoolTest {
     fun aDoubleRawReleaseAfterAnotherHolderTookTheBufferIsCaught() {
         if (!checksRun()) return
         for (pool in pools()) {
-            val raw = pool.acquireRaw(64)
+            val raw = pool.acquireRaw(64.bytes)
             pool.releaseRaw(raw)
-            val handle = pool.acquire(64) as PooledBuffer
+            val handle = pool.acquire(64.bytes) as PooledBuffer
             assertSame(raw, handle.inner)
             assertFailsWith<RawReleaseException.MoreReleasesThanAcquires> { pool.releaseRaw(raw) }
             assertEquals(0, pool.stats().currentPoolSize, "${pool.threadingMode}: the holder's buffer was not cached")
@@ -89,7 +89,7 @@ class RawBufferPoolTest {
     fun aRawReleaseToAnotherPoolIsCaught() {
         if (!checksRun()) return
         val (owner, other) = pools()
-        val raw = owner.acquireRaw(64)
+        val raw = owner.acquireRaw(64.bytes)
         assertFailsWith<RawReleaseException.MoreReleasesThanAcquires> { other.releaseRaw(raw) }
         assertEquals(0, other.stats().currentPoolSize, "the foreign buffer was not cached")
         owner.releaseRaw(raw)

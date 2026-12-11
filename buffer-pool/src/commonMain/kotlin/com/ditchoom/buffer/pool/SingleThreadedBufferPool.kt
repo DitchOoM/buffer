@@ -41,7 +41,7 @@ internal class SingleThreadedBufferPool(
         byteOrder: ByteOrder,
     ): PlatformBuffer {
         val requested = size.toIntOrThrow()
-        val buffer = acquire(requested)
+        val buffer = acquire(size)
         if (buffer is PlatformBuffer && buffer.byteOrder == byteOrder) return buffer
         release(buffer)
         return allocateOrReclaim {
@@ -57,14 +57,17 @@ internal class SingleThreadedBufferPool(
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private var generations = 0
 
-    override fun acquire(minSize: Int): ReadWriteBuffer = PooledBuffer(takeUnwrapped(minSize), this, ++generations)
+    override fun acquire(minSize: ByteCount): ReadWriteBuffer {
+        val raw = takeUnwrapped(minSize.toIntOrThrow())
+        return PooledBuffer(raw, this, ++generations)
+    }
 
     // Raw buffers out of this pool, counted only while the raw-release checks are on.
     private var rawOut = 0
 
     @RawPoolApi
-    override fun acquireRaw(minSize: Int): PlatformBuffer {
-        val buffer = takeUnwrapped(minSize)
+    override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
+        val buffer = takeUnwrapped(minSize.toIntOrThrow())
         if (rawPoolChecks) rawOut++
         return buffer
     }

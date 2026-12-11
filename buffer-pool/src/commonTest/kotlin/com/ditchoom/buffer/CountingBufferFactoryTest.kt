@@ -12,8 +12,8 @@ class CountingBufferFactoryTest {
         counting.allocate(64.bytes)
         counting.allocate(32.bytes)
         assertEquals(3L, counting.allocationCount)
-        assertEquals(112L, counting.allocatedBytes)
-        assertEquals(64, counting.largestAllocationSize)
+        assertEquals(112.bytes, counting.allocatedBytes)
+        assertEquals(64.bytes, counting.largestAllocationSize)
         assertEquals(0L, counting.wrapCount)
     }
 
@@ -23,7 +23,7 @@ class CountingBufferFactoryTest {
         counting.wrap(byteArrayOf(1, 2, 3))
         assertEquals(1L, counting.wrapCount)
         assertEquals(0L, counting.allocationCount)
-        assertEquals(0L, counting.allocatedBytes)
+        assertEquals(ByteCount.ZERO, counting.allocatedBytes)
     }
 
     @Test
@@ -33,8 +33,8 @@ class CountingBufferFactoryTest {
         counting.wrap(byteArrayOf(1))
         counting.reset()
         assertEquals(0L, counting.allocationCount)
-        assertEquals(0L, counting.allocatedBytes)
-        assertEquals(0, counting.largestAllocationSize)
+        assertEquals(ByteCount.ZERO, counting.allocatedBytes)
+        assertEquals(ByteCount.ZERO, counting.largestAllocationSize)
         assertEquals(0L, counting.wrapCount)
     }
 
@@ -56,6 +56,6 @@ class CountingBufferFactoryTest {
         val limited = counting.withSizeLimit(1024.bytes)
         limited.allocate(512.bytes)
         assertEquals(1L, counting.allocationCount)
-        assertEquals(512L, counting.allocatedBytes)
+        assertEquals(512.bytes, counting.allocatedBytes)
     }
 }

@@ -47,7 +47,7 @@ class LockFreeBufferPoolAllocationTest {
         val held = arrayOfNulls<PlatformBuffer>(cap)
         // Takes the cap's worth of raw buffers out of the pool, leaving it empty.
         val drain = {
-            for (i in 0 until cap) held[i] = (pool.acquire(64) as PooledBuffer).inner
+            for (i in 0 until cap) held[i] = (pool.acquire(64.bytes) as PooledBuffer).inner
         }
         val releaseAll = {
             for (i in 0 until cap) pool.release(held[i]!!)
@@ -73,7 +73,7 @@ class LockFreeBufferPoolAllocationTest {
         val calls = 2_000
         val cycle = {
             for (i in 0 until calls) {
-                val buffer = pool.acquire(64) as PooledBuffer
+                val buffer = pool.acquire(64.bytes) as PooledBuffer
                 sink[i and 15] = buffer
                 buffer.freeNativeMemory()
             }
@@ -104,13 +104,13 @@ class LockFreeBufferPoolAllocationTest {
      */
     private fun rawCycleAllocatesNothing(mode: ThreadingMode) {
         check(rawPoolChecks) { "run with -ea: the gate must cover the checked raw path" }
-        val pool = BufferPool(threadingMode = mode, maxPoolSize = 64, defaultBufferSize = 64, factory = BufferFactory.managed())
-        val warm = Array(8) { pool.acquireRaw(64) }
+        val pool = BufferPool(threadingMode = mode, maxPoolSize = 64, defaultBufferSize = 64.bytes, factory = BufferFactory.managed())
+        val warm = Array(8) { pool.acquireRaw(64.bytes) }
         warm.forEach { pool.releaseRaw(it) }
         val calls = 2_000
         val cycle = {
             for (i in 0 until calls) {
-                val buffer = pool.acquireRaw(64)
+                val buffer = pool.acquireRaw(64.bytes)
                 sink[i and 15] = buffer
                 pool.releaseRaw(buffer)
             }

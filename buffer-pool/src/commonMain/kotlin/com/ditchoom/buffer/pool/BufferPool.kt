@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
@@ -20,7 +21,7 @@ import com.ditchoom.buffer.ReadWriteBuffer
  * ### Recommended: withBuffer (auto-release)
  * ```kotlin
  * val pool = BufferPool(factory = BufferFactory.Default)
- * pool.withBuffer(1024) { buffer ->
+ * pool.withBuffer(1024.bytes) { buffer ->
  *     buffer.writeInt(42)
  *     buffer.writeString("Hello")
  *     buffer.resetForRead()
@@ -30,7 +31,7 @@ import com.ditchoom.buffer.ReadWriteBuffer
  *
  * ### Scoped pool with withPool
  * ```kotlin
- * withPool(defaultBufferSize = 8192) { pool ->
+ * withPool(defaultBufferSize = 8192.bytes) { pool ->
  *     pool.withBuffer { buffer ->
  *         // Process data
  *     }
@@ -40,7 +41,7 @@ import com.ditchoom.buffer.ReadWriteBuffer
  * ### Manual acquire/freeNativeMemory
  * ```kotlin
  * val pool = BufferPool(factory = BufferFactory.Default)
- * val buffer = pool.acquire(1024) as PlatformBuffer
+ * val buffer = pool.acquire(1024.bytes) as PlatformBuffer
  * try {
  *     buffer.writeInt(42)
  * } finally {
@@ -63,7 +64,7 @@ sealed interface BufferPool : BufferFactory {
      * returns the buffer to this pool instead of freeing it.
      * The buffer may be larger than requested.
      */
-    fun acquire(minSize: Int = 0): ReadWriteBuffer
+    fun acquire(minSize: ByteCount = ByteCount.ZERO): ReadWriteBuffer
 
     /**
      * Allocates a buffer with the requested byte order via the pool when possible,
@@ -103,12 +104,12 @@ sealed interface BufferPool : BufferFactory {
      *
      * Only for code that owns the buffer's whole lifecycle; see [RawPoolApi] for the contract.
      * ```kotlin
-     * val chunk = pool.acquireRaw(16 * 1024)
+     * val chunk = pool.acquireRaw(16.KiB)
      * try { channel.read(chunk) } finally { pool.releaseRaw(chunk) }
      * ```
      */
     @RawPoolApi
-    fun acquireRaw(minSize: Int = 0): PlatformBuffer
+    fun acquireRaw(minSize: ByteCount = ByteCount.ZERO): PlatformBuffer
 
     /**
      * Returns a buffer from [acquireRaw] to this pool, exactly once; the caller must not touch it after.
@@ -151,7 +152,7 @@ sealed interface BufferPool : BufferFactory {
         operator fun invoke(
             threadingMode: ThreadingMode = ThreadingMode.SingleThreaded,
             maxPoolSize: Int = 64,
-            defaultBufferSize: Int = DEFAULT_FILE_BUFFER_SIZE,
+            defaultBufferSize: ByteCount = DEFAULT_FILE_BUFFER_SIZE,
             factory: BufferFactory = BufferFactory.Default,
         ): BufferPool =
             // Never nest a pool inside a pool. `BufferPool : BufferFactory`, so a pool can be passed
@@ -163,9 +164,9 @@ sealed interface BufferPool : BufferFactory {
             (factory as? BufferPool)
                 ?: when (threadingMode) {
                     ThreadingMode.SingleThreaded ->
-                        SingleThreadedBufferPool(maxPoolSize, defaultBufferSize, factory)
+                        SingleThreadedBufferPool(maxPoolSize, defaultBufferSize.toIntOrThrow(), factory)
                     ThreadingMode.MultiThreaded ->
-                        LockFreeBufferPool(maxPoolSize, defaultBufferSize, factory)
+                        LockFreeBufferPool(maxPoolSize, defaultBufferSize.toIntOrThrow(), factory)
                 }
 
         /**
@@ -177,11 +178,11 @@ sealed interface BufferPool : BufferFactory {
          */
         operator fun invoke(
             maxPoolSize: Int = 64,
-            defaultBufferSize: Int = DEFAULT_FILE_BUFFER_SIZE,
+            defaultBufferSize: ByteCount = DEFAULT_FILE_BUFFER_SIZE,
             factory: BufferFactory = BufferFactory.Default,
         ): BufferPool =
             // See the threading-mode overload above: never nest a pool inside a pool.
-            (factory as? BufferPool) ?: SingleThreadedBufferPool(maxPoolSize, defaultBufferSize, factory)
+            (factory as? BufferPool) ?: SingleThreadedBufferPool(maxPoolSize, defaultBufferSize.toIntOrThrow(), factory)
     }
 }
 
@@ -224,9 +225,9 @@ data class PoolStats(
 }
 
 /**
- * Default buffer size for file I/O operations (64 KB).
+ * Default buffer size for file I/O operations (64 KiB).
  */
-const val DEFAULT_FILE_BUFFER_SIZE: Int = 64 * 1024
+val DEFAULT_FILE_BUFFER_SIZE: ByteCount = 64.KiB
 
 /**
  * Default buffer size for network I/O operations (8 KB).
@@ -241,7 +242,7 @@ const val DEFAULT_NETWORK_BUFFER_SIZE: Int = 8 * 1024
 fun createBufferPool(
     threadingMode: ThreadingMode = ThreadingMode.SingleThreaded,
     maxPoolSize: Int = 64,
-    defaultBufferSize: Int = DEFAULT_FILE_BUFFER_SIZE,
+    defaultBufferSize: ByteCount = DEFAULT_FILE_BUFFER_SIZE,
     factory: BufferFactory = BufferFactory.Default,
 ): BufferPool = BufferPool(threadingMode, maxPoolSize, defaultBufferSize, factory)
 
@@ -250,7 +251,7 @@ fun createBufferPool(
  *
  * This is the preferred way to use pooled buffers as it ensures proper cleanup:
  * ```kotlin
- * pool.withBuffer(1024) { buffer ->
+ * pool.withBuffer(1024.bytes) { buffer ->
  *     buffer.writeInt(42)
  *     buffer.resetForRead()
  *     println(buffer.readInt())
@@ -258,7 +259,7 @@ fun createBufferPool(
  * ```
  */
 inline fun <T> BufferPool.withBuffer(
-    minSize: Int = 0,
+    minSize: ByteCount = ByteCount.ZERO,
     block: (ReadWriteBuffer) -> T,
 ): T {
     val buffer = acquire(minSize)
@@ -275,7 +276,7 @@ inline fun <T> BufferPool.withBuffer(
  * Convenient for scoped pool usage:
  * ```kotlin
  * withPool { pool ->
- *     pool.withBuffer(1024) { buffer ->
+ *     pool.withBuffer(1024.bytes) { buffer ->
  *         buffer.writeInt(42)
  *     }
  * } // pool is cleared automatically
@@ -284,7 +285,7 @@ inline fun <T> BufferPool.withBuffer(
 inline fun <T> withPool(
     threadingMode: ThreadingMode = ThreadingMode.SingleThreaded,
     maxPoolSize: Int = 64,
-    defaultBufferSize: Int = DEFAULT_FILE_BUFFER_SIZE,
+    defaultBufferSize: ByteCount = DEFAULT_FILE_BUFFER_SIZE,
     factory: BufferFactory = BufferFactory.Default,
     block: (BufferPool) -> T,
 ): T {

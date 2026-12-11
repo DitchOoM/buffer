@@ -35,7 +35,7 @@ class CountingBufferFactory internal constructor(
     private val delegate: BufferFactory,
 ) : BufferFactory {
     private val allocations = AtomicLong(0L)
-    private val bytes = AtomicLong(0L)
+    private val totalBytes = AtomicLong(0L)
     private val largest = AtomicLong(0L)
     private val wraps = AtomicLong(0L)
 
@@ -43,10 +43,10 @@ class CountingBufferFactory internal constructor(
     val allocationCount: Long get() = allocations.load()
 
     /** Total bytes requested across all counted [allocate] calls. */
-    val allocatedBytes: Long get() = bytes.load()
+    val allocatedBytes: ByteCount get() = totalBytes.load().bytes
 
-    /** Size of the single largest counted [allocate] call in bytes, or 0 if none. */
-    val largestAllocationSize: Int get() = largest.load().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    /** Size of the single largest counted [allocate] call, or [ByteCount.ZERO] if none. */
+    val largestAllocationSize: ByteCount get() = largest.load().bytes
 
     /** Number of [wrap] calls since creation or the last [reset]. */
     val wrapCount: Long get() = wraps.load()
@@ -54,7 +54,7 @@ class CountingBufferFactory internal constructor(
     /** Zeroes all counters. */
     fun reset() {
         allocations.store(0L)
-        bytes.store(0L)
+        totalBytes.store(0L)
         largest.store(0L)
         wraps.store(0L)
     }
@@ -65,7 +65,7 @@ class CountingBufferFactory internal constructor(
     ): PlatformBuffer {
         allocations.fetchAndAdd(1L)
         val requested = size.inWholeBytes
-        bytes.fetchAndAdd(requested)
+        totalBytes.fetchAndAdd(requested)
         var current = largest.load()
         while (requested > current && !largest.compareAndSet(current, requested)) {
             current = largest.load()

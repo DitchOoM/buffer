@@ -24,7 +24,7 @@ internal class PoolingFactory(
         size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        val buffer = pool.acquire(size.toIntOrThrow())
+        val buffer = pool.acquire(size)
         // Apply the delegate's per-buffer decoration to the pool-borrowed buffer. For a plain
         // delegate this is identity; for a wrapping delegate like secure() it returns e.g.
         // SecureBuffer(zeroInit(pooled)) so freeNativeMemory() wipes the buffer *then* returns
