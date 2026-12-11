@@ -38,12 +38,54 @@ that called `peekFrameSize` on a `Codec<T>` needs its bound widened to
 A `BoundingLengthCodec` may override `peekLength(stream, baseOffset): FrameSize` with primitive
 peeks; the default decodes the length from a peeked view (it allocates).
 
+### Sizes are `ByteCount`
+
+A size, capacity or limit that a caller configures or receives is a `ByteCount` (`4.KiB`, `1500.bytes`), not an `Int` or `Long`. Positions, indices, offsets,
+`limit`, `remaining()`, a buffer's `capacity`, and the length of a read, slice or skip stay `Int`: they are cursors, bounded by the one buffer they point into.
+There are no `Int` overloads. Import the builders (`com.ditchoom.buffer.bytes`, `KiB`, `MiB`) and convert at an `Int`-only boundary with `toIntOrThrow()`.
+
+```kotlin
+// before
+val buffer = BufferFactory.Default.allocate(1024)
+val pool = BufferPool(defaultBufferSize = 8192)
+// after
+val buffer = BufferFactory.Default.allocate(1024.bytes)
+val pool = BufferPool(defaultBufferSize = 8.KiB)
+```
+
+| Declaration | Before | After |
+|---|---|---|
+| `BufferFactory.allocate(size, byteOrder)` and every override | `size: Int` | `size: ByteCount` |
+| `BufferFactory.withSizeLimit(maxBytes)` | `Int` | `ByteCount` |
+| `PlatformBuffer.configureWasmMemory` | `initialSizeMB: Int, maxSizeMB: Int` | `initialSize: ByteCount, maxSize: ByteCount` |
+| `BufferPool.acquire(minSize)`, `acquireRaw(minSize)` | `Int = 0` | `ByteCount = ByteCount.ZERO` |
+| `BufferPool(...)`, `withPool(...)`, `BufferPool.withBuffer(...)`: `defaultBufferSize`, `minSize` | `Int` | `ByteCount` |
+| `DEFAULT_FILE_BUFFER_SIZE` | `const val Int` | `val ByteCount` |
+| `ChainedWriteBuffer(maxBytes)` | `Int` | `ByteCount` |
+| `CountingBufferFactory.allocatedBytes`, `largestAllocationSize` | `Long`, `Int` | `ByteCount` |
+| `SecurePool(bufferSize, minSize)` | `Int` | `ByteCount` |
+| `BufferFactory.secure(maxAllocationBytes)`, `DEFAULT_MAX_SECURE_ALLOCATION_BYTES` | `Int`, `const val Int` | `ByteCount`, `val ByteCount` |
+| `cryptoRandom(size)` | `Int` | `ByteCount` |
+| `KeyAgreementCurve.publicKeyBytes`, `privateKeyBytes`, `sharedSecretBytes` | `Int` | `ByteCount` |
+| `AeadKey` / `AesEcb` key `sizeBytes`; `Pbkdf2` `blockBytes` | `Int` | `ByteCount` |
+| `compress` / `decompress` `expectedOutputSize`; streaming `outputBufferSize`, `expectedSize` | `Int` | `ByteCount` |
+| `DEFAULT_MAX_FRAME_BYTES`, `MaxFrameBytesKey` | `Int`, `DecodeKey<Int>` | `ByteCount`, `DecodeKey<ByteCount>` |
+| `FrameTooLargeException(declaredBytes, maxBytes)` and the frame-limit helpers | `Long`, `Int` | `ByteCount` |
+| Decode failure fields `declaredBytes`, `availableBytes`, `consumedBytes`, `regionBytes`; encode failure fields `declaredBytes`, `writtenBytes`, `maxBytes`, `byteCount`; wire failure `totalBytes`, `limit`, `bytes` | `Int` / `Long` | `ByteCount` |
+| `BoundingLengthCodec.maxWireSize`; LEB128 codec `maxBytes` | `Int` | `ByteCount` |
+| `WireSize.exact(bytes: Int)` | `Int` overload | removed; use `WireSize.exact(n.bytes)` |
+| `BufferStream(buffer, chunkSize)` | `Int = 1024` | `ByteCount = 1.KiB` |
+| `buffer-ktor` frame streaming `chunkSize` | `Int` | `ByteCount` |
+| `buffer-flow` `maxWritableSize` | `Int` | `ByteCount` |
+| `buffer-codec-parity` `ParityCase.maxPacketBytes` | `Int` | `ByteCount` |
+
 ### v7 checklist
 
 - [ ] Rename `peekFrameSize` to `frameSize` and return `FrameSize` instead of `PeekResult`
 - [ ] Add `FrameDetector` to every hand-written codec that frames a stream; drop `NoFraming` overrides
 - [ ] Replace `when (val peek = codec.peekFrameSize(stream))` loops with `readFrame` or `frameSize(stream).fold(...)`
 - [ ] Replace `VariableLengthCodec.peekValue` with `frameSize` + `peekInteger`
+- [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---
 
