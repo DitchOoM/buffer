@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http2
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -17,8 +17,8 @@ import com.ditchoom.buffer.writeUByte
 import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
-public object Http2FramePingCodec : Codec<Http2Frame.Ping>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object Http2FramePingCodec : BoundedCodec<Http2Frame.Ping>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(17)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame.Ping {
     val headerRaw = buffer.readInt()
@@ -42,8 +42,6 @@ public object Http2FramePingCodec : Codec<Http2Frame.Ping>, FrameDetector {
     val opaqueDataRaw = value.opaqueData.toLong()
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) opaqueDataRaw else swapBytes(opaqueDataRaw))
   }
-
-  override fun wireSize(`value`: Http2Frame.Ping, context: EncodeContext): WireSize = WireSize.exact(17)
 
   override fun sizeHint(`value`: Http2Frame.Ping, context: EncodeContext): Int = 17
 

@@ -3,7 +3,8 @@ package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -18,8 +19,10 @@ import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object LpByteValueClassIdCodec : Codec<LpByteValueClassId>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object LpByteValueClassIdCodec : BoundedCodec<LpByteValueClassId>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(1) + WireSize.atMost(255.bytes)
+
+  override fun wireSize(`value`: LpByteValueClassId, context: EncodeContext): WireSize = WireSize.exact(1) + WireSize.text(value.id.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpByteValueClassId {
     val idPrefix = buffer.readUByte().toUInt()
@@ -47,8 +50,6 @@ public object LpByteValueClassIdCodec : Codec<LpByteValueClassId>, FrameDetector
     buffer.writeUByte((idPrefix and 0xFFu).toUByte())
     buffer.position(idEndPosition)
   }
-
-  override fun wireSize(`value`: LpByteValueClassId, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: LpByteValueClassId, context: EncodeContext): Int = 1 + value.id.value.length
 

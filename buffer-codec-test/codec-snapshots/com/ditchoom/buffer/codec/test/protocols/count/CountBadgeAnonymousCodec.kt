@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.count
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -11,8 +11,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object CountBadgeAnonymousCodec : Codec<CountBadge.Anonymous>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object CountBadgeAnonymousCodec : BoundedCodec<CountBadge.Anonymous>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(0)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountBadge.Anonymous = CountBadge.Anonymous
 
@@ -22,8 +22,6 @@ public object CountBadgeAnonymousCodec : Codec<CountBadge.Anonymous>, FrameDetec
     context: EncodeContext,
   ) {
   }
-
-  override fun wireSize(`value`: CountBadge.Anonymous, context: EncodeContext): WireSize = WireSize.exact(0)
 
   override fun sizeHint(`value`: CountBadge.Anonymous, context: EncodeContext): Int = 0
 

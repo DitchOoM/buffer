@@ -351,7 +351,7 @@ public object MqttPacketConnectCodec : FrameDetector {
     }
     val __willPayloadBytes = if (value.connectFlags.willPresent) {
       val willPayloadValue = value.willPayload ?: throw WhenFieldMissingException("Connect.willPayload", "connectFlags.willPresent")
-      val __willPayloadContent = BinaryDataCodec.wireSize(willPayloadValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      val __willPayloadContent = BinaryDataCodec.wireSize(willPayloadValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       if (__willPayloadContent > 65_535) throw LengthPrefixOverflowException("Connect.willPayload", __willPayloadContent, 65_535L)
       2 + __willPayloadContent
     } else {
@@ -367,7 +367,7 @@ public object MqttPacketConnectCodec : FrameDetector {
     }
     val __passwordBytes = if (value.connectFlags.passwordPresent) {
       val passwordValue = value.password ?: throw WhenFieldMissingException("Connect.password", "connectFlags.passwordPresent")
-      val __passwordContent = BinaryDataCodec.wireSize(passwordValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      val __passwordContent = BinaryDataCodec.wireSize(passwordValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       if (__passwordContent > 65_535) throw LengthPrefixOverflowException("Connect.password", __passwordContent, 65_535L)
       2 + __passwordContent
     } else {

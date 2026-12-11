@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
@@ -22,7 +23,9 @@ import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object RemoteHeaderCodec : Codec<RemoteHeader>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(7) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: RemoteHeader, context: EncodeContext): WireSize = WireSize.exact(7) + WireSize.exact(value.payloadLength.toInt())
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteHeader {
     val payloadLength = buffer.readUShort()
@@ -42,8 +45,6 @@ public object RemoteHeaderCodec : Codec<RemoteHeader>, FrameDetector {
     buffer.writeUInt(value.correlationId)
     buffer.writeText(value.payload, Utf8.Strict)
   }
-
-  override fun wireSize(`value`: RemoteHeader, context: EncodeContext): WireSize = WireSize.exact(7 + value.payloadLength.toInt())
 
   override fun sizeHint(`value`: RemoteHeader, context: EncodeContext): Int = 7 + value.payload.length
 

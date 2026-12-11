@@ -11,7 +11,10 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import kotlin.Int
 
 public object CountTaggedListCodec : Codec<CountTaggedList> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      UnsignedVarIntCodec.wireSize + CountTaggedEntryCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: CountTaggedList, context: EncodeContext): WireSize = WireSize.exact(UnsignedVarIntCodec.encodedLength(value.tags.size.toUInt())) + CountTaggedEntryCodec.wireSize.repeated(value.tags.size, value.tags.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountTaggedList {
     val __tagsCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
@@ -32,8 +35,6 @@ public object CountTaggedListCodec : Codec<CountTaggedList> {
       CountTaggedEntryCodec.encode(buffer, __elem, context)
     }
   }
-
-  override fun wireSize(`value`: CountTaggedList, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountTaggedList, context: EncodeContext): Int {
     var __hint = 1

@@ -16,7 +16,10 @@ import kotlin.Long
 import kotlin.UShort
 
 public object WsFrameCloseCodec : Codec<WsFrame.Close> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(2) + (WireSize.exact(2)).or(WireSize.exact(0)) + (WireSize.exact(8)).or(WireSize.exact(0)) + (WireSize.exact(4)).or(WireSize.exact(0)) + (WsCloseBodyCodec.wireSize).or(WireSize.exact(0))
+
+  override fun wireSize(`value`: WsFrame.Close, context: EncodeContext): WireSize = WireSize.exact(2) + value.extendedLength16.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(2) } + value.extendedLength64.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(8) } + value.maskingKey.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(4) } + value.body.let { __present -> if (__present == null) WireSize.exact(0) else WsCloseBodyCodec.wireSize(__present, context) }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrame.Close {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
@@ -75,8 +78,6 @@ public object WsFrameCloseCodec : Codec<WsFrame.Close> {
       WsCloseBodyCodec.encode(buffer, bodyValue, context)
     }
   }
-
-  override fun wireSize(`value`: WsFrame.Close, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WsFrame.Close, context: EncodeContext): Int = 2
 }

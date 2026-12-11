@@ -21,7 +21,9 @@ import kotlin.Int
 
 public object MqttV5PropertyCorrelationDataCodec : Codec<MqttV5Property.CorrelationData>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(3) + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: MqttV5Property.CorrelationData, context: EncodeContext): WireSize = WireSize.exact(3) + BinaryDataCodec.wireSize(value.data, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.CorrelationData {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -60,11 +62,6 @@ public object MqttV5PropertyCorrelationDataCodec : Codec<MqttV5Property.Correlat
     val dataPrefix = dataByteCount.toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefix.toShort() else swapBytes(dataPrefix.toShort()))
     buffer.position(dataEndPosition)
-  }
-
-  override fun wireSize(`value`: MqttV5Property.CorrelationData, context: EncodeContext): WireSize {
-    val __dataSize = 2 + BinaryDataCodec.wireSize(value.data, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(1 + __dataSize)
   }
 
   override fun sizeHint(`value`: MqttV5Property.CorrelationData, context: EncodeContext): Int = 3

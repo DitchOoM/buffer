@@ -4,7 +4,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -15,8 +16,11 @@ import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object BoundaryHostCodec : Codec<BoundaryHost> {
-  override val wireSize: WireSize = WireSize.Unknown
+public object BoundaryHostCodec : BoundedCodec<BoundaryHost> {
+  override val wireSize: WireSize =
+      WireSize.exact(2) + WireSize.atMost(65_535.bytes) + BoundaryDispCodec.wireSize
+
+  override fun wireSize(`value`: BoundaryHost, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.host.length, Utf8.Strict) + BoundaryDispCodec.wireSize(value.disp, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BoundaryHost {
     val hostPrefixRaw = buffer.readShort()
@@ -47,8 +51,6 @@ public object BoundaryHostCodec : Codec<BoundaryHost> {
     buffer.position(hostEndPosition)
     BoundaryDispCodec.encode(buffer, value.disp, context)
   }
-
-  override fun wireSize(`value`: BoundaryHost, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: BoundaryHost, context: EncodeContext): Int = 2 + value.host.length + BoundaryDispCodec.sizeHint(value.disp, context)
 }

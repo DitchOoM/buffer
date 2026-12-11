@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,8 +14,12 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object Issue156CommandCodec : Codec<Issue156Command>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object Issue156CommandCodec : BoundedCodec<Issue156Command>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(1) + Issue156CommandLedStateSetCodec.wireSize
+
+  override fun wireSize(`value`: Issue156Command, context: EncodeContext): WireSize = when (value) {
+    is Issue156Command.LedStateSet -> WireSize.exact(1) + Issue156CommandLedStateSetCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Issue156Command {
     val discriminatorPosition = buffer.position()
@@ -39,10 +43,6 @@ public object Issue156CommandCodec : Codec<Issue156Command>, FrameDetector {
         Issue156CommandLedStateSetCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: Issue156Command, context: EncodeContext): WireSize = when (value) {
-    is Issue156Command.LedStateSet -> WireSize.exact(4)
   }
 
   override fun sizeHint(`value`: Issue156Command, context: EncodeContext): Int = 1 + when (value) {

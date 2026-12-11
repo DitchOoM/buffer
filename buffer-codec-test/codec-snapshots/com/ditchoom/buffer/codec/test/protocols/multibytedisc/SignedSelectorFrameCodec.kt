@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.multibytedisc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,14 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object SignedSelectorFrameCodec : Codec<SignedSelectorFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object SignedSelectorFrameCodec : BoundedCodec<SignedSelectorFrame>, FrameDetector {
+  override val wireSize: WireSize =
+      SignedSelectorFrameTwoCodec.wireSize.or(SignedSelectorFrameNineCodec.wireSize)
+
+  override fun wireSize(`value`: SignedSelectorFrame, context: EncodeContext): WireSize = when (value) {
+    is SignedSelectorFrame.Two -> SignedSelectorFrameTwoCodec.wireSize(value, context)
+    is SignedSelectorFrame.Nine -> SignedSelectorFrameNineCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedSelectorFrame {
     val discriminatorPosition = buffer.position()
@@ -38,11 +44,6 @@ public object SignedSelectorFrameCodec : Codec<SignedSelectorFrame>, FrameDetect
       is SignedSelectorFrame.Two -> SignedSelectorFrameTwoCodec.encode(buffer, value, context)
       is SignedSelectorFrame.Nine -> SignedSelectorFrameNineCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: SignedSelectorFrame, context: EncodeContext): WireSize = when (value) {
-    is SignedSelectorFrame.Two -> SignedSelectorFrameTwoCodec.wireSize(value, context)
-    is SignedSelectorFrame.Nine -> SignedSelectorFrameNineCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: SignedSelectorFrame, context: EncodeContext): Int = when (value) {

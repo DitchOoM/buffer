@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -12,8 +12,10 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object WithOptionalCodec : Codec<WithOptional>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object WithOptionalCodec : BoundedCodec<WithOptional>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(1) + (WireSize.exact(4)).or(WireSize.exact(0))
+
+  override fun wireSize(`value`: WithOptional, context: EncodeContext): WireSize = WireSize.exact(1) + value.extra.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(4) }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithOptional {
     val hasExtra = buffer.readByte() != 0.toByte()
@@ -32,8 +34,6 @@ public object WithOptionalCodec : Codec<WithOptional>, FrameDetector {
       buffer.writeInt(extraValue)
     }
   }
-
-  override fun wireSize(`value`: WithOptional, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WithOptional, context: EncodeContext): Int = 1
 

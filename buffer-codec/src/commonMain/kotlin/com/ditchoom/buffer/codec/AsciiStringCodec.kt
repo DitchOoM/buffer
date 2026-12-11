@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeString
 
@@ -84,7 +85,7 @@ object AsciiStringCodec : Codec<String> {
         buffer.writeString(value)
     }
 
-    override val wireSize: WireSize = WireSize.Unknown // phase 4: bounded by the enclosing length, not by this codec
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4: bounded by the enclosing length, not by this codec
 
     override fun wireSize(value: String): WireSize = WireSize.exact(value.length)
 }

@@ -14,6 +14,7 @@ import com.ditchoom.buffer.codec.FramedBodyTruncatedException
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.declaredFrameBytes
+import com.ditchoom.buffer.codec.sizeBehindPrefix
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -22,7 +23,10 @@ import kotlin.Int
 import kotlin.collections.List
 
 public object TaggedPropertyBagCodec : Codec<TaggedPropertyBag>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(1) + MqttRemainingLengthCodec.wireSize + PropertyEntryCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: TaggedPropertyBag, context: EncodeContext): WireSize = WireSize.exact(1) + MqttRemainingLengthCodec.sizeBehindPrefix(PropertyEntryCodec.wireSize.repeated(value.properties.size, value.properties.size), context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TaggedPropertyBag {
     val tag = buffer.readUByte()
@@ -68,7 +72,12 @@ public object TaggedPropertyBagCodec : Codec<TaggedPropertyBag>, FrameDetector {
     var __propertiesBodyBytes = 0L
     var __propertiesAllExact = true
     for (__elem in value.properties) {
-      __propertiesBodyBytes += PropertyEntryCodec.wireSize(__elem, context).fold(exact = { it }) { __propertiesAllExact = false; break }
+      val __elemRange = PropertyEntryCodec.wireSize(__elem, context)
+      if (!__elemRange.isExact) {
+        __propertiesAllExact = false
+        break
+      }
+      __propertiesBodyBytes += __elemRange.min.inWholeBytes
     }
     if (__propertiesAllExact && __propertiesBodyBytes <= Int.MAX_VALUE) {
       MqttRemainingLengthCodec.encode(buffer, __propertiesBodyBytes.toUInt(), context)
@@ -78,15 +87,6 @@ public object TaggedPropertyBagCodec : Codec<TaggedPropertyBag>, FrameDetector {
     } else {
       LengthPrefixedListEncoder.encode(buffer, BufferFactory.Default, MqttRemainingLengthCodec, value.properties, PropertyEntryCodec, context)
     }
-  }
-
-  override fun wireSize(`value`: TaggedPropertyBag, context: EncodeContext): WireSize {
-    var __propertiesBodyBytes = 0
-    for (__elem in value.properties) {
-      __propertiesBodyBytes += PropertyEntryCodec.wireSize(__elem, context).fold(exact = { it }) { return WireSize.Unknown }
-    }
-    val __propertiesSize = MqttRemainingLengthCodec.wireSize(__propertiesBodyBytes.toUInt(), context).fold(exact = { it }) { return WireSize.Unknown } + __propertiesBodyBytes
-    return WireSize.exact(1 + __propertiesSize)
   }
 
   override fun sizeHint(`value`: TaggedPropertyBag, context: EncodeContext): Int = 1

@@ -13,7 +13,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object DispatchVarintUnionMixedCodec : Codec<DispatchVarintUnion.Mixed>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(1) + QuicVarintCodec.wireSize
+
+  override fun wireSize(`value`: DispatchVarintUnion.Mixed, context: EncodeContext): WireSize = WireSize.exact(1) + QuicVarintCodec.wireSize(value.v, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DispatchVarintUnion.Mixed {
     val v = QuicVarintCodec.decode(buffer, context)
@@ -28,11 +30,6 @@ public object DispatchVarintUnionMixedCodec : Codec<DispatchVarintUnion.Mixed>, 
   ) {
     QuicVarintCodec.encode(buffer, value.v, context)
     buffer.writeByte(if (value.flag) 1.toByte() else 0.toByte())
-  }
-
-  override fun wireSize(`value`: DispatchVarintUnion.Mixed, context: EncodeContext): WireSize {
-    val __vSize = QuicVarintCodec.wireSize(value.v, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(1 + __vSize)
   }
 
   override fun sizeHint(`value`: DispatchVarintUnion.Mixed, context: EncodeContext): Int = 1

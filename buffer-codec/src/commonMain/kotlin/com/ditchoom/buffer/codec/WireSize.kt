@@ -53,6 +53,12 @@ public value class WireSize private constructor(
     /** The fewest bytes the value can take. */
     public val min: ByteCount get() = minBytes().bytes
 
+    /** Whether every value takes the same number of bytes: [min] is then the size. */
+    public val isExact: Boolean get() = tag() == TAG_EXACT
+
+    /** The size in bytes when it is exact, else whatever [otherwise] returns (usually a `return` out of the caller). */
+    public inline fun exactBytesOrElse(otherwise: () -> Int): Int = if (tag() == TAG_EXACT) minBytes().toInt() else otherwise()
+
     /**
      * The size to allocate first: the hint when one was given or composed, else [min] for an
      * unbounded size and the maximum for a bounded one. Always within the range.
@@ -75,15 +81,6 @@ public value class WireSize private constructor(
             TAG_AT_MOST -> atMost(maxBytes().bytes, likelyBytes().bytes)
             else -> between(minBytes().bytes, maxBytes().bytes, likelyBytes().bytes)
         }
-
-    /**
-     * Transitional two-branch read for the generated codecs, which move to the four-branch [fold] with
-     * the code generator: [exact] with the byte count when the size is exact, [unknown] otherwise.
-     */
-    public inline fun <R> fold(
-        exact: (bytes: Int) -> R,
-        unknown: () -> R,
-    ): R = if (tag() == TAG_EXACT) exact(minBytes().toInt()) else unknown()
 
     /**
      * The sizes of two parts written one after the other. Minimums add; maximums add, and no maximum
@@ -198,9 +195,6 @@ public value class WireSize private constructor(
         }
 
     public companion object {
-        /** Nothing is known: at least 0 bytes, no maximum. What an encoder that cannot tell reports. */
-        public val Unknown: WireSize = atLeast(ByteCount.ZERO)
-
         /** Exactly [bytes] bytes. A negative count throws [NegativeWireSizeException]. */
         public fun exact(bytes: Int): WireSize {
             if (bytes < 0) throw NegativeWireSizeException(bytes)

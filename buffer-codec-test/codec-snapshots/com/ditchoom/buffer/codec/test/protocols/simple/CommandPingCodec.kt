@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -11,8 +11,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object CommandPingCodec : Codec<Command.Ping>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object CommandPingCodec : BoundedCodec<Command.Ping>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(8)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Command.Ping {
     val ts = buffer.readLong()
@@ -26,8 +26,6 @@ public object CommandPingCodec : Codec<Command.Ping>, FrameDetector {
   ) {
     buffer.writeLong(value.ts)
   }
-
-  override fun wireSize(`value`: Command.Ping, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: Command.Ping, context: EncodeContext): Int = 8
 

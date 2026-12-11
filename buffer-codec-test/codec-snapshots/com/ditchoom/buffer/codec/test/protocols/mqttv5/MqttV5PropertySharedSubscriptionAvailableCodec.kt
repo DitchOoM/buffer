@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,9 +13,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object MqttV5PropertySharedSubscriptionAvailableCodec : Codec<MqttV5Property.SharedSubscriptionAvailable>,
+public object MqttV5PropertySharedSubscriptionAvailableCodec : BoundedCodec<MqttV5Property.SharedSubscriptionAvailable>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.SharedSubscriptionAvailable {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -31,8 +31,6 @@ public object MqttV5PropertySharedSubscriptionAvailableCodec : Codec<MqttV5Prope
     buffer.writeUByte(value.id.raw)
     buffer.writeUByte(value.value)
   }
-
-  override fun wireSize(`value`: MqttV5Property.SharedSubscriptionAvailable, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: MqttV5Property.SharedSubscriptionAvailable, context: EncodeContext): Int = 2
 

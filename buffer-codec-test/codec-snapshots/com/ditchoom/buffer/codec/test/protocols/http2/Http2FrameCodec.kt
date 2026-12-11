@@ -17,9 +17,20 @@ public class Http2FrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<Http2Frame<P>>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
-
   private val dataCodec: Http2FrameDataCodec<P> = Http2FrameDataCodec(payloadCodec)
+
+  override val wireSize: WireSize =
+      dataCodec.wireSize.or(Http2FrameSettingsCodec.wireSize).or(Http2FramePingCodec.wireSize).or(Http2FrameWindowUpdateCodec.wireSize)
+
+  override fun wireSize(`value`: Http2Frame<P>, context: EncodeContext): WireSize {
+    @Suppress("UNCHECKED_CAST")
+    return when (value) {
+      is Http2Frame.Data<*> -> dataCodec.wireSize(value as Http2Frame.Data<P>, context)
+      is Http2Frame.Settings -> Http2FrameSettingsCodec.wireSize(value, context)
+      is Http2Frame.Ping -> Http2FramePingCodec.wireSize(value, context)
+      is Http2Frame.WindowUpdate -> Http2FrameWindowUpdateCodec.wireSize(value, context)
+    }
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame<P> {
     val discriminatorPosition = buffer.position()
@@ -48,16 +59,6 @@ public class Http2FrameCodec<P : Payload>(
       is Http2Frame.Settings -> Http2FrameSettingsCodec.encode(buffer, value, context)
       is Http2Frame.Ping -> Http2FramePingCodec.encode(buffer, value, context)
       is Http2Frame.WindowUpdate -> Http2FrameWindowUpdateCodec.encode(buffer, value, context)
-    }
-  }
-
-  override fun wireSize(`value`: Http2Frame<P>, context: EncodeContext): WireSize {
-    @Suppress("UNCHECKED_CAST")
-    return when (value) {
-      is Http2Frame.Data<*> -> dataCodec.wireSize(value as Http2Frame.Data<P>, context)
-      is Http2Frame.Settings -> Http2FrameSettingsCodec.wireSize(value, context)
-      is Http2Frame.Ping -> Http2FramePingCodec.wireSize(value, context)
-      is Http2Frame.WindowUpdate -> Http2FrameWindowUpdateCodec.wireSize(value, context)
     }
   }
 

@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -15,8 +15,9 @@ import com.ditchoom.buffer.swapBytes
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object MqttV5PropertyTopicAliasCodec : Codec<MqttV5Property.TopicAlias>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object MqttV5PropertyTopicAliasCodec : BoundedCodec<MqttV5Property.TopicAlias>,
+    FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(3)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.TopicAlias {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -34,8 +35,6 @@ public object MqttV5PropertyTopicAliasCodec : Codec<MqttV5Property.TopicAlias>, 
     val valueRaw = value.value.toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valueRaw else swapBytes(valueRaw))
   }
-
-  override fun wireSize(`value`: MqttV5Property.TopicAlias, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: MqttV5Property.TopicAlias, context: EncodeContext): Int = 3
 

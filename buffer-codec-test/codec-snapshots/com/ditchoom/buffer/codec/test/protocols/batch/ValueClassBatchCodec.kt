@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -12,8 +12,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object ValueClassBatchCodec : Codec<ValueClassBatch>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object ValueClassBatchCodec : BoundedCodec<ValueClassBatch>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(2)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ValueClassBatch {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
@@ -40,8 +40,6 @@ public object ValueClassBatchCodec : Codec<ValueClassBatch>, FrameDetector {
       buffer.writeShort(((value.header.raw.toInt() and 0xFF) or ((value.tail.raw.toInt() and 0xFF) shl 8)).toShort())
     }
   }
-
-  override fun wireSize(`value`: ValueClassBatch, context: EncodeContext): WireSize = WireSize.exact(2)
 
   override fun sizeHint(`value`: ValueClassBatch, context: EncodeContext): Int = 2
 

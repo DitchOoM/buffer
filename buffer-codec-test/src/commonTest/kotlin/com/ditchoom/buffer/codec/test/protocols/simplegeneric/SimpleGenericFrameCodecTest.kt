@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
 import com.ditchoom.buffer.readUByte
@@ -88,17 +89,18 @@ class SimpleGenericFrameCodecTest {
     @Test
     fun wireSizeAggregatesDiscriminatorByte() {
         // Status body is a single UByte; the dispatcher adds the discriminator
-        // byte → Exact(2). Command carries @RemainingBytes payload → BackPatch.
+        // byte → Exact(2). Command carries @RemainingBytes payload, whose codec reports no maximum.
         assertEquals(
             WireSize.exact(2),
             codec.wireSize(SimpleGenericFrame.Status(code = 0u), EncodeContext.Empty),
         )
-        assertEquals(
-            WireSize.Unknown,
+        assertRange(
             codec.wireSize(
                 SimpleGenericFrame.Command(counter = 0u, payload = TextPayload("x")),
                 EncodeContext.Empty,
             ),
+            min = 2,
+            max = null,
         )
     }
 }

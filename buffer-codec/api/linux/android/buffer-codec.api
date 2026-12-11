@@ -586,6 +586,10 @@ public final class com/ditchoom/buffer/codec/PeekedInteger$Companion {
 	public final fun of-grq-HG0 (J)J
 }
 
+public final class com/ditchoom/buffer/codec/PrefixedSizeKt {
+	public static final fun sizeBehindPrefix-HhLb4Do (Lcom/ditchoom/buffer/codec/Codec;JLcom/ditchoom/buffer/codec/EncodeContext;)J
+}
+
 public final class com/ditchoom/buffer/codec/Prepared {
 	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/Prepared;
 	public static final fun close-impl (J)V
@@ -736,12 +740,13 @@ public final class com/ditchoom/buffer/codec/WireSize {
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (JLjava/lang/Object;)Z
 	public static final fun equals-impl0 (JJ)Z
-	public static final fun fold-impl (JLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun exactBytesOrElse-impl (JLkotlin/jvm/functions/Function0;)I
 	public static final fun fold-impl (JLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;)Ljava/lang/Object;
 	public static final fun getLikely-6dmygjs (J)J
 	public static final fun getMin-6dmygjs (J)J
 	public fun hashCode ()I
 	public static fun hashCode-impl (J)I
+	public static final fun isExact-impl (J)Z
 	public static final fun likelyBytes-impl (J)J
 	public static final fun maxBytes-impl (J)J
 	public static final fun minBytes-impl (J)J
@@ -765,7 +770,6 @@ public final class com/ditchoom/buffer/codec/WireSize$Companion {
 	public final fun between-uTOxNoI (JJJ)J
 	public final fun exact-aGmBUVs (I)J
 	public final fun exact-tPzEvnY (J)J
-	public final fun getUnknown-sJ9U0M0 ()J
 	public final fun text-fFbuUVc (ILcom/ditchoom/buffer/CharWidth;)J
 	public final fun text-fFbuUVc (ILcom/ditchoom/buffer/TextPolicy;)J
 	public final fun utf8-aGmBUVs (I)J

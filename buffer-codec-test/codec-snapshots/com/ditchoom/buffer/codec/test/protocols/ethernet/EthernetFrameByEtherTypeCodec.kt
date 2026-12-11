@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.ethernet
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,17 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object EthernetFrameByEtherTypeCodec : Codec<EthernetFrameByEtherType>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object EthernetFrameByEtherTypeCodec : BoundedCodec<EthernetFrameByEtherType>,
+    FrameDetector {
+  override val wireSize: WireSize =
+      EthernetFrameByEtherTypeIpv4Codec.wireSize.or(EthernetFrameByEtherTypeArpCodec.wireSize).or(EthernetFrameByEtherTypeVlanTagCodec.wireSize).or(EthernetFrameByEtherTypeIpv6Codec.wireSize)
+
+  override fun wireSize(`value`: EthernetFrameByEtherType, context: EncodeContext): WireSize = when (value) {
+    is EthernetFrameByEtherType.Ipv4 -> EthernetFrameByEtherTypeIpv4Codec.wireSize(value, context)
+    is EthernetFrameByEtherType.Arp -> EthernetFrameByEtherTypeArpCodec.wireSize(value, context)
+    is EthernetFrameByEtherType.VlanTag -> EthernetFrameByEtherTypeVlanTagCodec.wireSize(value, context)
+    is EthernetFrameByEtherType.Ipv6 -> EthernetFrameByEtherTypeIpv6Codec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EthernetFrameByEtherType {
     val discriminatorPosition = buffer.position()
@@ -42,13 +51,6 @@ public object EthernetFrameByEtherTypeCodec : Codec<EthernetFrameByEtherType>, F
       is EthernetFrameByEtherType.VlanTag -> EthernetFrameByEtherTypeVlanTagCodec.encode(buffer, value, context)
       is EthernetFrameByEtherType.Ipv6 -> EthernetFrameByEtherTypeIpv6Codec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: EthernetFrameByEtherType, context: EncodeContext): WireSize = when (value) {
-    is EthernetFrameByEtherType.Ipv4 -> EthernetFrameByEtherTypeIpv4Codec.wireSize(value, context)
-    is EthernetFrameByEtherType.Arp -> EthernetFrameByEtherTypeArpCodec.wireSize(value, context)
-    is EthernetFrameByEtherType.VlanTag -> EthernetFrameByEtherTypeVlanTagCodec.wireSize(value, context)
-    is EthernetFrameByEtherType.Ipv6 -> EthernetFrameByEtherTypeIpv6Codec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: EthernetFrameByEtherType, context: EncodeContext): Int = when (value) {

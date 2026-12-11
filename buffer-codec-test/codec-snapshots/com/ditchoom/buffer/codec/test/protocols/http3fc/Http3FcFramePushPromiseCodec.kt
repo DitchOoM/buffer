@@ -47,7 +47,9 @@ public object Http3FcFramePushPromiseCodec : FrameDetector {
     context: EncodeContext,
     factory: BufferFactory,
   ): ReadBuffer {
-    val __framingHeaderSize = Http3FcFrameTypeCodec.wireSize(value.frameType, context).fold(exact = { it }) { throw IllegalArgumentException("framing header codec returned an unknown wire size for PushPromise.frameType") }
+    val __framingHeaderRange = Http3FcFrameTypeCodec.wireSize(value.frameType, context)
+    if (!__framingHeaderRange.isExact) throw IllegalArgumentException("framing header codec returned an unknown wire size for PushPromise.frameType")
+    val __framingHeaderSize = __framingHeaderRange.min.inWholeBytes.toInt()
     return FramedEncoder.encode(
       factory = factory,
       framingCodec = Http3FcLengthCodec,
@@ -70,9 +72,9 @@ public object Http3FcFramePushPromiseCodec : FrameDetector {
     `value`: Http3FcFrame.PushPromise,
     context: EncodeContext,
   ) {
-    val __pushIdContent = QuicVarintCodec.wireSize(value.pushId, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __pushIdContent = QuicVarintCodec.wireSize(value.pushId, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __pushIdBytes = __pushIdContent
-    val __encodedFieldSectionContent = RawBytesCodec.wireSize(value.encodedFieldSection, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __encodedFieldSectionContent = RawBytesCodec.wireSize(value.encodedFieldSection, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __encodedFieldSectionBytes = __encodedFieldSectionContent
     val __bodyBytes = 0 + __pushIdBytes + __encodedFieldSectionBytes
     Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)

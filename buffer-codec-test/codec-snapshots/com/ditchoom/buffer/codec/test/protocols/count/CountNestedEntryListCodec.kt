@@ -11,7 +11,10 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import kotlin.Int
 
 public object CountNestedEntryListCodec : Codec<CountNestedEntryList> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      UnsignedVarIntCodec.wireSize + CountNestedEntryCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: CountNestedEntryList, context: EncodeContext): WireSize = WireSize.exact(UnsignedVarIntCodec.encodedLength(value.entries.size.toUInt())) + CountNestedEntryCodec.wireSize.repeated(value.entries.size, value.entries.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountNestedEntryList {
     val __entriesCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
@@ -32,8 +35,6 @@ public object CountNestedEntryListCodec : Codec<CountNestedEntryList> {
       CountNestedEntryCodec.encode(buffer, __elem, context)
     }
   }
-
-  override fun wireSize(`value`: CountNestedEntryList, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CountNestedEntryList, context: EncodeContext): Int {
     var __hint = 1

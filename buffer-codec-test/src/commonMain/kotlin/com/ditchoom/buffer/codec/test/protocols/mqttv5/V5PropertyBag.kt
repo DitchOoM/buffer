@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -387,7 +388,7 @@ private fun dupMsg(
  * VBI prefix is irrelevant for packet-level framing.
  */
 object V5PropertyBagCodec : Codec<V5PropertyBag> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,
@@ -602,7 +603,7 @@ object V5PropertyBagCodec : Codec<V5PropertyBag> {
     override fun wireSize(
         value: V5PropertyBag,
         context: EncodeContext,
-    ): WireSize = WireSize.Unknown
+    ): WireSize = WireSize.atLeast(0.bytes)
 
     private fun duplicate(
         position: Int,

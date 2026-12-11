@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.count
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -15,8 +15,8 @@ import com.ditchoom.buffer.swapBytes
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object CountPointCodec : Codec<CountPoint>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object CountPointCodec : BoundedCodec<CountPoint>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(3)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountPoint {
     val xRaw = buffer.readShort()
@@ -34,8 +34,6 @@ public object CountPointCodec : Codec<CountPoint>, FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) xRaw else swapBytes(xRaw))
     buffer.writeUByte(value.y)
   }
-
-  override fun wireSize(`value`: CountPoint, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: CountPoint, context: EncodeContext): Int = 3
 

@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http2
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,8 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
-public object Http2SettingCodec : Codec<Http2Setting>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object Http2SettingCodec : BoundedCodec<Http2Setting>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(6)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Setting {
     val identifierRaw = buffer.readShort()
@@ -34,8 +34,6 @@ public object Http2SettingCodec : Codec<Http2Setting>, FrameDetector {
     val valueRaw = value.value.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valueRaw else swapBytes(valueRaw))
   }
-
-  override fun wireSize(`value`: Http2Setting, context: EncodeContext): WireSize = WireSize.exact(6)
 
   override fun sizeHint(`value`: Http2Setting, context: EncodeContext): Int = 6
 

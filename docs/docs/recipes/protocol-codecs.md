@@ -597,7 +597,7 @@ The generator picks how per codec, at build time, from the field kinds:
   sizes are summed, the prefix is written, then the body. No scratch buffer
   and no allocation.
 - **A part whose size only writing reveals** (a list, a codec returning
-  `WireSize.Unknown`): that part is encoded ahead into a pooled
+  a range that is not exact): that part is encoded ahead into a pooled
   `ChainedWriteBuffer` and copied into its place once the prefix is written.
 
 There is no setting. A `wireSize` that disagrees with what `encode` wrote
@@ -1084,7 +1084,7 @@ freely.
 ```kotlin
 interface Encoder<in T> {
     fun encode(buffer: WriteBuffer, value: T, context: EncodeContext)
-    fun wireSize(value: T, context: EncodeContext): WireSize = WireSize.Unknown
+    fun wireSize(value: T, context: EncodeContext): WireSize = WireSize.atLeast(0.bytes)
 }
 
 interface Decoder<out T> {
@@ -1109,8 +1109,8 @@ sealed interface WireSize {
 
 Return `WireSize.exact(n)` from a fixed-size codec. Variable-length codecs
 (UTF-8 strings, sealed dispatch with variable variants, generic payloads)
-return `WireSize.Unknown`: the framework encodes into a `GrowableWriteBuffer`
-and patches any preceding length prefix once the body size is known.
+return a range (`WireSize.between(...)`, `atLeast(...)`): the framework encodes into pooled
+links and patches any preceding length prefix once the body size is known.
 
 A `Decoder` must not retain the buffer past `decode` — the framework releases
 the slice on return. To produce a value that outlives the decode scope, copy
@@ -1330,7 +1330,7 @@ object EnvelopeCodec : Codec<Envelope> {
 
     override fun wireSize(value: Envelope, context: EncodeContext): WireSize {
         val inner = SensorReadingCodec.wireSize(value.sensor, context)
-        return if (inner is WireSize.Exact) WireSize.exact(1 + inner.bytes) else WireSize.Unknown
+        return WireSize.exact(1) + inner
     }
 }
 ```
@@ -1567,7 +1567,7 @@ fun RiffBitmap(buffer: ReadBuffer, modifier: Modifier = Modifier) {
 ### Writing the Container
 
 Codecs with a variable-length field (here, `ImageMetadata`'s `@LengthPrefixed`
-title) report `WireSize.Unknown` from `wireSize` — their size isn't known up
+title) report a range from `wireSize` (a string is `WireSize.text(chars, policy)`) — their exact size isn't known up
 front. Encode the metadata into a scratch buffer first and measure its
 `position()`:
 

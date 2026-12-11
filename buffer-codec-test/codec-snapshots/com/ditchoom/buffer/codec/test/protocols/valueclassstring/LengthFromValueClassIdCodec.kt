@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
@@ -17,7 +18,9 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: LengthFromValueClassId, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.exact(value.len.toInt())
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LengthFromValueClassId {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
@@ -46,8 +49,6 @@ public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId>, Frame
     }
     buffer.writeText(value.payload.value, Utf8.Strict)
   }
-
-  override fun wireSize(`value`: LengthFromValueClassId, context: EncodeContext): WireSize = WireSize.exact(2 + value.len.toInt())
 
   override fun sizeHint(`value`: LengthFromValueClassId, context: EncodeContext): Int = 2 + value.payload.value.length
 

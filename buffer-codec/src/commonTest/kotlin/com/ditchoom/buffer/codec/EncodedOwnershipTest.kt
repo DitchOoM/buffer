@@ -89,10 +89,10 @@ class EncodedOwnershipTest {
     @Test
     fun theDefaultBudgetIsOneMebibyte() {
         assertEquals(1.MiB, DEFAULT_MESSAGE_BUDGET)
-        val over = assertFailsWith<EncodeTooLargeException> { FillerCodec(WireSize.Unknown).encodeOwned(1.MiB.toIntOrThrow() + 1) }
+        val over = assertFailsWith<EncodeTooLargeException> { FillerCodec(WireSize.atLeast(0.bytes)).encodeOwned(1.MiB.toIntOrThrow() + 1) }
         assertEquals(1.MiB, over.limit)
         assertEquals(1.MiB + 1.bytes, over.needed)
-        FillerCodec(WireSize.Unknown).encodeOwned(1.MiB.toIntOrThrow()).use { assertEquals(1.MiB, it.size) }
+        FillerCodec(WireSize.atLeast(0.bytes)).encodeOwned(1.MiB.toIntOrThrow()).use { assertEquals(1.MiB, it.size) }
     }
 
     @Test

@@ -106,14 +106,14 @@ public object MqttV5PacketAuthCodec : FrameDetector {
   ) {
     val __reasonCodeBytes = if (value.reasonCode != null) {
       val reasonCodeValue = value.reasonCode ?: throw WhenFieldMissingException("Auth.reasonCode", "remaining >= 1")
-      val __reasonCodeContent = V5AuthReasonCodeCodec.wireSize(reasonCodeValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      val __reasonCodeContent = V5AuthReasonCodeCodec.wireSize(reasonCodeValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       __reasonCodeContent
     } else {
       0
     }
     val __propertiesBytes = if (value.properties != null) {
       val propertiesValue = value.properties ?: throw WhenFieldMissingException("Auth.properties", "remaining >= 1")
-      val __propertiesContent = V5PropertyBagCodec.wireSize(propertiesValue, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+      val __propertiesContent = V5PropertyBagCodec.wireSize(propertiesValue, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
       __propertiesContent
     } else {
       0

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
+import com.ditchoom.buffer.codec.test.assertBoundedFrom
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -14,7 +15,7 @@ import kotlin.test.assertEquals
  * result `as WireSize.Exact` and threw `ClassCastException` on every
  * `encodeToPlatformBuffer` call.
  *
- * Contract: BackPatch-element lists report `WireSize.Unknown` (never
+ * Contract: BackPatch-element lists report a range (never
  * throw) and round-trip for empty / one / many elements. Exact-element
  * lists must NOT regress to BackPatch — `CountPrefixedListCodecTest.
  * wireSizeFixedListIsExact` pins that side.
@@ -32,7 +33,7 @@ class CountBackPatchGapsCodecTest {
                         CountSealedEntry(2u, CountBadge.Anonymous),
                     ),
             )
-        assertEquals(WireSize.Unknown, CountSealedEntryListCodec.wireSize(msg, EncodeContext.Empty))
+        assertBoundedFrom(CountSealedEntryListCodec.wireSize(msg, EncodeContext.Empty), min = 7)
     }
 
     @Test
@@ -58,7 +59,7 @@ class CountBackPatchGapsCodecTest {
     @Test
     fun taggedListWireSizeIsBackPatchNotThrow() {
         val msg = CountTaggedList(tags = listOf(CountTaggedEntry(CountTag("x"))))
-        assertEquals(WireSize.Unknown, CountTaggedListCodec.wireSize(msg, EncodeContext.Empty))
+        assertBoundedFrom(CountTaggedListCodec.wireSize(msg, EncodeContext.Empty), min = 3)
     }
 
     @Test
@@ -87,7 +88,7 @@ class CountBackPatchGapsCodecTest {
         // element to BackPatch even though CountInnerFixed is all-fixed; the
         // list must inherit BackPatch instead of CCEing on the Exact cast.
         val msg = CountNestedEntryList(entries = listOf(CountNestedEntry(CountInnerFixed(5))))
-        assertEquals(WireSize.Unknown, CountNestedEntryListCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(3), CountNestedEntryListCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test

@@ -11,7 +11,10 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object RepeatedBlocksCodec : Codec<RepeatedBlocks> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(2) + RepeatedBlockCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: RepeatedBlocks, context: EncodeContext): WireSize = WireSize.exact(2) + RepeatedBlockCodec.wireSize.repeated(value.blocks.size, value.blocks.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RepeatedBlocks {
     val streamIdRaw = buffer.readShort()
@@ -33,14 +36,6 @@ public object RepeatedBlocksCodec : Codec<RepeatedBlocks> {
     for (__elem in value.blocks) {
       RepeatedBlockCodec.encode(buffer, __elem, context)
     }
-  }
-
-  override fun wireSize(`value`: RepeatedBlocks, context: EncodeContext): WireSize {
-    var __blocksBodySize = 0
-    for (__elem in value.blocks) {
-      __blocksBodySize += RepeatedBlockCodec.wireSize(__elem, context).fold(exact = { it }) { return WireSize.Unknown }
-    }
-    return WireSize.exact(2 + __blocksBodySize)
   }
 
   override fun sizeHint(`value`: RepeatedBlocks, context: EncodeContext): Int {

@@ -10,7 +10,7 @@ import com.ditchoom.buffer.codec.annotations.ProtocolMessage
  * UTF-8 byte count.
  *
  * Validates simultaneously: signed-scalar widening ('s emitter
- * accepted only unsigned scalars), `WireSize.Unknown` emission for
+ * accepted only unsigned scalars), a range (not an exact size) for
  * the terminal String (the first stage to actually produce
  * `BackPatch`), and the prefix-peek `frameSize` walk through a
  * variable-length terminal.

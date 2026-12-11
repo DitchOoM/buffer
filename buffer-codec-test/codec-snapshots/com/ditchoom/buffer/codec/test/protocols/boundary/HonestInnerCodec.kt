@@ -9,7 +9,9 @@ import com.ditchoom.buffer.codec.WireSize
 import kotlin.Int
 
 public object HonestInnerCodec : Codec<HonestInner> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = HonestSizeCodec.wireSize
+
+  override fun wireSize(`value`: HonestInner, context: EncodeContext): WireSize = HonestSizeCodec.wireSize(value.v, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): HonestInner {
     val v = HonestSizeCodec.decode(buffer, context)
@@ -22,11 +24,6 @@ public object HonestInnerCodec : Codec<HonestInner> {
     context: EncodeContext,
   ) {
     HonestSizeCodec.encode(buffer, value.v, context)
-  }
-
-  override fun wireSize(`value`: HonestInner, context: EncodeContext): WireSize {
-    val __vSize = HonestSizeCodec.wireSize(value.v, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(0 + __vSize)
   }
 
   override fun sizeHint(`value`: HonestInner, context: EncodeContext): Int = 0

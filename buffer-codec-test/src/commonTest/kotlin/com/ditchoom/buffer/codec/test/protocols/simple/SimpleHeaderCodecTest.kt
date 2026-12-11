@@ -5,8 +5,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.PeekOutcome
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -53,11 +53,8 @@ class SimpleHeaderCodecTest {
 
     @Test
     fun wireSizeIsBackPatch() {
-        // Locked decision row 15: `@LengthPrefixed val: String` defaults to BackPatch.
-        assertEquals(
-            WireSize.Unknown,
-            SimpleHeaderCodec.wireSize(SimpleHeader(id = 1, name = "anything"), EncodeContext.Empty),
-        )
+        // The text is sized by its CharWidth, never measured: 8 chars are 8 to 24 bytes.
+        assertRange(SimpleHeaderCodec.wireSize(SimpleHeader(id = 1, name = "anything"), EncodeContext.Empty), min = 14, max = 30)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.simple
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
@@ -18,7 +19,9 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object LePacketCodec : Codec<LePacket>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: LePacket, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.exact(value.header.length)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LePacket {
     val headerRaw = buffer.readShort()
@@ -36,8 +39,6 @@ public object LePacketCodec : Codec<LePacket>, FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) headerRaw else swapBytes(headerRaw))
     buffer.writeText(value.payload, Utf8.Strict)
   }
-
-  override fun wireSize(`value`: LePacket, context: EncodeContext): WireSize = WireSize.exact(2 + value.header.length)
 
   override fun sizeHint(`value`: LePacket, context: EncodeContext): Int = 2 + value.payload.length
 

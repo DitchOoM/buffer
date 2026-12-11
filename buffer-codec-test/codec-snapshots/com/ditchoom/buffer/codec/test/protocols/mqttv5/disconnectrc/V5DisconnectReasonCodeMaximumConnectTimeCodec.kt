@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5.disconnectrc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,9 +13,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object V5DisconnectReasonCodeMaximumConnectTimeCodec : Codec<V5DisconnectReasonCode.MaximumConnectTime>,
+public object V5DisconnectReasonCodeMaximumConnectTimeCodec : BoundedCodec<V5DisconnectReasonCode.MaximumConnectTime>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(1)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.MaximumConnectTime {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
@@ -29,8 +29,6 @@ public object V5DisconnectReasonCodeMaximumConnectTimeCodec : Codec<V5Disconnect
   ) {
     buffer.writeUByte(value.id.raw)
   }
-
-  override fun wireSize(`value`: V5DisconnectReasonCode.MaximumConnectTime, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5DisconnectReasonCode.MaximumConnectTime, context: EncodeContext): Int = 1
 

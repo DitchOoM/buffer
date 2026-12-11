@@ -17,7 +17,10 @@ import kotlin.Int
 import kotlin.Short
 
 public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(2) + SignedBe32LengthCodec.wireSize + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: SignedBoundedFrame, context: EncodeContext): WireSize = WireSize.exact(2) + SignedBe32LengthCodec.wireSize(value.length, context) + BinaryDataCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SignedBoundedFrame {
     val tag = buffer.readShort()
@@ -54,8 +57,6 @@ public object SignedBoundedFrameCodec : Codec<SignedBoundedFrame>, FrameDetector
     SignedBe32LengthCodec.encode(buffer, value.length, context)
     BinaryDataCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: SignedBoundedFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SignedBoundedFrame, context: EncodeContext): Int = 2
 

@@ -49,7 +49,7 @@ class Slice11aValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.When
 
                 object IntPassthroughCodec : Codec<Int> {
-                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Int = buffer.readInt()
                     override fun encode(buffer: WriteBuffer, value: Int, context: EncodeContext) {
                         buffer.writeInt(value)
@@ -105,7 +105,7 @@ class Slice11aValidatorTest {
                 // `@UseCodec(...)` references. The v5 fixture uses the
                 // same hand-written-delegate pattern.
                 object ReasonCodeDelegateCodec : Codec<ReasonCode> {
-                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): ReasonCode =
                         ReasonCodeCodec.decode(buffer, context)
                     override fun encode(buffer: WriteBuffer, value: ReasonCode, context: EncodeContext) {

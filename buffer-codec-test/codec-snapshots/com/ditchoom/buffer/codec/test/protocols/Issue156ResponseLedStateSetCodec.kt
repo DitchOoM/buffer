@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -15,9 +15,9 @@ import com.ditchoom.buffer.writeUByte
 import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
-public object Issue156ResponseLedStateSetCodec : Codec<Issue156Response.LedStateSet>,
+public object Issue156ResponseLedStateSetCodec : BoundedCodec<Issue156Response.LedStateSet>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(3)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Issue156Response.LedStateSet {
     val ledId = buffer.readUByte()
@@ -33,8 +33,6 @@ public object Issue156ResponseLedStateSetCodec : Codec<Issue156Response.LedState
     buffer.writeUByte(value.ledId)
     buffer.writeUShort(value.duty)
   }
-
-  override fun wireSize(`value`: Issue156Response.LedStateSet, context: EncodeContext): WireSize = WireSize.exact(3)
 
   override fun sizeHint(`value`: Issue156Response.LedStateSet, context: EncodeContext): Int = 3
 

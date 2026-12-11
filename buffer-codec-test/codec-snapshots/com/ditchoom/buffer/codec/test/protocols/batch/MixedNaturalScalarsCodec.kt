@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -12,8 +12,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object MixedNaturalScalarsCodec : Codec<MixedNaturalScalars>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object MixedNaturalScalarsCodec : BoundedCodec<MixedNaturalScalars>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(8)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MixedNaturalScalars {
     val __batch1 = buffer.readLong()
@@ -46,8 +46,6 @@ public object MixedNaturalScalarsCodec : Codec<MixedNaturalScalars>, FrameDetect
       buffer.writeLong((value.flags.toLong() and 0xFFL) or ((value.tag.toLong() and 0xFFL) shl 8) or ((value.length.toLong() and 0xFFFFL) shl 16) or ((value.checksum.toLong() and 0xFFFFFFFFL) shl 32))
     }
   }
-
-  override fun wireSize(`value`: MixedNaturalScalars, context: EncodeContext): WireSize = WireSize.exact(8)
 
   override fun sizeHint(`value`: MixedNaturalScalars, context: EncodeContext): Int = 8
 

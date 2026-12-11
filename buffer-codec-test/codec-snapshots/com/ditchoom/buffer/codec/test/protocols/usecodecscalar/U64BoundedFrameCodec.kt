@@ -18,7 +18,10 @@ import kotlin.Short
 import kotlin.ULong
 
 public object U64BoundedFrameCodec : Codec<U64BoundedFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(2) + Be64LengthCodec.wireSize + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: U64BoundedFrame, context: EncodeContext): WireSize = WireSize.exact(2) + Be64LengthCodec.wireSize(value.length, context) + BinaryDataCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): U64BoundedFrame {
     val tag = buffer.readShort()
@@ -55,8 +58,6 @@ public object U64BoundedFrameCodec : Codec<U64BoundedFrame>, FrameDetector {
     Be64LengthCodec.encode(buffer, value.length, context)
     BinaryDataCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: U64BoundedFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: U64BoundedFrame, context: EncodeContext): Int = 2
 

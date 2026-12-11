@@ -16,7 +16,9 @@ import kotlin.UShort
 public class CommandFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<CommandFrame<P>> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(6) + payloadCodec.wireSize
+
+  override fun wireSize(`value`: CommandFrame<P>, context: EncodeContext): WireSize = WireSize.exact(6) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CommandFrame<P> {
     val __batch1Raw = buffer.readInt()
@@ -46,8 +48,6 @@ public class CommandFrameCodec<P : Payload>(
     val checksumRaw = value.checksum.toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) checksumRaw else swapBytes(checksumRaw))
   }
-
-  override fun wireSize(`value`: CommandFrame<P>, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: CommandFrame<P>, context: EncodeContext): Int = 6
 

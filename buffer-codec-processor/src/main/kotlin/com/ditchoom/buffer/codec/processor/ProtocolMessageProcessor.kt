@@ -133,6 +133,7 @@ class ProtocolMessageProcessor(
                     return emptyList()
                 }
 
+        val sizes = SizeGraph(resolver)
         val deferred = mutableListOf<KSAnnotated>()
         val symbols = resolver.getSymbolsWithAnnotation(PROTOCOL_MESSAGE_QNAME)
         for (symbol in symbols) {
@@ -146,7 +147,7 @@ class ProtocolMessageProcessor(
                 validateDispatchOnSealed(symbol)
                 validateFramedBy(symbol)
                 validateForwardCompatible(symbol)
-                emitter.tryEmit(symbol)
+                emitter.tryEmit(symbol, sizes)
                 continue
             }
             // Issue #150 — `@ProtocolMessage data object` / `object`. No
@@ -175,7 +176,7 @@ class ProtocolMessageProcessor(
                     continue
                 }
                 validateFramedBy(symbol)
-                emitter.tryEmit(symbol)
+                emitter.tryEmit(symbol, sizes)
                 continue
             }
             val ctor = symbol.primaryConstructor ?: continue
@@ -208,7 +209,7 @@ class ProtocolMessageProcessor(
             validatePayloadTypeParameter(symbol, ctor.parameters)
             validateRemainingBytesTrailers(symbol, ctor.parameters)
             validateRemainingBytesElementType(symbol, ctor.parameters)
-            emitter.tryEmit(symbol)
+            emitter.tryEmit(symbol, sizes)
         }
         return deferred
     }

@@ -22,7 +22,9 @@ import kotlin.UByte
 import kotlin.UInt
 
 public object WideLengthDeferredFrameCodec : Codec<WideLengthDeferredFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(5) + TextPayloadCodec.wireSize
+
+  override fun wireSize(`value`: WideLengthDeferredFrame, context: EncodeContext): WireSize = WireSize.exact(5) + TextPayloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WideLengthDeferredFrame {
     val payloadLength = buffer.readUInt()
@@ -62,8 +64,6 @@ public object WideLengthDeferredFrameCodec : Codec<WideLengthDeferredFrame>, Fra
     buffer.writeUByte(value.flags)
     TextPayloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: WideLengthDeferredFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WideLengthDeferredFrame, context: EncodeContext): Int = 5
 

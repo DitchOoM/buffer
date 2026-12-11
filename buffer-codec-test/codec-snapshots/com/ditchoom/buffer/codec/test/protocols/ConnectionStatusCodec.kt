@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,8 +14,16 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object ConnectionStatusCodec : Codec<ConnectionStatus>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object ConnectionStatusCodec : BoundedCodec<ConnectionStatus>, FrameDetector {
+  override val wireSize: WireSize =
+      WireSize.exact(1) + ConnectionStatusDisconnectedCodec.wireSize.or(ConnectionStatusConnectingCodec.wireSize).or(ConnectionStatusConnectedCodec.wireSize).or(ConnectionStatusFailedCodec.wireSize)
+
+  override fun wireSize(`value`: ConnectionStatus, context: EncodeContext): WireSize = when (value) {
+    is ConnectionStatus.Disconnected -> WireSize.exact(1) + ConnectionStatusDisconnectedCodec.wireSize(value, context)
+    is ConnectionStatus.Connecting -> WireSize.exact(1) + ConnectionStatusConnectingCodec.wireSize(value, context)
+    is ConnectionStatus.Connected -> WireSize.exact(1) + ConnectionStatusConnectedCodec.wireSize(value, context)
+    is ConnectionStatus.Failed -> WireSize.exact(1) + ConnectionStatusFailedCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConnectionStatus {
     val discriminatorPosition = buffer.position()
@@ -54,13 +62,6 @@ public object ConnectionStatusCodec : Codec<ConnectionStatus>, FrameDetector {
         ConnectionStatusFailedCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: ConnectionStatus, context: EncodeContext): WireSize = when (value) {
-    is ConnectionStatus.Disconnected -> WireSize.exact(1)
-    is ConnectionStatus.Connecting -> WireSize.exact(2)
-    is ConnectionStatus.Connected -> WireSize.exact(1)
-    is ConnectionStatus.Failed -> WireSize.exact(1)
   }
 
   override fun sizeHint(`value`: ConnectionStatus, context: EncodeContext): Int = 1 + when (value) {

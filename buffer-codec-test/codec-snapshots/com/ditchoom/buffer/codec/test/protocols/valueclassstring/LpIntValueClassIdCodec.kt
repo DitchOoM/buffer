@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
@@ -19,7 +20,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object LpIntValueClassIdCodec : Codec<LpIntValueClassId>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(4) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: LpIntValueClassId, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.text(value.id.hex.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpIntValueClassId {
     val idPrefixRaw = buffer.readInt()
@@ -48,8 +51,6 @@ public object LpIntValueClassIdCodec : Codec<LpIntValueClassId>, FrameDetector {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefix.toInt() else swapBytes(idPrefix.toInt()))
     buffer.position(idEndPosition)
   }
-
-  override fun wireSize(`value`: LpIntValueClassId, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: LpIntValueClassId, context: EncodeContext): Int = 4 + value.id.hex.length
 

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -12,15 +13,15 @@ interface Encoder<in T> {
         context: EncodeContext,
     )
 
-    /** Reports the on-wire byte size. Defaults to [WireSize.Unknown]. */
+    /** Reports the on-wire byte size. Defaults to [WireSize.atLeast] zero bytes: nothing known. */
     fun wireSize(
         value: T,
         context: EncodeContext,
-    ): WireSize = WireSize.Unknown
+    ): WireSize = WireSize.atLeast(ByteCount.ZERO)
 
     /**
      * Starting-capacity hint consulted by `encodeToPlatformBuffer` when
-     * [wireSize] reports [WireSize.Unknown]. A cheap lower-bound guess —
+     * [wireSize] is not exact. A cheap lower-bound guess —
      * NOT a contract: under-hinting costs grow-and-retry doublings (the
      * pre-hint behavior), over-hinting costs one-time allocation slack;
      * neither affects the encoded bytes.
@@ -112,7 +113,7 @@ interface FrameDetector {
  * ## Size
  *
  * [wireSize] is the range of the *type*: every value encodes inside it. It is abstract, so a codec
- * always says what it knows (a codec that knows nothing says [WireSize.Unknown]). `wireSize(value)`
+ * always says what it knows (a codec that knows nothing says `WireSize.atLeast(0.bytes)`). `wireSize(value)`
  * narrows it to one value and must be O(1): it may read a length or a flag, never scan text or
  * compress. The range drives both directions: an encoder sizes its first link and runs the
  * [encodeIfFits] check from it, and a decoder waits for [WireSize.min] bytes before trying and

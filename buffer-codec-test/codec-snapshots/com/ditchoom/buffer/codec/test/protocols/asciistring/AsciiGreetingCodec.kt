@@ -19,7 +19,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object AsciiGreetingCodec : Codec<AsciiGreeting>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + AsciiStringCodec.wireSize
+
+  override fun wireSize(`value`: AsciiGreeting, context: EncodeContext): WireSize = WireSize.exact(2) + AsciiStringCodec.wireSize(value.command, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): AsciiGreeting {
     val commandPrefixRaw = buffer.readShort()
@@ -56,11 +58,6 @@ public object AsciiGreetingCodec : Codec<AsciiGreeting>, FrameDetector {
     val commandPrefix = commandByteCount.toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) commandPrefix.toShort() else swapBytes(commandPrefix.toShort()))
     buffer.position(commandEndPosition)
-  }
-
-  override fun wireSize(`value`: AsciiGreeting, context: EncodeContext): WireSize {
-    val __commandSize = 2 + AsciiStringCodec.wireSize(value.command, context).fold(exact = { it }) { return WireSize.Unknown }
-    return WireSize.exact(0 + __commandSize)
   }
 
   override fun sizeHint(`value`: AsciiGreeting, context: EncodeContext): Int = 2

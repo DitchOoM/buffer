@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
@@ -141,9 +142,9 @@ class UseCodecScalarCodecTest {
 
     @Test
     fun boundedFrameWireSizeIsBackPatch() {
-        // Conservative collapse — runtime-Exact composition is a follow-on.
+        // The tag and the 4-byte length are fixed; the empty payload is the codec's own exact zero.
         assertEquals(
-            WireSize.Unknown,
+            WireSize.exact(6),
             BoundedFrameCodec.wireSize(BoundedFrame(0, 0u, BinaryData(byteArrayOf())), EncodeContext.Empty),
         )
     }

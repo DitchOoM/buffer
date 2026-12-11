@@ -199,7 +199,7 @@ class CompanionPeekReachabilityTest {
             import com.ditchoom.buffer.codec.WireSize
 
             object MyLengthCodec : BoundingLengthCodec<UInt> {
-                override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                 override val maxWireSize: Int = 4
                 override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt =
                     buffer.readInt().toUInt()
@@ -218,7 +218,7 @@ class CompanionPeekReachabilityTest {
             class MyPayload(val raw: UByte) : Payload
 
             class MyPayloadCodec : com.ditchoom.buffer.codec.Codec<MyPayload> {
-                override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                 override fun decode(
                     buffer: com.ditchoom.buffer.ReadBuffer,
                     context: com.ditchoom.buffer.codec.DecodeContext,

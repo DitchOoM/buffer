@@ -45,7 +45,9 @@ public object Http3FcFrameExtensionCodec : FrameDetector {
     context: EncodeContext,
     factory: BufferFactory,
   ): ReadBuffer {
-    val __framingHeaderSize = Http3FcFrameTypeCodec.wireSize(value.frameType, context).fold(exact = { it }) { throw IllegalArgumentException("framing header codec returned an unknown wire size for Extension.frameType") }
+    val __framingHeaderRange = Http3FcFrameTypeCodec.wireSize(value.frameType, context)
+    if (!__framingHeaderRange.isExact) throw IllegalArgumentException("framing header codec returned an unknown wire size for Extension.frameType")
+    val __framingHeaderSize = __framingHeaderRange.min.inWholeBytes.toInt()
     return FramedEncoder.encode(
       factory = factory,
       framingCodec = Http3FcLengthCodec,
@@ -67,7 +69,7 @@ public object Http3FcFrameExtensionCodec : FrameDetector {
     `value`: Http3FcFrame.Extension,
     context: EncodeContext,
   ) {
-    val __payloadContent = RawBytesCodec.wireSize(value.payload, context).fold(exact = { it }) { return encodeIntoStaged(buffer, value, context) }
+    val __payloadContent = RawBytesCodec.wireSize(value.payload, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
     val __payloadBytes = __payloadContent
     val __bodyBytes = 0 + __payloadBytes
     Http3FcFrameTypeCodec.encode(buffer, value.frameType, context)

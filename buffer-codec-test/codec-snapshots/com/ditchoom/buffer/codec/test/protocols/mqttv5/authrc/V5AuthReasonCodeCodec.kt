@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5.authrc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -12,8 +12,15 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
-public object V5AuthReasonCodeCodec : Codec<V5AuthReasonCode>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object V5AuthReasonCodeCodec : BoundedCodec<V5AuthReasonCode>, FrameDetector {
+  override val wireSize: WireSize =
+      V5AuthReasonCodeSuccessCodec.wireSize.or(V5AuthReasonCodeContinueAuthenticationCodec.wireSize).or(V5AuthReasonCodeReAuthenticateCodec.wireSize)
+
+  override fun wireSize(`value`: V5AuthReasonCode, context: EncodeContext): WireSize = when (value) {
+    is V5AuthReasonCode.Success -> V5AuthReasonCodeSuccessCodec.wireSize(value, context)
+    is V5AuthReasonCode.ContinueAuthentication -> V5AuthReasonCodeContinueAuthenticationCodec.wireSize(value, context)
+    is V5AuthReasonCode.ReAuthenticate -> V5AuthReasonCodeReAuthenticateCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5AuthReasonCode {
     val discriminatorPosition = buffer.position()
@@ -40,12 +47,6 @@ public object V5AuthReasonCodeCodec : Codec<V5AuthReasonCode>, FrameDetector {
       is V5AuthReasonCode.ContinueAuthentication -> V5AuthReasonCodeContinueAuthenticationCodec.encode(buffer, value, context)
       is V5AuthReasonCode.ReAuthenticate -> V5AuthReasonCodeReAuthenticateCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: V5AuthReasonCode, context: EncodeContext): WireSize = when (value) {
-    is V5AuthReasonCode.Success -> V5AuthReasonCodeSuccessCodec.wireSize(value, context)
-    is V5AuthReasonCode.ContinueAuthentication -> V5AuthReasonCodeContinueAuthenticationCodec.wireSize(value, context)
-    is V5AuthReasonCode.ReAuthenticate -> V5AuthReasonCodeReAuthenticateCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: V5AuthReasonCode, context: EncodeContext): Int = when (value) {

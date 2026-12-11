@@ -60,7 +60,9 @@ public object Http3FcFrameCodec : FrameDetector {
     is Http3FcFrame.Extension -> Http3FcFrameExtensionCodec.encode(value, context, factory)
     is Http3FcFrame.Unknown -> {
       val __fcHeader = Http3FcFrameType(value.opcode)
-      val __fcHeaderSize = Http3FcFrameTypeCodec.wireSize(__fcHeader, context).fold(exact = { it }) { throw IllegalArgumentException("discriminator codec returned an unknown wire size for the preserved opcode") }
+      val __fcHeaderRange = Http3FcFrameTypeCodec.wireSize(__fcHeader, context)
+      if (!__fcHeaderRange.isExact) throw IllegalArgumentException("discriminator codec returned an unknown wire size for the preserved opcode")
+      val __fcHeaderSize = __fcHeaderRange.min.inWholeBytes.toInt()
       FramedEncoder.encode(
         factory = factory,
         framingCodec = Http3FcLengthCodec,

@@ -312,7 +312,7 @@ class EmitterDiagnosticsValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.UseCodec
 
                 object Bound1 : BoundingLengthCodec<Int> {
-                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override val maxWireSize: Int = 4
                     override fun applyBound(buffer: ReadBuffer, decodedValue: Int) {
                         buffer.setLimit(buffer.position() + decodedValue)
@@ -325,7 +325,7 @@ class EmitterDiagnosticsValidatorTest {
                 }
 
                 object Bound2 : BoundingLengthCodec<Int> {
-                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override val maxWireSize: Int = 4
                     override fun applyBound(buffer: ReadBuffer, decodedValue: Int) {
                         buffer.setLimit(buffer.position() + decodedValue)
@@ -394,7 +394,7 @@ class EmitterDiagnosticsValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.WireOrder
 
                 object IntCodec : Codec<Int> {
-                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Int = buffer.readInt()
                     override fun encode(buffer: WriteBuffer, value: Int, context: EncodeContext) {
                         buffer.writeInt(value)

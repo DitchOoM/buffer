@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,8 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object V5SubscriptionOptionsCodec : Codec<V5SubscriptionOptions>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object V5SubscriptionOptionsCodec : BoundedCodec<V5SubscriptionOptions>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(1)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5SubscriptionOptions {
     val raw = buffer.readUByte()
@@ -28,8 +28,6 @@ public object V5SubscriptionOptionsCodec : Codec<V5SubscriptionOptions>, FrameDe
   ) {
     buffer.writeUByte(value.raw)
   }
-
-  override fun wireSize(`value`: V5SubscriptionOptions, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5SubscriptionOptions, context: EncodeContext): Int = 1
 

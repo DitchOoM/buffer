@@ -3,7 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -15,8 +15,10 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 import kotlin.UInt
 
-public object SandwichBatchCodec : Codec<SandwichBatch>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object SandwichBatchCodec : BoundedCodec<SandwichBatch>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(9) + (WireSize.exact(4)).or(WireSize.exact(0))
+
+  override fun wireSize(`value`: SandwichBatch, context: EncodeContext): WireSize = WireSize.exact(9) + value.middle.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(4) }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SandwichBatch {
     val __batch1Raw = buffer.readInt()
@@ -53,8 +55,6 @@ public object SandwichBatchCodec : Codec<SandwichBatch>, FrameDetector {
     val __batch4 = ((value.c.toInt() and 0xFFFF) shl 16) or (value.d.toInt() and 0xFFFF)
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch4 else swapBytes(__batch4))
   }
-
-  override fun wireSize(`value`: SandwichBatch, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: SandwichBatch, context: EncodeContext): Int = 9
 

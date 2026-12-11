@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.enums
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -15,8 +15,10 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object TaggedCodec : Codec<Tagged>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object TaggedCodec : BoundedCodec<Tagged>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(1) + UnsignedVarIntCodec.wireSize
+
+  override fun wireSize(`value`: Tagged, context: EncodeContext): WireSize = WireSize.exact(1) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.level.ordinal.toUInt()))
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Tagged {
     val __levelOrdinal = UnsignedVarIntCodec.decode(buffer, context).toInt()
@@ -32,11 +34,6 @@ public object TaggedCodec : Codec<Tagged>, FrameDetector {
   ) {
     UnsignedVarIntCodec.encode(buffer, value.level.ordinal.toUInt(), context)
     buffer.writeUByte(value.id)
-  }
-
-  override fun wireSize(`value`: Tagged, context: EncodeContext): WireSize {
-    val __levelSize = UnsignedVarIntCodec.encodedLength(value.level.ordinal.toUInt())
-    return WireSize.exact(1 + __levelSize)
   }
 
   override fun sizeHint(`value`: Tagged, context: EncodeContext): Int = 2

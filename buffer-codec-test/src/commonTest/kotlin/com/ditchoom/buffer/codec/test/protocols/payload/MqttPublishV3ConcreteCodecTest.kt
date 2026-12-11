@@ -5,8 +5,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
-import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.assertNotAFrameDetector
+import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -138,7 +138,7 @@ class MqttPublishV3ConcreteCodecTest {
         // the user codec itself returns Exact (JpegImageCodec does).
         // Promotion to runtime-Exact is a follow-on with a vector that
         // measurably benefits.
-        assertEquals(WireSize.Unknown, MqttPublishV3ConcreteCodec.wireSize(msg, EncodeContext.Empty))
+        assertRange(MqttPublishV3ConcreteCodec.wireSize(msg, EncodeContext.Empty), min = 10, max = 12)
     }
 
     @Test

@@ -99,7 +99,7 @@ class WireSizeTest {
         assertEquals(Parts("atLeast", 0, -1, 0), parts(WireSize.atMost(boundary)))
         assertEquals(Parts("atLeast", limit, -1, limit), parts(WireSize.atLeast(boundary)))
         assertEquals(Parts("atLeast", limit, -1, limit), parts(WireSize.between(boundary, boundary + 1.bytes)))
-        assertEquals(WireSize.Unknown, WireSize.atMost(ByteCount.MAX))
+        assertEquals(WireSize.atLeast(0.bytes), WireSize.atMost(ByteCount.MAX))
     }
 
     @Test
@@ -181,7 +181,7 @@ class WireSizeTest {
         )
         assertEquals(Parts("atLeast", 5, -1, 5), parts(WireSize.exact(2) + WireSize.atLeast(3.bytes)))
         assertEquals(Parts("atMost", 0, 9, 9), parts(WireSize.atMost(4.bytes) + WireSize.atMost(5.bytes)))
-        assertEquals(Parts("atLeast", 0, -1, 0), parts(WireSize.exact(0) + WireSize.Unknown))
+        assertEquals(Parts("atLeast", 0, -1, 0), parts(WireSize.exact(0) + WireSize.atLeast(0.bytes)))
         // 200 MiB is held exactly; two of them pass 256 MiB: the maximum goes, the minimum is lowered to the limit.
         val big = WireSize.exact(200.MiB)
         assertEquals(Parts("exact", 200L * 1024 * 1024, 200L * 1024 * 1024, 200L * 1024 * 1024), parts(big))
@@ -202,7 +202,7 @@ class WireSizeTest {
         assertEquals(Parts("between", 4, 20, 20), parts(WireSize.exact(4).repeated(1, 5)))
         assertEquals(Parts("atLeast", 8, -1, 8), parts(WireSize.exact(4).repeatedAtLeast(2)))
         assertEquals(Parts("atMost", 0, 20, 20), parts(WireSize.exact(4).repeated(0, 5)))
-        assertEquals(WireSize.exact(0), WireSize.Unknown.repeated(0, 0))
+        assertEquals(WireSize.exact(0), WireSize.atLeast(0.bytes).repeated(0, 0))
         assertEquals(WireSize.exact(0), WireSize.exact(0).repeatedAtLeast(3))
         assertEquals(Parts("atLeast", limit, -1, limit), parts(WireSize.exact(1.MiB - 1.bytes) * 300))
         assertEquals(-1, assertFailsWith<InvalidRepeatCountException> { WireSize.exact(1) * -1 }.minCount)
@@ -275,10 +275,12 @@ class WireSizeTest {
     }
 
     @Test
-    fun legacyFoldReadsExactOnly() {
-        assertEquals(8, WireSize.exact(8).fold(exact = { it }, unknown = { -1 }))
-        assertEquals(-1, WireSize.atMost(8.bytes).fold(exact = { it }, unknown = { -1 }))
-        assertEquals(-1, WireSize.Unknown.fold(exact = { it }) { -1 })
+    fun isExactIsTrueOnlyForTheExactForm() {
+        assertEquals(true, WireSize.exact(8).isExact)
+        assertEquals(false, WireSize.atMost(8.bytes).isExact)
+        assertEquals(false, WireSize.atLeast(0.bytes).isExact)
+        assertEquals(false, WireSize.between(1.bytes, 8.bytes).isExact)
+        assertEquals(true, WireSize.between(8.bytes, 8.bytes).isExact)
         assertEquals(-1, assertFailsWith<NegativeWireSizeException> { WireSize.exact(-1) }.count)
     }
 

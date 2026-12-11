@@ -18,7 +18,9 @@ import kotlin.Int
 import kotlin.UShort
 
 public object ShortReadFrameCodec : Codec<ShortReadFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + ShortReadPayloadCodec.wireSize
+
+  override fun wireSize(`value`: ShortReadFrame, context: EncodeContext): WireSize = WireSize.exact(2) + ShortReadPayloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ShortReadFrame {
     val payloadLength = buffer.readUShort()
@@ -53,8 +55,6 @@ public object ShortReadFrameCodec : Codec<ShortReadFrame>, FrameDetector {
     buffer.writeUShort(value.payloadLength)
     ShortReadPayloadCodec.encode(buffer, value.payload, context)
   }
-
-  override fun wireSize(`value`: ShortReadFrame, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: ShortReadFrame, context: EncodeContext): Int = 2
 

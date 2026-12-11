@@ -13,7 +13,9 @@ import kotlin.Int
 import kotlin.UInt
 
 public object PngChunkCodec : Codec<PngChunk> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(12) + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: PngChunk, context: EncodeContext): WireSize = WireSize.exact(12) + BinaryDataCodec.wireSize(value.data, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PngChunk {
     val __batch1Raw = buffer.readLong()
@@ -43,8 +45,6 @@ public object PngChunkCodec : Codec<PngChunk> {
     val crcRaw = value.crc.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) crcRaw else swapBytes(crcRaw))
   }
-
-  override fun wireSize(`value`: PngChunk, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: PngChunk, context: EncodeContext): Int = 12
 

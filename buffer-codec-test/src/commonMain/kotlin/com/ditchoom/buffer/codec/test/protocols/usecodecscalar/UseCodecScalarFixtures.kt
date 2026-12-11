@@ -21,7 +21,7 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * <scalar>` (no framing annotation) against:
  *   - a plain `Codec<UInt>` user codec ([ZigZagUIntCodec]) — non-bounding
  *     emit path: `decode` reads via the codec, `encode` writes via the
- *     codec, `wireSize` collapses to `WireSize.Unknown`,
+ *     codec, `wireSize` is the user codec's own range,
  *     `frameSize` to `FrameSize.Unframed`. No try/finally wrapping.
  *   - a `BoundingLengthCodec<UInt>` user codec ([Le32LengthCodec]) — the
  *     bounding emit path: outer limit captured into `__lengthOuterLimit`

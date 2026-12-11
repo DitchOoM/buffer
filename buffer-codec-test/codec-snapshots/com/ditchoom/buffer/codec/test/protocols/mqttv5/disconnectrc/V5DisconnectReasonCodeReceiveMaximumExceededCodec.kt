@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5.disconnectrc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -13,9 +13,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object V5DisconnectReasonCodeReceiveMaximumExceededCodec : Codec<V5DisconnectReasonCode.ReceiveMaximumExceeded>,
+public object V5DisconnectReasonCodeReceiveMaximumExceededCodec : BoundedCodec<V5DisconnectReasonCode.ReceiveMaximumExceeded>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(1)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.ReceiveMaximumExceeded {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
@@ -29,8 +29,6 @@ public object V5DisconnectReasonCodeReceiveMaximumExceededCodec : Codec<V5Discon
   ) {
     buffer.writeUByte(value.id.raw)
   }
-
-  override fun wireSize(`value`: V5DisconnectReasonCode.ReceiveMaximumExceeded, context: EncodeContext): WireSize = WireSize.exact(1)
 
   override fun sizeHint(`value`: V5DisconnectReasonCode.ReceiveMaximumExceeded, context: EncodeContext): Int = 1
 

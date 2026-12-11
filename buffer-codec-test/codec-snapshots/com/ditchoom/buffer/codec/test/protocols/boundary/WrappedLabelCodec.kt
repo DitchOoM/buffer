@@ -4,7 +4,8 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -19,8 +20,10 @@ import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object WrappedLabelCodec : Codec<WrappedLabel>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object WrappedLabelCodec : BoundedCodec<WrappedLabel>, FrameDetector {
+  override val wireSize: WireSize = WireSize.exact(2) + WireSize.atMost(65_535.bytes)
+
+  override fun wireSize(`value`: WrappedLabel, context: EncodeContext): WireSize = WireSize.exact(2) + WireSize.text(value.label.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WrappedLabel {
     val labelPrefixRaw = buffer.readShort()
@@ -49,8 +52,6 @@ public object WrappedLabelCodec : Codec<WrappedLabel>, FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) labelPrefix.toShort() else swapBytes(labelPrefix.toShort()))
     buffer.position(labelEndPosition)
   }
-
-  override fun wireSize(`value`: WrappedLabel, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: WrappedLabel, context: EncodeContext): Int = 2 + value.label.length
 

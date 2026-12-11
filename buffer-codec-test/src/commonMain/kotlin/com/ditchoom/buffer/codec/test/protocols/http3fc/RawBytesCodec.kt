@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.http3fc
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ViewCodec
@@ -22,7 +23,7 @@ import com.ditchoom.buffer.readBytes
  * when the decoded value outlives the frame buffer.
  */
 object RawBytesCodec : ViewCodec<ReadBuffer> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,

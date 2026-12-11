@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.codec.test.protocols.boundary
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -20,7 +22,10 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object BigTailCodec : Codec<BigTail>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(6) + WireSize.atMost(65_535.bytes) + WireSize.atLeast(ByteCount.ZERO)
+
+  override fun wireSize(`value`: BigTail, context: EncodeContext): WireSize = WireSize.exact(6) + WireSize.text(value.a.length, Utf8.Strict) + WireSize.text(value.b.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigTail {
     val aPrefixRaw = buffer.readShort()
@@ -66,8 +71,6 @@ public object BigTailCodec : Codec<BigTail>, FrameDetector {
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bPrefix.toInt() else swapBytes(bPrefix.toInt()))
     buffer.position(bEndPosition)
   }
-
-  override fun wireSize(`value`: BigTail, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: BigTail, context: EncodeContext): Int = 6 + value.a.length + value.b.length
 

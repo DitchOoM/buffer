@@ -342,123 +342,8 @@ internal fun buildDispatchEncodeFun(shape: DispatchShape): FunSpec {
 }
 
 /**
- * THE unified NON-framed dispatch wireSize builder. Reproduces the
- * (now-removed) simple-@PacketType and non-framed @DispatchOn wireSize
- * output byte-for-byte by forking on [Discriminator] ownership — the
- * discriminator-counted-once invariant (plan risk #1).
- *
- * - [DiscriminatorOwnership.ConsumedByDispatcher] (FixedByte): the
- *   DISPATCHER aggregates the discriminator byte — `1 +` the variant body
- *   size. Per variant, fork on [VariantWireSize]: LiteralExact →
- *   `Exact(1 + bytes)`, RuntimeExact → runtime `Exact(1 + inner)`, BackPatch
- *   → `BackPatch`. Delegated is unreachable here (FixedByte variants are
- *   classified concretely).
- * - [DiscriminatorOwnership.ReReadByVariant] (ValueClass): the dispatcher
- *   PURE-DELEGATES (NO `1 +`) — the variant already counts its self-framed
- *   re-read discriminator. `variant.wireSize` is ignored (it's Delegated).
- *   Generic variants get star-projected `is X<*>` branches, a `value as X<P>`
- *   cast, and the function gets `@Suppress("UNCHECKED_CAST")` when any
- *   variant is generic (plan risk #5).
- *
- * Does NOT cover the framed (`@FramedBy`) dispatchers — those OMIT wireSize
- * entirely (plan risk #6); this builder is only routed at the non-framed
- * call sites.
- */
-internal fun buildDispatchWireSizeFun(shape: DispatchShape): FunSpec {
-    val parentTypeRef = shape.parentTypeRef()
-    val body = CodeBlock.builder()
-
-    when (shape.discriminator.ownership) {
-        DiscriminatorOwnership.ConsumedByDispatcher -> {
-            body.beginControlFlow("return when (value)")
-            for (variant in shape.variants) {
-                // Generic variants (a `<P : Payload>` parent under simple
-                // @PacketType) need the star-projected `is X<*>` branch so
-                // the runtime match succeeds. For monomorphic shapes
-                // `branchTypeName` is the bare class, so existing output is
-                // unchanged. A generic variant always carries
-                // `@RemainingBytes val: P`, which classifyVariantWireSize
-                // maps to BackPatch — so the RuntimeExact static-codec call
-                // below is only ever reached by monomorphic variants.
-                val branchType = variant.branchTypeName(shape.genericity)
-                when (val ws = variant.wireSize) {
-                    is VariantWireSize.LiteralExact ->
-                        body.addStatement(
-                            "is %T -> %T.exact(%L)",
-                            branchType,
-                            WIRE_SIZE_CN,
-                            1 + ws.bytes,
-                        )
-                    is VariantWireSize.Unknown ->
-                        body.addStatement(
-                            "is %T -> %T.Unknown",
-                            branchType,
-                            WIRE_SIZE_CN,
-                        )
-                    is VariantWireSize.RuntimeExact -> {
-                        // The variant's wireSize is Exact in the common case,
-                        // but a runtime-probed shape (e.g. a `@Count` list
-                        // whose elements turn out BackPatch) may degrade —
-                        // forward BackPatch instead of casting (a cast threw
-                        // ClassCastException on every encode).
-                        body.addStatement(
-                            "is %T -> %L.wireSize(value, context).fold(exact = { %T.exact(1 + it) }, unknown = { %T.Unknown })",
-                            branchType,
-                            variant.codecReceiver(),
-                            WIRE_SIZE_CN,
-                            WIRE_SIZE_CN,
-                        )
-                    }
-                    // Delegated is produced only by the @DispatchOn adapter
-                    // (ReReadByVariant). ConsumedByDispatcher variants are
-                    // always classified concretely, so this is unreachable.
-                    VariantWireSize.Delegated ->
-                        error("ConsumedByDispatcher variant ${variant.simpleName} is never Delegated")
-                }
-            }
-            body.endControlFlow()
-        }
-        DiscriminatorOwnership.ReReadByVariant -> {
-            val anyGeneric =
-                shape.variants.any { it.codecRef is VariantCodecRef.GenericInstance }
-            if (anyGeneric) {
-                body.add("@Suppress(%S)\n", "UNCHECKED_CAST")
-            }
-            body.beginControlFlow("return when (value)")
-            for (variant in shape.variants) {
-                val branchType = variant.branchTypeName(shape.genericity)
-                if (variant.codecRef is VariantCodecRef.GenericInstance) {
-                    body.addStatement(
-                        "is %T -> %L.wireSize(value as %T, context)",
-                        branchType,
-                        variant.codecReceiver(),
-                        variant.typedRef(shape.genericity),
-                    )
-                } else {
-                    body.addStatement(
-                        "is %T -> %L.wireSize(value, context)",
-                        branchType,
-                        variant.codecReceiver(),
-                    )
-                }
-            }
-            body.endControlFlow()
-        }
-    }
-
-    return FunSpec
-        .builder("wireSize")
-        .addModifiers(KModifier.OVERRIDE)
-        .addParameter("value", parentTypeRef)
-        .addParameter("context", ENCODE_CONTEXT_CN)
-        .returns(WIRE_SIZE_CN)
-        .addCode(body.build())
-        .build()
-}
-
-/**
  * Non-framed dispatch `sizeHint` builder — the starting-capacity companion
- * to [buildDispatchWireSizeFun], forwarding to the matched variant codec's
+ * to the dispatch wireSize, forwarding to the matched variant codec's
  * `sizeHint`. [DiscriminatorOwnership.ConsumedByDispatcher] adds the 1-byte
  * discriminator the dispatcher writes; [DiscriminatorOwnership.ReReadByVariant]
  * pure-delegates (the variant hint covers its self-framed discriminator).
@@ -739,7 +624,11 @@ internal fun buildDispatchPeekFun(shape: DispatchShape): FunSpec {
  * and unframed shapes, and framed encode carries none — so this shell never
  * re-applies it.
  */
-internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
+internal fun buildDispatchFileSpec(
+    shape: DispatchShape,
+    sizes: SizeGraph,
+): FileSpec {
+    val range = buildDispatchWireRange(shape, sizes)
     val parentTypeRef = shape.parentTypeRef()
     val framed = shape.framing is Framing.Framed
     // A dispatcher is a FrameDetector when it frames: `@FramedBy`, a consumer-supplied peek, or at
@@ -754,7 +643,10 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                         .withVisibility(shape.visibility)
                 // A framed dispatcher isn't a `Codec` (its encode returns a ReadBuffer), but it
                 // does detect frames — so it binds the one interface it genuinely satisfies.
-                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef)).addUnknownWireSizeRange()
+                if (!framed) {
+                    builder.addSuperinterface(range.codecInterface(parentTypeRef))
+                    range.addTo(builder)
+                }
                 if (frames) builder.addSuperinterface(FRAME_DETECTOR_CN)
                 builder.addFunction(buildDispatchDecodeFun(shape))
                 if (framed) {
@@ -763,7 +655,6 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                     builder.addFunction(buildFramedByDispatchOnPeekFun(shape))
                 } else {
                     builder.addFunction(buildDispatchEncodeFun(shape))
-                    builder.addFunction(buildDispatchWireSizeFun(shape))
                     builder.addFunction(buildDispatchSizeHintFun(shape))
                     if (frames) builder.addFunction(buildDispatchPeekFun(shape))
                 }
@@ -789,7 +680,7 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                                 .initializer(binding.codecParameterName)
                                 .build(),
                         )
-                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef)).addUnknownWireSizeRange()
+                if (!framed) builder.addSuperinterface(range.codecInterface(parentTypeRef))
                 if (frames) builder.addSuperinterface(FRAME_DETECTOR_CN)
                 for (variant in shape.variants) {
                     val ref = variant.codecRef as? VariantCodecRef.GenericInstance ?: continue
@@ -801,6 +692,8 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                             .build(),
                     )
                 }
+                // The range reads the variant codecs held above, so it comes after them.
+                if (!framed) range.addTo(builder)
                 builder.addFunction(buildDispatchDecodeFun(shape))
                 // The `decodeAggregating` companion (per-call payload-codec
                 // selection) is a ReReadByVariant/@DispatchOn construct — it
@@ -827,7 +720,6 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                     builder.addCodecCompanion(peek = peek, aggregator = aggregator)
                 } else {
                     builder.addFunction(buildDispatchEncodeFun(shape))
-                    builder.addFunction(buildDispatchWireSizeFun(shape))
                     builder.addFunction(buildDispatchSizeHintFun(shape))
                     // The one shape whose peek genuinely cannot hoist: it routes
                     // through per-variant receivers, and a generic variant's is a
@@ -1284,12 +1176,13 @@ internal fun appendForwardCompatibleEncodeArm(
             discriminator.className,
             fc.opcodeFieldName,
         )
+        body.addStatement("val __fcHeaderRange = %T.wireSize(__fcHeader, context)", discriminator.codecClassName)
         body.addStatement(
-            "val __fcHeaderSize = %T.wireSize(__fcHeader, context).fold(exact = { it }) { throw %T(%S) }",
-            discriminator.codecClassName,
+            "if (!__fcHeaderRange.isExact) throw %T(%S)",
             ILLEGAL_ARGUMENT_EXCEPTION_CN,
             "discriminator codec returned an unknown wire size for the preserved opcode",
         )
+        body.addStatement("val __fcHeaderSize = __fcHeaderRange.min.inWholeBytes.toInt()")
         body.add("%T.encode(\n", FRAMED_ENCODER_CN)
         body.indent()
         body.add("factory = factory,\n")

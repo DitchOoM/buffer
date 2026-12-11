@@ -15,7 +15,15 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object DispatchVarintUnionCodec : Codec<DispatchVarintUnion>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(1) + DispatchVarintUnionSingleCodec.wireSize.or(DispatchVarintUnionMixedCodec.wireSize).or(DispatchVarintUnionMarkerCodec.wireSize).or(DispatchVarintUnionPlainCodec.wireSize)
+
+  override fun wireSize(`value`: DispatchVarintUnion, context: EncodeContext): WireSize = when (value) {
+    is DispatchVarintUnion.Single -> WireSize.exact(1) + DispatchVarintUnionSingleCodec.wireSize(value, context)
+    is DispatchVarintUnion.Mixed -> WireSize.exact(1) + DispatchVarintUnionMixedCodec.wireSize(value, context)
+    is DispatchVarintUnion.Marker -> WireSize.exact(1) + DispatchVarintUnionMarkerCodec.wireSize(value, context)
+    is DispatchVarintUnion.Plain -> WireSize.exact(1) + DispatchVarintUnionPlainCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DispatchVarintUnion {
     val discriminatorPosition = buffer.position()
@@ -54,13 +62,6 @@ public object DispatchVarintUnionCodec : Codec<DispatchVarintUnion>, FrameDetect
         DispatchVarintUnionPlainCodec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: DispatchVarintUnion, context: EncodeContext): WireSize = when (value) {
-    is DispatchVarintUnion.Single -> DispatchVarintUnionSingleCodec.wireSize(value, context).fold(exact = { WireSize.exact(1 + it) }, unknown = { WireSize.Unknown })
-    is DispatchVarintUnion.Mixed -> DispatchVarintUnionMixedCodec.wireSize(value, context).fold(exact = { WireSize.exact(1 + it) }, unknown = { WireSize.Unknown })
-    is DispatchVarintUnion.Marker -> WireSize.exact(1)
-    is DispatchVarintUnion.Plain -> DispatchVarintUnionPlainCodec.wireSize(value, context).fold(exact = { WireSize.exact(1 + it) }, unknown = { WireSize.Unknown })
   }
 
   override fun sizeHint(`value`: DispatchVarintUnion, context: EncodeContext): Int = 1 + when (value) {

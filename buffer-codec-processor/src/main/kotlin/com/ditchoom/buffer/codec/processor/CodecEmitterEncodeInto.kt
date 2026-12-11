@@ -328,14 +328,15 @@ private class IntoFrame(
             is IntoPart.Coded -> {
                 prefix = part.prefix
                 when (mode) {
-                    IntoMode.Direct ->
+                    IntoMode.Direct -> {
                         body.addStatement(
-                            "val %L = %L.wireSize(%L, context).fold(exact = { it }) { return %L(buffer, value, context) }",
+                            "val %L = %L.wireSize(%L, context).exactBytesOrElse { return %L(buffer, value, context) }",
                             content,
                             part.codec,
                             part.accessor,
                             STAGED_FUN,
                         )
+                    }
                     IntoMode.Staging ->
                         body.addStatement(
                             "val %L = %L.stage(%L, %L, context, buffer.byteOrder)",

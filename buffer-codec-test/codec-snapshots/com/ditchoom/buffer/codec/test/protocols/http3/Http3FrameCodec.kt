@@ -15,7 +15,15 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object Http3FrameCodec : Codec<Http3Frame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      Http3FrameDataCodec.wireSize.or(Http3FrameHeadersCodec.wireSize).or(Http3FrameSettingsCodec.wireSize).or(Http3FrameExtensionCodec.wireSize)
+
+  override fun wireSize(`value`: Http3Frame, context: EncodeContext): WireSize = when (value) {
+    is Http3Frame.Data -> Http3FrameDataCodec.wireSize(value, context)
+    is Http3Frame.Headers -> Http3FrameHeadersCodec.wireSize(value, context)
+    is Http3Frame.Settings -> Http3FrameSettingsCodec.wireSize(value, context)
+    is Http3Frame.Extension -> Http3FrameExtensionCodec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3Frame {
     val discriminatorPosition = buffer.position()
@@ -44,13 +52,6 @@ public object Http3FrameCodec : Codec<Http3Frame>, FrameDetector {
       is Http3Frame.Settings -> Http3FrameSettingsCodec.encode(buffer, value, context)
       is Http3Frame.Extension -> Http3FrameExtensionCodec.encode(buffer, value, context)
     }
-  }
-
-  override fun wireSize(`value`: Http3Frame, context: EncodeContext): WireSize = when (value) {
-    is Http3Frame.Data -> Http3FrameDataCodec.wireSize(value, context)
-    is Http3Frame.Headers -> Http3FrameHeadersCodec.wireSize(value, context)
-    is Http3Frame.Settings -> Http3FrameSettingsCodec.wireSize(value, context)
-    is Http3Frame.Extension -> Http3FrameExtensionCodec.wireSize(value, context)
   }
 
   override fun sizeHint(`value`: Http3Frame, context: EncodeContext): Int = when (value) {

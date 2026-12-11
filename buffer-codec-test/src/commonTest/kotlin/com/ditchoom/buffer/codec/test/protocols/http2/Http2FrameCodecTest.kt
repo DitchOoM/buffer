@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -562,7 +563,7 @@ class Http2FrameCodecTest {
                 streamId = Http2StreamId(0u),
                 payload = Http2BinaryPayload(ByteArray(0)),
             )
-        assertEquals(WireSize.Unknown, codec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(9), codec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test
@@ -631,7 +632,7 @@ internal data class Http2BinaryPayload(
 }
 
 internal object Http2BinaryPayloadCodec : Codec<Http2BinaryPayload> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,
@@ -662,7 +663,7 @@ internal data class Http2OpaquePayload(
 ) : Payload
 
 internal object Http2OpaquePayloadCodec : Codec<Http2OpaquePayload> {
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun decode(
         buffer: ReadBuffer,

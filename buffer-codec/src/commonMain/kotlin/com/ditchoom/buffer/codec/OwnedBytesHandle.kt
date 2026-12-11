@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 
 /**
  * Opaque, platform-typed handle for bytes that need to outlive the wire
@@ -143,7 +144,7 @@ object OwnedBytesHandleCodec : Codec<OwnedBytesHandle> {
         buffer.write(value.asReadBuffer())
     }
 
-    override val wireSize: WireSize = WireSize.Unknown // phase 4
+    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
     override fun wireSize(value: OwnedBytesHandle): WireSize = WireSize.exact(value.byteSize())
 }

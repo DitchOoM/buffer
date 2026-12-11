@@ -2,7 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice11a
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.Codec
+import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,8 +14,14 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
-public object ProbeSealedCodec : Codec<ProbeSealed>, FrameDetector {
-  override val wireSize: WireSize = WireSize.Unknown
+public object ProbeSealedCodec : BoundedCodec<ProbeSealed>, FrameDetector {
+  override val wireSize: WireSize =
+      WireSize.exact(1) + ProbeSealedTag1Codec.wireSize.or(ProbeSealedTag2Codec.wireSize)
+
+  override fun wireSize(`value`: ProbeSealed, context: EncodeContext): WireSize = when (value) {
+    is ProbeSealed.Tag1 -> WireSize.exact(1) + ProbeSealedTag1Codec.wireSize(value, context)
+    is ProbeSealed.Tag2 -> WireSize.exact(1) + ProbeSealedTag2Codec.wireSize(value, context)
+  }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ProbeSealed {
     val discriminatorPosition = buffer.position()
@@ -44,11 +50,6 @@ public object ProbeSealedCodec : Codec<ProbeSealed>, FrameDetector {
         ProbeSealedTag2Codec.encode(buffer, value, context)
       }
     }
-  }
-
-  override fun wireSize(`value`: ProbeSealed, context: EncodeContext): WireSize = when (value) {
-    is ProbeSealed.Tag1 -> WireSize.exact(2)
-    is ProbeSealed.Tag2 -> WireSize.Unknown
   }
 
   override fun sizeHint(`value`: ProbeSealed, context: EncodeContext): Int = 1 + when (value) {

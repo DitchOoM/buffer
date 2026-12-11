@@ -13,7 +13,9 @@ import kotlin.Int
 import kotlin.UShort
 
 public object TlsHandshakeBodyCodec : Codec<TlsHandshakeBody> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize
+
+  override fun wireSize(`value`: TlsHandshakeBody, context: EncodeContext): WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize(value.random, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshakeBody {
     val legacyVersionRaw = buffer.readShort()
@@ -31,8 +33,6 @@ public object TlsHandshakeBodyCodec : Codec<TlsHandshakeBody> {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) legacyVersionRaw else swapBytes(legacyVersionRaw))
     BinaryDataCodec.encode(buffer, value.random, context)
   }
-
-  override fun wireSize(`value`: TlsHandshakeBody, context: EncodeContext): WireSize = WireSize.Unknown
 
   override fun sizeHint(`value`: TlsHandshakeBody, context: EncodeContext): Int = 2
 

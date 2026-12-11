@@ -13,7 +13,10 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object CountThenTrailerCodec : Codec<CountThenTrailer> {
-  override val wireSize: WireSize = WireSize.Unknown
+  override val wireSize: WireSize =
+      WireSize.exact(4) + UnsignedVarIntCodec.wireSize + CountPointCodec.wireSize.repeatedAtLeast(0)
+
+  override fun wireSize(`value`: CountThenTrailer, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.points.size.toUInt())) + CountPointCodec.wireSize.repeated(value.points.size, value.points.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountThenTrailer {
     val __pointsCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
@@ -37,16 +40,6 @@ public object CountThenTrailerCodec : Codec<CountThenTrailer> {
     }
     val trailerRaw = value.trailer.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) trailerRaw else swapBytes(trailerRaw))
-  }
-
-  override fun wireSize(`value`: CountThenTrailer, context: EncodeContext): WireSize {
-    val __pointsCountSize = UnsignedVarIntCodec.encodedLength(value.points.size.toUInt())
-    var __pointsElementsSize = 0
-    for (__elem in value.points) {
-      __pointsElementsSize += CountPointCodec.wireSize(__elem, context).fold(exact = { it }) { return WireSize.Unknown }
-    }
-    val __pointsSize = __pointsCountSize + __pointsElementsSize
-    return WireSize.exact(4 + __pointsSize)
   }
 
   override fun sizeHint(`value`: CountThenTrailer, context: EncodeContext): Int {
