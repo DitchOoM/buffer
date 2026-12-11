@@ -3,10 +3,10 @@
 
 package com.ditchoom.buffer.crypto
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.pointed

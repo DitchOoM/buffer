@@ -2,11 +2,11 @@
 
 package com.ditchoom.buffer.crypto
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.pkcs11.BCP11_C_CloseSession
 import com.ditchoom.buffer.crypto.cinterop.pkcs11.BCP11_C_DeriveKey
 import com.ditchoom.buffer.crypto.cinterop.pkcs11.BCP11_C_DestroyObject
