@@ -135,6 +135,8 @@ internal val FORWARD_COMPATIBLE_FACTORY_KEY_CN =
     ClassName("com.ditchoom.buffer.codec", "ForwardCompatibleFactoryKey")
 internal val BUFFER_FACTORY_MANAGED_MN =
     MemberName("com.ditchoom.buffer", "managed")
+internal val BUFFER_BYTES_MN =
+    MemberName("com.ditchoom.buffer", "bytes", isExtension = true)
 
 // Accepted types for the `@UnknownVariant` `raw` parameter — the
 // opaque preserved payload. `factory.allocate(...)` yields a

@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.kotlinxio
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlinx.io.Buffer
 import kotlinx.io.buffered
@@ -28,7 +29,7 @@ class CopyVsAliasTest {
     fun asRawSink_producesIndependentBytes() {
         val arr = patternBytes(64)
         val src = Buffer().apply { write(arr) }
-        val dst = BufferFactory.managed().allocate(64)
+        val dst = BufferFactory.managed().allocate(64.bytes)
         dst.asRawSink().write(src, src.size)
 
         // Mutate the original array feeding the source; dst already owns its own copy.

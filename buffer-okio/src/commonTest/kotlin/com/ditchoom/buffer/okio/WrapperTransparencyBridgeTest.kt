@@ -2,6 +2,7 @@ package com.ditchoom.buffer.okio
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.PoolReleasable
@@ -18,7 +19,7 @@ import kotlin.test.assertContentEquals
 class WrapperTransparencyBridgeTest {
     private fun pool(factory: BufferFactory = BufferFactory.Default): BufferPool {
         val poolBufferSize = 256
-        return BufferPool(defaultBufferSize = poolBufferSize, factory = factory)
+        return BufferPool(defaultBufferSize = poolBufferSize.bytes, factory = factory)
     }
 
     @Test
@@ -26,7 +27,7 @@ class WrapperTransparencyBridgeTest {
         for ((name, factory) in bridgeFactories) {
             val p = pool(factory)
             val expected = patternBytes(200)
-            val pooled = p.acquire(200)
+            val pooled = p.acquire(200.bytes)
             pooled.writeBytes(expected)
             pooled.resetForRead()
 
@@ -43,7 +44,7 @@ class WrapperTransparencyBridgeTest {
         for ((name, factory) in bridgeFactories) {
             val p = pool(factory)
             val expected = patternBytes(200)
-            val pooled = p.acquire(200)
+            val pooled = p.acquire(200.bytes)
             pooled.writeBytes(expected)
             pooled.resetForRead()
 
@@ -63,7 +64,7 @@ class WrapperTransparencyBridgeTest {
             val p = pool(factory)
             val expected = patternBytes(200)
             val src = Buffer().apply { write(expected) }
-            val pooled = p.acquire(200)
+            val pooled = p.acquire(200.bytes)
 
             pooled.asOkioSink().write(src, src.size)
             pooled.resetForRead()
@@ -80,7 +81,7 @@ class WrapperTransparencyBridgeTest {
         val p = pool(BufferFactory.managed())
         val expected = patternBytes(120)
         val src = Buffer().apply { write(expected) }
-        val pooled = p.acquire(200)
+        val pooled = p.acquire(200.bytes)
         val slice = pooled.slice() // writable view over the pooled buffer
 
         slice.asOkioSink().write(src, src.size)
@@ -97,7 +98,7 @@ class WrapperTransparencyBridgeTest {
     fun copyToOkioBuffer_throughWrappers() {
         val p = pool(BufferFactory.managed())
         val expected = patternBytes(200)
-        val pooled = p.acquire(200)
+        val pooled = p.acquire(200.bytes)
         pooled.writeBytes(expected)
         pooled.resetForRead()
 
@@ -116,7 +117,7 @@ class WrapperTransparencyBridgeTest {
         val p = pool(BufferFactory.managed())
         val expected = patternBytes(200)
         val src = readableBufferOf(expected).asOkioSource()
-        val pooled = p.acquire(200)
+        val pooled = p.acquire(200.bytes)
 
         val moved = src.readInto(pooled)
         pooled.resetForRead()

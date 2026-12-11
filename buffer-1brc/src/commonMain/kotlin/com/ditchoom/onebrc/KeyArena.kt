@@ -3,6 +3,7 @@ package com.ditchoom.onebrc
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 
 /**
@@ -17,7 +18,7 @@ internal class KeyArena(
     private val factory: BufferFactory,
     initialCapacity: Int = DEFAULT_INITIAL_CAPACITY,
 ) {
-    private var buffer: PlatformBuffer = factory.allocate(initialCapacity)
+    private var buffer: PlatformBuffer = factory.allocate(initialCapacity.bytes)
     private var capacity: Int = initialCapacity
 
     /** Number of bytes appended so far. */
@@ -61,7 +62,7 @@ internal class KeyArena(
         if (needed <= capacity) return
         var newCapacity = capacity * 2
         while (newCapacity < needed) newCapacity *= 2
-        val grown = factory.allocate(newCapacity)
+        val grown = factory.allocate(newCapacity.bytes)
         var i = 0
         while (i < length) {
             grown[i] = buffer[i]

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.payload
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.OwnedBytesHandle
 import com.ditchoom.buffer.codec.asReadBuffer
 import com.ditchoom.buffer.codec.ownedBytesFrom
@@ -12,7 +13,7 @@ import com.ditchoom.buffer.writeBytes
  * via [ownedBytesFrom] with an explicit `PlatformBuffer` allocator.
  */
 fun ownedBytesOf(bytes: ByteArray): OwnedBytesHandle {
-    val buf = testFixtureFactory.allocate(bytes.size)
+    val buf = testFixtureFactory.allocate(bytes.size.bytes)
     buf.writeBytes(bytes)
     buf.resetForRead()
     return ownedBytesFrom(buf)

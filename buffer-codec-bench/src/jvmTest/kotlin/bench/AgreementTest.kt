@@ -1,6 +1,5 @@
 package bench
 
-import com.ditchoom.buffer.writeBytes
 import bench.json.Customer
 import bench.json.customer
 import bench.json.decodeIo
@@ -28,9 +27,11 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket
+import com.ditchoom.buffer.writeBytes
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.protobuf.ProtoBuf
 import java.io.ByteArrayOutputStream
@@ -42,13 +43,13 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalSerializationApi::class)
 class AgreementTest {
     private fun bytes(write: (WriteBuffer) -> Unit): ByteArray {
-        val b = BufferFactory.Default.allocate(1 shl 22)
+        val b = BufferFactory.Default.allocate((1 shl 22).bytes)
         write(b)
         b.resetForRead()
         return b.readByteArray(b.remaining())
     }
 
-    private fun buf(a: ByteArray): PlatformBuffer = BufferFactory.Default.allocate(a.size).apply { writeBytes(a); resetForRead() }
+    private fun buf(a: ByteArray): PlatformBuffer = BufferFactory.Default.allocate(a.size.bytes).apply { writeBytes(a); resetForRead() }
 
     private fun MqttPacket<SlicePayload>.normalized(): String =
         when (this) {

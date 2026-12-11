@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.ktor
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.managed
@@ -20,7 +21,7 @@ private class CountingFactory(
         private set
 
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
         allocations++

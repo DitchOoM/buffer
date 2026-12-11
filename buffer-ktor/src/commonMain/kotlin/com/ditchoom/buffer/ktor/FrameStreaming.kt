@@ -1,8 +1,10 @@
 package com.ditchoom.buffer.ktor
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
 import com.ditchoom.buffer.codec.EncodeContext
@@ -19,7 +21,7 @@ import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-private const val DEFAULT_FRAME_CHUNK_SIZE = 8 * 1024
+private val DEFAULT_FRAME_CHUNK_SIZE: ByteCount = 8.KiB
 
 /**
  * Reads self-delimiting frames from this [ByteReadChannel] and decodes each with [codec], emitting
@@ -47,14 +49,14 @@ public fun <T, C> ByteReadChannel.decodeFrames(
     codec: C,
     context: DecodeContext = DecodeContext.Empty,
     frameByteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
-    chunkSize: Int = DEFAULT_FRAME_CHUNK_SIZE,
+    chunkSize: ByteCount = DEFAULT_FRAME_CHUNK_SIZE,
 ): Flow<T> where C : Decoder<T>, C : FrameDetector =
     flow {
         val pool = BufferPool()
         val processor = StreamProcessor.create(pool, frameByteOrder)
         try {
             while (awaitContent(1)) {
-                val incoming = readBuffer(chunkSize)
+                val incoming = readBuffer(chunkSize.toIntOrThrow())
                 if (incoming.exhausted()) break
                 processor.append(incoming.copyToPlatformBuffer(pool, frameByteOrder))
                 while (true) {

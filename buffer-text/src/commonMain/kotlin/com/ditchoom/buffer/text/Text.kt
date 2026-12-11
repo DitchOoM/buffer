@@ -7,6 +7,7 @@ import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.indexOf
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readString
@@ -83,7 +84,7 @@ fun String.toReadBuffer(
     factory: BufferFactory = BufferFactory.managed(),
 ): ReadBuffer {
     if (this == "") return ReadBuffer.EMPTY_BUFFER
-    val buffer = factory.allocate((charset.maxBytesPerChar * length).roundToInt())
+    val buffer = factory.allocate((charset.maxBytesPerChar * length).roundToInt().bytes)
     buffer.writeString(this, charset)
     buffer.resetForRead()
     return buffer.slice()
@@ -99,7 +100,7 @@ fun ReadBuffer.indexOf(
     charset: Charset,
 ): Int {
     if (text.isEmpty()) return 0
-    val needle = BufferFactory.Default.allocate(text.length * MAX_BYTES_PER_CHAR)
+    val needle = BufferFactory.Default.allocate((text.length * MAX_BYTES_PER_CHAR).bytes)
     return try {
         needle.writeString(text, charset)
         needle.resetForRead()

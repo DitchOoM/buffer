@@ -1,6 +1,7 @@
 package com.ditchoom.onebrc
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.text.readFixedDecimalTenths
 
 private const val SEMICOLON = ';'.code.toByte()
@@ -30,7 +31,7 @@ internal fun aggregateChunk(
         if (scanFactory == null) {
             region
         } else {
-            val staged = scanFactory.allocate(length)
+            val staged = scanFactory.allocate(length.bytes)
             staged.write(region)
             staged.resetForRead()
             region.freeNativeMemory()

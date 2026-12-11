@@ -131,7 +131,7 @@ internal object RemoteCommandPayloadCodecImpl : Codec<RemoteCommandPayload> {
     ): RemoteCommandPayload {
         val opcode = buffer.readUInt()
         val factory = context.bufferFactoryOrDefault()
-        val dst = factory.allocate(buffer.remaining())
+        val dst = factory.allocate(buffer.remaining().bytes)
         dst.write(buffer)
         dst.resetForRead()
         return RemoteCommandPayload(opcode, ownedBytesFrom(dst))

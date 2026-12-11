@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.parity
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -28,7 +29,7 @@ interface ParityCase<T : Any> {
 
     fun lentPeek(
         input: ReadBuffer,
-        maxPacketBytes: Int,
+        maxPacketBytes: ByteCount,
     ): FramePeek
 
     /** The value the lent head reads, rebuilt into the owned type. */

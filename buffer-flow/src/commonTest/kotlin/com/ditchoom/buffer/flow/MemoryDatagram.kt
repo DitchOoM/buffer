@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.flow
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import kotlinx.coroutines.channels.Channel
 
 /**
@@ -78,7 +80,7 @@ internal class MemoryDatagramCore(
     val isOpen: Boolean get() = !closed && !inbound.isClosedForReceive
 
     /** The classic UDP payload ceiling (65535 − 8 UDP − 20 IP). */
-    val maxWritableSize: Int = 65507
+    val maxWritableSize: ByteCount = 65507.bytes
 
     suspend fun receive(): DatagramReadResult {
         val result = inbound.receiveCatching()
@@ -152,7 +154,7 @@ internal class MemoryAddressedDatagramChannel(
 
     override val capabilities: DatagramCapabilities get() = core.capabilities
 
-    override val maxWritableSize: Int get() = core.maxWritableSize
+    override val maxWritableSize: ByteCount get() = core.maxWritableSize
 
     override suspend fun receive(): DatagramReadResult = core.receive()
 
@@ -181,7 +183,7 @@ internal class MemoryConnectedDatagramChannel(
 
     override val capabilities: DatagramCapabilities get() = core.capabilities
 
-    override val maxWritableSize: Int get() = core.maxWritableSize
+    override val maxWritableSize: ByteCount get() = core.maxWritableSize
 
     override suspend fun receive(): DatagramReadResult = core.receive()
 

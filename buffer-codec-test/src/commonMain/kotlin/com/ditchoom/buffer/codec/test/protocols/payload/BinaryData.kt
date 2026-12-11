@@ -67,7 +67,7 @@ object BinaryDataCodec : Codec<BinaryData> {
         context: DecodeContext,
     ): BinaryData {
         val factory = context.bufferFactoryOrDefault()
-        val dst = factory.allocate(buffer.remaining())
+        val dst = factory.allocate(buffer.remaining().bytes)
         dst.write(buffer)
         dst.resetForRead()
         return BinaryData(ownedBytesFrom(dst))

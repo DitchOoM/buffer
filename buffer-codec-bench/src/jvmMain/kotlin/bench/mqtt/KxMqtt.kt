@@ -1,13 +1,14 @@
 package bench.mqtt
 
-import com.ditchoom.buffer.writeBytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeBytes
 import com.ditchoom.buffer.writeText
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -173,7 +174,7 @@ private fun isRest(
 /** Hand-written MQTT framing around the kotlinx body format. */
 object KxMqtt {
     /** Body scratch for encode: the remaining length must be known before the body is written. */
-    private val scratch: PlatformBuffer = BufferFactory.managed().allocate(64 * 1024)
+    private val scratch: PlatformBuffer = BufferFactory.managed().allocate((64 * 1024).bytes)
 
     fun decode(b: ReadBuffer): Any {
         val h = b.readByte().toInt() and 0xFF

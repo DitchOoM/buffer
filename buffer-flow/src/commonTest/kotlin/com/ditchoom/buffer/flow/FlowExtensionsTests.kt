@@ -2,6 +2,7 @@ package com.ditchoom.buffer.flow
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeString
 import kotlinx.coroutines.flow.emptyFlow
@@ -82,7 +83,7 @@ class FlowExtensionsTests {
     @Test
     fun mapBufferIdentityPreservesData() =
         runTest {
-            val buf = BufferFactory.Default.allocate(16)
+            val buf = BufferFactory.Default.allocate(16.bytes)
             buf.writeInt(42)
             buf.resetForRead()
 
@@ -94,7 +95,7 @@ class FlowExtensionsTests {
     @Test
     fun mapBufferTransformApplied() =
         runTest {
-            val buf = BufferFactory.Default.allocate(16)
+            val buf = BufferFactory.Default.allocate(16.bytes)
             buf.writeString("hello")
             buf.resetForRead()
 
@@ -102,7 +103,7 @@ class FlowExtensionsTests {
                 flowOf(buf)
                     .mapBuffer { original ->
                         val text = original.readString(original.remaining())
-                        val newBuf = BufferFactory.Default.allocate(32)
+                        val newBuf = BufferFactory.Default.allocate(32.bytes)
                         newBuf.writeString(text.uppercase())
                         newBuf.resetForRead()
                         newBuf
@@ -117,10 +118,10 @@ class FlowExtensionsTests {
     @Test
     fun asStringFlowConvertsBuffers() =
         runTest {
-            val buf1 = BufferFactory.Default.allocate(16)
+            val buf1 = BufferFactory.Default.allocate(16.bytes)
             buf1.writeString("hello")
             buf1.resetForRead()
-            val buf2 = BufferFactory.Default.allocate(16)
+            val buf2 = BufferFactory.Default.allocate(16.bytes)
             buf2.writeString(" world")
             buf2.resetForRead()
 
@@ -131,7 +132,7 @@ class FlowExtensionsTests {
     @Test
     fun asStringFlowReadsFromCurrentPosition() =
         runTest {
-            val buf = BufferFactory.Default.allocate(16)
+            val buf = BufferFactory.Default.allocate(16.bytes)
             buf.writeString("test")
             buf.resetForRead()
 
@@ -144,10 +145,10 @@ class FlowExtensionsTests {
     @Test
     fun mapBufferToStringFlowToLines() =
         runTest {
-            val buf1 = BufferFactory.Default.allocate(32)
+            val buf1 = BufferFactory.Default.allocate(32.bytes)
             buf1.writeString("hello\nwor")
             buf1.resetForRead()
-            val buf2 = BufferFactory.Default.allocate(32)
+            val buf2 = BufferFactory.Default.allocate(32.bytes)
             buf2.writeString("ld\n")
             buf2.resetForRead()
 

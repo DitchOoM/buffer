@@ -1,14 +1,15 @@
 package bench
 
-import com.ditchoom.buffer.readBytes
-import com.ditchoom.buffer.writeBytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toNativeData
+import com.ditchoom.buffer.writeBytes
 import com.ditchoom.buffer.writeText
 import org.openjdk.jmh.annotations.Benchmark
 import org.openjdk.jmh.annotations.BenchmarkMode
@@ -58,9 +59,9 @@ open class TextBenchmark {
         s = str
         val enc = s.encodeToByteArray()
         len = enc.size
-        direct = BufferFactory.Default.allocate(len).apply { writeBytes(enc); resetForRead() }
-        heap = BufferFactory.managed().allocate(len).apply { writeBytes(enc); resetForRead() }
-        out = BufferFactory.Default.allocate(len * 2)
+        direct = BufferFactory.Default.allocate(len.bytes).apply { writeBytes(enc); resetForRead() }
+        heap = BufferFactory.managed().allocate(len.bytes).apply { writeBytes(enc); resetForRead() }
+        out = BufferFactory.Default.allocate((len * 2).bytes)
         scratch = ByteArray(len)
         System.err.println("TextBenchmark $text/$bytes: ${s.length} chars, $len B, direct=${direct::class.simpleName}")
     }

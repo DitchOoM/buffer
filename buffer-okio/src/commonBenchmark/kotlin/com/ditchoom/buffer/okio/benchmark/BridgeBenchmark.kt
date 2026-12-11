@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.okio.asOkioSink
@@ -71,12 +72,12 @@ open class BridgeBenchmark {
         val factory = if (backing == "managed") BufferFactory.managed() else BufferFactory.Default
         payload = ByteArray(size) { ((it * PATTERN_MULTIPLIER + PATTERN_OFFSET) and BYTE_MASK).toByte() }
         platformSrc =
-            factory.allocate(size).apply {
+            factory.allocate(size.bytes).apply {
                 writeBytes(payload)
                 resetForRead()
             }
-        platformDst = factory.allocate(size)
-        baselineDst = factory.allocate(size)
+        platformDst = factory.allocate(size.bytes)
+        baselineDst = factory.allocate(size.bytes)
         scratch = ByteArray(SCRATCH_CHUNK)
         reuseOkio = Buffer()
     }

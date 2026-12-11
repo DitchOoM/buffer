@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.flow
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -232,7 +233,7 @@ class DatagramChannelConformanceTests {
     fun maxWritableSizeIsPositive() =
         runTest {
             val net = MemoryDatagramNetwork()
-            assertTrue(net.bind(addrA).maxWritableSize > 0)
+            assertTrue(net.bind(addrA).maxWritableSize > ByteCount.ZERO)
         }
 
     // ---- control plane (capability-gated §7.2) ----

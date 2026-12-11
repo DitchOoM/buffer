@@ -1133,7 +1133,7 @@ internal fun appendForwardCompatibleDecodeElse(
         BUFFER_FACTORY_CN,
         BUFFER_FACTORY_MANAGED_MN,
     )
-    body.addStatement("val __fcRaw = __fcFactory.allocate(__fcLength.toInt())")
+    body.addStatement("val __fcRaw = __fcFactory.allocate(__fcLength.toLong().%M)", BUFFER_BYTES_MN)
     body.addStatement("val __fcSavedLimit = buffer.limit()")
     body.addStatement("buffer.setLimit(__fcFrameEnd)")
     body.addStatement("__fcRaw.write(buffer)")

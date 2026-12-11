@@ -5,6 +5,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.JvmBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.unwrapFully
@@ -30,10 +31,10 @@ import kotlin.test.assertTrue
 class SegmentTransferJvmTest {
     @Test
     fun desktopShapes_managedIsArrayBacked_directIsNot() {
-        val managed = BufferFactory.managed().allocate(16).unwrapFully() as BaseJvmBuffer
+        val managed = BufferFactory.managed().allocate(16.bytes).unwrapFully() as BaseJvmBuffer
         assertTrue(managed.byteBuffer.hasArray(), "managed JVM buffer must be array-backed")
 
-        val direct = BufferFactory.Default.allocate(16).unwrapFully() as BaseJvmBuffer
+        val direct = BufferFactory.Default.allocate(16.bytes).unwrapFully() as BaseJvmBuffer
         assertFalse(direct.byteBuffer.hasArray(), "desktop direct ByteBuffer must not be array-backed")
     }
 
@@ -70,7 +71,7 @@ class SegmentTransferJvmTest {
     @Test
     fun writeSegmentBytes_arrayBackedFastPath_copiesAndAdvances() {
         val expected = patternBytes(64)
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         buffer.writeSegmentBytes(expected, 0, 64)
         assertEquals(64, buffer.position(), "fast path must advance position")
         buffer.resetForRead()
@@ -79,8 +80,8 @@ class SegmentTransferJvmTest {
 
     @Test
     fun writeSegmentBytes_pooledWrapper_staysPositionSynced() {
-        val p = BufferPool(defaultBufferSize = 256, factory = BufferFactory.managed())
-        val pooled = p.acquire(64)
+        val p = BufferPool(defaultBufferSize = 256.bytes, factory = BufferFactory.managed())
+        val pooled = p.acquire(64.bytes)
         val expected = patternBytes(48)
         pooled.writeSegmentBytes(expected, 0, 48)
         assertEquals(48, pooled.position(), "wrapper position must track the unwrapped buffer")
@@ -94,7 +95,7 @@ class SegmentTransferJvmTest {
     fun writeSegmentBytes_overCapacity_throwsLibraryOverflow() {
         // The fast-path guard rejects length > remaining; the fallback preserves
         // the library's overflow exception surface.
-        val buffer = BufferFactory.managed().allocate(16)
+        val buffer = BufferFactory.managed().allocate(16.bytes)
         assertFailsWith<BufferOverflowException> {
             buffer.writeSegmentBytes(patternBytes(32), 0, 32)
         }

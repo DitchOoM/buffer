@@ -3,6 +3,7 @@ package com.ditchoom.buffer.okio
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import okio.Buffer
 import okio.buffer
@@ -33,7 +34,7 @@ class RoundTripTest {
             for (size in ROUND_TRIP_SIZES) {
                 val expected = patternBytes(size)
                 val src = Buffer().apply { write(expected) }
-                val dst = factory.allocate(size)
+                val dst = factory.allocate(size.bytes)
                 dst.asOkioSink().write(src, src.size)
                 dst.resetForRead()
                 val actual = ByteArray(size) { dst.readByte() }
@@ -107,7 +108,7 @@ class RoundTripTest {
     @Test
     fun readInto_respectsByteCountLimit() {
         val src = readableBufferOf(patternBytes(1000)).asOkioSource()
-        val dst = BufferFactory.Default.allocate(1000)
+        val dst = BufferFactory.Default.allocate(1000.bytes)
         val moved = src.readInto(dst, 400L)
         assertEquals(400L, moved, "readInto honors byteCount")
         dst.resetForRead()
@@ -121,7 +122,7 @@ class RoundTripTest {
         // (dst-full) without issuing a further read probe that would observe EOF.
         val expected = patternBytes(256)
         val src = readableBufferOf(expected).asOkioSource()
-        val dst = BufferFactory.Default.allocate(256)
+        val dst = BufferFactory.Default.allocate(256.bytes)
         val moved = src.readInto(dst, 256L)
         assertEquals(256L, moved, "readInto returns the full byteCount, not a truncated amount")
         dst.resetForRead()
@@ -133,7 +134,7 @@ class RoundTripTest {
         // Source.read() uses the -1 EOF convention, but readInto() folds that
         // into a plain 0 total — it never propagates -1 to its own caller.
         val src = readableBufferOf(ByteArray(0)).asOkioSource()
-        val dst = BufferFactory.Default.allocate(16)
+        val dst = BufferFactory.Default.allocate(16.bytes)
         val moved = src.readInto(dst)
         assertEquals(0L, moved, "readInto returns 0, never -1, when the source starts at EOF")
     }
@@ -142,7 +143,7 @@ class RoundTripTest {
     fun transferTo_movesEntireSource() {
         val expected = patternBytes(5000)
         val src = readableBufferOf(expected).asOkioSource()
-        val dst = BufferFactory.Default.allocate(5000)
+        val dst = BufferFactory.Default.allocate(5000.bytes)
         val moved = src.transferTo(dst)
         assertEquals(5000L, moved)
         dst.resetForRead()

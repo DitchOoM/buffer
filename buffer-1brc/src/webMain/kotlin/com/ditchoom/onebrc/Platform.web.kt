@@ -2,6 +2,7 @@ package com.ditchoom.onebrc
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.writeString
 
@@ -19,7 +20,7 @@ private class WebMappedFile(
     init {
         // content.length is UTF-16 units; *4 over-allocates enough for any UTF-8 encoding.
         // managed() = GC heap; Default on WASM is a bounded 256MB bump allocator that never frees.
-        val staging = BufferFactory.managed().allocate(content.length * 4 + 8)
+        val staging = BufferFactory.managed().allocate((content.length * 4 + 8).bytes)
         staging.writeString(content)
         size = staging.position().toLong()
         buffer = staging
@@ -29,7 +30,7 @@ private class WebMappedFile(
         offset: Long,
         length: Int,
     ): PlatformBuffer {
-        val region = BufferFactory.managed().allocate(length)
+        val region = BufferFactory.managed().allocate(length.bytes)
         val base = offset.toInt()
         var i = 0
         while (i < length) {

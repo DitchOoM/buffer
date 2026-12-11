@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
@@ -34,7 +35,7 @@ class KotlinxCodecTextPolicyTest {
                 else -> error("unsupported part $part")
             }
         }
-        val buffer = BufferFactory.Default.allocate(bytes.size)
+        val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         bytes.forEach { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
         return buffer
@@ -133,7 +134,7 @@ class KotlinxCodecTextPolicyTest {
 
     @Test
     fun strictEncodeWritesNothingWhenItRejects() {
-        val destination = BufferFactory.Default.allocate(64)
+        val destination = BufferFactory.Default.allocate(64.bytes)
         assertFailsWith<KotlinxEncodeException> { strict.encode(destination, "a" + Char(0xD800), EncodeContext.Empty) }
         assertEquals(0, destination.position())
     }

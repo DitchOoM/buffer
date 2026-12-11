@@ -226,7 +226,7 @@ object JpegImageCodec : Codec<JpegImage> {
         val width = buffer.readUShort().toInt()
         val height = buffer.readUShort().toInt()
         val factory = context.bufferFactoryOrDefault()
-        val pixels = factory.allocate(buffer.remaining())
+        val pixels = factory.allocate(buffer.remaining().bytes)
         pixels.write(buffer)
         pixels.resetForRead()
         return JpegImage(bitmapFrom(width, height, pixels))

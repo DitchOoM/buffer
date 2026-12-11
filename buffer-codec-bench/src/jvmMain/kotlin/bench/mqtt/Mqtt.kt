@@ -1,11 +1,10 @@
 package bench.mqtt
 
-import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BufferFactoryKey
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
@@ -22,6 +21,7 @@ import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttPacket
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.codec.test.protocols.payload.PacketId
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.utf8Size
@@ -111,7 +111,7 @@ object HandMqtt {
 
     private fun readBinary(b: ReadBuffer): BinaryData {
         val n = b.readShort().toInt() and 0xFFFF
-        val dst = HEAP.allocate(n)
+        val dst = HEAP.allocate(n.bytes)
         val lim = b.limit()
         b.setLimit(b.position() + n)
         dst.write(b)

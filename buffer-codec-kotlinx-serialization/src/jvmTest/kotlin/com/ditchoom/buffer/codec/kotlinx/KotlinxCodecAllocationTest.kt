@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.kotlinx
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
@@ -47,7 +48,7 @@ class KotlinxCodecAllocationTest {
 
     @Test
     fun encodeAllocatesAFixedBridgeWhateverTheDocumentSize() {
-        val destination = BufferFactory.Default.allocate(1 shl 20)
+        val destination = BufferFactory.Default.allocate((1 shl 20).bytes)
         val streamedBytes = mutableListOf<Long>()
         for ((label, order) in listOf("small" to smallOrder, "large" to largeOrder)) {
             val text = json.encodeToString(Order.serializer(), order)
@@ -77,7 +78,7 @@ class KotlinxCodecAllocationTest {
     @Test
     fun encodeOfASealedValueIsStreamingLevelToo() {
         val sealed = Json.codec<Drawing>()
-        val destination = BufferFactory.Default.allocate(1 shl 20)
+        val destination = BufferFactory.Default.allocate((1 shl 20).bytes)
         val small = Drawing(Circle("alpha"), listOf(Circle("a"), Circle("b")))
         val large = Drawing(Circle("x".repeat(65_000)), listOf(Circle("a"), Circle("b")))
         val results = mutableListOf<Long>()
@@ -105,7 +106,7 @@ class KotlinxCodecAllocationTest {
         for ((label, order) in listOf("small" to smallOrder, "large" to largeOrder)) {
             val text = json.encodeToString(Order.serializer(), order)
             val documentBytes = text.encodeToByteArray().size
-            val source = BufferFactory.Default.allocate(documentBytes)
+            val source = BufferFactory.Default.allocate(documentBytes.bytes)
             source.writeString(text)
             source.resetForRead()
             val streamed =

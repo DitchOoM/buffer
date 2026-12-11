@@ -2,6 +2,7 @@ package com.ditchoom.buffer.okio
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import okio.Buffer
 import okio.buffer
@@ -28,7 +29,7 @@ class CopyVsAliasTest {
     fun asOkioSink_producesIndependentBytes() {
         val arr = patternBytes(64)
         val src = Buffer().apply { write(arr) }
-        val dst = BufferFactory.managed().allocate(64)
+        val dst = BufferFactory.managed().allocate(64.bytes)
         dst.asOkioSink().write(src, src.size)
 
         // Mutate the original array feeding the source; dst already owns its own copy.

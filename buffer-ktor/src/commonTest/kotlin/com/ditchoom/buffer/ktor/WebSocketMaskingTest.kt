@@ -2,6 +2,7 @@ package com.ditchoom.buffer.ktor
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.writeBytes
 import io.ktor.utils.io.ByteChannel
@@ -17,7 +18,7 @@ class WebSocketMaskingTest {
     @Test
     fun applyWebSocketMask_isSymmetric() {
         val original = bytesOf(64)
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         buffer.writeBytes(original)
         buffer.position(0)
 
@@ -37,7 +38,7 @@ class WebSocketMaskingTest {
     fun writeMaskedWebSocketPayload_roundTrip() =
         runTest {
             val original = bytesOf(200)
-            val payload = BufferFactory.Default.allocate(200)
+            val payload = BufferFactory.Default.allocate(200.bytes)
             payload.writeBytes(original)
             payload.resetForRead()
 
@@ -55,7 +56,7 @@ class WebSocketMaskingTest {
     fun writeMaskedWebSocketPayload_doesNotMutatePayload() =
         runTest {
             val original = bytesOf(120)
-            val payload = BufferFactory.managed().allocate(120)
+            val payload = BufferFactory.managed().allocate(120.bytes)
             payload.writeBytes(original)
             payload.resetForRead()
             val startPosition = payload.position()

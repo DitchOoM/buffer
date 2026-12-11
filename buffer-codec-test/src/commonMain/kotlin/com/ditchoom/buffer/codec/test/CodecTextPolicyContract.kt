@@ -6,6 +6,7 @@ import com.ditchoom.buffer.FluentTextPolicy
 import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -98,7 +99,7 @@ class CodecTextPolicyContract<T>(
         shape: String,
         text: String,
     ) {
-        val destination = BufferFactory.Default.allocate(DESTINATION_BYTES)
+        val destination = BufferFactory.Default.allocate(DESTINATION_BYTES.bytes)
         destination.writeByte(0)
         val failure =
             try {

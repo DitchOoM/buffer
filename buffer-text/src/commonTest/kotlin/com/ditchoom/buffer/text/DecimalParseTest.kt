@@ -3,6 +3,7 @@ package com.ditchoom.buffer.text
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.writeString
 import kotlin.test.Test
@@ -17,7 +18,7 @@ import kotlin.test.assertEquals
  */
 class DecimalParseTest {
     private fun bufferOf(text: String): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(text.length)
+        val buffer = BufferFactory.Default.allocate(text.length.bytes)
         buffer.writeString(text)
         buffer.resetForRead()
         return buffer
@@ -124,7 +125,7 @@ class DecimalParseTest {
     @Test
     fun parsesIdenticallyOnManagedBackend() {
         val text = "-42.7"
-        val managed = BufferFactory.managed().allocate(text.length)
+        val managed = BufferFactory.managed().allocate(text.length.bytes)
         managed.writeString(text)
         managed.resetForRead()
         assertEquals(-427, managed.readFixedDecimalTenths(0, text.length))

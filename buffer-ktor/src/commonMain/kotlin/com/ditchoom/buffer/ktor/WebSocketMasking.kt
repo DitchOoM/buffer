@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 import io.ktor.utils.io.ByteWriteChannel
 
 /**
@@ -41,7 +42,7 @@ public suspend fun ByteWriteChannel.writeMaskedWebSocketPayload(
     factory: BufferFactory = BufferFactory.Default,
 ) {
     val size = payload.remaining()
-    val scratch = factory.allocate(size, payload.byteOrder)
+    val scratch = factory.allocate(size.bytes, payload.byteOrder)
     try {
         val startPosition = payload.position()
         scratch.xorMaskCopy(payload, maskingKey)
