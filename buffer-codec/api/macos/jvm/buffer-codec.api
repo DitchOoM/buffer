@@ -121,19 +121,26 @@ public final class com/ditchoom/buffer/codec/EncodeTooLargeException : java/lang
 	public final fun getNeeded-6dmygjs ()J
 }
 
-public abstract class com/ditchoom/buffer/codec/Encoded : java/lang/AutoCloseable {
-	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/ChainedWriteBuffer;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun close ()V
-	public final fun copyTo (Lcom/ditchoom/buffer/WriteBuffer;)V
-	public final fun forEachLink (Lkotlin/jvm/functions/Function1;)V
-	public final fun getOwnership ()Lcom/ditchoom/buffer/codec/Encoded$Ownership;
-	public final fun getSize-6dmygjs ()J
-	public final fun handOff ()V
-	public final fun held ()Lcom/ditchoom/buffer/pool/ChainedWriteBuffer;
-}
-
-public final class com/ditchoom/buffer/codec/Encoded$Chain : com/ditchoom/buffer/codec/Encoded {
-	public final fun getLinkCount ()I
+public final class com/ditchoom/buffer/codec/Encoded {
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/Encoded;
+	public static final fun close-impl (J)V
+	public static final fun copyTo-impl (JLcom/ditchoom/buffer/WriteBuffer;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun fold-impl (JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun forEachLink-impl (JLkotlin/jvm/functions/Function1;)V
+	public static final fun getOwnership-impl (J)Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+	public static final fun getSize-6dmygjs (J)J
+	public static final fun handOff-impl (J)V
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun held-impl (J)Lcom/ditchoom/buffer/pool/ChainedWriteBuffer;
+	public static final fun linkCount-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+	public static final fun use-impl (JLkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
 public final class com/ditchoom/buffer/codec/Encoded$Ownership : java/lang/Enum {
@@ -143,9 +150,6 @@ public final class com/ditchoom/buffer/codec/Encoded$Ownership : java/lang/Enum 
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/codec/Encoded$Ownership;
 	public static fun values ()[Lcom/ditchoom/buffer/codec/Encoded$Ownership;
-}
-
-public final class com/ditchoom/buffer/codec/Encoded$Single : com/ditchoom/buffer/codec/Encoded {
 }
 
 public final class com/ditchoom/buffer/codec/EncodedChain : java/lang/AutoCloseable {
@@ -163,8 +167,8 @@ public final class com/ditchoom/buffer/codec/EncodedChainKt {
 }
 
 public final class com/ditchoom/buffer/codec/EncodedKt {
-	public static final fun encodeOwned-tsHXRBw (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;J)Lcom/ditchoom/buffer/codec/Encoded;
-	public static synthetic fun encodeOwned-tsHXRBw$default (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;JILjava/lang/Object;)Lcom/ditchoom/buffer/codec/Encoded;
+	public static final fun encodeOwned-tsHXRBw (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;J)J
+	public static synthetic fun encodeOwned-tsHXRBw$default (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;JILjava/lang/Object;)J
 	public static final fun getDEFAULT_MESSAGE_BUDGET ()J
 	public static final fun shouldEncodeOffThread-DcPcCfI (J)Z
 }
@@ -582,17 +586,27 @@ public final class com/ditchoom/buffer/codec/PeekedInteger$Companion {
 	public final fun of-grq-HG0 (J)J
 }
 
-public final class com/ditchoom/buffer/codec/Prepared : java/lang/AutoCloseable {
-	public fun close ()V
-	public final fun encoded ()Lcom/ditchoom/buffer/codec/Encoded;
-	public final fun forEachLink (Lkotlin/jvm/functions/Function1;)V
-	public final fun getSize-6dmygjs ()J
-	public final fun writeTo (Lcom/ditchoom/buffer/WriteBuffer;)V
+public final class com/ditchoom/buffer/codec/Prepared {
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/Prepared;
+	public static final fun close-impl (J)V
+	public static final fun encoded-bid3oMg (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun forEachLink-impl (JLkotlin/jvm/functions/Function1;)V
+	public static final fun getSize-6dmygjs (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+	public static final fun use-impl (JLkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun writeTo-impl (JLcom/ditchoom/buffer/WriteBuffer;)V
 }
 
 public final class com/ditchoom/buffer/codec/PreparedKt {
-	public static final fun prepare-tsHXRBw (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;J)Lcom/ditchoom/buffer/codec/Prepared;
-	public static synthetic fun prepare-tsHXRBw$default (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;JILjava/lang/Object;)Lcom/ditchoom/buffer/codec/Prepared;
+	public static final fun prepare-tsHXRBw (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;J)J
+	public static synthetic fun prepare-tsHXRBw$default (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;JILjava/lang/Object;)J
 }
 
 public final class com/ditchoom/buffer/codec/RangeDecodingKt {

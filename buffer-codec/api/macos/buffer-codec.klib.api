@@ -1002,16 +1002,6 @@ final class com.ditchoom.buffer.codec/OwnedBytesHandle { // com.ditchoom.buffer.
     final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/OwnedBytesHandle.hashCode|hashCode(){}[0]
 }
 
-final class com.ditchoom.buffer.codec/Prepared : kotlin/AutoCloseable { // com.ditchoom.buffer.codec/Prepared|null[0]
-    final val size // com.ditchoom.buffer.codec/Prepared.size|{}size[0]
-        final fun <get-size>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/Prepared.size.<get-size>|<get-size>(){}[0]
-
-    final fun close() // com.ditchoom.buffer.codec/Prepared.close|close(){}[0]
-    final fun encoded(): com.ditchoom.buffer.codec/Encoded // com.ditchoom.buffer.codec/Prepared.encoded|encoded(){}[0]
-    final fun writeTo(com.ditchoom.buffer/WriteBuffer) // com.ditchoom.buffer.codec/Prepared.writeTo|writeTo(com.ditchoom.buffer.WriteBuffer){}[0]
-    final inline fun forEachLink(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.codec/Prepared.forEachLink|forEachLink(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
-}
-
 final class com.ditchoom.buffer.codec/RegionPastLimitException : com.ditchoom.buffer.codec/DecodeException { // com.ditchoom.buffer.codec/RegionPastLimitException|null[0]
     constructor <init>(kotlin/String, kotlin/Int, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.codec/RegionPastLimitException.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 
@@ -1243,6 +1233,37 @@ final value class com.ditchoom.buffer.codec.wire/VbiRead { // com.ditchoom.buffe
     }
 }
 
+final value class com.ditchoom.buffer.codec/Encoded { // com.ditchoom.buffer.codec/Encoded|null[0]
+    final val ownership // com.ditchoom.buffer.codec/Encoded.ownership|{}ownership[0]
+        final fun <get-ownership>(): com.ditchoom.buffer.codec/Encoded.Ownership // com.ditchoom.buffer.codec/Encoded.ownership.<get-ownership>|<get-ownership>(){}[0]
+    final val size // com.ditchoom.buffer.codec/Encoded.size|{}size[0]
+        final fun <get-size>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/Encoded.size.<get-size>|<get-size>(){}[0]
+
+    final fun close() // com.ditchoom.buffer.codec/Encoded.close|close(){}[0]
+    final fun copyTo(com.ditchoom.buffer/WriteBuffer) // com.ditchoom.buffer.codec/Encoded.copyTo|copyTo(com.ditchoom.buffer.WriteBuffer){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/Encoded.equals|equals(kotlin.Any?){}[0]
+    final fun handOff() // com.ditchoom.buffer.codec/Encoded.handOff|handOff(){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/Encoded.hashCode|hashCode(){}[0]
+    final fun held(): com.ditchoom.buffer.pool/ChainedWriteBuffer // com.ditchoom.buffer.codec/Encoded.held|held(){}[0]
+    final fun linkCount(): kotlin/Int // com.ditchoom.buffer.codec/Encoded.linkCount|linkCount(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.codec/Encoded.toString|toString(){}[0]
+    final inline fun <#A1: kotlin/Any?> fold(kotlin/Function0<#A1>, kotlin/Function1<kotlin/Int, #A1>): #A1 // com.ditchoom.buffer.codec/Encoded.fold|fold(kotlin.Function0<0:0>;kotlin.Function1<kotlin.Int,0:0>){0§<kotlin.Any?>}[0]
+    final inline fun <#A1: kotlin/Any?> use(kotlin/Function1<com.ditchoom.buffer.codec/Encoded, #A1>): #A1 // com.ditchoom.buffer.codec/Encoded.use|use(kotlin.Function1<com.ditchoom.buffer.codec.Encoded,0:0>){0§<kotlin.Any?>}[0]
+    final inline fun forEachLink(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.codec/Encoded.forEachLink|forEachLink(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+
+    final enum class Ownership : kotlin/Enum<com.ditchoom.buffer.codec/Encoded.Ownership> { // com.ditchoom.buffer.codec/Encoded.Ownership|null[0]
+        enum entry Consumer // com.ditchoom.buffer.codec/Encoded.Ownership.Consumer|null[0]
+        enum entry Encoder // com.ditchoom.buffer.codec/Encoded.Ownership.Encoder|null[0]
+        enum entry Released // com.ditchoom.buffer.codec/Encoded.Ownership.Released|null[0]
+
+        final val entries // com.ditchoom.buffer.codec/Encoded.Ownership.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer.codec/Encoded.Ownership> // com.ditchoom.buffer.codec/Encoded.Ownership.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): com.ditchoom.buffer.codec/Encoded.Ownership // com.ditchoom.buffer.codec/Encoded.Ownership.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<com.ditchoom.buffer.codec/Encoded.Ownership> // com.ditchoom.buffer.codec/Encoded.Ownership.values|values#static(){}[0]
+    }
+}
+
 final value class com.ditchoom.buffer.codec/Fit { // com.ditchoom.buffer.codec/Fit|null[0]
     constructor <init>(kotlin/Long) // com.ditchoom.buffer.codec/Fit.<init>|<init>(kotlin.Long){}[0]
 
@@ -1326,6 +1347,20 @@ final value class com.ditchoom.buffer.codec/PeekedInteger { // com.ditchoom.buff
     }
 }
 
+final value class com.ditchoom.buffer.codec/Prepared { // com.ditchoom.buffer.codec/Prepared|null[0]
+    final val size // com.ditchoom.buffer.codec/Prepared.size|{}size[0]
+        final fun <get-size>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/Prepared.size.<get-size>|<get-size>(){}[0]
+
+    final fun close() // com.ditchoom.buffer.codec/Prepared.close|close(){}[0]
+    final fun encoded(): com.ditchoom.buffer.codec/Encoded // com.ditchoom.buffer.codec/Prepared.encoded|encoded(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/Prepared.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/Prepared.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.codec/Prepared.toString|toString(){}[0]
+    final fun writeTo(com.ditchoom.buffer/WriteBuffer) // com.ditchoom.buffer.codec/Prepared.writeTo|writeTo(com.ditchoom.buffer.WriteBuffer){}[0]
+    final inline fun <#A1: kotlin/Any?> use(kotlin/Function1<com.ditchoom.buffer.codec/Prepared, #A1>): #A1 // com.ditchoom.buffer.codec/Prepared.use|use(kotlin.Function1<com.ditchoom.buffer.codec.Prepared,0:0>){0§<kotlin.Any?>}[0]
+    final inline fun forEachLink(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.codec/Prepared.forEachLink|forEachLink(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+}
+
 final value class com.ditchoom.buffer.codec/WireSize { // com.ditchoom.buffer.codec/WireSize|null[0]
     final val bits // com.ditchoom.buffer.codec/WireSize.bits|{}bits[0]
         final fun <get-bits>(): kotlin/Long // com.ditchoom.buffer.codec/WireSize.bits.<get-bits>|<get-bits>(){}[0]
@@ -1394,38 +1429,6 @@ open class com.ditchoom.buffer.codec/EncodeException : kotlin/IllegalStateExcept
         final fun <get-fieldPath>(): kotlin/String // com.ditchoom.buffer.codec/EncodeException.fieldPath.<get-fieldPath>|<get-fieldPath>(){}[0]
     final val reason // com.ditchoom.buffer.codec/EncodeException.reason|{}reason[0]
         final fun <get-reason>(): kotlin/String // com.ditchoom.buffer.codec/EncodeException.reason.<get-reason>|<get-reason>(){}[0]
-}
-
-sealed class com.ditchoom.buffer.codec/Encoded : kotlin/AutoCloseable { // com.ditchoom.buffer.codec/Encoded|null[0]
-    final val ownership // com.ditchoom.buffer.codec/Encoded.ownership|{}ownership[0]
-        final fun <get-ownership>(): com.ditchoom.buffer.codec/Encoded.Ownership // com.ditchoom.buffer.codec/Encoded.ownership.<get-ownership>|<get-ownership>(){}[0]
-    final val size // com.ditchoom.buffer.codec/Encoded.size|{}size[0]
-        final fun <get-size>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/Encoded.size.<get-size>|<get-size>(){}[0]
-
-    final fun copyTo(com.ditchoom.buffer/WriteBuffer) // com.ditchoom.buffer.codec/Encoded.copyTo|copyTo(com.ditchoom.buffer.WriteBuffer){}[0]
-    final fun handOff() // com.ditchoom.buffer.codec/Encoded.handOff|handOff(){}[0]
-    final fun held(): com.ditchoom.buffer.pool/ChainedWriteBuffer // com.ditchoom.buffer.codec/Encoded.held|held(){}[0]
-    final inline fun forEachLink(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.codec/Encoded.forEachLink|forEachLink(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
-    open fun close() // com.ditchoom.buffer.codec/Encoded.close|close(){}[0]
-
-    final enum class Ownership : kotlin/Enum<com.ditchoom.buffer.codec/Encoded.Ownership> { // com.ditchoom.buffer.codec/Encoded.Ownership|null[0]
-        enum entry Consumer // com.ditchoom.buffer.codec/Encoded.Ownership.Consumer|null[0]
-        enum entry Encoder // com.ditchoom.buffer.codec/Encoded.Ownership.Encoder|null[0]
-        enum entry Released // com.ditchoom.buffer.codec/Encoded.Ownership.Released|null[0]
-
-        final val entries // com.ditchoom.buffer.codec/Encoded.Ownership.entries|#static{}entries[0]
-            final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer.codec/Encoded.Ownership> // com.ditchoom.buffer.codec/Encoded.Ownership.entries.<get-entries>|<get-entries>#static(){}[0]
-
-        final fun valueOf(kotlin/String): com.ditchoom.buffer.codec/Encoded.Ownership // com.ditchoom.buffer.codec/Encoded.Ownership.valueOf|valueOf#static(kotlin.String){}[0]
-        final fun values(): kotlin/Array<com.ditchoom.buffer.codec/Encoded.Ownership> // com.ditchoom.buffer.codec/Encoded.Ownership.values|values#static(){}[0]
-    }
-
-    final class Chain : com.ditchoom.buffer.codec/Encoded { // com.ditchoom.buffer.codec/Encoded.Chain|null[0]
-        final val linkCount // com.ditchoom.buffer.codec/Encoded.Chain.linkCount|{}linkCount[0]
-            final fun <get-linkCount>(): kotlin/Int // com.ditchoom.buffer.codec/Encoded.Chain.linkCount.<get-linkCount>|<get-linkCount>(){}[0]
-    }
-
-    final class Single : com.ditchoom.buffer.codec/Encoded // com.ditchoom.buffer.codec/Encoded.Single|null[0]
 }
 
 final object com.ditchoom.buffer.codec.wire/Vbi { // com.ditchoom.buffer.codec.wire/Vbi|null[0]

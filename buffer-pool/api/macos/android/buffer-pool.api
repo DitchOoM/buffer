@@ -132,6 +132,7 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public final fun closePrefix ()V
 	public final fun commitPrefix-n4bUn_o (II)V
 	public final fun copyTo (Lcom/ditchoom/buffer/WriteBuffer;)V
+	public final fun endValue ()V
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
 	public final fun forEachLink (Lkotlin/jvm/functions/Function1;)V
 	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
@@ -147,6 +148,7 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public fun remaining ()I
 	public final fun reserve-mpNLCDs (I)I
 	public fun resetForWrite ()V
+	public final fun runCount ()I
 	public final fun runView (I)Lcom/ditchoom/buffer/ReadBuffer;
 	public final fun seal ()Lcom/ditchoom/buffer/pool/ChainSeal;
 	public fun set (IB)Lcom/ditchoom/buffer/WriteBuffer;
