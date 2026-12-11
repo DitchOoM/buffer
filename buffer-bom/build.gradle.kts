@@ -92,6 +92,7 @@ val multiplatformModules =
         "buffer-codec",
         "buffer-compression",
         "buffer-crypto",
+        "buffer-codec-kotlinx-serialization",
         "buffer-kotlinx-io",
         "buffer-ktor",
         "buffer-okio",

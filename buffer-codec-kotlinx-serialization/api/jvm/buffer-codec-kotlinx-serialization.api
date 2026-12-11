@@ -1,0 +1,19 @@
+public final class com/ditchoom/buffer/codec/kotlinx/KotlinxCodec : com/ditchoom/buffer/codec/Codec {
+	public fun <init> (Lkotlinx/serialization/json/Json;Lkotlinx/serialization/KSerializer;Lcom/ditchoom/buffer/FluentTextPolicy;)V
+	public synthetic fun <init> (Lkotlinx/serialization/json/Json;Lkotlinx/serialization/KSerializer;Lcom/ditchoom/buffer/FluentTextPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+}
+
+public final class com/ditchoom/buffer/codec/kotlinx/KotlinxDecodeException : com/ditchoom/buffer/codec/DecodeException {
+	public fun <init> (Ljava/lang/String;ILjava/lang/Throwable;)V
+	public final fun getSerialName ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/codec/kotlinx/KotlinxEncodeException : com/ditchoom/buffer/codec/EncodeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun getSerialName ()Ljava/lang/String;
+}
+

@@ -86,6 +86,20 @@ public class com/ditchoom/buffer/codec/EncodeException : java/lang/IllegalStateE
 public abstract interface class com/ditchoom/buffer/codec/EncodeKey {
 }
 
+public final class com/ditchoom/buffer/codec/EncodedChain : java/lang/AutoCloseable {
+	public final fun buffers ()Ljava/util/List;
+	public fun close ()V
+	public final fun copyTo (Lcom/ditchoom/buffer/WriteBuffer;)V
+	public final fun getByteCount ()I
+	public final fun toPlatformBuffer (Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static synthetic fun toPlatformBuffer$default (Lcom/ditchoom/buffer/codec/EncodedChain;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
+}
+
+public final class com/ditchoom/buffer/codec/EncodedChainKt {
+	public static final fun encodeToChain (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)Lcom/ditchoom/buffer/codec/EncodedChain;
+	public static synthetic fun encodeToChain$default (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;ILjava/lang/Object;)Lcom/ditchoom/buffer/codec/EncodedChain;
+}
+
 public final class com/ditchoom/buffer/codec/EncodedSizeMismatchException : com/ditchoom/buffer/codec/EncodeException {
 	public fun <init> (Ljava/lang/String;II)V
 	public final fun getDeclaredBytes ()I

@@ -19,7 +19,7 @@ lincheck = "3.7"
 dokka = "2.2.0"
 kover = "0.9.11"
 kotlinxCoroutines = "1.11.0"
-# kotlinx-serialization — buffer-crypto test-only: parsing vendored Wycheproof KAT vectors
+# kotlinx-serialization — buffer-codec-kotlinx-serialization (JSON Codec); buffer-crypto test-only: Wycheproof KAT vectors
 kotlinxSerialization = "1.12.0"
 # kotlinx-io — segment-based multiplatform IO; buffer-kotlinx-io bridges PlatformBuffer to its
 # RawSource/RawSink. Ktor 3 also builds its ByteReadChannel/ByteWriteChannel on kotlinx-io.
@@ -64,6 +64,7 @@ binary-compatibility-validator-api = { module = "org.jetbrains.kotlinx:binary-co
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 asm-tree = { module = "org.ow2.asm:asm-tree", version = "9.8" }
 lincheck = { module = "org.jetbrains.lincheck:lincheck", version.ref = "lincheck" }
+kotlinx-serialization-json-io = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json-io", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
 ktor-io = { module = "io.ktor:ktor-io", version.ref = "ktor" }

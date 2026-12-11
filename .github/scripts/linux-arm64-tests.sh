@@ -27,6 +27,7 @@ buffer-flow
 buffer-text
 buffer-secure
 buffer-pool
+buffer-codec-kotlinx-serialization
 buffer-kotlinx-io
 buffer-ktor
 buffer-okio
