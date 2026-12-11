@@ -64,8 +64,8 @@ final class com.ditchoom.buffer.crypto/SecureBuffer : com.ditchoom.buffer/Platfo
     final fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.crypto/SecureBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
 }
 
-final const val com.ditchoom.buffer.crypto/DEFAULT_MAX_SECURE_ALLOCATION_BYTES // com.ditchoom.buffer.crypto/DEFAULT_MAX_SECURE_ALLOCATION_BYTES|{}DEFAULT_MAX_SECURE_ALLOCATION_BYTES[0]
-    final fun <get-DEFAULT_MAX_SECURE_ALLOCATION_BYTES>(): kotlin/Int // com.ditchoom.buffer.crypto/DEFAULT_MAX_SECURE_ALLOCATION_BYTES.<get-DEFAULT_MAX_SECURE_ALLOCATION_BYTES>|<get-DEFAULT_MAX_SECURE_ALLOCATION_BYTES>(){}[0]
+final val com.ditchoom.buffer.crypto/DEFAULT_MAX_SECURE_ALLOCATION_BYTES // com.ditchoom.buffer.crypto/DEFAULT_MAX_SECURE_ALLOCATION_BYTES|{}DEFAULT_MAX_SECURE_ALLOCATION_BYTES[0]
+    final fun <get-DEFAULT_MAX_SECURE_ALLOCATION_BYTES>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.crypto/DEFAULT_MAX_SECURE_ALLOCATION_BYTES.<get-DEFAULT_MAX_SECURE_ALLOCATION_BYTES>|<get-DEFAULT_MAX_SECURE_ALLOCATION_BYTES>(){}[0]
 
-final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer.crypto/secure(kotlin/Int = ...): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.crypto/secure|secure@com.ditchoom.buffer.BufferFactory(kotlin.Int){}[0]
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer.crypto/secure(com.ditchoom.buffer/ByteCount = ...): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.crypto/secure|secure@com.ditchoom.buffer.BufferFactory(com.ditchoom.buffer.ByteCount){}[0]
 final fun (com.ditchoom.buffer/PlatformBuffer).com.ditchoom.buffer.crypto/toSecureBuffer(kotlin/Boolean = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.crypto/toSecureBuffer|toSecureBuffer@com.ditchoom.buffer.PlatformBuffer(kotlin.Boolean){}[0]
