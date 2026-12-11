@@ -157,4 +157,40 @@ class WriteTextAllocationTest {
         assertFailsWith<BufferOverflowException> { buffer.writeText("ab中", Utf8.Lenient) }
         assertEquals(1, buffer.position())
     }
+
+    /** A wrapper that implements nothing of the text machinery: every byte goes through the buffer it wraps. */
+    private class PlainWrapper(
+        private val inner: PlatformBuffer,
+    ) : WriteBuffer by inner
+
+    @Test
+    fun aPlainWrapperWritesTextWithoutAllocating() {
+        val failures = mutableListOf<String>()
+        val texts = texts.flatMap { (script, unit) -> listOf(1, 12, 400).map { "$script x$it" to unit.repeat(it) } }
+        for ((label, text) in texts) {
+            for ((kind, allocate) in kinds) {
+                val expected = text.encodeToByteArray()
+                val inner = allocate(expected.size)
+                val wrapper = PlainWrapper(inner)
+                for (case in listOf("writeString", "Strict", "Lenient")) {
+                    val write = {
+                        inner.position(0)
+                        when (case) {
+                            "writeString" -> wrapper.writeString(text)
+                            "Strict" -> wrapper.writeText(text, Utf8.Strict)
+                            else -> wrapper.writeText(text, Utf8.Lenient)
+                        }
+                    }
+                    write()
+                    inner.resetForRead()
+                    assertContentEquals(expected, inner.readByteArray(expected.size), "$label/$kind/$case")
+                    inner.resetForWrite()
+                    repeat(20_000) { write() }
+                    val bytes = bytesPerCall { write() }
+                    if (bytes != 0L) failures += "$bytes B/call [$label/$kind/$case through a plain wrapper]"
+                }
+            }
+        }
+        assertEquals(emptyList(), failures, "a plain wrapper's text write allocated")
+    }
 }

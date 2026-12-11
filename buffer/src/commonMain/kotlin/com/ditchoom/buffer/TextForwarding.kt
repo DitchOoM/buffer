@@ -11,7 +11,11 @@ annotation class InternalBufferApi
 
 /**
  * For a [WriteBuffer] that keeps its bytes in another buffer: text written to it is encoded straight into that buffer by
- * the platform's own UTF-8 encoder. Without it, a [WriteBuffer] that is not a [PlatformBuffer] gets a staging copy.
+ * the platform's own UTF-8 encoder, in one call. This is a speed-up only. Without it, a [WriteBuffer] that is not a
+ * [PlatformBuffer] still takes text with no allocation and the same bytes, one [WriteBuffer.writeByte] at a time, so a
+ * wrapper (a delegating writer, a counting or chaining writer, a codec's growing writer) needs nothing from this interface
+ * and no staging buffer of its own. It stays internal because its contract (room for 3 bytes a char, the position moved by
+ * writing to the returned buffer) ties it to how this library encodes.
  *
  * Both functions return the buffer that stores this one's bytes, at this one's position and with room for the text's worst
  * case, 3 bytes a char, which is never measured: a pass over the text before the encode costs more than it saves.

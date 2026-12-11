@@ -97,6 +97,59 @@ internal object Utf8TextEncoder {
         return out
     }
 
+    /**
+     * Encodes [text] into [out] one byte at a time through [WriteBuffer.writeByte], substituting U+FFFD for each
+     * unpaired surrogate, and returns the bytes written. Allocates nothing, whatever [out] is. The room is checked
+     * first, so a [text] that does not fit throws [BufferOverflowException] with nothing written.
+     */
+    fun writeSubstituting(
+        out: WriteBuffer,
+        text: CharSequence,
+    ): Int {
+        val size = sizeSubstituting(text)
+        out.checkWriteBounds(size)
+        var i = 0
+        val len = text.length
+        while (i < len) {
+            val ch = text[i]
+            val code = ch.code
+            val paired = code > TWO_BYTE_MAX && isHighSurrogateCode(code) && i + 1 < len && isLowSurrogateCode(text[i + 1].code)
+            when {
+                code <= ONE_BYTE_MAX -> out.writeByte(code.toByte())
+                code <= TWO_BYTE_MAX -> {
+                    out.writeByte((TWO_BYTE_LEAD or (code shr CONTINUATION_SHIFT)).toByte())
+                    out.writeByte(continuation(code))
+                }
+                paired -> {
+                    val codePoint =
+                        SUPPLEMENTARY_BASE +
+                            ((code - Char.MIN_HIGH_SURROGATE.code) shl SURROGATE_SHIFT) +
+                            (text[i + 1].code - Char.MIN_LOW_SURROGATE.code)
+                    out.writeByte((FOUR_BYTE_LEAD or (codePoint shr FOUR_BYTE_LEAD_SHIFT)).toByte())
+                    out.writeByte(continuation(codePoint shr SECOND_CONTINUATION_SHIFT))
+                    out.writeByte(continuation(codePoint shr CONTINUATION_SHIFT))
+                    out.writeByte(continuation(codePoint))
+                }
+                isHighSurrogateCode(code) || isLowSurrogateCode(code) -> {
+                    out.writeByte(REPLACEMENT[0])
+                    out.writeByte(REPLACEMENT[1])
+                    out.writeByte(REPLACEMENT[2])
+                }
+                else -> {
+                    out.writeByte((THREE_BYTE_LEAD or (code shr SECOND_CONTINUATION_SHIFT)).toByte())
+                    out.writeByte(continuation(code shr CONTINUATION_SHIFT))
+                    out.writeByte(continuation(code))
+                }
+            }
+            i += if (paired) 2 else 1
+        }
+        return size
+    }
+
+    private fun isHighSurrogateCode(code: Int): Boolean = code >= Char.MIN_HIGH_SURROGATE.code && code <= Char.MAX_HIGH_SURROGATE.code
+
+    private fun isLowSurrogateCode(code: Int): Boolean = code >= Char.MIN_LOW_SURROGATE.code && code <= Char.MAX_LOW_SURROGATE.code
+
     private fun continuation(bits: Int): Byte = (CONTINUATION_MARKER or (bits and CONTINUATION_PAYLOAD_MASK)).toByte()
 }
 

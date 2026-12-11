@@ -623,6 +623,13 @@ benchmark {
             iterationTimeUnit = "ms"
             include("(WriteString|WriteText|ReadString|ReadText)Benchmark")
         }
+        register("wrapped") {
+            warmups = 5
+            iterations = 8
+            iterationTime = 1000
+            iterationTimeUnit = "ms"
+            include("WrappedWriteText")
+        }
         register("codec") {
             warmups = 5
             iterations = 10

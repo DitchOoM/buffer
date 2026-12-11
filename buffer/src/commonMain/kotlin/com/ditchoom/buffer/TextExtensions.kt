@@ -114,15 +114,12 @@ internal fun <D> ReadBuffer.readTextCommon(
     policy: TextPolicy<*, D>,
 ): D = dispatchReadText(this, length, policy)
 
-/** Substituting UTF-8 for any writer: encoded by this platform's own buffer into a staging buffer, then copied. */
-internal fun WriteBuffer.writeUtf8SubstitutingCommon(text: CharSequence): Int {
-    // UTF-16 to UTF-8 is at most three bytes a char (a surrogate pair is four bytes for two chars).
-    val scratch = BufferFactory.managed().allocate((text.length * 3).bytes)
-    val written = scratch.writeUtf8SubstitutingPlatform(text)
-    scratch.resetForRead()
-    write(scratch)
-    return written
-}
+/**
+ * Substituting UTF-8 for any writer: encoded a byte at a time through its own [WriteBuffer.writeByte], so a wrapper that
+ * implements none of the text machinery still allocates nothing. A writer that keeps its bytes in one buffer can do better
+ * through [TextForwarding].
+ */
+internal fun WriteBuffer.writeUtf8SubstitutingCommon(text: CharSequence): Int = Utf8TextEncoder.writeSubstituting(this, text)
 
 /**
  * A writer or wrapper kind the text extensions reach only through [TextSinks]: its code is linked into a program
