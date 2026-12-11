@@ -1,11 +1,11 @@
 package com.ditchoom.buffer.codec.test.protocols.http3fc
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
@@ -50,7 +50,7 @@ import kotlin.test.assertIs
  */
 class Http3FcFrameCodecTest {
     private fun buffer(bytes: ByteArray): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate((bytes.size.coerceAtLeast(1)).bytes)
+        val buf = BufferFactory.Default.allocate(bytes.size.coerceAtLeast(1).bytes)
         for (b in bytes) buf.writeByte(b)
         buf.resetForRead()
         return buf

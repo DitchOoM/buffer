@@ -13,14 +13,14 @@ import kotlin.test.assertTrue
  */
 class HexCodecTest {
     private fun bytesBuffer(values: List<Int>): PlatformBuffer {
-        val b = BufferFactory.Default.allocate((maxOf(values.size, 1)).bytes)
+        val b = BufferFactory.Default.allocate(maxOf(values.size, 1).bytes)
         for (v in values) b.writeByte(v.toByte())
         b.resetForRead()
         return b
     }
 
     private fun textBuffer(text: String): PlatformBuffer {
-        val b = BufferFactory.Default.allocate((maxOf(text.length, 1)).bytes)
+        val b = BufferFactory.Default.allocate(maxOf(text.length, 1).bytes)
         b.writeString(text)
         b.resetForRead()
         return b
@@ -141,10 +141,10 @@ class HexCodecTest {
         for (srcOrder in ByteOrder.entries) {
             for (destOrder in ByteOrder.entries) {
                 for (n in 0..40) {
-                    val src = BufferFactory.Default.allocate((maxOf(n * 2, 1)).bytes, srcOrder)
+                    val src = BufferFactory.Default.allocate(maxOf(n * 2, 1).bytes, srcOrder)
                     src.writeString((0 until n).joinToString("") { (it * 37 and 0xFF).toString(16).padStart(2, '0') })
                     src.resetForRead()
-                    val dest = BufferFactory.Default.allocate((maxOf(n, 1)).bytes, destOrder)
+                    val dest = BufferFactory.Default.allocate(maxOf(n, 1).bytes, destOrder)
                     src.decodeHexInto(dest)
                     assertEquals(n, dest.position())
                     for (i in 0 until n) assertEquals((i * 37).toByte(), dest.get(i), "$srcOrder to $destOrder, $n bytes, byte $i")

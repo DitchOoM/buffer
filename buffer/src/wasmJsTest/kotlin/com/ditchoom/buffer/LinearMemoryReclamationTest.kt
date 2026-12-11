@@ -52,7 +52,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun freeNativeMemoryReclaimsTheBlock() {
         val before = watermark()
-        val buffer = BufferFactory.Default.allocate((sizeClass(1)).bytes)
+        val buffer = BufferFactory.Default.allocate(sizeClass(1).bytes)
         assertTrue(watermark() > before, "allocation should have consumed linear memory")
         buffer.freeNativeMemory()
         assertEquals(before, watermark(), "freeNativeMemory() must return the block to the allocator")
@@ -62,7 +62,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun deterministicUseBlockReclaimsImmediately() {
         val before = watermark()
-        BufferFactory.deterministic().allocate((sizeClass(2)).bytes).use { it.writeByte(1) }
+        BufferFactory.deterministic().allocate(sizeClass(2).bytes).use { it.writeByte(1) }
         assertEquals(
             before,
             watermark(),
@@ -124,7 +124,7 @@ class LinearMemoryReclamationTest {
 
     @Test
     fun isFreedTracksTheRelease() {
-        val buffer = BufferFactory.Default.allocate((sizeClass(6)).bytes)
+        val buffer = BufferFactory.Default.allocate(sizeClass(6).bytes)
         val closeable = buffer as CloseableBuffer
         assertFalse(closeable.isFreed, "a fresh buffer is not freed")
         buffer.freeNativeMemory()
@@ -163,7 +163,7 @@ class LinearMemoryReclamationTest {
     /** A slice stays a valid view of the parent for as long as the parent is alive. */
     @Test
     fun sliceReadsThroughToTheParentWhileTheParentIsAlive() {
-        val parent = BufferFactory.Default.allocate((sizeClass(8)).bytes)
+        val parent = BufferFactory.Default.allocate(sizeClass(8).bytes)
         parent.writeInt(0x0BADF00D)
         parent.resetForRead()
 
@@ -220,7 +220,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun managedFactoryDoesNotConsumeLinearMemory() {
         val before = watermark()
-        repeat(REPEATS) { BufferFactory.managed().allocate((sizeClass(10)).bytes).writeByte(1) }
+        repeat(REPEATS) { BufferFactory.managed().allocate(sizeClass(10).bytes).writeByte(1) }
         assertEquals(before, watermark(), "managed() must not draw from linear memory")
     }
 

@@ -46,7 +46,7 @@ class AeadWycheproofTest {
                     val aadHex = case.testHexOrNull("aad")
                     val ctAndTag = concat(case.testHex("ct"), case.testHex("tag"))
                     val expectedPt = case.testHex("msg").toHex()
-                    val out = BufferFactory.Default.allocate((maxOf(0, ctAndTag.remaining() - AEAD_TAG_BYTES)).bytes)
+                    val out = BufferFactory.Default.allocate(maxOf(0, ctAndTag.remaining() - AEAD_TAG_BYTES).bytes)
                     chaChaPolyOpen(key, iv, aadHex, ctAndTag, out)
                     out.resetForRead()
                     out.toHex() == expectedPt

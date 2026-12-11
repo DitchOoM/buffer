@@ -72,7 +72,7 @@ interface BoundingLengthCodec<T : Any> : Codec<T> {
      * bytes. For variable-width codecs (e.g. MQTT remaining-length: 1..4
      * bytes), this is the upper bound; for fixed-width codecs it equals
      * the wire width. Implementations should pick the smallest value
-     * that satisfies `wireSize(maxValueOnWire) == WireSize.exact((maxWireSize).bytes)`.
+     * that satisfies `wireSize(maxValueOnWire) == WireSize.exact(maxWireSize.bytes)`.
      */
     val maxWireSize: ByteCount
 }

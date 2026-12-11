@@ -2,11 +2,11 @@
 
 package com.ditchoom.buffer.codec.test.lent.bench
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.test.lent.mqtt.Delivery
 import com.ditchoom.buffer.codec.test.lent.mqtt.MqttFrames
 import com.ditchoom.buffer.codec.test.lent.mqtt.PacketId

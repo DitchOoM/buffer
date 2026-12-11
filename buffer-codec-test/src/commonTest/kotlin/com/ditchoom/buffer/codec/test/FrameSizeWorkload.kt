@@ -1,9 +1,9 @@
 package com.ditchoom.buffer.codec.test
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.test.protocols.http3.Http3FrameCodec
 import com.ditchoom.buffer.codec.test.protocols.http3.Http3FrameSettingsCodec

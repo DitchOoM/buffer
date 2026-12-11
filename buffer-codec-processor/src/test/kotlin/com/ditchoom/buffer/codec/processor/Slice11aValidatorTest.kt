@@ -55,7 +55,7 @@ class Slice11aValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Int, context: EncodeContext) {
                         buffer.writeInt(value)
                     }
-                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact((4).bytes)
+                    override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact(4.bytes)
                 }
 
                 @ProtocolMessage

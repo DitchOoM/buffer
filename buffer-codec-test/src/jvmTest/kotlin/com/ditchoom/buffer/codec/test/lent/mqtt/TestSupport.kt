@@ -1,10 +1,10 @@
 package com.ditchoom.buffer.codec.test.lent.mqtt
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.assertContentEquals
 import kotlin.test.fail
@@ -17,7 +17,7 @@ fun hex(s: String): ByteArray {
 fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
 fun bufferOf(bytes: ByteArray): PlatformBuffer {
-    val b = BufferFactory.Default.allocate((maxOf(bytes.size, 1)).bytes)
+    val b = BufferFactory.Default.allocate(maxOf(bytes.size, 1).bytes)
     b.writeBytes(bytes)
     b.resetForRead()
     b.setLimit(bytes.size)

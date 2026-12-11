@@ -156,7 +156,7 @@ class ParityTest {
     }
 
     private fun wrap(bytes: ByteArray): ReadBuffer {
-        val buffer = factory.allocate((maxOf(bytes.size, 1)).bytes)
+        val buffer = factory.allocate(maxOf(bytes.size, 1).bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer

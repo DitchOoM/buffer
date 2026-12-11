@@ -76,11 +76,13 @@ object VariableByteIntegerCodec : Codec<UInt> {
         context: EncodeContext,
     ): WireSize =
         WireSize.exact(
-            (when {
-                value < 128u -> 1
-                value < 16_384u -> 2
-                value < 2_097_152u -> 3
-                else -> 4
-            }).bytes,
+            (
+                when {
+                    value < 128u -> 1
+                    value < 16_384u -> 2
+                    value < 2_097_152u -> 3
+                    else -> 4
+                }
+            ).bytes,
         )
 }

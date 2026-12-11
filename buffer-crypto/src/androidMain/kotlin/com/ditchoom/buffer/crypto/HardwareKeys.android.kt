@@ -319,7 +319,7 @@ internal class AndroidKeystoreHardwareKeyProvider : HardwareKeyProvider {
                     use = { cipher ->
                         aad?.let { cipher.updateAADRemaining(it.slice()) }
                         val ctView = ciphertextAndTag.slice()
-                        val out = factory.allocate((maxOf(0, ctView.remaining() - AEAD_TAG_BYTES)).bytes)
+                        val out = factory.allocate(maxOf(0, ctView.remaining() - AEAD_TAG_BYTES).bytes)
                         openInto(cipher, ctView, out)
                         out.resetForRead()
                         out

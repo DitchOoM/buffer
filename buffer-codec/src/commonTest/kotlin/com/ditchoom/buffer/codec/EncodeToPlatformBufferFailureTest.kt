@@ -1,7 +1,7 @@
 package com.ditchoom.buffer.codec
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

@@ -13,14 +13,14 @@ import kotlin.test.assertTrue
  */
 class Base64CodecTest {
     private fun bytesBuffer(values: List<Int>): PlatformBuffer {
-        val b = BufferFactory.Default.allocate((maxOf(values.size, 1)).bytes)
+        val b = BufferFactory.Default.allocate(maxOf(values.size, 1).bytes)
         for (v in values) b.writeByte(v.toByte())
         b.resetForRead()
         return b
     }
 
     private fun textBuffer(text: String): PlatformBuffer {
-        val b = BufferFactory.Default.allocate((maxOf(text.length, 1)).bytes)
+        val b = BufferFactory.Default.allocate(maxOf(text.length, 1).bytes)
         b.writeString(text)
         b.resetForRead()
         return b
@@ -33,7 +33,7 @@ class Base64CodecTest {
     ): String {
         val src = textBuffer(text)
         val n = base64EncodedLength(src.remaining(), padded)
-        val dest = BufferFactory.Default.allocate((maxOf(n, 1)).bytes)
+        val dest = BufferFactory.Default.allocate(maxOf(n, 1).bytes)
         src.encodeBase64Into(dest, urlSafe = urlSafe, padded = padded)
         dest.resetForRead()
         return dest.readString(n)

@@ -94,7 +94,7 @@ internal fun <T> Encoder<T>.encodeUnknownSizeToPlatformBuffer(
 ): PlatformBuffer {
     val chain = encodeIntoChain(value, context)
     try {
-        val buffer = factory.allocate((maxOf(chain.position(), 1)).bytes)
+        val buffer = factory.allocate(maxOf(chain.position(), 1).bytes)
         try {
             chain.copyTo(buffer)
             buffer.resetForRead()
@@ -149,7 +149,7 @@ public class EncodedChain internal constructor(
      */
     public fun toPlatformBuffer(factory: BufferFactory = BufferFactory.Default): PlatformBuffer {
         val chain = held()
-        val buffer = factory.allocate((maxOf(byteCount, 1)).bytes)
+        val buffer = factory.allocate(maxOf(byteCount, 1).bytes)
         try {
             chain.copyTo(buffer)
             buffer.resetForRead()

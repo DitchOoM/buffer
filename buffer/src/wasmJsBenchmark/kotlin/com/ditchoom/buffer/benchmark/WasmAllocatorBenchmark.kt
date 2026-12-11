@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.benchmark
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteArrayBuffer
 import com.ditchoom.buffer.ByteOrder
@@ -8,6 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.LinearBuffer
 import com.ditchoom.buffer.LinearMemoryAllocator
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit

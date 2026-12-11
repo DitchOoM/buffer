@@ -228,7 +228,7 @@ class RemainingBytesElementTypeValidatorTest {
                         buffer.writeString(value.text)
                     }
                     override fun wireSize(value: TextBody, context: EncodeContext): WireSize =
-                        WireSize.exact((value.text.length).bytes)
+                        WireSize.exact(value.text.length.bytes)
                 }
 
                 @ProtocolMessage

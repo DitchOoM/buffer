@@ -1,8 +1,8 @@
 package com.ditchoom.buffer.codec.test.lent
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Frames
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5Publish
 import com.ditchoom.buffer.codec.test.lent.gen.Mqtt5PublishHead

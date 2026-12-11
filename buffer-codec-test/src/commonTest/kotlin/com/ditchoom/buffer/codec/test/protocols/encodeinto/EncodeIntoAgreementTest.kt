@@ -170,7 +170,7 @@ class EncodeIntoAgreementTest {
 
         // Into a chain: encodeInto takes any WriteBuffer. Small links put boundaries inside every
         // part; capped at ~64 links so a multi-MiB body stays cheap on the JS runtimes.
-        val pool = BufferPool(defaultBufferSize = (maxOf(CHAIN_LINK_BYTES, expected.size / CHAIN_MAX_LINKS)).bytes)
+        val pool = BufferPool(defaultBufferSize = maxOf(CHAIN_LINK_BYTES, expected.size / CHAIN_MAX_LINKS).bytes)
         val chain = ChainedWriteBuffer(pool)
         try {
             write(chain)
@@ -478,7 +478,9 @@ class EncodeIntoAgreementTest {
             }
         val e =
             assertFailsWith<com.ditchoom.buffer.codec.EncodedSizeMismatchException> {
-                MqttPacketCodec(liar).encodeInto(heap.allocate(64.bytes), MqttPacket.Publish(topic = "t", payload = blob(4)), EncodeContext.Empty)
+                MqttPacketCodec(
+                    liar,
+                ).encodeInto(heap.allocate(64.bytes), MqttPacket.Publish(topic = "t", payload = blob(4)), EncodeContext.Empty)
             }
         assertEquals(e.declaredBytes, e.writtenBytes + 1.bytes)
         assertIs<EncodeException>(e)

@@ -1,10 +1,10 @@
 package com.ditchoom.buffer.codec.test.protocols.websocket
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.FrameDetector
@@ -58,7 +58,7 @@ class WsFramePeekCodecTest {
     }
 
     private fun encodeToBuffer(frame: WsFrame.Binary<BinaryData>): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate((payloadFrameCapacity(frame)).bytes)
+        val buf = BufferFactory.Default.allocate(payloadFrameCapacity(frame).bytes)
         codec.encode(buf, frame, EncodeContext.Empty)
         buf.resetForRead()
         return buf

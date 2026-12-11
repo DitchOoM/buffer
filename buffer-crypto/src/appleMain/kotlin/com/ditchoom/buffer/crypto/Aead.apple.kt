@@ -104,7 +104,7 @@ internal actual suspend fun aesGcmOpenWithNonceAsync(
     ciphertextAndTag: ReadBuffer,
     factory: BufferFactory,
 ): PlatformBuffer {
-    val out = factory.allocate((maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES)).bytes)
+    val out = factory.allocate(maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
     aesGcmOpen(key, nonce, aad, ciphertextAndTag, out)
     out.resetForRead()
     return out

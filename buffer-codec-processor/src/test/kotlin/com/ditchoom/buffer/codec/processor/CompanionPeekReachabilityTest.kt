@@ -208,7 +208,7 @@ class CompanionPeekReachabilityTest {
                 override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                     buffer.writeInt(value.toInt())
                 }
-                override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact((4).bytes)
+                override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4.bytes)
                 override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                     buffer.setLimit(buffer.position() + decodedValue.toInt())
                 }
@@ -237,7 +237,7 @@ class CompanionPeekReachabilityTest {
                 override fun wireSize(
                     value: MyPayload,
                     context: com.ditchoom.buffer.codec.EncodeContext,
-                ): com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.exact((1).bytes)
+                ): com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.exact(1.bytes)
             }
             """.trimIndent()
 

@@ -422,7 +422,7 @@ fun ecPrivateKeyToPkcs8(
     val ecPriv = tlvSize(ecPrivContent)
     val algIdContent = tlvSize(OID_ID_EC_PUBLIC_KEY.size) + tlvSize(named.size)
     val pkInfoContent = INT_VERSION_TLV + tlvSize(algIdContent) + tlvSize(ecPriv)
-    val dest = factory.allocate((tlvSize(pkInfoContent)).bytes)
+    val dest = factory.allocate(tlvSize(pkInfoContent).bytes)
     writeTlvHeader(dest, DER_SEQUENCE, pkInfoContent)
     writeIntVersion(dest, 0)
     writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
@@ -499,7 +499,7 @@ fun ecPublicKeyToSpki(
     val algIdContent = tlvSize(OID_ID_EC_PUBLIC_KEY.size) + tlvSize(named.size)
     val bitStrContent = 1 + pointLen // leading "unused bits" byte (0x00) + the point
     val spkiContent = tlvSize(algIdContent) + tlvSize(bitStrContent)
-    val dest = factory.allocate((tlvSize(spkiContent)).bytes)
+    val dest = factory.allocate(tlvSize(spkiContent).bytes)
     writeTlvHeader(dest, DER_SEQUENCE, spkiContent)
     writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
     writeOidElement(dest, OID_ID_EC_PUBLIC_KEY)
@@ -566,7 +566,7 @@ private fun rawKeyToPkcs8(
     val pkOctet = tlvSize(innerOctet) // privateKey OCTET STRING wraps the CurvePrivateKey
     val algIdContent = tlvSize(oid.size)
     val pkInfoContent = INT_VERSION_TLV + tlvSize(algIdContent) + pkOctet
-    val dest = factory.allocate((tlvSize(pkInfoContent)).bytes)
+    val dest = factory.allocate(tlvSize(pkInfoContent).bytes)
     writeTlvHeader(dest, DER_SEQUENCE, pkInfoContent)
     writeIntVersion(dest, 0)
     writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
@@ -611,7 +611,7 @@ private fun rawKeyToSpki(
     val algIdContent = tlvSize(oid.size)
     val bitStrContent = 1 + RFC8410_KEY_BYTES // leading "unused bits" byte (0x00) + the raw key
     val spkiContent = tlvSize(algIdContent) + tlvSize(bitStrContent)
-    val dest = factory.allocate((tlvSize(spkiContent)).bytes)
+    val dest = factory.allocate(tlvSize(spkiContent).bytes)
     writeTlvHeader(dest, DER_SEQUENCE, spkiContent)
     writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
     writeOidElement(dest, oid)

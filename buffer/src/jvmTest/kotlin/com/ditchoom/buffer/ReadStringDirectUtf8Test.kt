@@ -28,7 +28,7 @@ import kotlin.test.fail
  */
 class ReadStringDirectUtf8Test {
     private fun readViaBuffer(bytes: ByteArray): String {
-        val buffer = BufferFactory.Default.allocate((maxOf(bytes.size, 1)).bytes)
+        val buffer = BufferFactory.Default.allocate(maxOf(bytes.size, 1).bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer.readString(bytes.size)

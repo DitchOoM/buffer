@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
  */
 class Crc32Test {
     private fun bufferOf(text: String): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate((maxOf(1, text.length)).bytes)
+        val buffer = BufferFactory.Default.allocate(maxOf(1, text.length).bytes)
         if (text.isNotEmpty()) buffer.writeString(text)
         buffer.resetForRead()
         buffer.setLimit(text.length)

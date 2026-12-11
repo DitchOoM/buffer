@@ -73,7 +73,10 @@ class RangeDecodingTest {
             val processor = StreamProcessor.create(pool)
             processor.append(chunk(frame(10, "0123456789")))
             val tight = DecodeContext.Empty.with(MaxFrameBytesKey, 8.bytes)
-            assertEquals(8.bytes, assertFailsWith<FrameTooLargeException> { codec.readFrameWithinRange<String, _>(processor, tight) }.maxBytes)
+            assertEquals(
+                8.bytes,
+                assertFailsWith<FrameTooLargeException> { codec.readFrameWithinRange<String, _>(processor, tight) }.maxBytes,
+            )
         }
 
     @Test

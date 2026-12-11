@@ -506,7 +506,7 @@ internal class SignatureBlockingOpsImpl(
         message: ReadBuffer,
         factory: BufferFactory,
     ): ReadBuffer {
-        val out = factory.allocate((maxSignatureBytes(key.scheme)).bytes)
+        val out = factory.allocate(maxSignatureBytes(key.scheme).bytes)
         val written = signIntoPlatform(key, message, out)
         out.position(0)
         out.setLimit(written)

@@ -137,8 +137,7 @@ internal fun declaredLengthArg(
  * unsigned scalar, a `Long` or an `Int`; only `Int` and `Long` have a `bytes` receiver,
  * so the widening is spelled out unless [declaredLengthArg] already did it.
  */
-internal fun lengthArgAsLong(valueExpr: String): String =
-    if (valueExpr.endsWith(".toLong()")) valueExpr else "$valueExpr.toLong()"
+internal fun lengthArgAsLong(valueExpr: String): String = if (valueExpr.endsWith(".toLong()")) valueExpr else "$valueExpr.toLong()"
 
 internal val ENCODE_EXCEPTION_CN = ClassName("com.ditchoom.buffer.codec", "EncodeException")
 internal val FRAMED_ENCODER_CN = ClassName("com.ditchoom.buffer.codec", "FramedEncoder")

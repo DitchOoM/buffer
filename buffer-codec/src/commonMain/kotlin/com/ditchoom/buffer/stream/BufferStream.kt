@@ -2,8 +2,8 @@ package com.ditchoom.buffer.stream
 
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
-import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes

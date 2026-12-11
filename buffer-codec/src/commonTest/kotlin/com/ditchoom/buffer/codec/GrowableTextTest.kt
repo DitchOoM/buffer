@@ -3,9 +3,9 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.MalformedTextException
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.counting
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool

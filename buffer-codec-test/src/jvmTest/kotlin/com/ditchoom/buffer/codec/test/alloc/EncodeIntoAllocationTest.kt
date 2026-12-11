@@ -1,9 +1,9 @@
 package com.ditchoom.buffer.codec.test.alloc
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.encodeinto.Blob
 import com.ditchoom.buffer.codec.test.protocols.encodeinto.ExactBlobCodec

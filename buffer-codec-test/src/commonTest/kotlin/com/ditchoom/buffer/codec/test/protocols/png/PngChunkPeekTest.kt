@@ -1,10 +1,10 @@
 package com.ditchoom.buffer.codec.test.protocols.png
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ownedBytesFrom
@@ -31,7 +31,7 @@ import kotlin.test.assertEquals
  */
 class PngChunkPeekTest {
     private fun data(size: Int): BinaryData {
-        val buf = BufferFactory.Default.allocate((maxOf(size, 1)).bytes, ByteOrder.BIG_ENDIAN)
+        val buf = BufferFactory.Default.allocate(maxOf(size, 1).bytes, ByteOrder.BIG_ENDIAN)
         for (i in 0 until size) buf.writeByte((i and 0x7F).toByte())
         buf.resetForRead()
         return BinaryData(ownedBytesFrom(buf))

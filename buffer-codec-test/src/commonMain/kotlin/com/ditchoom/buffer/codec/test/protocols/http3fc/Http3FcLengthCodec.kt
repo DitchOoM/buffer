@@ -60,7 +60,7 @@ object Http3FcLengthCodec : BoundingLengthCodec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.exact((QuicVarintCodec.encodedLength(value.toULong())).bytes)
+    ): WireSize = WireSize.exact(QuicVarintCodec.encodedLength(value.toULong()).bytes)
 
     override fun peekLength(
         stream: StreamProcessor,

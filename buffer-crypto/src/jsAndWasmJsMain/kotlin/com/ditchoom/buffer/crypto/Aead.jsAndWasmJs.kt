@@ -114,7 +114,7 @@ internal actual suspend fun aesGcmOpenWithNonceAsync(
             aadHex = aad?.toHexString() ?: "",
             ciphertextAndTagHex = ciphertextAndTag.toHexString(),
         ) ?: throw VerificationFailed()
-    val out = factory.allocate((maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES)).bytes)
+    val out = factory.allocate(maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
     out.writeHex(ptHex)
     out.resetForRead()
     return out

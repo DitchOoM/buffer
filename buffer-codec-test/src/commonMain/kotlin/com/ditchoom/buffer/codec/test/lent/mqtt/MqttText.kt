@@ -2,11 +2,11 @@
 
 package com.ditchoom.buffer.codec.test.lent.mqtt
 
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.text.readString
 import com.ditchoom.buffer.text.writeString
