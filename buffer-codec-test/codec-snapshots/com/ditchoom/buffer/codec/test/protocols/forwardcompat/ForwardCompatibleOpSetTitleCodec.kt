@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
@@ -30,8 +31,8 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     val header = OpCode(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("SetTitle.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -42,7 +43,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
       val titleLength = titlePrefix.toInt()
       val title = buffer.readText(titleLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("SetTitle.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       ForwardCompatibleOp.SetTitle(header = header, title = title)
     } finally {
@@ -57,8 +58,8 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
   ): ForwardCompatibleOp.SetTitle {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("SetTitle.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -69,7 +70,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
       val titleLength = titlePrefix.toInt()
       val title = buffer.readText(titleLength, Utf8.Strict)
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("SetTitle.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("SetTitle.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       ForwardCompatibleOp.SetTitle(header = header, title = title)
     } finally {
@@ -114,7 +115,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     context: EncodeContext,
   ) {
     val __titleContent = Utf8.Strict.size(value.title)
-    if (__titleContent > 65_535) throw LengthPrefixOverflowException("SetTitle.title", __titleContent, 65_535L)
+    if (__titleContent > 65_535) throw LengthPrefixOverflowException("SetTitle.title", (__titleContent).bytes, (65_535L).bytes)
     val __titleBytes = 2 + __titleContent
     val __bodyBytes = 0 + __titleBytes
     buffer.writeUByte(value.header.raw)
@@ -124,7 +125,7 @@ public object ForwardCompatibleOpSetTitleCodec : FrameDetector {
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __titlePrefix.toShort() else swapBytes(__titlePrefix.toShort()))
     buffer.writeText(value.title, Utf8.Strict)
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("SetTitle.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("SetTitle.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = MqttRemainingLengthCodec.peekLength(stream, baseOffset + 1).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(1 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })

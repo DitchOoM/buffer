@@ -92,7 +92,7 @@ class SimpleGenericFrameCodecTest {
         // Status body is a single UByte; the dispatcher adds the discriminator
         // byte → Exact(2). Command carries @RemainingBytes payload, whose codec reports no maximum.
         assertEquals(
-            WireSize.exact(2),
+            WireSize.exact(2.bytes),
             codec.wireSize(SimpleGenericFrame.Status(code = 0u), EncodeContext.Empty),
         )
         assertRange(

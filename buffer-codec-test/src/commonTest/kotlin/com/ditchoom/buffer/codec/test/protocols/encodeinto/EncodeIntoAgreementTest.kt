@@ -77,7 +77,7 @@ object ExactBlobCodec : Codec<Blob> {
     override fun wireSize(
         value: Blob,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(value.bytes.remaining())
+    ): WireSize = WireSize.exact(value.bytes.remaining().bytes)
 }
 
 /** Reports [WireSize.atLeast(0.bytes)]: the part is staged through a chain. Records where it was encoded. */
@@ -292,8 +292,8 @@ class EncodeIntoAgreementTest {
             assertFailsWith<LengthPrefixOverflowException> {
                 exactMqtt.encodeInto(heap.allocate(70_000.bytes), over, EncodeContext.Empty)
             }
-        assertEquals(65_536, e.byteCount)
-        assertEquals(65_535L, e.maxBytes)
+        assertEquals(65_536.bytes, e.byteCount)
+        assertEquals(65_535L.bytes, e.maxBytes)
     }
 
     @Test
@@ -474,13 +474,13 @@ class EncodeIntoAgreementTest {
                 override fun wireSize(
                     value: Blob,
                     context: EncodeContext,
-                ): WireSize = WireSize.exact(value.bytes.remaining() + 1)
+                ): WireSize = WireSize.exact((value.bytes.remaining() + 1).bytes)
             }
         val e =
             assertFailsWith<com.ditchoom.buffer.codec.EncodedSizeMismatchException> {
                 MqttPacketCodec(liar).encodeInto(heap.allocate(64.bytes), MqttPacket.Publish(topic = "t", payload = blob(4)), EncodeContext.Empty)
             }
-        assertEquals(e.declaredBytes, e.writtenBytes + 1)
+        assertEquals(e.declaredBytes, e.writtenBytes + 1.bytes)
         assertIs<EncodeException>(e)
     }
 }

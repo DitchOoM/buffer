@@ -271,7 +271,7 @@ private class IntoFrame(
         appendWrites(body, mode)
         body.addStatement("val __written = buffer.position() - __bodyStart")
         body.addStatement(
-            "if (__written != __bodyBytes) throw %T(%S, __bodyBytes, __written)",
+            "if (__written != __bodyBytes) throw %T(%S, (__bodyBytes).$BYTES_PROP, (__written).$BYTES_PROP)",
             ENCODED_SIZE_MISMATCH_CN,
             "${shape.ownerSimpleName}.@FramedBy",
         )
@@ -355,7 +355,7 @@ private class IntoFrame(
                 if (prefix.width < Int.SIZE_BYTES) {
                     val max = (1L shl (prefix.width * Byte.SIZE_BITS)) - 1
                     body.addStatement(
-                        "if (%L > %L) throw %T(%S, %L, %LL)",
+                        "if (%L > %L) throw %T(%S, (%L).$BYTES_PROP, (%LL).$BYTES_PROP)",
                         content,
                         max,
                         LENGTH_PREFIX_OVERFLOW_CN,

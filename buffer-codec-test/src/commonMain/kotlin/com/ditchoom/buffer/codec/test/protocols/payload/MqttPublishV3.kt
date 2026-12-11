@@ -245,5 +245,5 @@ object JpegImageCodec : Codec<JpegImage> {
     override fun wireSize(
         value: JpegImage,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(4 + value.nativeBitmap.bitmapPixelSize())
+    ): WireSize = WireSize.exact((4 + value.nativeBitmap.bitmapPixelSize()).bytes)
 }

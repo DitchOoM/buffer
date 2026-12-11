@@ -23,9 +23,9 @@ import kotlin.String
 
 public object MqttPublishV3ConcreteCodec : Codec<MqttPublishV3Concrete> {
   override val wireSize: WireSize =
-      WireSize.exact(5) + WireSize.atMost(65_535.bytes) + JpegImageCodec.wireSize
+      WireSize.exact(5.bytes) + WireSize.atMost(65_535.bytes) + JpegImageCodec.wireSize
 
-  override fun wireSize(`value`: MqttPublishV3Concrete, context: EncodeContext): WireSize = WireSize.exact(5) + WireSize.text(value.topic.length, Utf8.Strict) + JpegImageCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: MqttPublishV3Concrete, context: EncodeContext): WireSize = WireSize.exact(5.bytes) + WireSize.text(value.topic.length, Utf8.Strict) + JpegImageCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttPublishV3Concrete {
     val header = MqttFixedHeader(buffer.readUByte())

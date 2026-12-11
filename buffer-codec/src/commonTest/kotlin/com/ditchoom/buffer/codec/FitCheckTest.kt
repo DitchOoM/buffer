@@ -60,7 +60,7 @@ class FitCheckTest {
     fun theValueNarrowsTheRangeBeforeTheRoomIsChecked() {
         val buffer = room(10)
         // Statically 0..1000, but this value is exact 5: it fits though its type's maximum would not.
-        val codec = FillerCodec(WireSize.atMost(1000.bytes)) { WireSize.exact(it) }
+        val codec = FillerCodec(WireSize.atMost(1000.bytes)) { WireSize.exact(it.bytes) }
         assertEquals(Outcome(5, null), codec.encodeIfFits(buffer, 5).outcome())
         assertEquals(Outcome(-1, 11L to 5L), codec.encodeIfFits(buffer, 11).outcome())
     }
@@ -80,6 +80,6 @@ class FitCheckTest {
         val failure = assertFailsWith<UnitTooLargeException> { codec.encodeIfFits(buffer, 15).writtenOrThrow() }
         assertEquals(10.bytes, failure.min)
         assertEquals(4.bytes, failure.room)
-        assertEquals(3.bytes, FillerCodec(WireSize.exact(3)).encodeIfFits(room(8), 3).writtenOrThrow())
+        assertEquals(3.bytes, FillerCodec(WireSize.exact(3.bytes)).encodeIfFits(room(8), 3).writtenOrThrow())
     }
 }

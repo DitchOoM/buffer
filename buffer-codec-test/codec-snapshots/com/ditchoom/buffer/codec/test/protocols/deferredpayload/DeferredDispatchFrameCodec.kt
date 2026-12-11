@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -23,13 +24,13 @@ public class DeferredDispatchFrameCodec<P : Payload>(
       DeferredDispatchFrameCommandCodec(payloadCodec)
 
   override val wireSize: WireSize =
-      WireSize.exact(1) + commandCodec.wireSize.or(DeferredDispatchFrameStatusCodec.wireSize)
+      WireSize.exact(1.bytes) + commandCodec.wireSize.or(DeferredDispatchFrameStatusCodec.wireSize)
 
   override fun wireSize(`value`: DeferredDispatchFrame<P>, context: EncodeContext): WireSize {
     @Suppress("UNCHECKED_CAST")
     return when (value) {
-      is DeferredDispatchFrame.Command<*> -> WireSize.exact(1) + commandCodec.wireSize(value as DeferredDispatchFrame.Command<P>, context)
-      is DeferredDispatchFrame.Status -> WireSize.exact(1) + DeferredDispatchFrameStatusCodec.wireSize(value, context)
+      is DeferredDispatchFrame.Command<*> -> WireSize.exact(1.bytes) + commandCodec.wireSize(value as DeferredDispatchFrame.Command<P>, context)
+      is DeferredDispatchFrame.Status -> WireSize.exact(1.bytes) + DeferredDispatchFrameStatusCodec.wireSize(value, context)
     }
   }
 

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.mqtt
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -34,7 +35,7 @@ object MqttRemainingLengthCodec : BoundingLengthCodec<UInt> {
 
     private const val MAX_VALUE: UInt = 0x0FFF_FFFFu
 
-    override val maxWireSize: Int = 4
+    override val maxWireSize: ByteCount = 4.bytes
 
     override fun decode(
         buffer: ReadBuffer,
@@ -78,12 +79,12 @@ object MqttRemainingLengthCodec : BoundingLengthCodec<UInt> {
         context: EncodeContext,
     ): WireSize =
         WireSize.exact(
-            when {
+            (when {
                 value < 128u -> 1
                 value < 16_384u -> 2
                 value < 2_097_152u -> 3
                 else -> 4
-            },
+            }).bytes,
         )
 
     override fun peekLength(

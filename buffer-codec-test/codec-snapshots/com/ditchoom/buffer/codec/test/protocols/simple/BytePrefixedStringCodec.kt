@@ -20,9 +20,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object BytePrefixedStringCodec : BoundedCodec<BytePrefixedString>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(1) + WireSize.atMost(255.bytes)
+  override val wireSize: WireSize = WireSize.exact(1.bytes) + WireSize.atMost(255.bytes)
 
-  override fun wireSize(`value`: BytePrefixedString, context: EncodeContext): WireSize = WireSize.exact(1) + WireSize.text(value.name.length, Utf8.Strict)
+  override fun wireSize(`value`: BytePrefixedString, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + WireSize.text(value.name.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BytePrefixedString {
     val namePrefix = buffer.readUByte().toUInt()
@@ -58,7 +58,7 @@ public object BytePrefixedStringCodec : BoundedCodec<BytePrefixedString>, FrameD
     if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     val namePrefix = (stream.peekByte(baseOffset + __offset).toInt() and 0xFF).toUInt()
     if (namePrefix > (Int.MAX_VALUE - __offset - 1).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 1 + namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 1 + namePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 1 + namePrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

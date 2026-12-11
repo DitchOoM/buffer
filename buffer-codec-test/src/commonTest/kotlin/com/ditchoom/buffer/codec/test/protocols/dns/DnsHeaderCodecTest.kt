@@ -68,7 +68,7 @@ class DnsHeaderCodecTest {
 
     @Test
     fun wireSizeIsAlwaysExact12() {
-        assertEquals(WireSize.exact(12), DnsHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
+        assertEquals(WireSize.exact(12.bytes), DnsHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
         // Vary every field; size stays 12 regardless of values.
         val maxed =
             DnsHeader(
@@ -79,7 +79,7 @@ class DnsHeaderCodecTest {
                 nsCount = UShort.MAX_VALUE,
                 arCount = UShort.MAX_VALUE,
             )
-        assertEquals(WireSize.exact(12), DnsHeaderCodec.wireSize(maxed, EncodeContext.Empty))
+        assertEquals(WireSize.exact(12.bytes), DnsHeaderCodec.wireSize(maxed, EncodeContext.Empty))
     }
 
     @Test

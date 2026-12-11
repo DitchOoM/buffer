@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.boundary
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -18,9 +19,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object LpWrappedTailCodec : BoundedCodec<LpWrappedTail>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(3) + WrappedLabelCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(3.bytes) + WrappedLabelCodec.wireSize
 
-  override fun wireSize(`value`: LpWrappedTail, context: EncodeContext): WireSize = WireSize.exact(3) + WrappedLabelCodec.wireSize(value.body, context)
+  override fun wireSize(`value`: LpWrappedTail, context: EncodeContext): WireSize = WireSize.exact(3.bytes) + WrappedLabelCodec.wireSize(value.body, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpWrappedTail {
     val kind = buffer.readByte()
@@ -28,7 +29,7 @@ public object LpWrappedTailCodec : BoundedCodec<LpWrappedTail>, FrameDetector {
     val bodyPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bodyPrefixRaw else swapBytes(bodyPrefixRaw)).toUShort().toUInt()
     val bodyLength = bodyPrefix.toInt()
     if (bodyLength > buffer.remaining()) {
-      throw RegionPastLimitException("LpWrappedTail.body", buffer.position(), bodyLength, buffer.remaining())
+      throw RegionPastLimitException("LpWrappedTail.body", buffer.position(), (bodyLength).bytes, (buffer.remaining()).bytes)
     }
     val bodyOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + bodyLength)
@@ -88,7 +89,7 @@ public object LpWrappedTailCodec : BoundedCodec<LpWrappedTail>, FrameDetector {
     val bodyPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val bodyPrefix = ((bodyPrefixB0 shl 8) or bodyPrefixB1).toUInt()
     if (bodyPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + bodyPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + bodyPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

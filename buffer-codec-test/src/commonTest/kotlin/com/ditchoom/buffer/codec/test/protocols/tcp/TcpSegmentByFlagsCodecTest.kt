@@ -85,7 +85,7 @@ class TcpSegmentByFlagsCodecTest {
             TcpSegmentByFlags.FinAck(),
             TcpSegmentByFlags.Rst(),
         )) {
-            assertEquals(WireSize.exact(1), TcpSegmentByFlagsCodec.wireSize(v, EncodeContext.Empty))
+            assertEquals(WireSize.exact(1.bytes), TcpSegmentByFlagsCodec.wireSize(v, EncodeContext.Empty))
         }
     }
 

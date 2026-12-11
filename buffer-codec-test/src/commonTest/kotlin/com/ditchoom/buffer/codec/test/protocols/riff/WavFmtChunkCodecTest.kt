@@ -200,14 +200,14 @@ class WavFmtChunkCodecTest {
     @Test
     fun wireSizeIsExactSumOfHeaderAndBody() {
         assertEquals(
-            WireSize.exact(8 + pcmBodyWireSize),
+            WireSize.exact((8 + pcmBodyWireSize).bytes),
             WavFmtChunkCodec.wireSize(makeChunk(), EncodeContext.Empty),
             "wireSize is Exact(8 + 16) for a PCM fmt chunk",
         )
         // Lock #3 — body codec independently reports Exact, parent
         // sums to Exact, framework takes the pool.withBuffer fast path.
         assertEquals(
-            WireSize.exact(pcmBodyWireSize),
+            WireSize.exact(pcmBodyWireSize.bytes),
             WavFmtBodyCodec.wireSize(pcmBody, EncodeContext.Empty),
             "body wireSize is Exact(16)",
         )

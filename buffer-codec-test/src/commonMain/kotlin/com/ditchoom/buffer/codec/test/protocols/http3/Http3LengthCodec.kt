@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.http3
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -32,7 +33,7 @@ object Http3LengthCodec : BoundingLengthCodec<ULong> {
     override val wireSize: WireSize = WireSize.between(1.bytes, 8.bytes)
 
     /** A QUIC varint is at most 8 bytes (the 62-bit length class). */
-    override val maxWireSize: Int = 8
+    override val maxWireSize: ByteCount = 8.bytes
 
     override fun decode(
         buffer: ReadBuffer,
@@ -48,7 +49,7 @@ object Http3LengthCodec : BoundingLengthCodec<ULong> {
     override fun wireSize(
         value: ULong,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(QuicVarintCodec.encodedLength(value))
+    ): WireSize = WireSize.exact((QuicVarintCodec.encodedLength(value)).bytes)
 
     override fun peekLength(
         stream: StreamProcessor,

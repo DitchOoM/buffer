@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice14cgeneric
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodedSizeMismatchException
@@ -26,8 +27,8 @@ public object Slice14cGenericFramedDispatchHeaderedCodec : FrameDetector {
     val header = Slice14cTinyHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Headered.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Headered.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -36,7 +37,7 @@ public object Slice14cGenericFramedDispatchHeaderedCodec : FrameDetector {
       val a = buffer.readUByte()
       val b = buffer.readUShort()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Headered.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Headered.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       Slice14cGenericFramedDispatch.Headered(header = header, a = a, b = b)
     } finally {
@@ -51,8 +52,8 @@ public object Slice14cGenericFramedDispatchHeaderedCodec : FrameDetector {
   ): Slice14cGenericFramedDispatch.Headered {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Headered.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Headered.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -61,7 +62,7 @@ public object Slice14cGenericFramedDispatchHeaderedCodec : FrameDetector {
       val a = buffer.readUByte()
       val b = buffer.readUShort()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Headered.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Headered.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       Slice14cGenericFramedDispatch.Headered(header = header, a = a, b = b)
     } finally {
@@ -101,7 +102,7 @@ public object Slice14cGenericFramedDispatchHeaderedCodec : FrameDetector {
     buffer.writeUByte(value.a)
     buffer.writeUShort(value.b)
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Headered.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Headered.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = MqttRemainingLengthCodec.peekLength(stream, baseOffset + 1).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(1 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })

@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.grpc
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -19,20 +20,20 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object GrpcLengthPrefixedMessageCodec : Codec<GrpcLengthPrefixedMessage>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(5) + BinaryDataCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(5.bytes) + BinaryDataCodec.wireSize
 
-  override fun wireSize(`value`: GrpcLengthPrefixedMessage, context: EncodeContext): WireSize = WireSize.exact(5) + BinaryDataCodec.wireSize(value.message, context)
+  override fun wireSize(`value`: GrpcLengthPrefixedMessage, context: EncodeContext): WireSize = WireSize.exact(5.bytes) + BinaryDataCodec.wireSize(value.message, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): GrpcLengthPrefixedMessage {
     val compressedFlag = buffer.readUByte()
     val messagePrefixRaw = buffer.readInt()
     val messagePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefixRaw else swapBytes(messagePrefixRaw)).toUInt()
     if (messagePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = messagePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = messagePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val messageLength = messagePrefix.toInt()
     if (messageLength > buffer.remaining()) {
-      throw RegionPastLimitException("GrpcLengthPrefixedMessage.message", buffer.position(), messageLength, buffer.remaining())
+      throw RegionPastLimitException("GrpcLengthPrefixedMessage.message", buffer.position(), (messageLength).bytes, (buffer.remaining()).bytes)
     }
     val __messageOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + messageLength)
@@ -75,7 +76,7 @@ public object GrpcLengthPrefixedMessageCodec : Codec<GrpcLengthPrefixedMessage>,
     val messagePrefixB3 = stream.peekByte(baseOffset + __offset + 3).toInt() and 0xFF
     val messagePrefix = ((messagePrefixB0 shl 24) or (messagePrefixB1 shl 16) or (messagePrefixB2 shl 8) or messagePrefixB3).toUInt()
     if (messagePrefix > (Int.MAX_VALUE - __offset - 4).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + messagePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + messagePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 4 + messagePrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

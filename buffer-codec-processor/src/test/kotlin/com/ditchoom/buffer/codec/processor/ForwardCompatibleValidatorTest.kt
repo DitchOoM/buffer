@@ -45,15 +45,16 @@ class ForwardCompatibleValidatorTest {
         import com.ditchoom.buffer.codec.annotations.PacketType
         import com.ditchoom.buffer.codec.annotations.ProtocolMessage
         import com.ditchoom.buffer.codec.annotations.UnknownVariant
+        import com.ditchoom.buffer.bytes
 
         object LenCodec : BoundingLengthCodec<UInt> {
             override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
-            override val maxWireSize: Int = 4
+            override val maxWireSize: com.ditchoom.buffer.ByteCount = 4.bytes
             override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt = buffer.readUByte().toUInt()
             override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                 buffer.writeUByte(value.toUByte())
             }
-            override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(1)
+            override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact((1).bytes)
             override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                 buffer.setLimit(buffer.position() + decodedValue.toInt())
             }

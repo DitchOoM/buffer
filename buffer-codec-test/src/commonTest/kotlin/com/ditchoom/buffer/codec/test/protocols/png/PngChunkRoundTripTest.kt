@@ -93,7 +93,7 @@ class PngChunkRoundTripTest {
                 data = BinaryData(byteArrayOf(0, 1, 2, 3)),
                 crc = 0xCAFEBABEu,
             )
-        assertEquals(WireSize.exact(16), PngChunkCodec.wireSize(chunk, EncodeContext.Empty))
+        assertEquals(WireSize.exact(16.bytes), PngChunkCodec.wireSize(chunk, EncodeContext.Empty))
     }
 
     private fun roundTripPngChunk(

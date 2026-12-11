@@ -50,9 +50,9 @@ class AsciiStringCodecTest {
 
     @Test
     fun wireSizeIsOneBytePerCharacter() {
-        assertEquals(WireSize.exact(0), AsciiStringCodec.wireSize("", EncodeContext.Empty))
-        assertEquals(WireSize.exact(5), AsciiStringCodec.wireSize("hello", EncodeContext.Empty))
-        assertEquals(WireSize.exact(13), AsciiStringCodec.wireSize("hello, world!", EncodeContext.Empty))
+        assertEquals(WireSize.exact(0.bytes), AsciiStringCodec.wireSize("", EncodeContext.Empty))
+        assertEquals(WireSize.exact(5.bytes), AsciiStringCodec.wireSize("hello", EncodeContext.Empty))
+        assertEquals(WireSize.exact(13.bytes), AsciiStringCodec.wireSize("hello, world!", EncodeContext.Empty))
     }
 
     @Test
@@ -110,11 +110,11 @@ class AsciiStringCodecTest {
         // encodeToPlatformBuffer allocates exactly once instead of walking
         // the 64-byte-doubling BackPatch loop.
         assertEquals(
-            WireSize.exact(2 + 7),
+            WireSize.exact((2 + 7).bytes),
             AsciiGreetingCodec.wireSize(AsciiGreeting(command = "CONNECT"), EncodeContext.Empty),
         )
         assertEquals(
-            WireSize.exact(2),
+            WireSize.exact(2.bytes),
             AsciiGreetingCodec.wireSize(AsciiGreeting(command = ""), EncodeContext.Empty),
         )
     }

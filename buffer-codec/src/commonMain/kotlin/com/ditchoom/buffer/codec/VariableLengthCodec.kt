@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.stream.StreamProcessor
 
 /**
@@ -44,5 +45,5 @@ interface VariableLengthCodec<T> :
         baseOffset: Int = 0,
     ): PeekedInteger
 
-    override fun wireSize(value: T): WireSize = WireSize.exact(encodedLength(value))
+    override fun wireSize(value: T): WireSize = WireSize.exact((encodedLength(value)).bytes)
 }

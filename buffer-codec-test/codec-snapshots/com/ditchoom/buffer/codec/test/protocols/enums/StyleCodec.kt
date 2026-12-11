@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.enums
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -14,9 +15,9 @@ import kotlin.Int
 
 public object StyleCodec : BoundedCodec<Style> {
   override val wireSize: WireSize =
-      WireSize.exact(1) + UnsignedVarIntCodec.wireSize + UnsignedVarIntCodec.wireSize
+      WireSize.exact(1.bytes) + UnsignedVarIntCodec.wireSize + UnsignedVarIntCodec.wireSize
 
-  override fun wireSize(`value`: Style, context: EncodeContext): WireSize = WireSize.exact(1) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.color.ordinal.toUInt())) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.priority.ordinal.toUInt()))
+  override fun wireSize(`value`: Style, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.color.ordinal.toUInt()).bytes) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.priority.ordinal.toUInt()).bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Style {
     val __colorOrdinal = UnsignedVarIntCodec.decode(buffer, context).toInt()

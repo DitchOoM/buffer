@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http2
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -18,7 +19,7 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object Http2FrameWindowUpdateCodec : BoundedCodec<Http2Frame.WindowUpdate>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(13)
+  override val wireSize: WireSize = WireSize.exact(13.bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame.WindowUpdate {
     val headerRaw = buffer.readInt()

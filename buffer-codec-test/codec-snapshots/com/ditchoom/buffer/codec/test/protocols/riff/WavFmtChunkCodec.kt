@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.riff
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -18,9 +19,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object WavFmtChunkCodec : BoundedCodec<WavFmtChunk>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(8) + WavFmtBodyCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(8.bytes) + WavFmtBodyCodec.wireSize
 
-  override fun wireSize(`value`: WavFmtChunk, context: EncodeContext): WireSize = WireSize.exact(8) + WavFmtBodyCodec.wireSize(value.body, context)
+  override fun wireSize(`value`: WavFmtChunk, context: EncodeContext): WireSize = WireSize.exact(8.bytes) + WavFmtBodyCodec.wireSize(value.body, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WavFmtChunk {
     val fourCCRaw = buffer.readInt()
@@ -28,11 +29,11 @@ public object WavFmtChunkCodec : BoundedCodec<WavFmtChunk>, FrameDetector {
     val bodyPrefixRaw = buffer.readInt()
     val bodyPrefix = (if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) bodyPrefixRaw else swapBytes(bodyPrefixRaw)).toUInt()
     if (bodyPrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = bodyPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val bodyLength = bodyPrefix.toInt()
     if (bodyLength > buffer.remaining()) {
-      throw RegionPastLimitException("WavFmtChunk.body", buffer.position(), bodyLength, buffer.remaining())
+      throw RegionPastLimitException("WavFmtChunk.body", buffer.position(), (bodyLength).bytes, (buffer.remaining()).bytes)
     }
     val bodyOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + bodyLength)
@@ -89,7 +90,7 @@ public object WavFmtChunkCodec : BoundedCodec<WavFmtChunk>, FrameDetector {
     val bodyPrefixB3 = stream.peekByte(baseOffset + __offset + 3).toInt() and 0xFF
     val bodyPrefix = (bodyPrefixB0 or (bodyPrefixB1 shl 8) or (bodyPrefixB2 shl 16) or (bodyPrefixB3 shl 24)).toUInt()
     if (bodyPrefix > (Int.MAX_VALUE - __offset - 4).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + bodyPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + bodyPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 4 + bodyPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

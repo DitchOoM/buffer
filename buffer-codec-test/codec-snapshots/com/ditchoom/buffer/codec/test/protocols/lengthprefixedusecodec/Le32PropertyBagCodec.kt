@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -29,8 +30,8 @@ public object Le32PropertyBagCodec : Codec<Le32PropertyBag>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Le32PropertyBag {
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = Le32LengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __propertiesLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Le32PropertyBag.properties", buffer.position(), __propertiesLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __propertiesLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Le32PropertyBag.properties", buffer.position(), (__propertiesLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     Le32LengthCodec.applyBound(buffer, __propertiesLength)
     if (buffer.limit() > __propertiesOuterLimit) {

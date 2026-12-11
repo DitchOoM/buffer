@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -13,9 +14,9 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object DispatchVarintUnionMixedCodec : Codec<DispatchVarintUnion.Mixed>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(1) + QuicVarintCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(1.bytes) + QuicVarintCodec.wireSize
 
-  override fun wireSize(`value`: DispatchVarintUnion.Mixed, context: EncodeContext): WireSize = WireSize.exact(1) + QuicVarintCodec.wireSize(value.v, context)
+  override fun wireSize(`value`: DispatchVarintUnion.Mixed, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + QuicVarintCodec.wireSize(value.v, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DispatchVarintUnion.Mixed {
     val v = QuicVarintCodec.decode(buffer, context)

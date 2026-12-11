@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -63,7 +64,7 @@ object ZigZagUIntCodec : Codec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(4)
+    ): WireSize = WireSize.exact(4.bytes)
 }
 
 /**
@@ -76,7 +77,7 @@ object ZigZagUIntCodec : Codec<UInt> {
 object Le32LengthCodec : BoundingLengthCodec<UInt> {
     override val wireSize: WireSize = WireSize.exact(4.bytes)
 
-    override val maxWireSize: Int = 4
+    override val maxWireSize: ByteCount = 4.bytes
 
     override fun decode(
         buffer: ReadBuffer,
@@ -104,7 +105,7 @@ object Le32LengthCodec : BoundingLengthCodec<UInt> {
     override fun wireSize(
         value: UInt,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(4)
+    ): WireSize = WireSize.exact(4.bytes)
 
     override fun peekLength(
         stream: StreamProcessor,
@@ -173,7 +174,7 @@ data class BoundedFrame(
 object Be64LengthCodec : BoundingLengthCodec<ULong> {
     override val wireSize: WireSize = WireSize.exact(8.bytes)
 
-    override val maxWireSize: Int = 8
+    override val maxWireSize: ByteCount = 8.bytes
 
     override fun decode(
         buffer: ReadBuffer,
@@ -191,7 +192,7 @@ object Be64LengthCodec : BoundingLengthCodec<ULong> {
     override fun wireSize(
         value: ULong,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(8)
+    ): WireSize = WireSize.exact(8.bytes)
 
     override fun peekLength(
         stream: StreamProcessor,
@@ -215,7 +216,7 @@ object Be64LengthCodec : BoundingLengthCodec<ULong> {
 object SignedBe32LengthCodec : BoundingLengthCodec<Int> {
     override val wireSize: WireSize = WireSize.exact(4.bytes)
 
-    override val maxWireSize: Int = 4
+    override val maxWireSize: ByteCount = 4.bytes
 
     override fun decode(
         buffer: ReadBuffer,
@@ -233,7 +234,7 @@ object SignedBe32LengthCodec : BoundingLengthCodec<Int> {
     override fun wireSize(
         value: Int,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(4)
+    ): WireSize = WireSize.exact(4.bytes)
 
     override fun peekLength(
         stream: StreamProcessor,

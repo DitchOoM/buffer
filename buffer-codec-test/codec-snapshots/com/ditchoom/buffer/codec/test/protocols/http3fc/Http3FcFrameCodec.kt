@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http3fc
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.ForwardCompatibleFactoryKey
@@ -32,12 +33,12 @@ public object Http3FcFrameCodec : FrameDetector {
         buffer.position(discriminatorPosition)
         val __fcOpcode = Http3FcFrameTypeCodec.decode(buffer, context).raw
         val __fcLength = Http3FcLengthCodec.decode(buffer, context)
-        if (declaredFrameBytes(0, __fcLength.toLong()) > buffer.remaining()) {
-          throw FramedBodyTruncatedException("Unknown.@ForwardCompatible", buffer.position(), __fcLength.toLong(), buffer.remaining())
+        if (declaredFrameBytes((0).bytes, __fcLength.toLong()) > buffer.remaining()) {
+          throw FramedBodyTruncatedException("Unknown.@ForwardCompatible", buffer.position(), (__fcLength.toLong()).bytes, (buffer.remaining()).bytes)
         }
         val __fcFrameEnd = buffer.position() + __fcLength.toInt()
         val __fcFactory = context[ForwardCompatibleFactoryKey] ?: BufferFactory.managed()
-        val __fcRaw = __fcFactory.allocate(__fcLength.toInt())
+        val __fcRaw = __fcFactory.allocate((__fcLength.toLong()).bytes)
         val __fcSavedLimit = buffer.limit()
         buffer.setLimit(__fcFrameEnd)
         __fcRaw.write(buffer)

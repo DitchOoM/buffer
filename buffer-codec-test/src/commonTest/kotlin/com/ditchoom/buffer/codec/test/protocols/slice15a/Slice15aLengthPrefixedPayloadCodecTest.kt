@@ -113,7 +113,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
         // Before the @UseCodec promotion this collapsed to BackPatch.
         val msg = Slice15aLengthPrefixedPayload(data = BinaryData(byteArrayOf(0x42)))
         val ws = Slice15aLengthPrefixedPayloadCodec.wireSize(msg, EncodeContext.Empty)
-        assertEquals(WireSize.exact(3), ws)
+        assertEquals(WireSize.exact(3.bytes), ws)
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodedSizeMismatchException
@@ -24,8 +25,8 @@ public object MqttPacketConnAckCodec : FrameDetector {
     val header = MqttFixedHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("ConnAck.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -36,7 +37,7 @@ public object MqttPacketConnAckCodec : FrameDetector {
       val connectAckFlags = (__batch1 ushr 8 and 0xFF).toUByte()
       val returnCode = (__batch1 and 0xFF).toUByte()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("ConnAck.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttPacket.ConnAck(header = header, connectAckFlags = connectAckFlags, returnCode = returnCode)
     } finally {
@@ -51,8 +52,8 @@ public object MqttPacketConnAckCodec : FrameDetector {
   ): MqttPacket.ConnAck {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("ConnAck.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -63,7 +64,7 @@ public object MqttPacketConnAckCodec : FrameDetector {
       val connectAckFlags = (__batch2 ushr 8 and 0xFF).toUByte()
       val returnCode = (__batch2 and 0xFF).toUByte()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("ConnAck.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("ConnAck.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttPacket.ConnAck(header = header, connectAckFlags = connectAckFlags, returnCode = returnCode)
     } finally {
@@ -103,7 +104,7 @@ public object MqttPacketConnAckCodec : FrameDetector {
     val __batch4 = (((value.connectAckFlags.toInt() and 0xFF) shl 8) or (value.returnCode.toInt() and 0xFF)).toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch4 else swapBytes(__batch4))
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("ConnAck.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("ConnAck.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = MqttRemainingLengthCodec.peekLength(stream, baseOffset + 1).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(1 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })

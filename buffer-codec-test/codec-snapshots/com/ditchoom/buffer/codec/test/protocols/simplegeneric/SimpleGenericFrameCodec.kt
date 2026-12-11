@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.simplegeneric
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -23,13 +24,13 @@ public class SimpleGenericFrameCodec<P : Payload>(
       SimpleGenericFrameCommandCodec(payloadCodec)
 
   override val wireSize: WireSize =
-      WireSize.exact(1) + commandCodec.wireSize.or(SimpleGenericFrameStatusCodec.wireSize)
+      WireSize.exact(1.bytes) + commandCodec.wireSize.or(SimpleGenericFrameStatusCodec.wireSize)
 
   override fun wireSize(`value`: SimpleGenericFrame<P>, context: EncodeContext): WireSize {
     @Suppress("UNCHECKED_CAST")
     return when (value) {
-      is SimpleGenericFrame.Command<*> -> WireSize.exact(1) + commandCodec.wireSize(value as SimpleGenericFrame.Command<P>, context)
-      is SimpleGenericFrame.Status -> WireSize.exact(1) + SimpleGenericFrameStatusCodec.wireSize(value, context)
+      is SimpleGenericFrame.Command<*> -> WireSize.exact(1.bytes) + commandCodec.wireSize(value as SimpleGenericFrame.Command<P>, context)
+      is SimpleGenericFrame.Status -> WireSize.exact(1.bytes) + SimpleGenericFrameStatusCodec.wireSize(value, context)
     }
   }
 

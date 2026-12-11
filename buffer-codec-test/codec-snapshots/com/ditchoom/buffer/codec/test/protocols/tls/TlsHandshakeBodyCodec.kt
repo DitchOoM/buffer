@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.tls
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -13,9 +14,9 @@ import kotlin.Int
 import kotlin.UShort
 
 public object TlsHandshakeBodyCodec : Codec<TlsHandshakeBody> {
-  override val wireSize: WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(2.bytes) + BinaryDataCodec.wireSize
 
-  override fun wireSize(`value`: TlsHandshakeBody, context: EncodeContext): WireSize = WireSize.exact(2) + BinaryDataCodec.wireSize(value.random, context)
+  override fun wireSize(`value`: TlsHandshakeBody, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + BinaryDataCodec.wireSize(value.random, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshakeBody {
     val legacyVersionRaw = buffer.readShort()

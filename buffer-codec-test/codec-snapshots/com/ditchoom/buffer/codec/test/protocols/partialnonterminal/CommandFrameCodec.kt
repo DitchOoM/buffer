@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.partialnonterminal
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
@@ -16,9 +17,9 @@ import kotlin.UShort
 public class CommandFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<CommandFrame<P>> {
-  override val wireSize: WireSize = WireSize.exact(6) + payloadCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(6.bytes) + payloadCodec.wireSize
 
-  override fun wireSize(`value`: CommandFrame<P>, context: EncodeContext): WireSize = WireSize.exact(6) + payloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: CommandFrame<P>, context: EncodeContext): WireSize = WireSize.exact(6.bytes) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CommandFrame<P> {
     val __batch1Raw = buffer.readInt()

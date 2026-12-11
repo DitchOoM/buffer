@@ -149,7 +149,7 @@ internal object RemoteCommandPayloadCodecImpl : Codec<RemoteCommandPayload> {
     override fun wireSize(
         value: RemoteCommandPayload,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(4 + value.data.byteSize())
+    ): WireSize = WireSize.exact((4 + value.data.byteSize()).bytes)
 }
 
 /**

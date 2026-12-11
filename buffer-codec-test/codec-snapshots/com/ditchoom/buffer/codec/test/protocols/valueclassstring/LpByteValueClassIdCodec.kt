@@ -20,9 +20,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object LpByteValueClassIdCodec : BoundedCodec<LpByteValueClassId>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(1) + WireSize.atMost(255.bytes)
+  override val wireSize: WireSize = WireSize.exact(1.bytes) + WireSize.atMost(255.bytes)
 
-  override fun wireSize(`value`: LpByteValueClassId, context: EncodeContext): WireSize = WireSize.exact(1) + WireSize.text(value.id.value.length, Utf8.Strict)
+  override fun wireSize(`value`: LpByteValueClassId, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + WireSize.text(value.id.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LpByteValueClassId {
     val idPrefix = buffer.readUByte().toUInt()
@@ -58,7 +58,7 @@ public object LpByteValueClassIdCodec : BoundedCodec<LpByteValueClassId>, FrameD
     if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData
     val idPrefix = (stream.peekByte(baseOffset + __offset).toInt() and 0xFF).toUInt()
     if (idPrefix > (Int.MAX_VALUE - __offset - 1).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 1 + idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 1 + idPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 1 + idPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

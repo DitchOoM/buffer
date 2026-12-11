@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqttv5
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -21,9 +22,9 @@ import kotlin.Int
 
 public object MqttV5PropertyAuthenticationDataCodec : Codec<MqttV5Property.AuthenticationData>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(3) + BinaryDataCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(3.bytes) + BinaryDataCodec.wireSize
 
-  override fun wireSize(`value`: MqttV5Property.AuthenticationData, context: EncodeContext): WireSize = WireSize.exact(3) + BinaryDataCodec.wireSize(value.data, context)
+  override fun wireSize(`value`: MqttV5Property.AuthenticationData, context: EncodeContext): WireSize = WireSize.exact(3.bytes) + BinaryDataCodec.wireSize(value.data, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.AuthenticationData {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -31,7 +32,7 @@ public object MqttV5PropertyAuthenticationDataCodec : Codec<MqttV5Property.Authe
     val dataPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) dataPrefixRaw else swapBytes(dataPrefixRaw)).toUShort().toUInt()
     val dataLength = dataPrefix.toInt()
     if (dataLength > buffer.remaining()) {
-      throw RegionPastLimitException("AuthenticationData.data", buffer.position(), dataLength, buffer.remaining())
+      throw RegionPastLimitException("AuthenticationData.data", buffer.position(), (dataLength).bytes, (buffer.remaining()).bytes)
     }
     val __dataOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + dataLength)
@@ -75,7 +76,7 @@ public object MqttV5PropertyAuthenticationDataCodec : Codec<MqttV5Property.Authe
     val dataPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val dataPrefix = ((dataPrefixB0 shl 8) or dataPrefixB1).toUInt()
     if (dataPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + dataPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + dataPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + dataPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

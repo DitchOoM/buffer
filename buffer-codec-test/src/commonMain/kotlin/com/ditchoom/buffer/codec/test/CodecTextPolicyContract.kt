@@ -1,12 +1,12 @@
 package com.ditchoom.buffer.codec.test
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.FluentTextPolicy
 import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException

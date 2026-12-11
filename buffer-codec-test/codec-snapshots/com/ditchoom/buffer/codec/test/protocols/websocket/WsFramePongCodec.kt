@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.websocket
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
@@ -21,9 +22,9 @@ public class WsFramePongCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<WsFrame.Pong<P>> {
   override val wireSize: WireSize =
-      WireSize.exact(2) + (WireSize.exact(2)).or(WireSize.exact(0)) + (WireSize.exact(8)).or(WireSize.exact(0)) + (WireSize.exact(4)).or(WireSize.exact(0)) + payloadCodec.wireSize
+      WireSize.exact(2.bytes) + (WireSize.exact(2.bytes)).or(WireSize.exact(0.bytes)) + (WireSize.exact(8.bytes)).or(WireSize.exact(0.bytes)) + (WireSize.exact(4.bytes)).or(WireSize.exact(0.bytes)) + payloadCodec.wireSize
 
-  override fun wireSize(`value`: WsFrame.Pong<P>, context: EncodeContext): WireSize = WireSize.exact(2) + value.extendedLength16.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(2) } + value.extendedLength64.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(8) } + value.maskingKey.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(4) } + payloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: WsFrame.Pong<P>, context: EncodeContext): WireSize = WireSize.exact(2.bytes) + value.extendedLength16.let { __present -> if (__present == null) WireSize.exact(0.bytes) else WireSize.exact(2.bytes) } + value.extendedLength64.let { __present -> if (__present == null) WireSize.exact(0.bytes) else WireSize.exact(8.bytes) } + value.maskingKey.let { __present -> if (__present == null) WireSize.exact(0.bytes) else WireSize.exact(4.bytes) } + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrame.Pong<P> {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF

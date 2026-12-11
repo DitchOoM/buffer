@@ -22,9 +22,9 @@ import kotlin.Int
 
 public object WithVidCodec : BoundedCodec<WithVid>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(4) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
+      WireSize.exact(4.bytes) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: WithVid, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.text(value.pad.length, Utf8.Strict) + WireSize.text(value.id.value.length, Utf8.Strict)
+  override fun wireSize(`value`: WithVid, context: EncodeContext): WireSize = WireSize.exact(4.bytes) + WireSize.text(value.pad.length, Utf8.Strict) + WireSize.text(value.id.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithVid {
     val padPrefixRaw = buffer.readShort()
@@ -80,7 +80,7 @@ public object WithVidCodec : BoundedCodec<WithVid>, FrameDetector {
     val padPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val padPrefix = ((padPrefixB0 shl 8) or padPrefixB1).toUInt()
     if (padPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + padPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + padPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + padPrefix.toInt()
     if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
@@ -88,7 +88,7 @@ public object WithVidCodec : BoundedCodec<WithVid>, FrameDetector {
     val idPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val idPrefix = ((idPrefixB0 shl 8) or idPrefixB1).toUInt()
     if (idPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + idPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + idPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + idPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

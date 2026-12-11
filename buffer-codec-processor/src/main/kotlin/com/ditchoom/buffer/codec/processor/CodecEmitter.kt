@@ -297,7 +297,7 @@ internal class CodecEmitter(
             "val __framingLength = %T.decode(buffer, context)",
             framedBy.codecClassName,
         )
-        appendFramedBodyTruncationGuard(body, "__framingLength", "${shape.ownerSimpleName}.@FramedBy")
+        val framingBytes = appendFramedBodyTruncationGuard(body, "__framingLength", "${shape.ownerSimpleName}.@FramedBy")
         body.addStatement("%T.applyBound(buffer, __framingLength)", framedBy.codecClassName)
         body.addStatement("val __framingStart = buffer.position()")
         body.addStatement("val __framingBound = __framingStart + __framingLength.toInt()")
@@ -305,9 +305,10 @@ internal class CodecEmitter(
         appendDecodeFields(body, shape.fields.filter { it !== afterField })
         body.beginControlFlow("if (buffer.position() != __framingBound)")
         body.addStatement(
-            "throw %T(%S, buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)",
+            "throw %T(%S, buffer.position(), (%L).$BYTES_PROP, (buffer.position() - __framingStart).$BYTES_PROP)",
             FRAMED_BODY_LENGTH_MISMATCH_CN,
             "${shape.ownerSimpleName}.@FramedBy",
+            framingBytes,
         )
         body.endControlFlow()
         val ctorArgs = shape.fields.joinToString(", ") { "${it.name} = ${it.name}" }
@@ -2064,21 +2065,30 @@ private fun CodecShape.partialCapturesPayloadRegion(): Boolean {
  * preserve path would even *allocate* the attacker-declared length). Stream
  * readers that gate on `frameSize` never hit this; it protects direct
  * `decode` callers.
+ *
+ * Returns the emitted declared-bytes expression, for a sibling guard that reports the
+ * same number.
  */
 internal fun appendFramedBodyTruncationGuard(
     body: CodeBlock.Builder,
     lengthLocal: String,
     fieldPath: String,
     lengthArg: String = "$lengthLocal.toLong()",
-) {
-    body.beginControlFlow("if (%M(0, %L) > buffer.remaining())", DECLARED_FRAME_BYTES_MN, lengthArg)
+): String {
+    val declaredBytes = lengthArgAsLong(lengthArg)
+    body.beginControlFlow(
+        "if (%M((0).$BYTES_PROP, %L) > buffer.remaining())",
+        DECLARED_FRAME_BYTES_MN,
+        lengthArg,
+    )
     body.addStatement(
-        "throw %T(%S, buffer.position(), %L.toLong(), buffer.remaining())",
+        "throw %T(%S, buffer.position(), (%L).$BYTES_PROP, (buffer.remaining()).$BYTES_PROP)",
         FRAMED_BODY_TRUNCATED_CN,
         fieldPath,
-        lengthLocal,
+        declaredBytes,
     )
     body.endControlFlow()
+    return declaredBytes
 }
 
 /**
@@ -2101,7 +2111,7 @@ internal fun appendOuterBoundWidenGuard(
 ) {
     body.beginControlFlow("if (%L > buffer.remaining())", lengthExpr)
     body.addStatement(
-        "throw %T(%S, buffer.position(), %L, buffer.remaining())",
+        "throw %T(%S, buffer.position(), (%L).$BYTES_PROP, (buffer.remaining()).$BYTES_PROP)",
         REGION_PAST_LIMIT_CN,
         fieldPath,
         lengthExpr,
@@ -2185,6 +2195,10 @@ private val bufferExtensionNames =
 internal fun withBufferExtensionImports(file: FileSpec): FileSpec {
     val text = file.toString()
     val used = bufferExtensionNames.filter { ".$it(" in text }
-    if (used.isEmpty()) return file
-    return file.toBuilder().addImport("com.ditchoom.buffer", used).build()
+    // Emitted `Int.bytes` conversions always parenthesise the receiver, so `).bytes` marks a file
+    // that needs the extension property's import.
+    val needsBytesProp = ").$BYTES_PROP" in text
+    if (used.isEmpty() && !needsBytesProp) return file
+    val all = used + if (needsBytesProp) listOf(BYTES_PROP) else emptyList()
+    return file.toBuilder().addImport("com.ditchoom.buffer", all).build()
 }

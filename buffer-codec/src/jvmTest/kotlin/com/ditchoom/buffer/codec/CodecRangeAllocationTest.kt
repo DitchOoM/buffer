@@ -101,8 +101,8 @@ class CodecRangeAllocationTest {
 
     @Test
     fun anOwnedMessageAllocatesNothingWhateverItsLinkCount() {
-        val one = Run(100, WireSize.exact(100))
-        val five = Run(40_000, WireSize.exact(40_000))
+        val one = Run(100, WireSize.exact(100.bytes))
+        val five = Run(40_000, WireSize.exact(40_000.bytes))
         val small =
             bytesPerCall {
                 one.encodeOwned(Unit).use { it.size.inWholeBytes }
@@ -117,8 +117,8 @@ class CodecRangeAllocationTest {
 
     @Test
     fun aPreparedMessageAllocatesNothingAndCopiesWithoutAllocating() {
-        val one = Run(100, WireSize.exact(100))
-        val five = Run(40_000, WireSize.exact(40_000))
+        val one = Run(100, WireSize.exact(100.bytes))
+        val five = Run(40_000, WireSize.exact(40_000.bytes))
         val target = BufferFactory.managed().allocate(40_000.bytes)
         val small =
             bytesPerCall {
@@ -144,7 +144,7 @@ class CodecRangeAllocationTest {
     fun theMeterSeesAllocation() {
         assertTrue(
             bytesPerCall {
-                Run(1, WireSize.exact(1))
+                Run(1, WireSize.exact(1.bytes))
                     .wireSize
                     .toString()
                     .length

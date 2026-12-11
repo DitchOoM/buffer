@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -55,7 +56,7 @@ class FramedEncoderPoolLifecycleTests {
     private object U16LengthCodec : BoundingLengthCodec<UInt> {
         override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
 
-        override val maxWireSize: Int = 2
+        override val maxWireSize: ByteCount = 2.bytes
 
         override fun decode(
             buffer: ReadBuffer,
@@ -79,7 +80,7 @@ class FramedEncoderPoolLifecycleTests {
         override fun wireSize(
             value: UInt,
             context: EncodeContext,
-        ): WireSize = WireSize.exact(2)
+        ): WireSize = WireSize.exact(2.bytes)
 
         override fun applyBound(
             buffer: ReadBuffer,

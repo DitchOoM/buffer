@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.count
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,10 +15,10 @@ public object CountTaggedListCodec : Codec<CountTaggedList> {
   override val wireSize: WireSize =
       UnsignedVarIntCodec.wireSize + CountTaggedEntryCodec.wireSize.repeatedAtLeast(0)
 
-  override fun wireSize(`value`: CountTaggedList, context: EncodeContext): WireSize = WireSize.exact(UnsignedVarIntCodec.encodedLength(value.tags.size.toUInt())) + CountTaggedEntryCodec.wireSize.repeated(value.tags.size, value.tags.size)
+  override fun wireSize(`value`: CountTaggedList, context: EncodeContext): WireSize = WireSize.exact(UnsignedVarIntCodec.encodedLength(value.tags.size.toUInt()).bytes) + CountTaggedEntryCodec.wireSize.repeated(value.tags.size, value.tags.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountTaggedList {
-    val __tagsCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
+    val __tagsCount = declaredFrameBytes((0).bytes, UnsignedVarIntCodec.decode(buffer, context).toLong())
     val tags = ArrayList<CountTaggedEntry>(__tagsCount.coerceIn(0, 1_024))
     repeat(__tagsCount) {
       tags += CountTaggedEntryCodec.decode(buffer, context)

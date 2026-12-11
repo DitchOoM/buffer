@@ -121,16 +121,16 @@ class ScalarCodecTest {
 
     @Test
     fun aScalarsRangeIsStaticAndItsPerValueSizeIsExactAndInsideIt() {
-        assertEquals(WireSize.exact(3), FixedIntCodec.uint24(ByteOrder.BIG_ENDIAN).wireSize)
-        assertEquals(WireSize.exact(8), FixedLongCodec.int64(ByteOrder.BIG_ENDIAN).wireSize)
-        assertEquals(WireSize.exact(4), FixedFloatCodec.float32(ByteOrder.BIG_ENDIAN).wireSize)
-        assertEquals(WireSize.between(1.bytes, 4.bytes), Leb128IntCodec(4).wireSize)
-        assertEquals(WireSize.exact(1), Leb128IntCodec(1).wireSize)
-        assertEquals(WireSize.between(1.bytes, 9.bytes), Leb128LongCodec(9).wireSize)
-        assertEquals(WireSize.exact(2), FixedIntCodec.int16(ByteOrder.BIG_ENDIAN).wireSize(7))
+        assertEquals(WireSize.exact(3.bytes), FixedIntCodec.uint24(ByteOrder.BIG_ENDIAN).wireSize)
+        assertEquals(WireSize.exact(8.bytes), FixedLongCodec.int64(ByteOrder.BIG_ENDIAN).wireSize)
+        assertEquals(WireSize.exact(4.bytes), FixedFloatCodec.float32(ByteOrder.BIG_ENDIAN).wireSize)
+        assertEquals(WireSize.between(1.bytes, 4.bytes), Leb128IntCodec(4.bytes).wireSize)
+        assertEquals(WireSize.exact(1.bytes), Leb128IntCodec(1.bytes).wireSize)
+        assertEquals(WireSize.between(1.bytes, 9.bytes), Leb128LongCodec(9.bytes).wireSize)
+        assertEquals(WireSize.exact(2.bytes), FixedIntCodec.int16(ByteOrder.BIG_ENDIAN).wireSize(7))
         assertEquals(3.bytes, FixedIntCodec.int24(ByteOrder.BIG_ENDIAN).sizeOf(7))
-        assertEquals(16.bytes, Leb128IntCodec(4).max + 12.bytes)
-        assertEquals(4.bytes, Leb128IntCodec(4).max)
+        assertEquals(16.bytes, Leb128IntCodec(4.bytes).max + 12.bytes)
+        assertEquals(4.bytes, Leb128IntCodec(4.bytes).max)
     }
 
     // ===== LEB128 =====
@@ -142,7 +142,7 @@ class ScalarCodecTest {
     fun leb128IntRoundTripsEveryWidthBoundaryNearAndFarFromTheBufferEnd() {
         for (bufferOrder in orders) {
             for (maxBytes in 1..4) {
-                val codec = Leb128IntCodec(maxBytes)
+                val codec = Leb128IntCodec(maxBytes.bytes)
                 val limit = (1 shl (7 * maxBytes)) - 1
                 for (v in intBoundaries.filter { it <= limit }) {
                     // Exactly the bytes it needs (the narrow path), then with room after it (the wide path).
@@ -165,7 +165,7 @@ class ScalarCodecTest {
     @Test
     fun leb128IntWideReadAgreesWithTheByteAtATimeReferenceOnRandomValues() {
         val random = Random(42)
-        val codec = Leb128IntCodec(4)
+        val codec = Leb128IntCodec(4.bytes)
         for (bufferOrder in orders) {
             repeat(2_000) {
                 val v = random.nextInt(0, 268_435_456)
@@ -186,7 +186,7 @@ class ScalarCodecTest {
     fun leb128LongRoundTripsEveryWidthBoundary() {
         val boundaries = (0..8).flatMap { w -> listOf((1L shl (7 * w)) - 1, 1L shl (7 * w)) }.filter { it >= 0 } + listOf(Long.MAX_VALUE)
         for (bufferOrder in orders) {
-            val codec = Leb128LongCodec(9)
+            val codec = Leb128LongCodec(9.bytes)
             for (v in boundaries) {
                 for (slack in listOf(0, 1, 7, 16)) {
                     val width = codec.longSize(v)
@@ -205,20 +205,20 @@ class ScalarCodecTest {
 
     @Test
     fun leb128WidthsAreTheMinimalOnes() {
-        val int = Leb128IntCodec(4)
+        val int = Leb128IntCodec(4.bytes)
         assertEquals(listOf(1, 1, 2, 2, 3, 3, 4), listOf(0, 127, 128, 16_383, 16_384, 2_097_151, 2_097_152).map(int::intSize))
         assertEquals(4, int.intSize(268_435_455))
-        assertEquals(9, Leb128LongCodec(9).longSize(Long.MAX_VALUE))
+        assertEquals(9, Leb128LongCodec(9.bytes).longSize(Long.MAX_VALUE))
     }
 
     @Test
     fun aValueTooWideForTheMaximumOrNegativeIsATypedEncodeFailure() {
-        val narrow = Leb128IntCodec(2)
+        val narrow = Leb128IntCodec(2.bytes)
         assertEquals(2, narrow.intSize(16_383))
         assertEquals(16_384L, assertFailsWith<Leb128ValueException> { narrow.intSize(16_384) }.value)
-        assertEquals(2, assertFailsWith<Leb128ValueException> { narrow.intSize(16_384) }.maxBytes)
-        assertFailsWith<Leb128ValueException> { Leb128IntCodec(4).intSize(-1) }
-        assertFailsWith<Leb128ValueException> { Leb128LongCodec(9).longSize(-1) }
+        assertEquals(2.bytes, assertFailsWith<Leb128ValueException> { narrow.intSize(16_384) }.maxBytes)
+        assertFailsWith<Leb128ValueException> { Leb128IntCodec(4.bytes).intSize(-1) }
+        assertFailsWith<Leb128ValueException> { Leb128LongCodec(9.bytes).longSize(-1) }
         val b = buffer(ByteOrder.BIG_ENDIAN)
         assertFailsWith<Leb128ValueException> { narrow.writeInt(b, 20_000) }
         assertEquals(0, b.position(), "nothing written")
@@ -232,8 +232,8 @@ class ScalarCodecTest {
             b.writeByte(0x01)
             b.resetForRead()
             b.setLimit(b.capacity)
-            val failure = assertFailsWith<Leb128OverlongException> { Leb128IntCodec(4).readInt(b) }
-            assertEquals(4, failure.maxBytes)
+            val failure = assertFailsWith<Leb128OverlongException> { Leb128IntCodec(4.bytes).readInt(b) }
+            assertEquals(4.bytes, failure.maxBytes)
             assertEquals(0, failure.bufferPosition)
         }
         // Within its own maximum a non-minimal sequence is still a value.
@@ -242,7 +242,7 @@ class ScalarCodecTest {
         b.writeByte(0x00)
         b.resetForRead()
         b.setLimit(8)
-        assertEquals(0, Leb128IntCodec(2).readInt(b))
+        assertEquals(0, Leb128IntCodec(2.bytes).readInt(b))
         // A 2-byte codec stops a 3-byte sequence.
         val c = buffer(ByteOrder.BIG_ENDIAN, 8)
         c.writeByte(0x80.toByte())
@@ -250,7 +250,7 @@ class ScalarCodecTest {
         c.writeByte(0x01)
         c.resetForRead()
         c.setLimit(8)
-        assertFailsWith<Leb128OverlongException> { Leb128IntCodec(2).readInt(c) }
+        assertFailsWith<Leb128OverlongException> { Leb128IntCodec(2.bytes).readInt(c) }
     }
 
     @Test
@@ -259,24 +259,24 @@ class ScalarCodecTest {
         repeat(10) { b.writeByte(0xFF.toByte()) }
         b.resetForRead()
         b.setLimit(16)
-        assertFailsWith<Leb128OverlongException> { Leb128LongCodec(9).readLong(b) }
+        assertFailsWith<Leb128OverlongException> { Leb128LongCodec(9.bytes).readLong(b) }
     }
 
     @Test
     fun theWidthOfACodecIsValidated() {
-        assertEquals(0, assertFailsWith<InvalidLeb128WidthException> { Leb128IntCodec(0) }.maxBytes)
-        assertEquals(5, assertFailsWith<InvalidLeb128WidthException> { Leb128IntCodec(5) }.maxBytes)
-        assertEquals(9, assertFailsWith<InvalidLeb128WidthException> { Leb128LongCodec(10) }.limit)
+        assertEquals(0.bytes, assertFailsWith<InvalidLeb128WidthException> { Leb128IntCodec(0.bytes) }.maxBytes)
+        assertEquals(5.bytes, assertFailsWith<InvalidLeb128WidthException> { Leb128IntCodec(5.bytes) }.maxBytes)
+        assertEquals(9.bytes, assertFailsWith<InvalidLeb128WidthException> { Leb128LongCodec(10.bytes) }.limit)
     }
 
     @Test
     fun aScalarIsABoundedCodecAndAnythingBoundedCanBeAsked() {
-        val codec: BoundedCodec<Int> = Leb128IntCodec(3)
+        val codec: BoundedCodec<Int> = Leb128IntCodec(3.bytes)
         assertEquals(3.bytes, codec.max)
         assertTrue(UnsignedVarIntCodec.bounded() === UnsignedVarIntCodec)
         assertEquals(5.bytes, UnsignedVarIntCodec.max)
         assertEquals(100.bytes, FillerCodec(WireSize.between(1.bytes, 100.bytes)).bounded().max)
-        assertEquals(7.bytes, FillerCodec(WireSize.exact(7)).bounded().max)
+        assertEquals(7.bytes, FillerCodec(WireSize.exact(7.bytes)).bounded().max)
         assertEquals(9.bytes, FillerCodec(WireSize.atMost(9.bytes)).bounded().max)
         val unbounded = assertFailsWith<UnboundedCodecException> { FillerCodec(WireSize.atLeast(3.bytes)).bounded() }
         assertEquals(3.bytes, unbounded.min)

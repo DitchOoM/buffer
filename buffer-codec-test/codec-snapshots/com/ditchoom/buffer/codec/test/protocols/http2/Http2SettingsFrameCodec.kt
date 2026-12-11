@@ -4,6 +4,7 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -22,9 +23,9 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object Http2SettingsFrameCodec : Codec<Http2SettingsFrame>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(9) + WireSize.atLeast(ByteCount.ZERO)
+  override val wireSize: WireSize = WireSize.exact(9.bytes) + WireSize.atLeast(ByteCount.ZERO)
 
-  override fun wireSize(`value`: Http2SettingsFrame, context: EncodeContext): WireSize = WireSize.exact(9) + WireSize.exact(value.length.toInt())
+  override fun wireSize(`value`: Http2SettingsFrame, context: EncodeContext): WireSize = WireSize.exact(9.bytes) + WireSize.exact(value.length.toInt().bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2SettingsFrame {
     val lengthB0 = buffer.readUByte().toUInt()
@@ -37,11 +38,11 @@ public object Http2SettingsFrameCodec : Codec<Http2SettingsFrame>, FrameDetector
     val flags = (__batch1 and 0xFF).toUByte()
     val streamId = Http2StreamId(buffer.readUInt())
     if (length > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val entriesBytes = length.toInt()
     if (entriesBytes > buffer.remaining()) {
-      throw RegionPastLimitException("Http2SettingsFrame.entries", buffer.position(), entriesBytes, buffer.remaining())
+      throw RegionPastLimitException("Http2SettingsFrame.entries", buffer.position(), (entriesBytes).bytes, (buffer.remaining()).bytes)
     }
     val entriesOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + entriesBytes)
@@ -92,11 +93,11 @@ public object Http2SettingsFrameCodec : Codec<Http2SettingsFrame>, FrameDetector
     if (stream.available() - baseOffset < __offset + 4) return FrameSize.NeedsMoreData
     __offset += 4
     if (length > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val entriesBytes = length.toInt()
     if (entriesBytes < 0 || entriesBytes > Int.MAX_VALUE - __offset) {
-      throw FrameTooLargeException(declaredBytes = if (entriesBytes < 0) entriesBytes.toLong() else __offset.toLong() + entriesBytes, maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = if (entriesBytes < 0) entriesBytes.toLong() else __offset.toLong() + entriesBytes, maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += entriesBytes
     return FrameSize.declared(0, __offset.toLong())

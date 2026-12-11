@@ -39,7 +39,7 @@ class UnsignedVarIntCodecTest {
             UnsignedVarIntCodec.encode(buf, value, EncodeContext.Empty)
             assertEquals(width, buf.position(), "encoded byte count for $value")
             assertEquals(
-                WireSize.exact(width),
+                WireSize.exact(width.bytes),
                 UnsignedVarIntCodec.wireSize(value, EncodeContext.Empty),
                 "wireSize($value)",
             )

@@ -77,7 +77,7 @@ class EthernetFrameByEtherTypeCodecTest {
             EthernetFrameByEtherType.VlanTag(),
             EthernetFrameByEtherType.Ipv6(),
         )) {
-            assertEquals(WireSize.exact(2), EthernetFrameByEtherTypeCodec.wireSize(v, EncodeContext.Empty))
+            assertEquals(WireSize.exact(2.bytes), EthernetFrameByEtherTypeCodec.wireSize(v, EncodeContext.Empty))
         }
     }
 

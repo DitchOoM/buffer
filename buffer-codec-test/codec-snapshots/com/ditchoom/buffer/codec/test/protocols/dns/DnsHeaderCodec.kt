@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.dns
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,7 +15,7 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object DnsHeaderCodec : BoundedCodec<DnsHeader>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(12)
+  override val wireSize: WireSize = WireSize.exact(12.bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DnsHeader {
     val __batch1Raw = buffer.readLong()

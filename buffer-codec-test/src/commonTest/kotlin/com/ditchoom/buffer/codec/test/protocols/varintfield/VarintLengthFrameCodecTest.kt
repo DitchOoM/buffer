@@ -64,7 +64,7 @@ class VarintLengthFrameCodecTest {
             0x3FFF_FFFF_FFFF_FFFFuL to 8,
         )) {
             assertEquals(
-                WireSize.exact(varintWidth + 1),
+                WireSize.exact((varintWidth + 1).bytes),
                 VarintLengthFrameCodec.wireSize(VarintLengthFrame(value = value, tag = 0xABu), EncodeContext.Empty),
                 "wireSize for value $value",
             )

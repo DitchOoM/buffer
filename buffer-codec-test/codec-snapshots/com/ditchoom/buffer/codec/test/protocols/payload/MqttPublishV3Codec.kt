@@ -27,9 +27,9 @@ public class MqttPublishV3Codec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<MqttPublishV3<P>> {
   override val wireSize: WireSize =
-      WireSize.exact(5) + WireSize.atMost(65_535.bytes) + payloadCodec.wireSize
+      WireSize.exact(5.bytes) + WireSize.atMost(65_535.bytes) + payloadCodec.wireSize
 
-  override fun wireSize(`value`: MqttPublishV3<P>, context: EncodeContext): WireSize = WireSize.exact(5) + WireSize.text(value.topic.length, Utf8.Strict) + payloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: MqttPublishV3<P>, context: EncodeContext): WireSize = WireSize.exact(5.bytes) + WireSize.text(value.topic.length, Utf8.Strict) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttPublishV3<P> {
     val header = MqttFixedHeader(buffer.readUByte())

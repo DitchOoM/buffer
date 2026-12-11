@@ -738,7 +738,7 @@ internal fun appendSequentialPeekLengthPrefixed(
         prefixWidth,
     )
     body.addStatement(
-        "throw %T(declaredBytes = __offset.toLong() + %L + %L.toLong(), maxBytes = Int.MAX_VALUE)",
+        "throw %T(declaredBytes = __offset.toLong() + %L + %L.toLong(), maxBytes = (Int.MAX_VALUE).$BYTES_PROP)",
         FRAME_TOO_LARGE_EXCEPTION_CN,
         prefixWidth,
         prefixVar,
@@ -788,7 +788,7 @@ internal fun appendSequentialPeekLengthFrom(
     val bytesVar = "${name}Bytes"
     body.beginControlFlow("if (%L < 0 || %L > Int.MAX_VALUE - __offset)", bytesVar, bytesVar)
     body.addStatement(
-        "throw %T(declaredBytes = if (%L < 0) %L.toLong() else __offset.toLong() + %L, maxBytes = Int.MAX_VALUE)",
+        "throw %T(declaredBytes = if (%L < 0) %L.toLong() else __offset.toLong() + %L, maxBytes = (Int.MAX_VALUE).$BYTES_PROP)",
         FRAME_TOO_LARGE_EXCEPTION_CN,
         bytesVar,
         bytesVar,
@@ -1032,7 +1032,11 @@ internal fun appendLengthFromIntMaxGuard(
                 error("Float / Double are not valid @LengthFrom siblings; analyzeLengthFromStringField rejects them.")
         }
     body.beginControlFlow("if (%L)", condition)
-    body.addStatement("throw %T(declaredBytes = %L, maxBytes = Int.MAX_VALUE)", FRAME_TOO_LARGE_EXCEPTION_CN, declared)
+    body.addStatement(
+        "throw %T(declaredBytes = %L, maxBytes = (Int.MAX_VALUE).$BYTES_PROP)",
+        FRAME_TOO_LARGE_EXCEPTION_CN,
+        declared,
+    )
     body.endControlFlow()
 }
 

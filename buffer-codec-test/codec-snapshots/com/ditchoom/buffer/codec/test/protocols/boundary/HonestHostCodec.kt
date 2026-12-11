@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.boundary
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -18,9 +19,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object HonestHostCodec : Codec<HonestHost>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(3) + HonestInnerCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(3.bytes) + HonestInnerCodec.wireSize
 
-  override fun wireSize(`value`: HonestHost, context: EncodeContext): WireSize = WireSize.exact(3) + HonestInnerCodec.wireSize(value.inner, context)
+  override fun wireSize(`value`: HonestHost, context: EncodeContext): WireSize = WireSize.exact(3.bytes) + HonestInnerCodec.wireSize(value.inner, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): HonestHost {
     val kind = buffer.readByte()
@@ -28,7 +29,7 @@ public object HonestHostCodec : Codec<HonestHost>, FrameDetector {
     val innerPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) innerPrefixRaw else swapBytes(innerPrefixRaw)).toUShort().toUInt()
     val innerLength = innerPrefix.toInt()
     if (innerLength > buffer.remaining()) {
-      throw RegionPastLimitException("HonestHost.inner", buffer.position(), innerLength, buffer.remaining())
+      throw RegionPastLimitException("HonestHost.inner", buffer.position(), (innerLength).bytes, (buffer.remaining()).bytes)
     }
     val innerOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + innerLength)
@@ -88,7 +89,7 @@ public object HonestHostCodec : Codec<HonestHost>, FrameDetector {
     val innerPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val innerPrefix = ((innerPrefixB0 shl 8) or innerPrefixB1).toUInt()
     if (innerPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + innerPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + innerPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + innerPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

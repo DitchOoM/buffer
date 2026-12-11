@@ -29,7 +29,7 @@ class BufferStreamTests {
             repeat(13) { source.writeLong(it.toLong()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 24)
+            val stream = BufferStream(source, chunkSize = 24.bytes)
             assertEquals(104, stream.contentLength)
         }
 
@@ -40,7 +40,7 @@ class BufferStreamTests {
             repeat(100) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 30)
+            val stream = BufferStream(source, chunkSize = 30.bytes)
             var chunkCount = 0
             stream.forEachChunk { chunkCount++ }
 
@@ -55,7 +55,7 @@ class BufferStreamTests {
             repeat(50) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 20)
+            val stream = BufferStream(source, chunkSize = 20.bytes)
             val lastFlags = mutableListOf<Boolean>()
             stream.forEachChunk { chunk ->
                 lastFlags.add(chunk.isLast)
@@ -72,7 +72,7 @@ class BufferStreamTests {
             repeat(100) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 25)
+            val stream = BufferStream(source, chunkSize = 25.bytes)
             val offsets = mutableListOf<Long>()
             stream.forEachChunk { chunk ->
                 offsets.add(chunk.offset)
@@ -88,7 +88,7 @@ class BufferStreamTests {
             repeat(10) { source.writeByte((it + 1).toByte()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 4)
+            val stream = BufferStream(source, chunkSize = 4.bytes)
             val allBytes = mutableListOf<Byte>()
             stream.forEachChunk { chunk ->
                 while (chunk.buffer.remaining() > 0) {
@@ -106,7 +106,7 @@ class BufferStreamTests {
             repeat(100) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 25)
+            val stream = BufferStream(source, chunkSize = 25.bytes)
             var chunkCount = 0
             stream.forEachChunk { chunkCount++ }
 
@@ -120,7 +120,7 @@ class BufferStreamTests {
             repeat(5) { source.writeByte((it + 10).toByte()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 1)
+            val stream = BufferStream(source, chunkSize = 1.bytes)
             val allBytes = mutableListOf<Byte>()
             stream.forEachChunk { chunk ->
                 allBytes.add(chunk.buffer.readByte())
@@ -137,7 +137,7 @@ class BufferStreamTests {
             source.resetForRead()
 
             // Chunk size larger than data
-            val stream = BufferStream(source, chunkSize = 100)
+            val stream = BufferStream(source, chunkSize = 100.bytes)
             var chunkCount = 0
             var wasLast = false
             stream.forEachChunk { chunk ->
@@ -156,7 +156,7 @@ class BufferStreamTests {
             repeat(123) { source.writeByte(it.toByte()) }
             source.resetForRead()
 
-            val stream = BufferStream(source, chunkSize = 17)
+            val stream = BufferStream(source, chunkSize = 17.bytes)
             var totalRead = 0
             stream.forEachChunk { chunk ->
                 totalRead += chunk.buffer.remaining()
@@ -715,7 +715,7 @@ class BufferStreamTests {
         repeat(20) { source.writeByte(it.toByte()) }
         source.resetForRead()
 
-        val stream = BufferStream(source, chunkSize = 7)
+        val stream = BufferStream(source, chunkSize = 7.bytes)
         val collected = stream.collectToBuffer(pool)
 
         assertEquals(20, collected.remaining())
@@ -753,7 +753,7 @@ class BufferStreamTests {
         val source = BufferFactory.managed().allocate(0.bytes)
         source.resetForRead()
 
-        val stream = BufferStream(source, chunkSize = 10)
+        val stream = BufferStream(source, chunkSize = 10.bytes)
         var chunkCount = 0
         stream.forEachChunk { chunkCount++ }
 

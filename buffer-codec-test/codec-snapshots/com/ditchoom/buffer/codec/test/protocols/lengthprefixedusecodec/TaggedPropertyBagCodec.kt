@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -24,16 +25,16 @@ import kotlin.collections.List
 
 public object TaggedPropertyBagCodec : Codec<TaggedPropertyBag>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(1) + MqttRemainingLengthCodec.wireSize + PropertyEntryCodec.wireSize.repeatedAtLeast(0)
+      WireSize.exact(1.bytes) + MqttRemainingLengthCodec.wireSize + PropertyEntryCodec.wireSize.repeatedAtLeast(0)
 
-  override fun wireSize(`value`: TaggedPropertyBag, context: EncodeContext): WireSize = WireSize.exact(1) + MqttRemainingLengthCodec.sizeBehindPrefix(PropertyEntryCodec.wireSize.repeated(value.properties.size, value.properties.size), context)
+  override fun wireSize(`value`: TaggedPropertyBag, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + MqttRemainingLengthCodec.sizeBehindPrefix(PropertyEntryCodec.wireSize.repeated(value.properties.size, value.properties.size), context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TaggedPropertyBag {
     val tag = buffer.readUByte()
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __propertiesLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("TaggedPropertyBag.properties", buffer.position(), __propertiesLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __propertiesLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("TaggedPropertyBag.properties", buffer.position(), (__propertiesLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __propertiesLength)
     if (buffer.limit() > __propertiesOuterLimit) {

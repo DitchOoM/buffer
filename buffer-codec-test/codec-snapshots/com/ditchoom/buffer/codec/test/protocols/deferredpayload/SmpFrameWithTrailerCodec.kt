@@ -29,15 +29,15 @@ import kotlin.UShort
 
 public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(6) + TextPayloadCodec.wireSize + WireSize.atMost(65_535.bytes)
+      WireSize.exact(6.bytes) + TextPayloadCodec.wireSize + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: SmpFrameWithTrailer, context: EncodeContext): WireSize = WireSize.exact(6) + TextPayloadCodec.wireSize(value.payload, context) + WireSize.text(value.note.length, Utf8.Strict)
+  override fun wireSize(`value`: SmpFrameWithTrailer, context: EncodeContext): WireSize = WireSize.exact(6.bytes) + TextPayloadCodec.wireSize(value.payload, context) + WireSize.text(value.note.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpFrameWithTrailer {
     val payloadLength = buffer.readUShort()
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes > buffer.remaining()) {
-      throw RegionPastLimitException("SmpFrameWithTrailer.payload", buffer.position(), payloadBytes, buffer.remaining())
+      throw RegionPastLimitException("SmpFrameWithTrailer.payload", buffer.position(), (payloadBytes).bytes, (buffer.remaining()).bytes)
     }
     val payloadOuterLimit = buffer.limit()
     val payloadEnd = buffer.position() + payloadBytes
@@ -97,7 +97,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetect
     __offset += 2
     val payloadBytes = payloadLength.toInt()
     if (payloadBytes < 0 || payloadBytes > Int.MAX_VALUE - __offset) {
-      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = if (payloadBytes < 0) payloadBytes.toLong() else __offset.toLong() + payloadBytes, maxBytes = (Int.MAX_VALUE).bytes)
     }
     if (stream.available() - baseOffset < __offset + payloadBytes) return FrameSize.NeedsMoreData
     __offset += payloadBytes
@@ -108,7 +108,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetect
     val notePrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val notePrefix = ((notePrefixB0 shl 8) or notePrefixB1).toUInt()
     if (notePrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + notePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + notePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + notePrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())
@@ -118,7 +118,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetect
     val payloadLength = buffer.readUShort()
     val __payloadStart = buffer.position()
     if (payloadLength.toInt() > buffer.remaining()) {
-      throw RegionPastLimitException("SmpFrameWithTrailer.payload", buffer.position(), payloadLength.toInt(), buffer.remaining())
+      throw RegionPastLimitException("SmpFrameWithTrailer.payload", buffer.position(), (payloadLength.toInt()).bytes, (buffer.remaining()).bytes)
     }
     val __payloadEnd = __payloadStart + payloadLength.toInt()
     buffer.position(__payloadEnd)

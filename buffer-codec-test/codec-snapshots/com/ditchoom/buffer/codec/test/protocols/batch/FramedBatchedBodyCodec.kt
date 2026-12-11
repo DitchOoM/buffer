@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodedSizeMismatchException
@@ -22,8 +23,8 @@ public object FramedBatchedBodyCodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): FramedBatchedBody {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = Le32LengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("FramedBatchedBody.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("FramedBatchedBody.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     Le32LengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -35,7 +36,7 @@ public object FramedBatchedBodyCodec : FrameDetector {
       val b = (__batch1 ushr 32 and 0xFFFFL).toUShort()
       val c = (__batch1 and 0xFFFFFFFFL).toUInt()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("FramedBatchedBody.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("FramedBatchedBody.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       FramedBatchedBody(a = a, b = b, c = c)
     } finally {
@@ -70,7 +71,7 @@ public object FramedBatchedBodyCodec : FrameDetector {
     val __batch3 = ((value.a.toLong() and 0xFFFFL) shl 48) or ((value.b.toLong() and 0xFFFFL) shl 32) or (value.c.toLong() and 0xFFFFFFFFL)
     buffer.writeLong(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch3 else swapBytes(__batch3))
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("FramedBatchedBody.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("FramedBatchedBody.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = Le32LengthCodec.peekLength(stream, baseOffset + 0).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(0 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })

@@ -55,7 +55,7 @@ object SlicePayloadCodec : Codec<SlicePayload> {
     override fun wireSize(
         value: SlicePayload,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(value.bytes.remaining())
+    ): WireSize = WireSize.exact(value.bytes.remaining().bytes)
 }
 
 /** Every approach copies CONNECT's binary fields (will payload, password) into heap memory. */

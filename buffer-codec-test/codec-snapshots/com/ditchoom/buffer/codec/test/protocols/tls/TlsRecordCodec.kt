@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.tls
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -19,9 +20,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TlsRecordCodec : Codec<TlsRecord>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(5) + TlsHandshakeCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(5.bytes) + TlsHandshakeCodec.wireSize
 
-  override fun wireSize(`value`: TlsRecord, context: EncodeContext): WireSize = WireSize.exact(5) + TlsHandshakeCodec.wireSize(value.fragment, context)
+  override fun wireSize(`value`: TlsRecord, context: EncodeContext): WireSize = WireSize.exact(5.bytes) + TlsHandshakeCodec.wireSize(value.fragment, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsRecord {
     val contentType = buffer.readUByte()
@@ -31,7 +32,7 @@ public object TlsRecordCodec : Codec<TlsRecord>, FrameDetector {
     val fragmentPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) fragmentPrefixRaw else swapBytes(fragmentPrefixRaw)).toUShort().toUInt()
     val fragmentLength = fragmentPrefix.toInt()
     if (fragmentLength > buffer.remaining()) {
-      throw RegionPastLimitException("TlsRecord.fragment", buffer.position(), fragmentLength, buffer.remaining())
+      throw RegionPastLimitException("TlsRecord.fragment", buffer.position(), (fragmentLength).bytes, (buffer.remaining()).bytes)
     }
     val fragmentOuterLimit = buffer.limit()
     buffer.setLimit(buffer.position() + fragmentLength)
@@ -95,7 +96,7 @@ public object TlsRecordCodec : Codec<TlsRecord>, FrameDetector {
     val fragmentPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val fragmentPrefix = ((fragmentPrefixB0 shl 8) or fragmentPrefixB1).toUInt()
     if (fragmentPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + fragmentPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + fragmentPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + fragmentPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

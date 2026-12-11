@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -29,8 +30,8 @@ public object PropertyBagFrameCodec : Codec<PropertyBagFrame>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PropertyBagFrame {
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __propertiesLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("PropertyBagFrame.properties", buffer.position(), __propertiesLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __propertiesLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("PropertyBagFrame.properties", buffer.position(), (__propertiesLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __propertiesLength)
     if (buffer.limit() > __propertiesOuterLimit) {

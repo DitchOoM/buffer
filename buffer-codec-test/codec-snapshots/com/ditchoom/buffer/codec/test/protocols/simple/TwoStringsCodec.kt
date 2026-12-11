@@ -22,9 +22,9 @@ import kotlin.Int
 
 public object TwoStringsCodec : BoundedCodec<TwoStrings>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(4) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
+      WireSize.exact(4.bytes) + WireSize.atMost(65_535.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: TwoStrings, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.text(value.first.length, Utf8.Strict) + WireSize.text(value.second.length, Utf8.Strict)
+  override fun wireSize(`value`: TwoStrings, context: EncodeContext): WireSize = WireSize.exact(4.bytes) + WireSize.text(value.first.length, Utf8.Strict) + WireSize.text(value.second.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TwoStrings {
     val firstPrefixRaw = buffer.readShort()
@@ -80,7 +80,7 @@ public object TwoStringsCodec : BoundedCodec<TwoStrings>, FrameDetector {
     val firstPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val firstPrefix = ((firstPrefixB0 shl 8) or firstPrefixB1).toUInt()
     if (firstPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + firstPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + firstPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + firstPrefix.toInt()
     if (stream.available() - baseOffset < __offset + 2) return FrameSize.NeedsMoreData
@@ -88,7 +88,7 @@ public object TwoStringsCodec : BoundedCodec<TwoStrings>, FrameDetector {
     val secondPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val secondPrefix = ((secondPrefixB0 shl 8) or secondPrefixB1).toUInt()
     if (secondPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + secondPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + secondPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + secondPrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

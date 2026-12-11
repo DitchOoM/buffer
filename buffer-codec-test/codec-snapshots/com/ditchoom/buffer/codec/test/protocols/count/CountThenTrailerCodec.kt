@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.count
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,12 +15,12 @@ import kotlin.Int
 
 public object CountThenTrailerCodec : Codec<CountThenTrailer> {
   override val wireSize: WireSize =
-      WireSize.exact(4) + UnsignedVarIntCodec.wireSize + CountPointCodec.wireSize.repeatedAtLeast(0)
+      WireSize.exact(4.bytes) + UnsignedVarIntCodec.wireSize + CountPointCodec.wireSize.repeatedAtLeast(0)
 
-  override fun wireSize(`value`: CountThenTrailer, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.points.size.toUInt())) + CountPointCodec.wireSize.repeated(value.points.size, value.points.size)
+  override fun wireSize(`value`: CountThenTrailer, context: EncodeContext): WireSize = WireSize.exact(4.bytes) + WireSize.exact(UnsignedVarIntCodec.encodedLength(value.points.size.toUInt()).bytes) + CountPointCodec.wireSize.repeated(value.points.size, value.points.size)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountThenTrailer {
-    val __pointsCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
+    val __pointsCount = declaredFrameBytes((0).bytes, UnsignedVarIntCodec.decode(buffer, context).toLong())
     val points = ArrayList<CountPoint>(__pointsCount.coerceIn(0, 1_024))
     repeat(__pointsCount) {
       points += CountPointCodec.decode(buffer, context)

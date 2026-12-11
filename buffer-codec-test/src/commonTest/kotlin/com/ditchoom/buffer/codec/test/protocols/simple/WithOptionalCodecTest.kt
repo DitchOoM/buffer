@@ -65,8 +65,8 @@ class WithOptionalCodecTest {
     @Test
     fun wireSizeIsBackPatch() {
         // Present, the optional field is its width; absent, nothing: both exact for the value.
-        assertEquals(WireSize.exact(5), WithOptionalCodec.wireSize(WithOptional(hasExtra = true, extra = 1), EncodeContext.Empty))
-        assertEquals(WireSize.exact(1), WithOptionalCodec.wireSize(WithOptional(hasExtra = false), EncodeContext.Empty))
+        assertEquals(WireSize.exact(5.bytes), WithOptionalCodec.wireSize(WithOptional(hasExtra = true, extra = 1), EncodeContext.Empty))
+        assertEquals(WireSize.exact(1.bytes), WithOptionalCodec.wireSize(WithOptional(hasExtra = false), EncodeContext.Empty))
         assertRange(WithOptionalCodec.wireSize, min = 1, max = 5)
     }
 

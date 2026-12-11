@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -14,7 +15,7 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttFixedHeaderCodec : BoundedCodec<MqttFixedHeader>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(1)
+  override val wireSize: WireSize = WireSize.exact(1.bytes)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttFixedHeader {
     val raw = buffer.readUByte()

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -17,16 +18,19 @@ import com.ditchoom.buffer.reverseBytes
  * the buffer.
  */
 class Leb128IntCodec(
-    val maxBytes: Int,
+    val maxBytes: ByteCount,
 ) : IntScalarCodec {
+    // The decode loop counts bytes against the width, so the width is one Int read.
+    private val width: Int = maxBytes.toIntOrThrow()
+
     init {
-        if (maxBytes !in 1..MAX_INT_BYTES) throw InvalidLeb128WidthException(maxBytes, MAX_INT_BYTES)
+        if (width !in 1..MAX_INT_BYTES) throw InvalidLeb128WidthException(maxBytes, MAX_INT_BYTES.bytes)
     }
 
-    override val wireSize: WireSize = WireSize.between(1.bytes, maxBytes.bytes)
+    override val wireSize: WireSize = WireSize.between(1.bytes, maxBytes)
 
     override fun intSize(value: Int): Int {
-        if (value < 0 || value >= (1 shl (VALUE_BITS * maxBytes))) throw Leb128ValueException(value.toLong(), maxBytes)
+        if (value < 0 || value >= (1 shl (VALUE_BITS * width))) throw Leb128ValueException(value.toLong(), maxBytes)
         val bits = Int.SIZE_BITS - value.countLeadingZeroBits()
         return if (bits == 0) 1 else (bits + VALUE_BITS - 1) / VALUE_BITS
     }
@@ -52,7 +56,7 @@ class Leb128IntCodec(
             val stops = w.inv() and CONTINUATION_BITS
             if (stops == 0) throw Leb128OverlongException(start, maxBytes)
             val length = stops.countTrailingZeroBits() / Byte.SIZE_BITS + 1
-            if (length > maxBytes) throw Leb128OverlongException(start, maxBytes)
+            if (length > width) throw Leb128OverlongException(start, maxBytes)
             val gathered =
                 (w and 0x7F) or ((w shr 1) and 0x3F80) or ((w shr 2) and 0x1FC000) or ((w shr 3) and 0xFE00000)
             buffer.position(start + length)
@@ -60,7 +64,7 @@ class Leb128IntCodec(
         }
         var result = 0
         var shift = 0
-        for (i in 1..maxBytes) {
+        for (i in 1..width) {
             val b = buffer.readByte().toInt() and BYTE_MASK
             result = result or ((b and VALUE_MASK) shl shift)
             if (b and CONTINUATION == 0) return result
@@ -80,17 +84,20 @@ class Leb128IntCodec(
  * [Leb128IntCodec]. Decoding reads eight bytes in one access when they are there.
  */
 class Leb128LongCodec(
-    val maxBytes: Int,
+    val maxBytes: ByteCount,
 ) : LongScalarCodec {
+    // The decode loop counts bytes against the width, so the width is one Int read.
+    private val width: Int = maxBytes.toIntOrThrow()
+
     init {
-        if (maxBytes !in 1..MAX_LONG_BYTES) throw InvalidLeb128WidthException(maxBytes, MAX_LONG_BYTES)
+        if (width !in 1..MAX_LONG_BYTES) throw InvalidLeb128WidthException(maxBytes, MAX_LONG_BYTES.bytes)
     }
 
-    override val wireSize: WireSize = WireSize.between(1.bytes, maxBytes.bytes)
+    override val wireSize: WireSize = WireSize.between(1.bytes, maxBytes)
 
     override fun longSize(value: Long): Int {
         if (value < 0 ||
-            (maxBytes < MAX_LONG_BYTES && value >= (1L shl (VALUE_BITS * maxBytes)))
+            (width < MAX_LONG_BYTES && value >= (1L shl (VALUE_BITS * width)))
         ) {
             throw Leb128ValueException(value, maxBytes)
         }
@@ -119,7 +126,7 @@ class Leb128LongCodec(
             val stops = w.inv() and CONTINUATION_BITS
             if (stops != 0L) {
                 val length = stops.countTrailingZeroBits() / Byte.SIZE_BITS + 1
-                if (length > maxBytes) throw Leb128OverlongException(start, maxBytes)
+                if (length > width) throw Leb128OverlongException(start, maxBytes)
                 val gathered =
                     (w and 0x7FL) or ((w shr 1) and 0x3F80L) or ((w shr 2) and 0x1FC000L) or ((w shr 3) and 0xFE00000L) or
                         ((w shr 4) and 0x7F0000000L) or ((w shr 5) and 0x3F800000000L) or ((w shr 6) and 0x1FC0000000000L) or
@@ -130,7 +137,7 @@ class Leb128LongCodec(
         }
         var result = 0L
         var shift = 0
-        for (i in 1..maxBytes) {
+        for (i in 1..width) {
             val b = buffer.readByte().toInt() and BYTE_MASK
             result = result or ((b and VALUE_MASK).toLong() shl shift)
             if (b and CONTINUATION == 0) return result
@@ -153,17 +160,22 @@ private const val BYTE_MASK = 0xFF
 /** A LEB128 sequence at [bufferPosition] was still continuing after [maxBytes] bytes. */
 class Leb128OverlongException(
     bufferPosition: Int,
-    val maxBytes: Int,
-) : DecodeException("Leb128", bufferPosition, "a value ending within $maxBytes bytes", "a sequence still continuing")
+    val maxBytes: ByteCount,
+) : DecodeException(
+        "Leb128",
+        bufferPosition,
+        "a value ending within ${maxBytes.inWholeBytes} bytes",
+        "a sequence still continuing",
+    )
 
 /** [value] is negative or does not fit [maxBytes] LEB128 bytes. */
 class Leb128ValueException(
     val value: Long,
-    val maxBytes: Int,
-) : EncodeException("Leb128", "$value does not fit $maxBytes LEB128 bytes")
+    val maxBytes: ByteCount,
+) : EncodeException("Leb128", "$value does not fit ${maxBytes.inWholeBytes} LEB128 bytes")
 
 /** A LEB128 codec was asked for [maxBytes] bytes; it holds 1 to [limit]. */
 class InvalidLeb128WidthException(
-    val maxBytes: Int,
-    val limit: Int,
-) : IllegalArgumentException("LEB128 width $maxBytes is outside 1..$limit")
+    val maxBytes: ByteCount,
+    val limit: ByteCount,
+) : IllegalArgumentException("LEB128 width ${maxBytes.inWholeBytes} is outside 1..${limit.inWholeBytes}")

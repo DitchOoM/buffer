@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.stream.StreamProcessor
 
 /**
@@ -27,8 +28,10 @@ fun <T, C> C.readFrameWithinRange(
         declared = { bytes ->
             val ceiling = minOf(context[MaxFrameBytesKey] ?: DEFAULT_MAX_FRAME_BYTES, range.maxOrUnbounded().toCeiling())
             val floor = maxOf(1L, range.min.inWholeBytes)
-            if (bytes > ceiling || bytes < 1L) throw FrameTooLargeException(declaredBytes = bytes, maxBytes = ceiling)
-            if (bytes < floor) throw FrameBelowMinimumException(bytes, range.min)
+            if (bytes > ceiling.inWholeBytes || bytes < 1L) {
+                throw FrameTooLargeException(declaredBytes = bytes, maxBytes = ceiling)
+            }
+            if (bytes < floor) throw FrameBelowMinimumException(bytes.bytes, range.min)
             val size = bytes.toInt()
             if (stream.available() < size) null else stream.readBufferScoped(size) { decode(this, context) }
         },
@@ -37,15 +40,15 @@ fun <T, C> C.readFrameWithinRange(
     )
 }
 
-private fun Long.toCeiling(): Int = if (this < 0 || this > Int.MAX_VALUE) Int.MAX_VALUE else toInt()
+private fun Long.toCeiling(): ByteCount = if (this < 0 || this > Int.MAX_VALUE) Int.MAX_VALUE.bytes else toLong().bytes
 
 /** A frame declared [declaredBytes], under the [min] its codec's range allows. */
 class FrameBelowMinimumException(
-    val declaredBytes: Long,
+    val declaredBytes: ByteCount,
     val min: ByteCount,
 ) : DecodeException(
         fieldPath = "<frame>",
         bufferPosition = 0,
         expected = "a frame of at least $min",
-        actual = declaredBytes.toString(),
+        actual = declaredBytes.inWholeBytes.toString(),
     )

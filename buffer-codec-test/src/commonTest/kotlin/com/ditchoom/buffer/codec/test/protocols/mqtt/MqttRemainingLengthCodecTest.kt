@@ -125,14 +125,14 @@ class MqttRemainingLengthCodecTest {
 
     @Test
     fun wireSizeReportsExactByteWidth() {
-        assertEquals(WireSize.exact(1), MqttRemainingLengthCodec.wireSize(0u, EncodeContext.Empty))
-        assertEquals(WireSize.exact(1), MqttRemainingLengthCodec.wireSize(127u, EncodeContext.Empty))
-        assertEquals(WireSize.exact(2), MqttRemainingLengthCodec.wireSize(128u, EncodeContext.Empty))
-        assertEquals(WireSize.exact(2), MqttRemainingLengthCodec.wireSize(16_383u, EncodeContext.Empty))
-        assertEquals(WireSize.exact(3), MqttRemainingLengthCodec.wireSize(16_384u, EncodeContext.Empty))
-        assertEquals(WireSize.exact(3), MqttRemainingLengthCodec.wireSize(2_097_151u, EncodeContext.Empty))
-        assertEquals(WireSize.exact(4), MqttRemainingLengthCodec.wireSize(2_097_152u, EncodeContext.Empty))
-        assertEquals(WireSize.exact(4), MqttRemainingLengthCodec.wireSize(0x0FFF_FFFFu, EncodeContext.Empty))
+        assertEquals(WireSize.exact(1.bytes), MqttRemainingLengthCodec.wireSize(0u, EncodeContext.Empty))
+        assertEquals(WireSize.exact(1.bytes), MqttRemainingLengthCodec.wireSize(127u, EncodeContext.Empty))
+        assertEquals(WireSize.exact(2.bytes), MqttRemainingLengthCodec.wireSize(128u, EncodeContext.Empty))
+        assertEquals(WireSize.exact(2.bytes), MqttRemainingLengthCodec.wireSize(16_383u, EncodeContext.Empty))
+        assertEquals(WireSize.exact(3.bytes), MqttRemainingLengthCodec.wireSize(16_384u, EncodeContext.Empty))
+        assertEquals(WireSize.exact(3.bytes), MqttRemainingLengthCodec.wireSize(2_097_151u, EncodeContext.Empty))
+        assertEquals(WireSize.exact(4.bytes), MqttRemainingLengthCodec.wireSize(2_097_152u, EncodeContext.Empty))
+        assertEquals(WireSize.exact(4.bytes), MqttRemainingLengthCodec.wireSize(0x0FFF_FFFFu, EncodeContext.Empty))
     }
 
     @Test

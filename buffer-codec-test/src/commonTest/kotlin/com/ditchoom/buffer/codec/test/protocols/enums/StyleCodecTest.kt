@@ -42,7 +42,7 @@ class StyleCodecTest {
     fun wireSizeIsRuntimeExact() {
         // Every ordinal is < 128 → 1-byte varint each: color(1) + priority(1) + weight(1) = 3.
         assertEquals(
-            WireSize.exact(3),
+            WireSize.exact(3.bytes),
             StyleCodec.wireSize(Style(Color.Blue, Priority.High, 1u), EncodeContext.Empty),
             "wireSize sums the two varint ordinals + the fixed weight byte",
         )

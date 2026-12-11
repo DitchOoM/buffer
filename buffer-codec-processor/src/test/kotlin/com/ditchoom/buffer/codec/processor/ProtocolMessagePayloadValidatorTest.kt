@@ -89,6 +89,7 @@ class ProtocolMessagePayloadValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
                 import com.ditchoom.buffer.codec.annotations.RemainingBytes
                 import com.ditchoom.buffer.codec.annotations.UseCodec
+                import com.ditchoom.buffer.bytes
 
                 data class OpaqueBlob(val bytes: ByteArray) : Payload
 
@@ -100,7 +101,7 @@ class ProtocolMessagePayloadValidatorTest {
                         buffer.writeBytes(value.bytes)
                     }
                     override fun wireSize(value: OpaqueBlob, context: EncodeContext): WireSize =
-                        WireSize.exact(value.bytes.size)
+                        WireSize.exact((value.bytes.size).bytes)
                 }
 
                 @ProtocolMessage
@@ -234,6 +235,7 @@ class ProtocolMessagePayloadValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.LengthPrefixed
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
                 import com.ditchoom.buffer.codec.annotations.UseCodec
+import com.ditchoom.buffer.bytes
 
                 @JvmInline
                 value class Blob(val bytes: ByteArray) : Payload
@@ -246,7 +248,7 @@ class ProtocolMessagePayloadValidatorTest {
                         buffer.writeBytes(value.bytes)
                     }
                     override fun wireSize(value: Blob, context: EncodeContext): WireSize =
-                        WireSize.exact(value.bytes.size)
+                        WireSize.exact((value.bytes.size).bytes)
                 }
 
                 @ProtocolMessage
@@ -347,6 +349,7 @@ class ProtocolMessagePayloadValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.LengthPrefixed
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
                 import com.ditchoom.buffer.codec.annotations.UseCodec
+                import com.ditchoom.buffer.bytes
 
                 data class Dimensions(val width: UShort, val height: UShort) : Payload
 
@@ -357,7 +360,7 @@ class ProtocolMessagePayloadValidatorTest {
                     override fun encode(buffer: WriteBuffer, value: Dimensions, context: EncodeContext) {
                         buffer.writeUShort(value.width); buffer.writeUShort(value.height)
                     }
-                    override fun wireSize(value: Dimensions, context: EncodeContext): WireSize = WireSize.exact(4)
+                    override fun wireSize(value: Dimensions, context: EncodeContext): WireSize = WireSize.exact((4).bytes)
                 }
 
                 @ProtocolMessage
@@ -404,7 +407,7 @@ class ProtocolMessagePayloadValidatorTest {
                         buffer.writeString(value.text)
                     }
                     override fun wireSize(value: TextPayload, context: EncodeContext): WireSize =
-                        WireSize.exact(value.text.length)
+                        WireSize.exact((value.text.length).bytes)
                 }
 
                 @ProtocolMessage
@@ -439,6 +442,7 @@ class ProtocolMessagePayloadValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.LengthPrefixed
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
                 import com.ditchoom.buffer.codec.annotations.UseCodec
+                    import com.ditchoom.buffer.bytes
 
                 sealed interface Event : Payload {
                     data class Tick(val seq: UInt) : Event
@@ -449,7 +453,7 @@ class ProtocolMessagePayloadValidatorTest {
                     override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Event = Event.Tick(0u)
                     override fun encode(buffer: WriteBuffer, value: Event, context: EncodeContext) {}
-                    override fun wireSize(value: Event, context: EncodeContext): WireSize = WireSize.exact(4)
+                    override fun wireSize(value: Event, context: EncodeContext): WireSize = WireSize.exact((4).bytes)
                 }
 
                 @ProtocolMessage

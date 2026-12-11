@@ -112,7 +112,7 @@ class Slice11aProbeCodecTest {
         // (row 19) regardless of the inner shape — sanity check.
         val msg = ProbeConditional(present = true, seal = ProbeSealed.Tag1(n = 0x00u))
         val ws = ProbeConditionalCodec.wireSize(msg, EncodeContext.Empty)
-        assertEquals(WireSize.exact(3), ws)
+        assertEquals(WireSize.exact(3.bytes), ws)
     }
 
     private fun encode(value: ProbeConditional) =

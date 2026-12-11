@@ -4,6 +4,7 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -13,9 +14,9 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object RemainingValueClassIdCodec : Codec<RemainingValueClassId> {
-  override val wireSize: WireSize = WireSize.exact(1) + WireSize.atLeast(ByteCount.ZERO)
+  override val wireSize: WireSize = WireSize.exact(1.bytes) + WireSize.atLeast(ByteCount.ZERO)
 
-  override fun wireSize(`value`: RemainingValueClassId, context: EncodeContext): WireSize = WireSize.exact(1) + WireSize.text(value.id.value.length, Utf8.Strict)
+  override fun wireSize(`value`: RemainingValueClassId, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + WireSize.text(value.id.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemainingValueClassId {
     val kind = buffer.readByte()

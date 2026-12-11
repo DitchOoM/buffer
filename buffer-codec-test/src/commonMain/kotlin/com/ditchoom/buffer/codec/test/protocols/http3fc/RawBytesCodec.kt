@@ -41,5 +41,5 @@ object RawBytesCodec : ViewCodec<ReadBuffer> {
     override fun wireSize(
         value: ReadBuffer,
         context: EncodeContext,
-    ): WireSize = WireSize.exact(value.remaining())
+    ): WireSize = WireSize.exact(value.remaining().bytes)
 }

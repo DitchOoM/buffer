@@ -79,7 +79,7 @@ class MySqlPacketHeaderCodecTest {
         val pool = BufferPool()
         val stream = StreamProcessor.create(pool, ByteOrder.BIG_ENDIAN)
         try {
-            assertEquals(WireSize.exact(4), MySqlPacketHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
+            assertEquals(WireSize.exact(4.bytes), MySqlPacketHeaderCodec.wireSize(sampleHeader, EncodeContext.Empty))
             assertEquals(PeekOutcome.NeedsMoreData, MySqlPacketHeaderCodec.peekOutcome(stream))
             for (i in 0 until 3) {
                 val one = BufferFactory.Default.allocate(1.bytes)

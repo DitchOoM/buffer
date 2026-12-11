@@ -232,7 +232,7 @@ class Http2SettingsFrameCodecTest {
                     ),
             )
         // 9 (fixed header bytes) + 12 (length value) = 21
-        assertEquals(WireSize.exact(21), Http2SettingsFrameCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact(21.bytes), Http2SettingsFrameCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     @Test

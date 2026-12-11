@@ -48,6 +48,11 @@ internal const val LONG_BATCH_BITS = Long.SIZE_BITS
 internal const val HEX_RADIX = 16
 internal const val HEX_BYTE_PAD = 2
 
+// The `bytes` extension property (`Int.bytes` / `Long.bytes` to ByteCount) by name: KotlinPoet
+// has no handle for an extension property, so emitted text spells it and the import is added
+// after rendering (see `withBufferExtensionImports`).
+internal const val BYTES_PROP = "bytes"
+
 internal val BYTE_ORDER_CN = ClassName("com.ditchoom.buffer", "ByteOrder")
 internal val SWAP_BYTES_MN = MemberName("com.ditchoom.buffer", "swapBytes")
 
@@ -126,6 +131,14 @@ internal fun declaredLengthArg(
     valueExpr: String,
     type: TypeName,
 ): String = if (type == U_LONG) valueExpr else "$valueExpr.toLong()"
+
+/**
+ * A declared length as the `Long` a failure reports it through. A length arrives as an
+ * unsigned scalar, a `Long` or an `Int`; only `Int` and `Long` have a `bytes` receiver,
+ * so the widening is spelled out unless [declaredLengthArg] already did it.
+ */
+internal fun lengthArgAsLong(valueExpr: String): String =
+    if (valueExpr.endsWith(".toLong()")) valueExpr else "$valueExpr.toLong()"
 
 internal val ENCODE_EXCEPTION_CN = ClassName("com.ditchoom.buffer.codec", "EncodeException")
 internal val FRAMED_ENCODER_CN = ClassName("com.ditchoom.buffer.codec", "FramedEncoder")

@@ -5,6 +5,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -20,15 +21,15 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object IntPrefixedStringCodec : Codec<IntPrefixedString>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(4) + WireSize.atLeast(ByteCount.ZERO)
+  override val wireSize: WireSize = WireSize.exact(4.bytes) + WireSize.atLeast(ByteCount.ZERO)
 
-  override fun wireSize(`value`: IntPrefixedString, context: EncodeContext): WireSize = WireSize.exact(4) + WireSize.text(value.name.length, Utf8.Strict)
+  override fun wireSize(`value`: IntPrefixedString, context: EncodeContext): WireSize = WireSize.exact(4.bytes) + WireSize.text(value.name.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): IntPrefixedString {
     val namePrefixRaw = buffer.readInt()
     val namePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) namePrefixRaw else swapBytes(namePrefixRaw)).toUInt()
     if (namePrefix > Int.MAX_VALUE.toUInt()) {
-      throw FrameTooLargeException(declaredBytes = namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = namePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val nameLength = namePrefix.toInt()
     val name = buffer.readText(nameLength, Utf8.Strict)
@@ -63,7 +64,7 @@ public object IntPrefixedStringCodec : Codec<IntPrefixedString>, FrameDetector {
     val namePrefixB3 = stream.peekByte(baseOffset + __offset + 3).toInt() and 0xFF
     val namePrefix = ((namePrefixB0 shl 24) or (namePrefixB1 shl 16) or (namePrefixB2 shl 8) or namePrefixB3).toUInt()
     if (namePrefix > (Int.MAX_VALUE - __offset - 4).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 4 + namePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 4 + namePrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

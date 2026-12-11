@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.http2
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
@@ -20,9 +21,9 @@ import kotlin.UByte
 public class Http2FrameDataCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<Http2Frame.Data<P>> {
-  override val wireSize: WireSize = WireSize.exact(9) + payloadCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(9.bytes) + payloadCodec.wireSize
 
-  override fun wireSize(`value`: Http2Frame.Data<P>, context: EncodeContext): WireSize = WireSize.exact(9) + payloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: Http2Frame.Data<P>, context: EncodeContext): WireSize = WireSize.exact(9.bytes) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame.Data<P> {
     val headerRaw = buffer.readInt()

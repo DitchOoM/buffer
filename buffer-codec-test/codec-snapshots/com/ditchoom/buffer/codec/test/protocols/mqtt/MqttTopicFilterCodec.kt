@@ -22,9 +22,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttTopicFilterCodec : BoundedCodec<MqttTopicFilter>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(3) + WireSize.atMost(65_535.bytes)
+  override val wireSize: WireSize = WireSize.exact(3.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: MqttTopicFilter, context: EncodeContext): WireSize = WireSize.exact(3) + WireSize.text(value.filter.length, Utf8.Strict)
+  override fun wireSize(`value`: MqttTopicFilter, context: EncodeContext): WireSize = WireSize.exact(3.bytes) + WireSize.text(value.filter.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttTopicFilter {
     val filterPrefixRaw = buffer.readShort()
@@ -65,7 +65,7 @@ public object MqttTopicFilterCodec : BoundedCodec<MqttTopicFilter>, FrameDetecto
     val filterPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val filterPrefix = ((filterPrefixB0 shl 8) or filterPrefixB1).toUInt()
     if (filterPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + filterPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + filterPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + filterPrefix.toInt()
     if (stream.available() - baseOffset < __offset + 1) return FrameSize.NeedsMoreData

@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec.wire
 
+import com.ditchoom.buffer.ByteCount
 import kotlin.jvm.JvmInline
 
 /** What is wrong with a text field: not well-formed UTF-8 (or a surrogate), or a forbidden character. */
@@ -45,8 +46,8 @@ interface DecodeFailures<M : Any, F : Any> {
     /** [message] declares [totalBytes], past the [limit] the receiver set. Refused from the header. */
     fun tooLarge(
         message: M,
-        totalBytes: Long,
-        limit: Int,
+        totalBytes: ByteCount,
+        limit: ByteCount,
     ): Nothing = throw WireDecodeException(WireFailure.TooLarge(message, totalBytes, limit))
 
     /** The input holds [available] bytes of a [needed]-byte frame: the caller decoded before `peek` said ready. */
@@ -134,13 +135,13 @@ interface EncodeFailures<M : Any, F : Any> {
     /** Text of [bytes] UTF-8 bytes does not fit its length prefix. */
     fun textTooLong(
         field: F,
-        bytes: Int,
+        bytes: ByteCount,
     ): Nothing = throw WireEncodeException(WireRefusal.TextTooLong(field, bytes))
 
     /** Binary data of [bytes] does not fit its length prefix. */
     fun bytesTooLong(
         field: F,
-        bytes: Int,
+        bytes: ByteCount,
     ): Nothing = throw WireEncodeException(WireRefusal.BytesTooLong(field, bytes))
 
     /** A `@When` field is present while its predicate is false, or absent while it is true. */
@@ -176,10 +177,10 @@ sealed interface WireFailure {
 
     class TooLarge(
         val message: Any,
-        val totalBytes: Long,
-        val limit: Int,
+        val totalBytes: ByteCount,
+        val limit: ByteCount,
     ) : WireFailure {
-        override fun toString(): String = "TooLarge($message, $totalBytes > $limit)"
+        override fun toString(): String = "TooLarge($message, ${totalBytes.inWholeBytes} > ${limit.inWholeBytes})"
     }
 
     class IncompleteFrame(
@@ -281,16 +282,16 @@ sealed interface WireRefusal {
 
     class TextTooLong(
         val field: Any,
-        val bytes: Int,
+        val bytes: ByteCount,
     ) : WireRefusal {
-        override fun toString(): String = "TextTooLong($field, $bytes)"
+        override fun toString(): String = "TextTooLong($field, ${bytes.inWholeBytes})"
     }
 
     class BytesTooLong(
         val field: Any,
-        val bytes: Int,
+        val bytes: ByteCount,
     ) : WireRefusal {
-        override fun toString(): String = "BytesTooLong($field, $bytes)"
+        override fun toString(): String = "BytesTooLong($field, ${bytes.inWholeBytes})"
     }
 
     class ConditionMismatch(

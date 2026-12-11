@@ -43,7 +43,7 @@ public object FramedEncoder {
         initialBodyEstimate: Int = 256,
         writeBody: (WriteBuffer) -> Unit,
     ): ReadBuffer {
-        val maxSlack = headerWireWidth + framingCodec.maxWireSize
+        val maxSlack = headerWireWidth + framingCodec.maxWireSize.toIntOrThrow()
         val growable = GrowableWriteBufferPool.acquire()
         try {
             growable.attach(factory, initialSize = maxSlack + initialBodyEstimate)

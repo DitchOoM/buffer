@@ -55,7 +55,7 @@ class UseCodecScalarCodecTest {
         // it and composes: 4 (id: Int) + 4 (zig-zag body) — no BackPatch
         // collapse, so encodeToPlatformBuffer allocates exactly once.
         assertEquals(
-            WireSize.exact(8),
+            WireSize.exact(8.bytes),
             ZigZagFrameCodec.wireSize(ZigZagFrame(id = 1, value = 1u), EncodeContext.Empty),
         )
     }
@@ -144,7 +144,7 @@ class UseCodecScalarCodecTest {
     fun boundedFrameWireSizeIsBackPatch() {
         // The tag and the 4-byte length are fixed; the empty payload is the codec's own exact zero.
         assertEquals(
-            WireSize.exact(6),
+            WireSize.exact(6.bytes),
             BoundedFrameCodec.wireSize(BoundedFrame(0, 0u, BinaryData(byteArrayOf())), EncodeContext.Empty),
         )
     }

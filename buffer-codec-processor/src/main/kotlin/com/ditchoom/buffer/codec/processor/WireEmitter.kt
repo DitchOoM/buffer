@@ -16,6 +16,9 @@ internal class Src(
         return if (owner == fqn) simple else fqn
     }
 
+    /** The `bytes` extension property's name — `Int.bytes` to [ByteCount] — importing it. */
+    fun bytesProp(): String = t("com.ditchoom.buffer.bytes")
+
     fun l(line: String = "") {
         body.append(line).append('\n')
     }
@@ -167,7 +170,7 @@ internal object WireEmitter {
         s.l("        }")
         s.l("        val header = ${n.fh}.of(first, remaining)")
         s.l(
-            "        if (header.totalBytes > maxPacketBytes) ${n.f}.tooLarge(message(first ushr 4), header.totalBytes.toLong(), maxPacketBytes)",
+            "        if (header.totalBytes > maxPacketBytes) ${n.f}.tooLarge(message(first ushr 4), (header.totalBytes).${s.bytesProp()}, (maxPacketBytes).${s.bytesProp()})",
         )
         s.l("        return $fp.ready(header)")
         s.l("    }")
@@ -219,7 +222,7 @@ internal object WireEmitter {
         s.l("        field: ${n.fe},")
         s.l("    ): Int {")
         s.l("        val size = data.remaining()")
-        s.l("        if (size > 0xFFFF) ${n.ef}.bytesTooLong(field, size)")
+        s.l("        if (size > 0xFFFF) ${n.ef}.bytesTooLong(field, (size).${s.bytesProp()})")
         s.l("        return size")
         s.l("    }")
         for ((k, rule) in root.textRules.withIndex()) textFunctions(s, n, k, rule)
@@ -284,12 +287,12 @@ internal object WireEmitter {
         s.l("        // takes the full check.")
         s.l("        if (${n.text}.isPlain(text, ${maskLiteral(rule.all)})) {")
         s.l("            val n = text.length")
-        s.l("            if (n > 0xFFFF) ${n.ef}.textTooLong(field, n)")
+        s.l("            if (n > 0xFFFF) ${n.ef}.textTooLong(field, (n).${s.bytesProp()})")
         s.l("            return n")
         s.l("        }")
         s.l("        val size = ${n.text}.size(text, ${maskLiteral(rule.encodingForbids)}, ${maskLiteral(rule.forbids)})")
         s.l("        if (!size.passed) ${n.ef}.invalidText(field, size.fault)")
-        s.l("        if (size.bytes > 0xFFFF) ${n.ef}.textTooLong(field, size.bytes)")
+        s.l("        if (size.bytes > 0xFFFF) ${n.ef}.textTooLong(field, (size.bytes).${s.bytesProp()})")
         s.l("        return size.bytes")
         s.l("    }")
     }

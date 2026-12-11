@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.usecodecscalar
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -16,13 +17,13 @@ import kotlin.Int
 
 public object DispatchVarintUnionCodec : Codec<DispatchVarintUnion>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(1) + DispatchVarintUnionSingleCodec.wireSize.or(DispatchVarintUnionMixedCodec.wireSize).or(DispatchVarintUnionMarkerCodec.wireSize).or(DispatchVarintUnionPlainCodec.wireSize)
+      WireSize.exact(1.bytes) + DispatchVarintUnionSingleCodec.wireSize.or(DispatchVarintUnionMixedCodec.wireSize).or(DispatchVarintUnionMarkerCodec.wireSize).or(DispatchVarintUnionPlainCodec.wireSize)
 
   override fun wireSize(`value`: DispatchVarintUnion, context: EncodeContext): WireSize = when (value) {
-    is DispatchVarintUnion.Single -> WireSize.exact(1) + DispatchVarintUnionSingleCodec.wireSize(value, context)
-    is DispatchVarintUnion.Mixed -> WireSize.exact(1) + DispatchVarintUnionMixedCodec.wireSize(value, context)
-    is DispatchVarintUnion.Marker -> WireSize.exact(1) + DispatchVarintUnionMarkerCodec.wireSize(value, context)
-    is DispatchVarintUnion.Plain -> WireSize.exact(1) + DispatchVarintUnionPlainCodec.wireSize(value, context)
+    is DispatchVarintUnion.Single -> WireSize.exact(1.bytes) + DispatchVarintUnionSingleCodec.wireSize(value, context)
+    is DispatchVarintUnion.Mixed -> WireSize.exact(1.bytes) + DispatchVarintUnionMixedCodec.wireSize(value, context)
+    is DispatchVarintUnion.Marker -> WireSize.exact(1.bytes) + DispatchVarintUnionMarkerCodec.wireSize(value, context)
+    is DispatchVarintUnion.Plain -> WireSize.exact(1.bytes) + DispatchVarintUnionPlainCodec.wireSize(value, context)
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DispatchVarintUnion {

@@ -185,6 +185,7 @@ class CompanionPeekReachabilityTest {
             import com.ditchoom.buffer.codec.FrameDetector
             import com.ditchoom.buffer.codec.Payload
             import com.ditchoom.buffer.codec.FrameSize
+            import com.ditchoom.buffer.bytes
             import com.ditchoom.buffer.codec.annotations.ProtocolMessage
             import com.ditchoom.buffer.stream.StreamProcessor
             """.trimIndent()
@@ -197,16 +198,17 @@ class CompanionPeekReachabilityTest {
             import com.ditchoom.buffer.codec.DecodeContext
             import com.ditchoom.buffer.codec.EncodeContext
             import com.ditchoom.buffer.codec.WireSize
+            import com.ditchoom.buffer.bytes
 
             object MyLengthCodec : BoundingLengthCodec<UInt> {
                 override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
-                override val maxWireSize: Int = 4
+                override val maxWireSize: com.ditchoom.buffer.ByteCount = 4.bytes
                 override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt =
                     buffer.readInt().toUInt()
                 override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                     buffer.writeInt(value.toInt())
                 }
-                override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact(4)
+                override fun wireSize(value: UInt, context: EncodeContext): WireSize = WireSize.exact((4).bytes)
                 override fun applyBound(buffer: ReadBuffer, decodedValue: UInt) {
                     buffer.setLimit(buffer.position() + decodedValue.toInt())
                 }
@@ -235,7 +237,7 @@ class CompanionPeekReachabilityTest {
                 override fun wireSize(
                     value: MyPayload,
                     context: com.ditchoom.buffer.codec.EncodeContext,
-                ): com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.exact(1)
+                ): com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.exact((1).bytes)
             }
             """.trimIndent()
 

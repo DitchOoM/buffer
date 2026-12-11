@@ -21,9 +21,9 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 internal object InternalPacketCodec : BoundedCodec<InternalPacket>, FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(6) + WireSize.atMost(65_535.bytes)
+  override val wireSize: WireSize = WireSize.exact(6.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: InternalPacket, context: EncodeContext): WireSize = WireSize.exact(6) + WireSize.text(value.name.length, Utf8.Strict)
+  override fun wireSize(`value`: InternalPacket, context: EncodeContext): WireSize = WireSize.exact(6.bytes) + WireSize.text(value.name.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): InternalPacket {
     val id = buffer.readInt()
@@ -66,7 +66,7 @@ internal object InternalPacketCodec : BoundedCodec<InternalPacket>, FrameDetecto
     val namePrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val namePrefix = ((namePrefixB0 shl 8) or namePrefixB1).toUInt()
     if (namePrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + namePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + namePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + namePrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

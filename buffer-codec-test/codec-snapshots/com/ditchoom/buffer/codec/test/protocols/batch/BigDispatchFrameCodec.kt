@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.batch
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundedCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
@@ -16,11 +17,11 @@ import kotlin.Int
 
 public object BigDispatchFrameCodec : BoundedCodec<BigDispatchFrame>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(1) + BigDispatchFrameTypeACodec.wireSize.or(BigDispatchFrameTypeBCodec.wireSize)
+      WireSize.exact(1.bytes) + BigDispatchFrameTypeACodec.wireSize.or(BigDispatchFrameTypeBCodec.wireSize)
 
   override fun wireSize(`value`: BigDispatchFrame, context: EncodeContext): WireSize = when (value) {
-    is BigDispatchFrame.TypeA -> WireSize.exact(1) + BigDispatchFrameTypeACodec.wireSize(value, context)
-    is BigDispatchFrame.TypeB -> WireSize.exact(1) + BigDispatchFrameTypeBCodec.wireSize(value, context)
+    is BigDispatchFrame.TypeA -> WireSize.exact(1.bytes) + BigDispatchFrameTypeACodec.wireSize(value, context)
+    is BigDispatchFrame.TypeB -> WireSize.exact(1.bytes) + BigDispatchFrameTypeBCodec.wireSize(value, context)
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigDispatchFrame {

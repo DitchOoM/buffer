@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodedSizeMismatchException
@@ -30,8 +31,8 @@ public object MqttV5PacketUnsubscribeCodec : FrameDetector {
     val header = MqttFixedHeader(buffer.readUByte())
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Unsubscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Unsubscribe.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -45,7 +46,7 @@ public object MqttV5PacketUnsubscribeCodec : FrameDetector {
         topics += MqttUnsubscribeTopicCodec.decode(buffer, context)
       }
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Unsubscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Unsubscribe.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttV5Packet.Unsubscribe(header = header, packetIdentifier = packetIdentifier, properties = properties, topics = topics)
     } finally {
@@ -60,8 +61,8 @@ public object MqttV5PacketUnsubscribeCodec : FrameDetector {
   ): MqttV5Packet.Unsubscribe {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Unsubscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Unsubscribe.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -75,7 +76,7 @@ public object MqttV5PacketUnsubscribeCodec : FrameDetector {
         topics += MqttUnsubscribeTopicCodec.decode(buffer, context)
       }
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Unsubscribe.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Unsubscribe.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       MqttV5Packet.Unsubscribe(header = header, packetIdentifier = packetIdentifier, properties = properties, topics = topics)
     } finally {
@@ -131,7 +132,7 @@ public object MqttV5PacketUnsubscribeCodec : FrameDetector {
       __staged.writeNext(buffer)
       __staged.writeNext(buffer)
       val __written = buffer.position() - __bodyStart
-      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Unsubscribe.@FramedBy", __bodyBytes, __written)
+      if (__written != __bodyBytes) throw EncodedSizeMismatchException("Unsubscribe.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
     } finally {
       __staged.release()
     }

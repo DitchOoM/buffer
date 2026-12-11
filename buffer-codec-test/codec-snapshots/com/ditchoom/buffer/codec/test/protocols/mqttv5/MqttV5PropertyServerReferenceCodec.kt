@@ -23,9 +23,9 @@ import kotlin.Int
 
 public object MqttV5PropertyServerReferenceCodec : BoundedCodec<MqttV5Property.ServerReference>,
     FrameDetector {
-  override val wireSize: WireSize = WireSize.exact(3) + WireSize.atMost(65_535.bytes)
+  override val wireSize: WireSize = WireSize.exact(3.bytes) + WireSize.atMost(65_535.bytes)
 
-  override fun wireSize(`value`: MqttV5Property.ServerReference, context: EncodeContext): WireSize = WireSize.exact(3) + WireSize.text(value.value.length, Utf8.Strict)
+  override fun wireSize(`value`: MqttV5Property.ServerReference, context: EncodeContext): WireSize = WireSize.exact(3.bytes) + WireSize.text(value.value.length, Utf8.Strict)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.ServerReference {
     val id = MqttV5PropertyId(buffer.readUByte())
@@ -68,7 +68,7 @@ public object MqttV5PropertyServerReferenceCodec : BoundedCodec<MqttV5Property.S
     val valuePrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
     val valuePrefix = ((valuePrefixB0 shl 8) or valuePrefixB1).toUInt()
     if (valuePrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + valuePrefix.toLong(), maxBytes = Int.MAX_VALUE)
+      throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + valuePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     __offset += 2 + valuePrefix.toInt()
     return FrameSize.declared(0, __offset.toLong())

@@ -101,7 +101,7 @@ class WithFlagPayloadCodecTest {
             min = 5,
             max = 9,
         )
-        assertEquals(WireSize.exact(1), WithFlagPayloadCodec.wireSize(WithFlagPayload(flags = SmallFlags.NONE), EncodeContext.Empty))
+        assertEquals(WireSize.exact(1.bytes), WithFlagPayloadCodec.wireSize(WithFlagPayload(flags = SmallFlags.NONE), EncodeContext.Empty))
     }
 
     @Test

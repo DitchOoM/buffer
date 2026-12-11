@@ -1,6 +1,8 @@
 package com.ditchoom.buffer.stream
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
@@ -35,12 +37,12 @@ data class BufferChunk(
 
 /**
  * Creates a BufferStream from a ReadBuffer, splitting into chunks.
- * Uses slicing to avoid copying data.
+ * Uses slicing to avoid copying data. [chunkSize] is the most bytes one chunk carries.
  */
 fun BufferStream(
     buffer: ReadBuffer,
-    chunkSize: Int = 1024,
-): BufferStream = ReadBufferStream(buffer, chunkSize)
+    chunkSize: ByteCount = 1.KiB,
+): BufferStream = ReadBufferStream(buffer, chunkSize.toIntOrThrow())
 
 private class ReadBufferStream(
     private val source: ReadBuffer,

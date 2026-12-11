@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.simplegeneric
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.Decoder
@@ -16,9 +17,9 @@ import kotlin.UByte
 public class SimpleGenericFrameCommandCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<SimpleGenericFrame.Command<P>> {
-  override val wireSize: WireSize = WireSize.exact(1) + payloadCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(1.bytes) + payloadCodec.wireSize
 
-  override fun wireSize(`value`: SimpleGenericFrame.Command<P>, context: EncodeContext): WireSize = WireSize.exact(1) + payloadCodec.wireSize(value.payload, context)
+  override fun wireSize(`value`: SimpleGenericFrame.Command<P>, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + payloadCodec.wireSize(value.payload, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SimpleGenericFrame.Command<P> {
     val counter = buffer.readUByte()

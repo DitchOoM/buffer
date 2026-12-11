@@ -64,7 +64,7 @@ class CommandCodecTest {
         // Per-variant tightness: Ping reports its real fixed size 1 + 8 = 9
         // even though it shares a sealed parent with the variable-length Echo.
         assertEquals(
-            WireSize.exact(9),
+            WireSize.exact(9.bytes),
             CommandCodec.wireSize(Command.Ping(ts = 0L), EncodeContext.Empty),
         )
     }

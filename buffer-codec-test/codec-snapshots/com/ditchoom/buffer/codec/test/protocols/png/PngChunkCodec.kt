@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.png
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -13,9 +14,9 @@ import kotlin.Int
 import kotlin.UInt
 
 public object PngChunkCodec : Codec<PngChunk> {
-  override val wireSize: WireSize = WireSize.exact(12) + BinaryDataCodec.wireSize
+  override val wireSize: WireSize = WireSize.exact(12.bytes) + BinaryDataCodec.wireSize
 
-  override fun wireSize(`value`: PngChunk, context: EncodeContext): WireSize = WireSize.exact(12) + BinaryDataCodec.wireSize(value.data, context)
+  override fun wireSize(`value`: PngChunk, context: EncodeContext): WireSize = WireSize.exact(12.bytes) + BinaryDataCodec.wireSize(value.data, context)
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PngChunk {
     val __batch1Raw = buffer.readLong()

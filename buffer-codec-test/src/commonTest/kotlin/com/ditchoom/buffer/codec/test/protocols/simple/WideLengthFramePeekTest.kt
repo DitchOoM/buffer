@@ -107,21 +107,21 @@ class WideLengthFramePeekTest {
     fun maxFrameBytesKeyOverridesTheDefaultCeiling() {
         val payload = "hi".encodeToByteArray()
         val frame = frameBytes(payload.size.toUInt(), payload)
-        val lowered = DecodeContext.Empty.with(MaxFrameBytesKey, 4)
+        val lowered = DecodeContext.Empty.with(MaxFrameBytesKey, 4.bytes)
         val tooSmall = streamOf(frame)
         try {
             val thrown =
                 assertFailsWith<FrameTooLargeException> {
                     WideLengthFrameCodec.readFrame(tooSmall, lowered)
                 }
-            assertEquals(4, thrown.maxBytes)
+            assertEquals(4.bytes, thrown.maxBytes)
         } finally {
             tooSmall.release()
         }
         // The same frame decodes once the ceiling admits it.
         val raised = streamOf(frame)
         try {
-            val decoded = WideLengthFrameCodec.readFrame(raised, DecodeContext.Empty.with(MaxFrameBytesKey, 64))
+            val decoded = WideLengthFrameCodec.readFrame(raised, DecodeContext.Empty.with(MaxFrameBytesKey, 64.bytes))
             assertEquals("hi", decoded?.payload)
         } finally {
             raised.release()

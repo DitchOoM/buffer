@@ -102,7 +102,7 @@ public fun <T, C> C.readFrame(
     frameSize(stream).foldTotal(
         declared = { bytes ->
             val maxFrameBytes = context[MaxFrameBytesKey] ?: DEFAULT_MAX_FRAME_BYTES
-            if (bytes < 1L || bytes > maxFrameBytes) {
+            if (bytes < 1L || bytes > maxFrameBytes.inWholeBytes) {
                 throw FrameTooLargeException(declaredBytes = bytes, maxBytes = maxFrameBytes)
             }
             val size = bytes.toInt()

@@ -24,9 +24,9 @@ import kotlin.String
 
 public object WithFlagPayloadCodec : BoundedCodec<WithFlagPayload>, FrameDetector {
   override val wireSize: WireSize =
-      WireSize.exact(1) + (WireSize.exact(2) + WireSize.atMost(65_535.bytes)).or(WireSize.exact(0))
+      WireSize.exact(1.bytes) + (WireSize.exact(2.bytes) + WireSize.atMost(65_535.bytes)).or(WireSize.exact(0.bytes))
 
-  override fun wireSize(`value`: WithFlagPayload, context: EncodeContext): WireSize = WireSize.exact(1) + value.payload.let { __present -> if (__present == null) WireSize.exact(0) else WireSize.exact(2) + WireSize.text(__present.length, Utf8.Strict) }
+  override fun wireSize(`value`: WithFlagPayload, context: EncodeContext): WireSize = WireSize.exact(1.bytes) + value.payload.let { __present -> if (__present == null) WireSize.exact(0.bytes) else WireSize.exact(2.bytes) + WireSize.text(__present.length, Utf8.Strict) }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithFlagPayload {
     val flags = SmallFlags(buffer.readUByte())
@@ -79,7 +79,7 @@ public object WithFlagPayloadCodec : BoundedCodec<WithFlagPayload>, FrameDetecto
       val payloadPrefixB1 = stream.peekByte(baseOffset + __offset + 1).toInt() and 0xFF
       val payloadPrefix = ((payloadPrefixB0 shl 8) or payloadPrefixB1).toUInt()
       if (payloadPrefix > (Int.MAX_VALUE - __offset - 2).toUInt()) {
-        throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + payloadPrefix.toLong(), maxBytes = Int.MAX_VALUE)
+        throw FrameTooLargeException(declaredBytes = __offset.toLong() + 2 + payloadPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
       }
       __offset += 2 + payloadPrefix.toInt()
     }

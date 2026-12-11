@@ -151,14 +151,14 @@ class DeclaredLengthWrapTest {
 
     @Test
     fun boundedFrameAtAndPastTheConfiguredCeiling() {
-        val ceiling = DecodeContext.Empty.with(MaxFrameBytesKey, 64)
+        val ceiling = DecodeContext.Empty.with(MaxFrameBytesKey, 64.bytes)
         withStream(boundedFrame(58, body = 58)) { stream ->
             assertEquals(58, BoundedFrameCodec.readFrame(stream, ceiling)?.length?.toInt())
         }
         withStream(boundedFrame(59, body = 59)) { stream ->
             val thrown = assertFailsWith<FrameTooLargeException> { BoundedFrameCodec.readFrame(stream, ceiling) }
             assertEquals(65L, thrown.declaredBytes)
-            assertEquals(64, thrown.maxBytes)
+            assertEquals(64.bytes, thrown.maxBytes)
         }
     }
 

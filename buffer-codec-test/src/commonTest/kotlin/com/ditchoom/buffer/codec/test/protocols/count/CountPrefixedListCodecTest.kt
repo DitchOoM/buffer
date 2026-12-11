@@ -103,9 +103,9 @@ class CountPrefixedListCodecTest {
                 id = 1u,
                 points = listOf(CountPoint(0u, 0u), CountPoint(1u, 1u), CountPoint(2u, 2u)),
             )
-        assertEquals(WireSize.exact(1 + 1 + 9), CountFixedListCodec.wireSize(three, EncodeContext.Empty))
+        assertEquals(WireSize.exact((1 + 1 + 9).bytes), CountFixedListCodec.wireSize(three, EncodeContext.Empty))
         val empty = CountFixedList(id = 1u, points = emptyList())
-        assertEquals(WireSize.exact(2), CountFixedListCodec.wireSize(empty, EncodeContext.Empty))
+        assertEquals(WireSize.exact(2.bytes), CountFixedListCodec.wireSize(empty, EncodeContext.Empty))
     }
 
     @Test
@@ -230,7 +230,7 @@ class CountPrefixedListCodecTest {
                 trailer = 0u,
             )
         // varint(2) + 3 × 2 + 4 (trailer) = 1 + 6 + 4.
-        assertEquals(WireSize.exact(1 + 6 + 4), CountThenTrailerCodec.wireSize(msg, EncodeContext.Empty))
+        assertEquals(WireSize.exact((1 + 6 + 4).bytes), CountThenTrailerCodec.wireSize(msg, EncodeContext.Empty))
     }
 
     // ---- peek -------------------------------------------------------------

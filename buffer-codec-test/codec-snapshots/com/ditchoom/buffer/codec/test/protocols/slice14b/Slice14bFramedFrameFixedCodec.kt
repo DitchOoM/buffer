@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.slice14b
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodedSizeMismatchException
@@ -24,8 +25,8 @@ public object Slice14bFramedFrameFixedCodec : FrameDetector {
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14bFramedFrameFixed {
     val __framingOuterLimit = buffer.limit()
     val __framingLength = MqttRemainingLengthCodec.decode(buffer, context)
-    if (declaredFrameBytes(0, __framingLength.toLong()) > buffer.remaining()) {
-      throw FramedBodyTruncatedException("Slice14bFramedFrameFixed.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.remaining())
+    if (declaredFrameBytes((0).bytes, __framingLength.toLong()) > buffer.remaining()) {
+      throw FramedBodyTruncatedException("Slice14bFramedFrameFixed.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.remaining()).bytes)
     }
     MqttRemainingLengthCodec.applyBound(buffer, __framingLength)
     val __framingStart = buffer.position()
@@ -34,7 +35,7 @@ public object Slice14bFramedFrameFixedCodec : FrameDetector {
       val payload = buffer.readUByte()
       val tail = buffer.readUShort()
       if (buffer.position() != __framingBound) {
-        throw FramedBodyLengthMismatchException("Slice14bFramedFrameFixed.@FramedBy", buffer.position(), __framingLength.toLong(), buffer.position() - __framingStart)
+        throw FramedBodyLengthMismatchException("Slice14bFramedFrameFixed.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
       Slice14bFramedFrameFixed(payload = payload, tail = tail)
     } finally {
@@ -69,7 +70,7 @@ public object Slice14bFramedFrameFixedCodec : FrameDetector {
     buffer.writeUByte(value.payload)
     buffer.writeUShort(value.tail)
     val __written = buffer.position() - __bodyStart
-    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Slice14bFramedFrameFixed.@FramedBy", __bodyBytes, __written)
+    if (__written != __bodyBytes) throw EncodedSizeMismatchException("Slice14bFramedFrameFixed.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }
 
   override fun frameSize(stream: StreamProcessor, baseOffset: Int): FrameSize = MqttRemainingLengthCodec.peekLength(stream, baseOffset + 0).fold(declared = { __lengthWidth, __bodyBytes -> FrameSize.declared(0 + __lengthWidth, __bodyBytes) }, needsMoreData = { FrameSize.NeedsMoreData }, unframed = { FrameSize.Unframed })
