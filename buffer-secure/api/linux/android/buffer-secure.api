@@ -55,9 +55,9 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 }
 
 public final class com/ditchoom/buffer/crypto/SecureBufferKt {
-	public static final field DEFAULT_MAX_SECURE_ALLOCATION_BYTES I
-	public static final fun secure (Lcom/ditchoom/buffer/BufferFactory;I)Lcom/ditchoom/buffer/BufferFactory;
-	public static synthetic fun secure$default (Lcom/ditchoom/buffer/BufferFactory;IILjava/lang/Object;)Lcom/ditchoom/buffer/BufferFactory;
+	public static final fun getDEFAULT_MAX_SECURE_ALLOCATION_BYTES ()J
+	public static final fun secure-IKPSbEI (Lcom/ditchoom/buffer/BufferFactory;J)Lcom/ditchoom/buffer/BufferFactory;
+	public static synthetic fun secure-IKPSbEI$default (Lcom/ditchoom/buffer/BufferFactory;JILjava/lang/Object;)Lcom/ditchoom/buffer/BufferFactory;
 	public static final fun toSecureBuffer (Lcom/ditchoom/buffer/PlatformBuffer;Z)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static synthetic fun toSecureBuffer$default (Lcom/ditchoom/buffer/PlatformBuffer;ZILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
