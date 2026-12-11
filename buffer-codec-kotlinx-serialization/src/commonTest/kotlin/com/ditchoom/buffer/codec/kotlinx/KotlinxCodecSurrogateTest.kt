@@ -31,7 +31,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertSame
 
 @Serializable
 data class Plain(
@@ -287,14 +286,15 @@ class KotlinxCodecSurrogateTest {
     }
 
     @Test
-    fun aCleanJsonElementTreeIsNotRebuilt() {
-        val tree = JsonObject(mapOf("k" to JsonArray(listOf(JsonPrimitive("v"), JsonPrimitive(1)))))
-        assertSame(tree, Surrogates.Substitute.checked(tree))
-        assertSame(tree, Surrogates.Reject.checked(tree))
-        val dirty = JsonObject(mapOf("a" to JsonPrimitive("ok"), "b\uD800" to JsonPrimitive("x"), "c" to JsonPrimitive("y\uDC00")))
-        val repaired = Surrogates.Substitute.checked(dirty) as JsonObject
-        assertEquals(listOf("a", "b$replacement", "c"), repaired.keys.toList())
-        assertEquals(JsonPrimitive("y$replacement"), repaired["c"])
+    fun theScanChecksEveryStringAndKeyOfAJsonElementTree() {
+        val clean = JsonObject(mapOf("k" to JsonArray(listOf(JsonPrimitive("v"), JsonPrimitive(1)))))
+        Surrogates.check(clean)
+        for (dirty in listOf(
+            JsonObject(mapOf("b\uD800" to JsonPrimitive("x"))),
+            JsonObject(mapOf("c" to JsonArray(listOf(JsonPrimitive("y\uDC00"))))),
+        )) {
+            assertFailsWith<MalformedTextException.UnpairedSurrogate> { Surrogates.check(dirty) }
+        }
     }
 
     private companion object {

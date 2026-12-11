@@ -138,11 +138,11 @@ class KotlinxCodecAllocationTest {
         const val CALLS = 1_000
         const val LARGE_DOCUMENT_BYTES = 16 * 1024
 
-        /** The sink, the checking encoder wrappers and the cached serializer wrapper: about 530 B measured. */
-        const val ENCODE_BRIDGE_BUDGET_BYTES = 700L
+        /** The sink and the scan: about 440 B measured. */
+        const val ENCODE_BRIDGE_BUDGET_BYTES = 600L
 
-        /** Scan walk plus the streaming bridge, for a sealed value: measured, with room. */
-        const val SEALED_ENCODE_BUDGET_BYTES = 3_000L
+        /** The scan plus the streaming bridge for a sealed value: about 310 B measured. */
+        const val SEALED_ENCODE_BUDGET_BYTES = 450L
 
         /** What a 1 000-fold larger document may add: nothing that scales with it. */
         const val GROWTH_BUDGET_BYTES = 128L

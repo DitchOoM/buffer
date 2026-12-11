@@ -5,9 +5,7 @@ package com.ditchoom.buffer.codec.kotlinx
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SealedSerializationApi
 import kotlinx.serialization.SerializationStrategy
-import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.encoding.CompositeEncoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
@@ -17,7 +15,7 @@ import kotlinx.serialization.modules.SerializersModule
 
 /**
  * An encoder that writes nothing and fails on the first unpaired surrogate it is given
- * ([Surrogates.Reject]): a value is walked with `serializer.serialize(SurrogateScan(json), value)`
+ *: a value is walked with `serializer.serialize(SurrogateScan(json), value)`
  * and every string, map key, character and [JsonElement] it holds is checked.
  *
  * It is not kotlinx-serialization's streaming JSON encoder, so a polymorphic or sealed serializer
@@ -32,15 +30,15 @@ internal class SurrogateScan(
     override val serializersModule: SerializersModule get() = json.serializersModule
 
     override fun encodeJsonElement(element: JsonElement) {
-        Surrogates.Reject.checked(element)
+        Surrogates.check(element)
     }
 
     override fun encodeString(value: String) {
-        Surrogates.Reject.checked(value)
+        Surrogates.check(value)
     }
 
     override fun encodeChar(value: Char) {
-        Surrogates.Reject.checked(value)
+        Surrogates.check(value)
     }
 
     override fun encodeStringElement(
@@ -48,7 +46,7 @@ internal class SurrogateScan(
         index: Int,
         value: String,
     ) {
-        Surrogates.Reject.checked(value)
+        Surrogates.check(value)
     }
 
     override fun encodeCharElement(
@@ -56,7 +54,7 @@ internal class SurrogateScan(
         index: Int,
         value: Char,
     ) {
-        Surrogates.Reject.checked(value)
+        Surrogates.check(value)
     }
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeEncoder = this
@@ -167,18 +165,4 @@ internal class SurrogateScan(
         index: Int,
         value: Double,
     ) = Unit
-}
-
-/**
- * Whether a value of this type may hold a polymorphic or sealed value, or one whose serializer is
- * only known when it is encoded (contextual): anything kotlinx-serialization's streaming encoder
- * resolves to a subtype serializer, and its own encoder, by itself.
- */
-internal fun SerialDescriptor.mayHoldPolymorphicValue(): Boolean = mayHoldPolymorphicValue(ArrayList())
-
-private fun SerialDescriptor.mayHoldPolymorphicValue(seen: MutableList<SerialDescriptor>): Boolean {
-    if (kind is PolymorphicKind || kind == SerialKind.CONTEXTUAL) return true
-    if (seen.any { it === this }) return false
-    seen.add(this)
-    return (0 until elementsCount).any { getElementDescriptor(it).mayHoldPolymorphicValue(seen) }
 }

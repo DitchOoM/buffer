@@ -44,19 +44,17 @@ import kotlinx.serialization.serializer
  * ## Copies
  *
  * Nothing here is zero-copy.
- * - **Encode** streams through a kotlinx-io `Sink` over the [WriteBuffer]: the serializer
- *   UTF-8-encodes into pooled segments and each full segment is copied once into the buffer. Every
- *   string, map key and character the serializer writes passes the policy first, on its way into
- *   kotlinx-serialization's encoder, since kotlinx-io's own UTF-8 encoder would turn an unpaired
- *   surrogate into `?`; valid text is scanned with the buffer library's UTF-16 scan and not copied.
- *   Names a serializer's descriptor supplies (properties, serial names, enum constants) are not
- *   checked. A value that may hold a polymorphic, sealed or contextual value takes another route,
- *   because kotlinx-serialization picks the subtype's serializer, and with it the encoder, itself:
- *   a write-nothing walk of the value checks every string first (Strict fails there, nothing
- *   written), then the document streams with the serializer as given. Its strings are therefore
- *   scanned twice, once by the check and once by kotlinx's own transcoding. Under [Utf8.Lenient]
- *   a string that fails the check sends that one document through a `String`, substituted by
- *   [WriteBuffer.writeText]; well-formed input never does.
+ * - **Encode** checks, then streams. A write-nothing walk of the value first checks every string, map
+ *   key, character and `JsonElement` it holds with the buffer library's UTF-16 scan (nothing is
+ *   allocated for well-formed text); kotlinx-io's own UTF-8 encoder would turn an unpaired surrogate
+ *   into `?`. Then the serializer streams through a kotlinx-io `Sink` over the [WriteBuffer]: the
+ *   serializer UTF-8-encodes into pooled segments and each full segment is copied once into the
+ *   buffer. Strings are scanned twice, once by the check and once by kotlinx's transcoding. The walk
+ *   is not kotlinx-serialization's streaming encoder, so polymorphic, sealed and contextual values
+ *   are visited through their generic path. Names a serializer's descriptor supplies (properties,
+ *   serial names, enum constants) are not checked. Under [Utf8.Strict] a bad string fails the walk,
+ *   with nothing written. Under [Utf8.Lenient] it sends that one document through a `String`,
+ *   substituted by [WriteBuffer.writeText]; well-formed input never does.
  * - **Decode** streams through a kotlinx-io `Source` over the [ReadBuffer]: bytes are copied once
  *   into pooled segments, each segment is validated by the buffer library's UTF-8 decoder while it
  *   is still in cache (a segment of well-formed bytes is used as it is; an ill-formed one is
@@ -64,9 +62,9 @@ import kotlinx.serialization.serializer
  *   document is never held contiguously on the heap; only the decoded value grows with the payload.
  *
  * Measured on the JVM (`KotlinxCodecAllocationTest`), heap bytes per call: encoding allocates about
- * 530 B for a 56 B document and for a 65 KB one alike, where `encodeToString` plus `writeString`
+ * 380 B for a 56 B document and 440 B for a 65 KB one, where `encodeToString` plus `writeString`
  * allocates the whole document again (about 65 KB); through `encodeToPlatformBuffer` they are about
- * 860 B and 890 B, the pooled links and the exact copy being native memory. Decoding allocates the
+ * 730 B and 790 B, the pooled links and the exact copy being native memory. Decoding allocates the
  * decoded value plus about 150 B of bridge for a small document, and for a 65 KB one about 65 KB
  * less than `readString` plus `decodeFromString`.
  *
@@ -95,20 +93,6 @@ public class KotlinxCodec<T>(
     private val serializer: KSerializer<T>,
     private val text: FluentTextPolicy = Utf8.Strict,
 ) : Codec<T> {
-    // How an encode builds its document, decided from the serializer's descriptor. A polymorphic value
-    // hidden behind a serializer that claims a primitive is found only when an encode reaches it; the
-    // answer is the same for every later encode, so it is remembered.
-    @kotlin.concurrent.Volatile
-    private var route: EncodeRoute =
-        when (text) {
-            Utf8.Strict -> routeFor(Surrogates.Reject)
-            Utf8.Lenient -> routeFor(Surrogates.Substitute)
-            else -> EncodeRoute.Document
-        }
-
-    private fun routeFor(surrogates: Surrogates): EncodeRoute =
-        if (serializer.descriptor.mayHoldPolymorphicValue()) EncodeRoute.Scan(surrogates) else EncodeRoute.Stream(surrogates)
-
     override fun encode(
         buffer: WriteBuffer,
         value: T,
@@ -116,10 +100,13 @@ public class KotlinxCodec<T>(
     ) {
         val start = buffer.position()
         try {
-            when (val current = route) {
-                is EncodeRoute.Stream -> encodeStreaming(buffer, value, current.surrogates, start)
-                is EncodeRoute.Scan -> encodeScanned(buffer, value, current.surrogates)
-                EncodeRoute.Document -> encodeViaString(buffer, value)
+            when (text) {
+                Utf8.Strict -> {
+                    serializer.serialize(SurrogateScan(json), value)
+                    stream(buffer, value)
+                }
+                Utf8.Lenient -> if (isWellFormed(value)) stream(buffer, value) else encodeViaString(buffer, value)
+                else -> encodeViaString(buffer, value)
             }
         } catch (
             @Suppress("TooGenericExceptionCaught") failure: Throwable,
@@ -130,57 +117,29 @@ public class KotlinxCodec<T>(
         }
     }
 
-    private fun encodeStreaming(
-        buffer: WriteBuffer,
-        value: T,
-        surrogates: Surrogates,
-        start: Int,
-    ) {
-        try {
-            stream(buffer, value, surrogates)
-        } catch (failure: Exception) {
-            // kotlinx-serialization may wrap what a serializer's encoder throws.
-            if (failure.causeChain().none { it is PolymorphicValueException }) throw failure
-            route = EncodeRoute.Scan(surrogates)
-            buffer.position(start)
-            encodeScanned(buffer, value, surrogates)
-        }
-    }
-
-    // Every string is checked first by a write-nothing walk of the value, then the document is
-    // streamed with the serializer as given: no string in it can reach kotlinx-io's encoder ill-formed.
-    // Under Lenient a string that fails the check is substituted by building the document as a String.
-    private fun encodeScanned(
-        buffer: WriteBuffer,
-        value: T,
-        surrogates: Surrogates,
-    ) {
+    // A write-nothing walk of the value: every string it holds is checked before any of it is streamed.
+    private fun isWellFormed(value: T): Boolean =
         try {
             serializer.serialize(SurrogateScan(json), value)
+            true
         } catch (failure: Exception) {
-            if (surrogates === Surrogates.Reject || failure.malformedText() == null) throw failure
-            encodeViaString(buffer, value)
-            return
+            if (failure.malformedText() == null) throw failure
+            false
         }
+
+    // Through kotlinx-io's streaming sink, with the serializer as given: no string in the value can
+    // reach kotlinx-io's own UTF-8 encoder ill-formed, which would turn it into `?`.
+    private fun stream(
+        buffer: WriteBuffer,
+        value: T,
+    ) {
         val sink = buffer.asRawSink().buffered()
         json.encodeToSink(serializer, value, sink)
         sink.flush()
     }
 
-    // Through kotlinx-io's streaming sink; every string is checked on its way into the serializer,
-    // before the sink's own UTF-8 encoder could turn an unpaired surrogate into `?`.
-    private fun stream(
-        buffer: WriteBuffer,
-        value: T,
-        surrogates: Surrogates,
-    ) {
-        val sink = buffer.asRawSink().buffered()
-        json.encodeToSink(serializer.checkedBy(surrogates), value, sink)
-        sink.flush()
-    }
-
-    // A custom policy's transcoder is not a per-string rule, so its document is built as a String
-    // and written under it.
+    // The document as one `String`, written under the text policy: a custom policy's transcoder is not
+    // a per-string rule, and Lenient substitutes through it.
     private fun encodeViaString(
         buffer: WriteBuffer,
         value: T,
@@ -219,24 +178,6 @@ public class KotlinxCodec<T>(
             }
         }
     }
-}
-
-private sealed interface EncodeRoute {
-    /** Through kotlinx-io's streaming sink, every string checked by [surrogates] on its way in. */
-    class Stream(
-        val surrogates: Surrogates,
-    ) : EncodeRoute
-
-    /**
-     * A write-nothing walk of the value checks every string by [surrogates] first, then the document
-     * streams with the serializer as given: for values that may hold a polymorphic value.
-     */
-    class Scan(
-        val surrogates: Surrogates,
-    ) : EncodeRoute
-
-    /** As one `String`, then written under the text policy. */
-    data object Document : EncodeRoute
 }
 
 /** A [KotlinxCodec] for [T], using [T]'s serializer from this [Json]'s `serializersModule`. */
