@@ -23,9 +23,9 @@ private fun ByteOrder.toJavaByteOrder(): java.nio.ByteOrder =
 internal val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = allocateAutoFfmBuffer(size, byteOrder)
+        ): PlatformBuffer = allocateAutoFfmBuffer(size.toIntOrThrow(), byteOrder)
 
         override fun wrap(
             array: ByteArray,
@@ -36,9 +36,9 @@ internal val defaultBufferFactory: BufferFactory =
 internal val managedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = HeapJvmBuffer(ByteBuffer.allocate(size).order(byteOrder.toJavaByteOrder()))
+        ): PlatformBuffer = HeapJvmBuffer(ByteBuffer.allocate(size.toIntOrThrow()).order(byteOrder.toJavaByteOrder()))
 
         override fun wrap(
             array: ByteArray,
@@ -49,9 +49,9 @@ internal val managedBufferFactory: BufferFactory =
 internal val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = allocateAutoFfmBuffer(size, byteOrder)
+        ): PlatformBuffer = allocateAutoFfmBuffer(size.toIntOrThrow(), byteOrder)
 
         override fun wrap(
             array: ByteArray,
@@ -62,9 +62,9 @@ internal val sharedBufferFactory: BufferFactory =
 private val deterministicSharedFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = allocateFfmBuffer(size, byteOrder)
+        ): PlatformBuffer = allocateFfmBuffer(size.toIntOrThrow(), byteOrder)
 
         override fun wrap(
             array: ByteArray,
@@ -75,9 +75,9 @@ private val deterministicSharedFactory: BufferFactory =
 private val deterministicConfinedFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = allocateConfinedFfmBuffer(size, byteOrder)
+        ): PlatformBuffer = allocateConfinedFfmBuffer(size.toIntOrThrow(), byteOrder)
 
         override fun wrap(
             array: ByteArray,

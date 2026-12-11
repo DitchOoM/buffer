@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.toNativeData
@@ -112,7 +113,7 @@ open class ChainPrefixSendBenchmark {
     @Setup
     fun setup() {
         net = Loopback()
-        source = BufferFactory.Default.allocate(body).also { b -> repeat(body) { b.writeByte(it.toByte()) } }
+        source = BufferFactory.Default.allocate(body.bytes).also { b -> repeat(body) { b.writeByte(it.toByte()) } }
         pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 65536 + 64)
         chain = ChainedWriteBuffer(pool)
     }
@@ -256,7 +257,7 @@ open class ChainLinkThresholdBenchmark {
     @Setup
     fun setup() {
         net = Loopback()
-        source = BufferFactory.Default.allocate(payload).also { b -> repeat(payload) { b.writeByte(it.toByte()) } }
+        source = BufferFactory.Default.allocate(payload.bytes).also { b -> repeat(payload) { b.writeByte(it.toByte()) } }
         pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 16384)
         chain = ChainedWriteBuffer(pool)
     }

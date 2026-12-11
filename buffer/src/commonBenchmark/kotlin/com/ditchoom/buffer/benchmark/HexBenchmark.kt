@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.decodeHexInto
 import com.ditchoom.buffer.encodeHexInto
 import com.ditchoom.buffer.fromHexString
@@ -65,16 +66,16 @@ open class HexBenchmark {
 
     @Setup
     fun setup() {
-        raw = BufferFactory.Default.allocate(size64k)
-        encodeDest = BufferFactory.Default.allocate(hexSize)
-        decodeDest = BufferFactory.Default.allocate(size64k)
+        raw = BufferFactory.Default.allocate(size64k.bytes)
+        encodeDest = BufferFactory.Default.allocate(hexSize.bytes)
+        decodeDest = BufferFactory.Default.allocate(size64k.bytes)
         for (i in 0 until size64k) {
             raw.writeByte(i.toByte())
         }
         raw.resetForRead()
 
         // Pre-encode a hex blob to feed the decode benchmarks.
-        hex = BufferFactory.Default.allocate(hexSize)
+        hex = BufferFactory.Default.allocate(hexSize.bytes)
         raw.encodeHexInto(hex)
         hex.resetForRead()
         raw.resetForRead()
@@ -141,7 +142,7 @@ open class HexBenchmark {
 
     @Benchmark
     fun toHexStringStaged(): Int {
-        val dest = managed.allocate(stringSize * 2)
+        val dest = managed.allocate((stringSize * 2).bytes)
         raw.encodeHexInto(dest, 0, stringSize)
         dest.resetForRead()
         return dest.readString(stringSize * 2).length
@@ -152,10 +153,10 @@ open class HexBenchmark {
 
     @Benchmark
     fun fromHexStringStaged(): Int {
-        val ascii = managed.allocate(hexText.length)
+        val ascii = managed.allocate(hexText.length.bytes)
         ascii.writeString(hexText)
         ascii.resetForRead()
-        val out = managed.allocate(hexText.length / 2)
+        val out = managed.allocate((hexText.length / 2).bytes)
         ascii.decodeHexInto(out, 0, hexText.length)
         out.resetForRead()
         return out.remaining()
@@ -164,7 +165,7 @@ open class HexBenchmark {
     @Benchmark
     fun fromHexStringSubstringParse(): Int {
         val n = hexText.length / 2
-        val out = managed.allocate(n)
+        val out = managed.allocate(n.bytes)
         for (i in 0 until n) out.writeByte(hexText.substring(i * 2, i * 2 + 2).toInt(HEX_RADIX).toByte())
         out.resetForRead()
         return out.remaining()

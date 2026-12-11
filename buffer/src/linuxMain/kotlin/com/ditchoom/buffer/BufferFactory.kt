@@ -7,12 +7,9 @@ package com.ditchoom.buffer
 internal actual val managedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer {
-            require(size >= 0) { "Buffer size must be non-negative, got $size" }
-            return ByteArrayBuffer(ByteArray(size), byteOrder = byteOrder)
-        }
+        ): PlatformBuffer = ByteArrayBuffer(ByteArray(size.toIntOrThrow()), byteOrder = byteOrder)
 
         override fun wrap(
             array: ByteArray,
@@ -28,12 +25,9 @@ internal actual val sharedBufferFactory: BufferFactory = managedBufferFactory
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer {
-            require(size >= 0) { "Buffer size must be non-negative, got $size" }
-            return NativeBuffer.allocate(size, byteOrder)
-        }
+        ): PlatformBuffer = NativeBuffer.allocate(size.toIntOrThrow(), byteOrder)
 
         override fun wrap(
             array: ByteArray,

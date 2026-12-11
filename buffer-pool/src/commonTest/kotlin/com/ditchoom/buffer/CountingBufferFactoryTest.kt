@@ -8,9 +8,9 @@ class CountingBufferFactoryTest {
     fun countsAllocations() {
         val counting = BufferFactory.Default.counting()
         assertEquals(0L, counting.allocationCount)
-        counting.allocate(16)
-        counting.allocate(64)
-        counting.allocate(32)
+        counting.allocate(16.bytes)
+        counting.allocate(64.bytes)
+        counting.allocate(32.bytes)
         assertEquals(3L, counting.allocationCount)
         assertEquals(112L, counting.allocatedBytes)
         assertEquals(64, counting.largestAllocationSize)
@@ -29,7 +29,7 @@ class CountingBufferFactoryTest {
     @Test
     fun resetZeroesAllCounters() {
         val counting = BufferFactory.managed().counting()
-        counting.allocate(128)
+        counting.allocate(128.bytes)
         counting.wrap(byteArrayOf(1))
         counting.reset()
         assertEquals(0L, counting.allocationCount)
@@ -41,7 +41,7 @@ class CountingBufferFactoryTest {
     @Test
     fun producedBuffersComeFromTheDelegateUnchanged() {
         val counting = BufferFactory.managed().counting()
-        val buffer = counting.allocate(8)
+        val buffer = counting.allocate(8.bytes)
         buffer.writeLong(0x1122334455667788L)
         buffer.resetForRead()
         assertEquals(0x1122334455667788L, buffer.readLong())
@@ -53,8 +53,8 @@ class CountingBufferFactoryTest {
     @Test
     fun composesWithOtherDecorators() {
         val counting = BufferFactory.Default.counting()
-        val limited = counting.withSizeLimit(1024)
-        limited.allocate(512)
+        val limited = counting.withSizeLimit(1024.bytes)
+        limited.allocate(512.bytes)
         assertEquals(1L, counting.allocationCount)
         assertEquals(512L, counting.allocatedBytes)
     }

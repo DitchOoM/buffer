@@ -38,14 +38,14 @@ class AndroidBufferBenchmark {
     @Test
     fun allocateHeap() {
         benchmarkRule.measureRepeated {
-            BlackHole.consume(BufferFactory.managed().allocate(smallBufferSize))
+            BlackHole.consume(BufferFactory.managed().allocate(smallBufferSize.bytes))
         }
     }
 
     @Test
     fun allocateDirect() {
         benchmarkRule.measureRepeated {
-            BlackHole.consume(BufferFactory.Default.allocate(smallBufferSize))
+            BlackHole.consume(BufferFactory.Default.allocate(smallBufferSize.bytes))
         }
     }
 
@@ -53,7 +53,7 @@ class AndroidBufferBenchmark {
 
     @Test
     fun readWriteIntHeap() {
-        val buffer = BufferFactory.managed().allocate(smallBufferSize)
+        val buffer = BufferFactory.managed().allocate(smallBufferSize.bytes)
         benchmarkRule.measureRepeated {
             buffer.resetForWrite()
             repeat(smallBufferSize / 4) { buffer.writeInt(it) }
@@ -66,7 +66,7 @@ class AndroidBufferBenchmark {
 
     @Test
     fun readWriteIntDirect() {
-        val buffer = BufferFactory.Default.allocate(smallBufferSize)
+        val buffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         benchmarkRule.measureRepeated {
             buffer.resetForWrite()
             repeat(smallBufferSize / 4) { buffer.writeInt(it) }
@@ -81,10 +81,10 @@ class AndroidBufferBenchmark {
 
     @Test
     fun bulkOperationsHeap() {
-        val sourceBuffer = BufferFactory.Default.allocate(smallBufferSize)
+        val sourceBuffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         sourceBuffer.writeBytes(ByteArray(smallBufferSize) { it.toByte() })
         sourceBuffer.resetForRead()
-        val buffer = BufferFactory.managed().allocate(smallBufferSize)
+        val buffer = BufferFactory.managed().allocate(smallBufferSize.bytes)
         benchmarkRule.measureRepeated {
             sourceBuffer.position(0)
             buffer.resetForWrite()
@@ -96,10 +96,10 @@ class AndroidBufferBenchmark {
 
     @Test
     fun bulkOperationsDirect() {
-        val sourceBuffer = BufferFactory.Default.allocate(smallBufferSize)
+        val sourceBuffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         sourceBuffer.writeBytes(ByteArray(smallBufferSize) { it.toByte() })
         sourceBuffer.resetForRead()
-        val buffer = BufferFactory.Default.allocate(smallBufferSize)
+        val buffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         benchmarkRule.measureRepeated {
             sourceBuffer.position(0)
             buffer.resetForWrite()
@@ -113,7 +113,7 @@ class AndroidBufferBenchmark {
 
     @Test
     fun largeBufferOperations() {
-        val buffer = BufferFactory.Default.allocate(largeBufferSize)
+        val buffer = BufferFactory.Default.allocate(largeBufferSize.bytes)
         benchmarkRule.measureRepeated {
             buffer.resetForWrite()
             repeat(largeBufferSize / 8) { buffer.writeLong(it.toLong()) }
@@ -128,7 +128,7 @@ class AndroidBufferBenchmark {
 
     @Test
     fun mixedOperations() {
-        val buffer = BufferFactory.Default.allocate(smallBufferSize)
+        val buffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         benchmarkRule.measureRepeated {
             buffer.resetForWrite()
             repeat(64) {
@@ -155,7 +155,7 @@ class AndroidBufferBenchmark {
 
     @Test
     fun nativeAddressLookup() {
-        val buffer = BufferFactory.Default.allocate(smallBufferSize)
+        val buffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         val directBuffer =
             buffer as? NativeMemoryAccess
                 ?: throw IllegalStateException("Direct buffer should implement NativeMemoryAccess")
@@ -171,7 +171,7 @@ class AndroidBufferBenchmark {
     fun nativeAddressLookupFresh() {
         // Measures fresh address lookup (not cached) by creating new buffers
         benchmarkRule.measureRepeated {
-            val buffer = BufferFactory.Default.allocate(smallBufferSize)
+            val buffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
             val directBuffer = buffer as NativeMemoryAccess
             BlackHole.consume(directBuffer.nativeAddress)
         }
@@ -181,10 +181,10 @@ class AndroidBufferBenchmark {
 
     @Test
     fun sliceBuffer() {
-        val sourceBuffer = BufferFactory.Default.allocate(smallBufferSize)
+        val sourceBuffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         sourceBuffer.writeBytes(ByteArray(smallBufferSize) { it.toByte() })
         sourceBuffer.resetForRead()
-        val buffer = BufferFactory.Default.allocate(smallBufferSize)
+        val buffer = BufferFactory.Default.allocate(smallBufferSize.bytes)
         benchmarkRule.measureRepeated {
             sourceBuffer.position(0)
             buffer.resetForWrite()

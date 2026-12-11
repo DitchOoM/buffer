@@ -10,7 +10,7 @@ import com.ditchoom.buffer.pool.BufferPool
  * ```kotlin
  * val pool = BufferPool()
  * val factory = BufferFactory.Default.withPooling(pool)
- * val buf = factory.allocate(1024) // acquired from pool
+ * val buf = factory.allocate(1024.bytes) // acquired from pool
  * buf.freeNativeMemory()           // returned to pool
  * ```
  */
@@ -21,10 +21,10 @@ internal class PoolingFactory(
     private val pool: BufferPool,
 ) : BufferFactory {
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        val buffer = pool.acquire(size)
+        val buffer = pool.acquire(size.toIntOrThrow())
         // Apply the delegate's per-buffer decoration to the pool-borrowed buffer. For a plain
         // delegate this is identity; for a wrapping delegate like secure() it returns e.g.
         // SecureBuffer(zeroInit(pooled)) so freeNativeMemory() wipes the buffer *then* returns

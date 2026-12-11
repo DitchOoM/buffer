@@ -44,7 +44,7 @@ class LinearMemoryGrowthTest {
         try {
             var claimed = 0
             while (claimed < target) {
-                leaked.add(BufferFactory.Default.allocate(CHURN_BYTES).also { it.writeByte(1) })
+                leaked.add(BufferFactory.Default.allocate(CHURN_BYTES.bytes).also { it.writeByte(1) })
                 claimed += CHURN_BYTES
             }
             grew = true
@@ -81,7 +81,7 @@ class LinearMemoryGrowthTest {
         try {
             var claimed = 0
             while (claimed < target) {
-                reused.add(BufferFactory.Default.allocate(CHURN_BYTES).also { it.writeByte(1) })
+                reused.add(BufferFactory.Default.allocate(CHURN_BYTES.bytes).also { it.writeByte(1) })
                 claimed += CHURN_BYTES
             }
         } catch (_: OutOfMemoryError) {
@@ -100,7 +100,7 @@ class LinearMemoryGrowthTest {
         val size = freeInPool() + SMALL_OVERSHOOT_BYTES
         if (headroom() <= 0) return // pool already at the ceiling; nothing to grow into
 
-        val buffer = BufferFactory.Default.allocate(size)
+        val buffer = BufferFactory.Default.allocate(size.bytes)
         try {
             buffer.writeByte(1)
             buffer.resetForRead()

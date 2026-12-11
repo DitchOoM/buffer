@@ -19,13 +19,12 @@ internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
         @OptIn(UnsafeNumber::class)
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
-            require(size >= 0) { "Buffer size must be non-negative, got $size" }
             val data =
-                NSMutableData.create(length = size.convert())
-                    ?: error("Failed to allocate NSMutableData of $size bytes")
+                NSMutableData.create(length = size.toIntOrThrow().convert())
+                    ?: error("Failed to allocate NSMutableData of $size")
             return MutableDataBuffer(data, byteOrder = byteOrder)
         }
 
@@ -41,9 +40,9 @@ internal actual val managedBufferFactory: BufferFactory get() = ManagedBufferFac
 
 private object ManagedBufferFactory : BufferFactory {
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
-    ): PlatformBuffer = ByteArrayBuffer(ByteArray(size), byteOrder = byteOrder)
+    ): PlatformBuffer = ByteArrayBuffer(ByteArray(size.toIntOrThrow()), byteOrder = byteOrder)
 
     override fun wrap(
         array: ByteArray,

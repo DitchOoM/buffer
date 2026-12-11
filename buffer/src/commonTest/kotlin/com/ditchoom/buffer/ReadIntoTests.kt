@@ -36,7 +36,7 @@ class ReadIntoTests {
         for ((name, factory) in factories()) {
             val payload = ByteArray(64) { (it + 1).toByte() } // 0x01..0x40
 
-            val src = factory.allocate(payload.size)
+            val src = factory.allocate(payload.size.bytes)
             src.writeBytes(payload)
             src.resetForRead()
 
@@ -75,7 +75,7 @@ class ReadIntoTests {
     @Test
     fun readIntoZeroLengthIsANoOp() {
         for ((name, factory) in factories()) {
-            val src = factory.allocate(16)
+            val src = factory.allocate(16.bytes)
             src.writeBytes(ByteArray(16) { it.toByte() })
             src.resetForRead()
 

@@ -154,7 +154,7 @@ class TrackedSliceLifetimeTest {
             slice.fill(0x00.toByte())
         }
         assertFailsWith<IllegalStateException>("write(ReadBuffer) on released slice must throw") {
-            val src = BufferFactory.managed().allocate(4)
+            val src = BufferFactory.managed().allocate(4.bytes)
             src.writeInt(1)
             src.resetForRead()
             slice.write(src)

@@ -50,7 +50,7 @@ class ReadByteArrayCharacterizationTests {
                 val original = originalBytes(size)
                 val mutated = mutatedBytes(size)
 
-                val src = factory.allocate(size)
+                val src = factory.allocate(size.bytes)
                 src.writeBytes(original)
                 src.resetForRead()
 

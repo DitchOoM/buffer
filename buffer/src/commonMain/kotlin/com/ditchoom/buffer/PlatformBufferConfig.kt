@@ -8,18 +8,18 @@ package com.ditchoom.buffer
  *
  * ```kotlin
  * // At app startup:
- * PlatformBuffer.configureWasmMemory(initialSizeMB = 8, maxSizeMB = 512)
+ * PlatformBuffer.configureWasmMemory(initialSize = 8.MiB, maxSize = 512.MiB)
  * ```
  *
- * [initialSizeMB] is reserved up front; the pool grows from there in steps as needed, so it is a
- * starting point rather than a ceiling. [maxSizeMB] is the ceiling: growth stops there and allocation
+ * [initialSize] is reserved up front; the pool grows from there in steps as needed, so it is a
+ * starting point rather than a ceiling. [maxSize] is the ceiling: growth stops there and allocation
  * fails with a diagnostic, instead of climbing until the engine gives out and takes the page with it.
- * Raise it for workloads that genuinely hold more than 256MB of direct buffers at once; lower it to
+ * Raise it for workloads that genuinely hold more than 256 MiB of direct buffers at once; lower it to
  * surface an unreleased-buffer leak sooner.
  *
  * On non-WASM platforms, this is a no-op.
  */
 expect fun PlatformBuffer.Companion.configureWasmMemory(
-    initialSizeMB: Int,
-    maxSizeMB: Int,
+    initialSize: ByteCount,
+    maxSize: ByteCount,
 )

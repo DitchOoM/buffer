@@ -14,8 +14,8 @@ class XorMaskTests {
             val size = 32
             val mask = 0xCAFEBABE.toInt()
 
-            val buf1 = factory.allocate(size)
-            val buf2 = factory.allocate(size)
+            val buf1 = factory.allocate(size.bytes)
+            val buf2 = factory.allocate(size.bytes)
             for (i in 0 until size) {
                 buf1.writeByte(i.toByte())
                 buf2.writeByte(i.toByte())
@@ -35,7 +35,7 @@ class XorMaskTests {
     @Test
     fun offsetOneRotatesMask() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(4)
+            val buffer = factory.allocate(4.bytes)
             buffer.writeInt(0x00000000)
             buffer.resetForRead()
             buffer.xorMask(0x12345678, 1)
@@ -55,8 +55,8 @@ class XorMaskTests {
             val mask = 0xDEADBEEF.toInt()
 
             for (base in 0..3) {
-                val buf1 = factory.allocate(size)
-                val buf2 = factory.allocate(size)
+                val buf1 = factory.allocate(size.bytes)
+                val buf2 = factory.allocate(size.bytes)
                 for (i in 0 until size) {
                     buf1.writeByte(i.toByte())
                     buf2.writeByte(i.toByte())
@@ -93,7 +93,7 @@ class XorMaskTests {
 
             for (offset in 1..3) {
                 val size = 33 // odd size to test remainder path too
-                val buffer = factory.allocate(size)
+                val buffer = factory.allocate(size.bytes)
                 for (i in 0 until size) buffer.writeByte(0)
                 buffer.resetForRead()
                 buffer.xorMask(mask, offset)
@@ -116,7 +116,7 @@ class XorMaskTests {
             val mask = 0xFEEDFACE.toInt()
 
             for (offset in 0..3) {
-                val buffer = factory.allocate(size)
+                val buffer = factory.allocate(size.bytes)
                 for (i in 0 until size) buffer.writeByte(i.toByte())
                 buffer.resetForRead()
 
@@ -144,7 +144,7 @@ class XorMaskTests {
             val data = ByteArray(totalSize) { it.toByte() }
 
             // Contiguous: mask all at once
-            val contiguous = factory.allocate(totalSize)
+            val contiguous = factory.allocate(totalSize.bytes)
             contiguous.writeBytes(data)
             contiguous.resetForRead()
             contiguous.xorMask(mask)
@@ -155,7 +155,7 @@ class XorMaskTests {
             var offset = 0
             var dataPos = 0
             for (chunkSize in chunkSizes) {
-                val chunk = factory.allocate(chunkSize)
+                val chunk = factory.allocate(chunkSize.bytes)
                 chunk.writeBytes(data, dataPos, chunkSize)
                 chunk.resetForRead()
                 chunk.xorMask(mask, offset)
@@ -187,7 +187,7 @@ class XorMaskTests {
             val data = ByteArray(totalSize) { (it * 17).toByte() }
 
             // Contiguous reference
-            val contiguous = factory.allocate(totalSize)
+            val contiguous = factory.allocate(totalSize.bytes)
             contiguous.writeBytes(data)
             contiguous.resetForRead()
             contiguous.xorMask(mask)
@@ -197,7 +197,7 @@ class XorMaskTests {
             var offset = 0
             var dataPos = 0
             for (chunkSize in chunkSizes) {
-                val chunk = factory.allocate(chunkSize)
+                val chunk = factory.allocate(chunkSize.bytes)
                 chunk.writeBytes(data, dataPos, chunkSize)
                 chunk.resetForRead()
                 chunk.xorMask(mask, offset)
@@ -215,7 +215,7 @@ class XorMaskTests {
     @Test
     fun offsetWithEmptyBuffer() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(8)
+            val buffer = factory.allocate(8.bytes)
             buffer.resetForRead() // position=0, limit=0
             // Should not crash for any offset
             buffer.xorMask(0x12345678, 0)
@@ -232,7 +232,7 @@ class XorMaskTests {
 
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
             for (offset in 0..3) {
-                val buffer = factory.allocate(1)
+                val buffer = factory.allocate(1.bytes)
                 buffer.writeByte(0)
                 buffer.resetForRead()
                 buffer.xorMask(mask, offset)
@@ -252,7 +252,7 @@ class XorMaskTests {
     @Test
     fun zeroMaskIsNoOp() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(8)
+            val buffer = factory.allocate(8.bytes)
             buffer.writeInt(0x12345678)
             buffer.writeInt(0x9ABCDEF0.toInt())
             buffer.resetForRead()
@@ -265,7 +265,7 @@ class XorMaskTests {
     @Test
     fun emptyBufferIsNoOp() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(8)
+            val buffer = factory.allocate(8.bytes)
             buffer.resetForRead() // position=0, limit=0
             buffer.xorMask(0x12345678) // Should not crash
             assertEquals(0, buffer.remaining())
@@ -275,7 +275,7 @@ class XorMaskTests {
     @Test
     fun exact4ByteBuffer() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(4)
+            val buffer = factory.allocate(4.bytes)
             buffer.writeInt(0x00000000)
             buffer.resetForRead()
             buffer.xorMask(0x12345678)
@@ -286,7 +286,7 @@ class XorMaskTests {
     @Test
     fun exact8ByteBuffer() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(8)
+            val buffer = factory.allocate(8.bytes)
             buffer.writeInt(0x00000000)
             buffer.writeInt(0x00000000)
             buffer.resetForRead()
@@ -301,7 +301,7 @@ class XorMaskTests {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
             // Test buffers of size 1, 2, 3, 5, 6, 7
             for (size in listOf(1, 2, 3, 5, 6, 7)) {
-                val buffer = factory.allocate(size)
+                val buffer = factory.allocate(size.bytes)
                 for (i in 0 until size) {
                     buffer.writeByte(0)
                 }
@@ -325,7 +325,7 @@ class XorMaskTests {
     fun doubleXorIsIdentity() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
             val size = 1024
-            val buffer = factory.allocate(size)
+            val buffer = factory.allocate(size.bytes)
             // Fill with known data
             for (i in 0 until size) {
                 buffer.writeByte(i.toByte())
@@ -354,7 +354,7 @@ class XorMaskTests {
     @Test
     fun positionPreservation() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(16)
+            val buffer = factory.allocate(16.bytes)
             for (i in 0 until 16) {
                 buffer.writeByte(0)
             }
@@ -372,7 +372,7 @@ class XorMaskTests {
     @Test
     fun rangeRespected() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(16)
+            val buffer = factory.allocate(16.bytes)
             for (i in 0 until 16) {
                 buffer.writeByte(0)
             }
@@ -408,7 +408,7 @@ class XorMaskTests {
     fun largeBuffer() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
             val size = 4096
-            val buffer = factory.allocate(size)
+            val buffer = factory.allocate(size.bytes)
             for (i in 0 until size) {
                 buffer.writeByte(i.toByte())
             }
@@ -439,7 +439,7 @@ class XorMaskTests {
     @Test
     fun allOnesData() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val buffer = factory.allocate(8)
+            val buffer = factory.allocate(8.bytes)
             buffer.writeLong(-1L) // All 0xFF bytes
             buffer.resetForRead()
             buffer.xorMask(0x12345678)
@@ -462,22 +462,22 @@ class XorMaskTests {
             val mask = 0xCAFEBABE.toInt()
             val size = 33 // odd to test remainder
 
-            val src = factory.allocate(size)
+            val src = factory.allocate(size.bytes)
             for (i in 0 until size) src.writeByte((i * 7).toByte())
             src.resetForRead()
 
             // Reference: write then mask in-place
-            val src2 = factory.allocate(size)
+            val src2 = factory.allocate(size.bytes)
             for (i in 0 until size) src2.writeByte((i * 7).toByte())
             src2.resetForRead()
 
-            val ref = factory.allocate(size) as ReadWriteBuffer
+            val ref = factory.allocate(size.bytes) as ReadWriteBuffer
             ref.write(src2)
             ref.resetForRead()
             ref.xorMask(mask)
 
             // Test: xorMaskCopy
-            val dst = factory.allocate(size) as ReadWriteBuffer
+            val dst = factory.allocate(size.bytes) as ReadWriteBuffer
             dst.xorMaskCopy(src, mask)
             dst.resetForRead()
 
@@ -495,18 +495,18 @@ class XorMaskTests {
             val data = ByteArray(totalSize) { it.toByte() }
 
             // Contiguous reference
-            val contiguous = factory.allocate(totalSize) as ReadWriteBuffer
+            val contiguous = factory.allocate(totalSize.bytes) as ReadWriteBuffer
             contiguous.writeBytes(data)
             contiguous.resetForRead()
             contiguous.xorMask(mask)
 
             // Chunked xorMaskCopy with offset tracking
-            val dst = factory.allocate(totalSize) as ReadWriteBuffer
+            val dst = factory.allocate(totalSize.bytes) as ReadWriteBuffer
             val chunkSizes = intArrayOf(7, 6, 7)
             var offset = 0
             var dataPos = 0
             for (chunkSize in chunkSizes) {
-                val chunk = factory.allocate(chunkSize)
+                val chunk = factory.allocate(chunkSize.bytes)
                 chunk.writeBytes(data, dataPos, chunkSize)
                 chunk.resetForRead()
                 dst.xorMaskCopy(chunk, mask, offset)
@@ -524,11 +524,11 @@ class XorMaskTests {
     @Test
     fun xorMaskCopyAdvancesPositions() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val src = factory.allocate(8)
+            val src = factory.allocate(8.bytes)
             for (i in 0 until 8) src.writeByte(i.toByte())
             src.resetForRead()
 
-            val dst = factory.allocate(16) as ReadWriteBuffer
+            val dst = factory.allocate(16.bytes) as ReadWriteBuffer
             dst.xorMaskCopy(src, 0x12345678)
 
             assertEquals(8, src.position(), "Source position should advance")
@@ -539,11 +539,11 @@ class XorMaskTests {
     @Test
     fun xorMaskCopyZeroMaskIsCopy() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val src = factory.allocate(8)
+            val src = factory.allocate(8.bytes)
             for (i in 0 until 8) src.writeByte(i.toByte())
             src.resetForRead()
 
-            val dst = factory.allocate(8) as ReadWriteBuffer
+            val dst = factory.allocate(8.bytes) as ReadWriteBuffer
             dst.xorMaskCopy(src, 0)
             dst.resetForRead()
 
@@ -556,10 +556,10 @@ class XorMaskTests {
     @Test
     fun xorMaskCopyEmptySourceIsNoOp() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {
-            val src = factory.allocate(8)
+            val src = factory.allocate(8.bytes)
             src.resetForRead() // position=0, limit=0
 
-            val dst = factory.allocate(8) as ReadWriteBuffer
+            val dst = factory.allocate(8.bytes) as ReadWriteBuffer
             dst.xorMaskCopy(src, 0x12345678)
             assertEquals(0, dst.position(), "Dest position should not move")
         }
@@ -567,7 +567,7 @@ class XorMaskTests {
 
     @Test
     fun littleEndianBuffer() {
-        val buffer = BufferFactory.Default.allocate(8, ByteOrder.LITTLE_ENDIAN)
+        val buffer = BufferFactory.Default.allocate(8.bytes, ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until 8) {
             buffer.writeByte(0)
         }
@@ -595,11 +595,11 @@ class XorMaskTests {
                             for (maskOffset in 0..3) {
                                 val where = "src=$srcOrder dst=$dstOrder size=$size maskOffset=$maskOffset"
                                 // Positions not at 0, so absolute indexing is checked against the position.
-                                val src = srcFactory.allocate(size + 3, srcOrder)
+                                val src = srcFactory.allocate((size + 3).bytes, srcOrder)
                                 src.position(3)
                                 for (i in 0 until size) src.writeByte((i * 31 + 5).toByte())
                                 src.position(3)
-                                val dst = dstFactory.allocate(size + 5, dstOrder) as ReadWriteBuffer
+                                val dst = dstFactory.allocate((size + 5).bytes, dstOrder) as ReadWriteBuffer
                                 dst.position(5)
                                 dst.xorMaskCopy(src, mask, maskOffset)
                                 assertEquals(size + 3, src.position(), "source position, $where")

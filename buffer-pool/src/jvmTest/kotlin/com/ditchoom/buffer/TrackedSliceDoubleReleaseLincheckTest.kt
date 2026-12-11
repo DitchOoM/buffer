@@ -118,7 +118,7 @@ class TrackedSliceDoubleReleaseLincheckTest {
         fun releaseCount(): Int = lastAllocated?.releases?.get() ?: 0
 
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             val wrapped = ReleaseCountingBuffer(delegate.allocate(size, byteOrder))

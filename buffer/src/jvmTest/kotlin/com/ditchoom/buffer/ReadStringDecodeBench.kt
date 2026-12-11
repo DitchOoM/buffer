@@ -49,7 +49,7 @@ class ReadStringDecodeBench {
                 // a direct ByteBuffer for the CharsetDecoder path, a native-backed buffer for readString.
                 val direct = ByteBuffer.allocateDirect(bytes.size).put(bytes)
                 val decoder = utf8Decoder.get()
-                val buffer = BufferFactory.Default.allocate(bytes.size).also { it.writeBytes(bytes) }
+                val buffer = BufferFactory.Default.allocate(bytes.size.bytes).also { it.writeBytes(bytes) }
 
                 val baseline =
                     measure {

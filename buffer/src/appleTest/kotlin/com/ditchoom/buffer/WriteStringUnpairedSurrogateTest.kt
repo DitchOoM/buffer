@@ -19,7 +19,7 @@ class WriteStringUnpairedSurrogateTest {
     private val replacementBytes = byteArrayOf(0xEF.toByte(), 0xBF.toByte(), 0xBD.toByte())
 
     /** [BufferFactory.Default] allocates [MutableDataBuffer] on Apple — the Foundation-backed path under test. */
-    private fun allocateNativeAppleBuffer(size: Int): PlatformBuffer = BufferFactory.Default.allocate(size)
+    private fun allocateNativeAppleBuffer(size: Int): PlatformBuffer = BufferFactory.Default.allocate(size.bytes)
 
     @Test
     fun loneHighSurrogateSubstitutesReplacementChar() {

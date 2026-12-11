@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class DeterministicBufferTest {
     @Test
     fun deterministicFactoryAllocatesCloseableBuffer() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         assertIs<CloseableBuffer>(buffer)
         assertIs<NativeMemoryAccess>(buffer)
         buffer.freeNativeMemory()
@@ -23,7 +23,7 @@ class DeterministicBufferTest {
     @Test
     fun deterministicBufferUseLifecycle() {
         var freed = false
-        BufferFactory.deterministic().allocate(128).use { buffer ->
+        BufferFactory.deterministic().allocate(128.bytes).use { buffer ->
             buffer.writeInt(42)
             buffer.resetForRead()
             assertEquals(42, buffer.readInt())
@@ -36,7 +36,7 @@ class DeterministicBufferTest {
     @Test
     fun deterministicBufferUseWithException() {
         assertFailsWith<IllegalStateException> {
-            BufferFactory.deterministic().allocate(64).use { _ ->
+            BufferFactory.deterministic().allocate(64.bytes).use { _ ->
                 error("test")
             }
         }
@@ -45,7 +45,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferRoundTripAllPrimitives() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             buffer.writeByte(0x42)
             buffer.writeShort(0x1234.toShort())
             buffer.writeInt(0x12345678)
@@ -62,7 +62,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferBulkOperations() {
-        BufferFactory.deterministic().allocate(256).use { buffer ->
+        BufferFactory.deterministic().allocate(256.bytes).use { buffer ->
             val data = ByteArray(100) { it.toByte() }
             buffer.writeBytes(data)
             buffer.resetForRead()
@@ -73,7 +73,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferStringOperations() {
-        BufferFactory.deterministic().allocate(256).use { buffer ->
+        BufferFactory.deterministic().allocate(256.bytes).use { buffer ->
             buffer.writeString("Hello, World!")
             buffer.resetForRead()
             assertEquals("Hello, World!", buffer.readString(13))
@@ -82,7 +82,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferSlice() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             buffer.writeInt(0x11111111)
             buffer.writeInt(0x22222222)
             buffer.writeInt(0x33333333)
@@ -98,7 +98,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferNativeAddress() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             val nma = buffer as NativeMemoryAccess
             assertTrue(nma.nativeAddress != 0L, "nativeAddress should not be 0")
             assertEquals(64L, nma.nativeSize)
@@ -107,7 +107,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferDoubleFreeIsSafe() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.freeNativeMemory()
         // Second free should be a no-op, not crash
         buffer.freeNativeMemory()
@@ -115,7 +115,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferThrowsAfterFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.freeNativeMemory()
         // After free: DeterministicUnsafeJvmBuffer throws IllegalStateException,
         // FfmBuffer throws BufferUnderflowException (ByteBuffer limit=0)
@@ -131,7 +131,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferRoundTripBigEndian() {
-        BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN).use { buffer ->
             buffer.writeByte(0x42)
             buffer.writeShort(0x1234.toShort())
             buffer.writeInt(0x12345678)
@@ -148,7 +148,7 @@ class DeterministicBufferTest {
 
     @Test
     fun deterministicBufferLittleEndian() {
-        BufferFactory.deterministic().allocate(64, ByteOrder.LITTLE_ENDIAN).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.LITTLE_ENDIAN).use { buffer ->
             buffer.writeShort(0x1234.toShort())
             buffer.writeInt(0x12345678)
 
@@ -161,12 +161,12 @@ class DeterministicBufferTest {
 
     @Test
     fun copyBetweenDeterministicAndHeap() {
-        BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN).use { det ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN).use { det ->
             det.writeInt(0xDEADBEEF.toInt())
             det.writeInt(0xCAFEBABE.toInt())
             det.resetForRead()
 
-            val heap = BufferFactory.managed().allocate(64)
+            val heap = BufferFactory.managed().allocate(64.bytes)
             heap.write(det)
             heap.resetForRead()
 
@@ -177,12 +177,12 @@ class DeterministicBufferTest {
 
     @Test
     fun copyBetweenHeapAndDeterministic() {
-        val heap = BufferFactory.managed().allocate(64)
+        val heap = BufferFactory.managed().allocate(64.bytes)
         heap.writeInt(0xDEADBEEF.toInt())
         heap.writeInt(0xCAFEBABE.toInt())
         heap.resetForRead()
 
-        BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN).use { det ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN).use { det ->
             det.write(heap)
             det.resetForRead()
 
@@ -193,11 +193,11 @@ class DeterministicBufferTest {
 
     @Test
     fun copyBetweenDeterministicAndDirect() {
-        BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN).use { det ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN).use { det ->
             det.writeInt(0xDEADBEEF.toInt())
             det.resetForRead()
 
-            val direct = BufferFactory.Default.allocate(64)
+            val direct = BufferFactory.Default.allocate(64.bytes)
             direct.write(det)
             direct.resetForRead()
 
@@ -209,7 +209,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceDoesNotImplementCloseableBuffer() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             buffer.writeInt(42)
             buffer.resetForRead()
             val slice = buffer.slice()
@@ -220,7 +220,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceNativeAddressThrowsAfterParentFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.writeInt(42)
         buffer.resetForRead()
         val slice = buffer.slice()
@@ -239,7 +239,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceNativeSizeThrowsAfterParentFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.writeInt(42)
         buffer.resetForRead()
         val slice = buffer.slice()
@@ -254,7 +254,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceOfSliceNativeAddressThrowsAfterParentFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.writeInt(11)
         buffer.writeInt(22)
         buffer.writeInt(33)
@@ -278,7 +278,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceFreeNativeMemoryIsNoOp() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             buffer.writeInt(42)
             buffer.resetForRead()
             val slice = buffer.slice()
@@ -293,7 +293,7 @@ class DeterministicBufferTest {
 
     @Test
     fun multipleSlicesAllInvalidatedByParentFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.writeInt(11)
         buffer.writeInt(22)
         buffer.resetForRead()
@@ -310,7 +310,7 @@ class DeterministicBufferTest {
 
     @Test
     fun byteBufferGuardProtectsAllOperationsAfterFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.writeInt(42)
         buffer.resetForRead()
         buffer.freeNativeMemory()
@@ -335,7 +335,7 @@ class DeterministicBufferTest {
 
     @Test
     fun nativeAddressAndSizeGuardedAfterFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.freeNativeMemory()
 
         assertFailsWith<IllegalStateException> { (buffer as NativeMemoryAccess).nativeAddress }
@@ -346,7 +346,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceNativeAddressPointsToSliceNotParent() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             val parentNma = buffer as NativeMemoryAccess
             val parentAddr = parentNma.nativeAddress
 
@@ -366,7 +366,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceOfSliceNativeAddressIsCorrect() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             val parentAddr = (buffer as NativeMemoryAccess).nativeAddress
 
             buffer.writeInt(0x11111111) // bytes 0-3
@@ -387,7 +387,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceNativeAddressConsistentWithDataRead() {
-        BufferFactory.deterministic().allocate(64).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes).use { buffer ->
             // Write a known pattern at offset 16
             repeat(4) { buffer.writeInt(0) } // fill bytes 0-15 with zeros
             buffer.writeInt(0xDEADBEEF.toInt()) // bytes 16-19
@@ -409,7 +409,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceDataOperationsThrowAfterParentFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.writeInt(42)
         buffer.resetForRead()
         val slice = buffer.slice()
@@ -430,7 +430,7 @@ class DeterministicBufferTest {
 
     @Test
     fun sliceOfSliceDataOperationsThrowAfterParentFree() {
-        val buffer = BufferFactory.deterministic().allocate(64)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes)
         buffer.writeInt(11)
         buffer.writeInt(22)
         buffer.writeInt(33)

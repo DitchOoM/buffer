@@ -28,7 +28,7 @@ class DirectBufferBackingArrayCharacterizationTests {
     @Test
     fun defaultFactoryProducesDirectBufferWithoutBackingArray() {
         for (size in sizes) {
-            val buffer = BufferFactory.Default.allocate(size).unwrapFully() as BaseJvmBuffer
+            val buffer = BufferFactory.Default.allocate(size.bytes).unwrapFully() as BaseJvmBuffer
             val bb = buffer.byteBuffer
             assertTrue(
                 bb.isDirect,
@@ -44,7 +44,7 @@ class DirectBufferBackingArrayCharacterizationTests {
     @Test
     fun managedFactoryProducesHeapBufferWithBackingArray() {
         for (size in sizes) {
-            val buffer = BufferFactory.managed().allocate(size).unwrapFully() as BaseJvmBuffer
+            val buffer = BufferFactory.managed().allocate(size.bytes).unwrapFully() as BaseJvmBuffer
             val bb = buffer.byteBuffer
             assertFalse(
                 bb.isDirect,
@@ -66,7 +66,7 @@ class DirectBufferBackingArrayCharacterizationTests {
     fun deterministicFactoryProducesDirectBufferWithoutBackingArray() {
         if (!isDeterministicAllocateSupported) return
         for (size in sizes) {
-            val buffer = BufferFactory.deterministic().allocate(size).unwrapFully() as BaseJvmBuffer
+            val buffer = BufferFactory.deterministic().allocate(size.bytes).unwrapFully() as BaseJvmBuffer
             val bb = buffer.byteBuffer
             assertTrue(
                 bb.isDirect,

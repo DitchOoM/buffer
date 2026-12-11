@@ -114,7 +114,7 @@ class LockFreeBufferPoolLincheckTest {
         val freed = AtomicInteger()
 
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             made.incrementAndGet()

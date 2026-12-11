@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -69,7 +70,7 @@ open class WriteTextBenchmark {
         emojiMedium = repeatSurrogatePairsTo(medium)
         emojiLarge = repeatSurrogatePairsTo(large)
 
-        destination = BufferFactory.Default.allocate(large * MAX_UTF8_BYTES_PER_CHAR)
+        destination = BufferFactory.Default.allocate((large * MAX_UTF8_BYTES_PER_CHAR).bytes)
     }
 
     private fun write(text: String): Int {

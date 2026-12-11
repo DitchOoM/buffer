@@ -37,7 +37,7 @@ package com.ditchoom.buffer
  * ## Example Usage
  *
  * ```kotlin
- * val buffer = BufferFactory.Default.allocate(100)
+ * val buffer = BufferFactory.Default.allocate(100.bytes)
  * buffer.writeInt(42)
  * buffer.writeString("Hello")
  * buffer.resetForRead()

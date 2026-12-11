@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  */
 class LinearBufferUseAfterFreeTest {
     private fun freedBuffer(size: Int = 64): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(size)
+        val buffer = BufferFactory.Default.allocate(size.bytes)
         buffer.writeInt(0x1234_5678)
         buffer.resetForRead()
         buffer.freeNativeMemory()
@@ -74,7 +74,7 @@ class LinearBufferUseAfterFreeTest {
      */
     @Test
     fun releasingTwiceIsStillANoOp() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         buffer.freeNativeMemory()
         buffer.freeNativeMemory()
         assertTrue(buffer.isFreedOrFail())
@@ -86,7 +86,7 @@ class LinearBufferUseAfterFreeTest {
      */
     @Test
     fun aLiveBufferIsUntouchedByTheGuard() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         try {
             buffer.writeInt(0x0BAD_F00D)
             buffer.resetForRead()
@@ -108,7 +108,7 @@ class LinearBufferUseAfterFreeTest {
      */
     @Test
     fun aViewOfAReleasedBufferRefusesAccess() {
-        val parent = BufferFactory.Default.allocate(64)
+        val parent = BufferFactory.Default.allocate(64.bytes)
         parent.writeInt(0x1234_5678)
         parent.resetForRead()
         val view = parent.slice()
@@ -129,7 +129,7 @@ class LinearBufferUseAfterFreeTest {
      */
     @Test
     fun aViewOfAViewIsLinkedToTheOwner() {
-        val parent = BufferFactory.Default.allocate(64)
+        val parent = BufferFactory.Default.allocate(64.bytes)
         val view = parent.slice().slice().slice()
         parent.freeNativeMemory()
         assertFailsWith<IllegalStateException> { view.readByte() }
@@ -141,7 +141,7 @@ class LinearBufferUseAfterFreeTest {
      */
     @Test
     fun releasingAViewLeavesItsOwnerUsable() {
-        val parent = BufferFactory.Default.allocate(64)
+        val parent = BufferFactory.Default.allocate(64.bytes)
         try {
             val view = parent.slice()
             view.freeNativeMemory()

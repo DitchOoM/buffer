@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.indexOf
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readInts
@@ -50,10 +51,10 @@ open class BulkOperationsBenchmark {
 
     @Setup
     fun setup() {
-        directBuffer1 = BufferFactory.Default.allocate(size64k)
-        directBuffer2 = BufferFactory.Default.allocate(size64k)
-        heapBuffer1 = BufferFactory.managed().allocate(size64k)
-        heapBuffer2 = BufferFactory.managed().allocate(size64k)
+        directBuffer1 = BufferFactory.Default.allocate(size64k.bytes)
+        directBuffer2 = BufferFactory.Default.allocate(size64k.bytes)
+        heapBuffer1 = BufferFactory.managed().allocate(size64k.bytes)
+        heapBuffer2 = BufferFactory.managed().allocate(size64k.bytes)
 
         // Fill buffers with test data
         for (i in 0 until size64k) {

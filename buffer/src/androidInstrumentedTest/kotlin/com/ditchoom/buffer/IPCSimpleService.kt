@@ -19,7 +19,7 @@ class IPCSimpleService : Service() {
                         1 -> BufferFactory.Default
                         else -> BufferFactory.shared()
                     }
-                val buffer = factory.allocate(byteSize)
+                val buffer = factory.allocate(byteSize.bytes)
                 buffer.writeInt(num)
                 return buffer as JvmBuffer
             }

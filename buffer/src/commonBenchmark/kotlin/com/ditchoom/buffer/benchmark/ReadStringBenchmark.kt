@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeString
 import kotlinx.benchmark.Benchmark
@@ -114,7 +115,7 @@ open class ReadStringBenchmark {
 
         /** Encode [text] to UTF-8 into a fresh buffer and flip it for reading. */
         private fun encode(text: String): Source {
-            val buffer = BufferFactory.Default.allocate(text.length * MAX_UTF8_BYTES_PER_CHAR)
+            val buffer = BufferFactory.Default.allocate((text.length * MAX_UTF8_BYTES_PER_CHAR).bytes)
             buffer.writeString(text)
             val byteLength = buffer.position()
             buffer.resetForRead()

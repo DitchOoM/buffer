@@ -32,12 +32,12 @@ class ReadTextBoundaryTests {
         block: (name: String, buffer: ReadBuffer) -> Unit,
     ) {
         for ((name, factory) in factories) {
-            factory.allocate(data.size + 8).use { buffer ->
+            factory.allocate((data.size + 8).bytes).use { buffer ->
                 buffer.writeBytes(data)
                 buffer.resetForRead()
                 block(name, buffer)
             }
-            factory.allocate(data.size + 11).use { buffer ->
+            factory.allocate((data.size + 11).bytes).use { buffer ->
                 buffer.writeBytes(bytes(0x7F, 0xFF, 0x80))
                 buffer.writeBytes(data)
                 buffer.resetForRead()
@@ -240,7 +240,7 @@ class ReadTextBoundaryTests {
             )
         for ((name, factory) in factories) {
             val total = sequence.sumOf { it.size }
-            factory.allocate(total).use { buffer ->
+            factory.allocate(total.bytes).use { buffer ->
                 for (chunk in sequence) buffer.writeBytes(chunk)
                 buffer.resetForRead()
                 for (chunk in sequence) {

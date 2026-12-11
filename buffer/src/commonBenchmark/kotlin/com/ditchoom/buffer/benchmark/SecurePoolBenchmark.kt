@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.benchmark
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.withPooling
@@ -75,7 +77,7 @@ open class SecurePoolBenchmark {
 
     /** Writes a 32-byte "key", reads one long back (defeats DCE), frees. */
     private inline fun cycle(factory: BufferFactory): Long {
-        val buf = factory.allocate(keySize)
+        val buf = factory.allocate(keySize.bytes)
         buf.writeLong(keyLane0)
         buf.writeLong(keyLane1)
         buf.writeLong(keyLane2)
@@ -126,7 +128,7 @@ private class WipeFactory(
     private val delegate: BufferFactory,
 ) : BufferFactory {
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer = WipeBuffer(zeroInit(delegate.allocate(size, byteOrder)))
 

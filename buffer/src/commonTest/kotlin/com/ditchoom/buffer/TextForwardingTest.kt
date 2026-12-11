@@ -42,7 +42,11 @@ class TextForwardingTest {
         val text = "a é 世 😀"
         val size = text.utf8Size()
         val pool = BufferPool()
-        for (inner in listOf(BufferFactory.Default.allocate(64), BufferFactory.managed().allocate(64), pool.allocate(64))) {
+        for (inner in listOf(
+            BufferFactory.Default.allocate(64.bytes),
+            BufferFactory.managed().allocate(64.bytes),
+            pool.allocate(64.bytes),
+        )) {
             for (wrapper in listOf(Forwarding(inner), Outer(Forwarding(inner)))) {
                 inner.resetForWrite()
                 assertSame(wrapper, wrapper.writeString(text))

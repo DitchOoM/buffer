@@ -23,7 +23,7 @@ class PositionLimitBoundsTests {
 
     private fun forEachBuffer(block: (String, ReadWriteBuffer) -> Unit) {
         for ((name, factory) in factories) {
-            val parent = factory.allocate(CAPACITY)
+            val parent = factory.allocate(CAPACITY.bytes)
             try {
                 block(name, parent)
                 parent.resetForWrite()

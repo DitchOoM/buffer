@@ -13,14 +13,14 @@ import kotlin.test.assertTrue
  */
 class HexCodecTest {
     private fun bytesBuffer(values: List<Int>): PlatformBuffer {
-        val b = BufferFactory.Default.allocate(maxOf(values.size, 1))
+        val b = BufferFactory.Default.allocate((maxOf(values.size, 1)).bytes)
         for (v in values) b.writeByte(v.toByte())
         b.resetForRead()
         return b
     }
 
     private fun textBuffer(text: String): PlatformBuffer {
-        val b = BufferFactory.Default.allocate(maxOf(text.length, 1))
+        val b = BufferFactory.Default.allocate((maxOf(text.length, 1)).bytes)
         b.writeString(text)
         b.resetForRead()
         return b
@@ -31,7 +31,7 @@ class HexCodecTest {
     @Test
     fun encodesKnownVectorLowercase() {
         val src = bytesBuffer(listOf(0x00, 0x0F, 0xF0, 0xFF, 0x12, 0xAB))
-        val dest = BufferFactory.Default.allocate(12)
+        val dest = BufferFactory.Default.allocate(12.bytes)
         src.encodeHexInto(dest)
         dest.resetForRead()
         assertEquals("000ff0ff12ab", dest.readString(12))
@@ -40,7 +40,7 @@ class HexCodecTest {
     @Test
     fun encodesUppercase() {
         val src = bytesBuffer(listOf(0xDE, 0xAD, 0xBE, 0xEF))
-        val dest = BufferFactory.Default.allocate(8)
+        val dest = BufferFactory.Default.allocate(8.bytes)
         src.encodeHexInto(dest, upperCase = true)
         dest.resetForRead()
         assertEquals("DEADBEEF", dest.readString(8))
@@ -49,7 +49,7 @@ class HexCodecTest {
     @Test
     fun encodeEmptyWritesNothing() {
         val src = bytesBuffer(emptyList())
-        val dest = BufferFactory.Default.allocate(4)
+        val dest = BufferFactory.Default.allocate(4.bytes)
         src.encodeHexInto(dest)
         assertEquals(0, dest.position())
     }
@@ -57,7 +57,7 @@ class HexCodecTest {
     @Test
     fun absoluteEncodeDoesNotChangeSourcePosition() {
         val src = bytesBuffer(listOf(0x12, 0x34, 0x56))
-        val dest = BufferFactory.Default.allocate(4)
+        val dest = BufferFactory.Default.allocate(4.bytes)
         src.encodeHexInto(dest, offset = 1, length = 2)
         dest.resetForRead()
         assertEquals("3456", dest.readString(4))
@@ -69,7 +69,7 @@ class HexCodecTest {
         // Hex output is an ASCII byte sequence, so it must be identical regardless of the destination's
         // byte order (default buffers are big-endian; this pins the little-endian case too).
         val src = bytesBuffer(listOf(0xDE, 0xAD, 0xBE, 0xEF))
-        val dest = BufferFactory.Default.allocate(8, ByteOrder.LITTLE_ENDIAN)
+        val dest = BufferFactory.Default.allocate(8.bytes, ByteOrder.LITTLE_ENDIAN)
         src.encodeHexInto(dest)
         dest.resetForRead()
         assertEquals("deadbeef", dest.readString(8))
@@ -78,7 +78,7 @@ class HexCodecTest {
     @Test
     fun relativeEncodeAdvancesSourceToLimit() {
         val src = bytesBuffer(listOf(0x01, 0x02))
-        val dest = BufferFactory.Default.allocate(4)
+        val dest = BufferFactory.Default.allocate(4.bytes)
         src.encodeHexInto(dest)
         assertEquals(src.limit(), src.position())
         assertEquals(4, dest.position())
@@ -91,7 +91,7 @@ class HexCodecTest {
     @Test
     fun decodesMixedCase() {
         val src = textBuffer("deADbeEF")
-        val dest = BufferFactory.Default.allocate(4)
+        val dest = BufferFactory.Default.allocate(4.bytes)
         src.decodeHexInto(dest)
         dest.resetForRead()
         assertEquals(0xDE, dest.readByte().toInt() and 0xFF)
@@ -103,14 +103,14 @@ class HexCodecTest {
     @Test
     fun oddLengthDecodeThrows() {
         val src = textBuffer("abc")
-        val dest = BufferFactory.Default.allocate(2)
+        val dest = BufferFactory.Default.allocate(2.bytes)
         assertFailsWith<IllegalArgumentException> { src.decodeHexInto(dest) }
     }
 
     @Test
     fun invalidCharDecodeThrows() {
         val src = textBuffer("12zz")
-        val dest = BufferFactory.Default.allocate(2)
+        val dest = BufferFactory.Default.allocate(2.bytes)
         assertFailsWith<IllegalArgumentException> { src.decodeHexInto(dest) }
     }
 
@@ -120,10 +120,10 @@ class HexCodecTest {
             val c = value.toChar()
             val digit = c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
             for (at in 0 until 70) {
-                val src = BufferFactory.Default.allocate(70)
+                val src = BufferFactory.Default.allocate(70.bytes)
                 for (i in 0 until 70) src.writeByte(if (i == at) value.toByte() else '7'.code.toByte())
                 src.resetForRead()
-                val dest = BufferFactory.Default.allocate(35)
+                val dest = BufferFactory.Default.allocate(35.bytes)
                 if (digit) {
                     src.decodeHexInto(dest)
                     val nibble = c.digitToInt(16)
@@ -141,10 +141,10 @@ class HexCodecTest {
         for (srcOrder in ByteOrder.entries) {
             for (destOrder in ByteOrder.entries) {
                 for (n in 0..40) {
-                    val src = BufferFactory.Default.allocate(maxOf(n * 2, 1), srcOrder)
+                    val src = BufferFactory.Default.allocate((maxOf(n * 2, 1)).bytes, srcOrder)
                     src.writeString((0 until n).joinToString("") { (it * 37 and 0xFF).toString(16).padStart(2, '0') })
                     src.resetForRead()
-                    val dest = BufferFactory.Default.allocate(maxOf(n, 1), destOrder)
+                    val dest = BufferFactory.Default.allocate((maxOf(n, 1)).bytes, destOrder)
                     src.decodeHexInto(dest)
                     assertEquals(n, dest.position())
                     for (i in 0 until n) assertEquals((i * 37).toByte(), dest.get(i), "$srcOrder to $destOrder, $n bytes, byte $i")
@@ -157,7 +157,7 @@ class HexCodecTest {
     fun aBadCharacterLeavesTheBytesAfterItUnwritten() {
         for (at in 0 until 70) {
             val src = textBuffer(CharArray(70) { if (it == at) 'g' else '1' }.concatToString())
-            val dest = BufferFactory.Default.allocate(35)
+            val dest = BufferFactory.Default.allocate(35.bytes)
             repeat(35) { dest.writeByte(0x55) }
             dest.resetForWrite()
             assertFailsWith<IllegalArgumentException> { src.decodeHexInto(dest) }
@@ -175,11 +175,11 @@ class HexCodecTest {
         val original = textBuffer("The quick brown fox jumps over 13 lazy dogs.")
         val n = original.remaining()
 
-        val hex = BufferFactory.Default.allocate(n * 2)
+        val hex = BufferFactory.Default.allocate((n * 2).bytes)
         original.encodeHexInto(hex)
         hex.resetForRead()
 
-        val decoded = BufferFactory.Default.allocate(n)
+        val decoded = BufferFactory.Default.allocate(n.bytes)
         hex.decodeHexInto(decoded)
         decoded.resetForRead()
         original.resetForRead()
@@ -191,11 +191,11 @@ class HexCodecTest {
     fun roundTripsAllByteValues() {
         // Exercises every nibble combination and the bulk/tail boundaries (256 bytes).
         val src = bytesBuffer((0..255).toList())
-        val hex = BufferFactory.Default.allocate(512)
+        val hex = BufferFactory.Default.allocate(512.bytes)
         src.encodeHexInto(hex)
         hex.resetForRead()
 
-        val decoded = BufferFactory.Default.allocate(256)
+        val decoded = BufferFactory.Default.allocate(256.bytes)
         hex.decodeHexInto(decoded)
         decoded.resetForRead()
         src.resetForRead()
@@ -210,11 +210,11 @@ class HexCodecTest {
         val original = textBuffer("zero-copy hex, managed sink")
         val n = original.remaining()
 
-        val hex = BufferFactory.managed().allocate(n * 2)
+        val hex = BufferFactory.managed().allocate((n * 2).bytes)
         original.encodeHexInto(hex)
         hex.resetForRead()
 
-        val decoded = BufferFactory.managed().allocate(n)
+        val decoded = BufferFactory.managed().allocate(n.bytes)
         hex.decodeHexInto(decoded)
         decoded.resetForRead()
         original.resetForRead()
@@ -271,7 +271,7 @@ class HexCodecTest {
     @Test
     fun toHexStringMatchesTheBufferToBufferEncoder() {
         val bytes = listOf(0x00, 0x0F, 0xF0, 0xFF, 0x12, 0xAB)
-        val viaBuffer = BufferFactory.Default.allocate(bytes.size * 2)
+        val viaBuffer = BufferFactory.Default.allocate((bytes.size * 2).bytes)
         bytesBuffer(bytes).encodeHexInto(viaBuffer)
         viaBuffer.resetForRead()
 
@@ -327,7 +327,7 @@ class HexCodecTest {
     @Test
     fun toHexStringAllocatesNoBuffer() {
         val counting = BufferFactory.Default.counting()
-        val src = counting.allocate(2)
+        val src = counting.allocate(2.bytes)
         src.writeByte(0x01)
         src.writeByte(0x02)
         src.resetForRead()

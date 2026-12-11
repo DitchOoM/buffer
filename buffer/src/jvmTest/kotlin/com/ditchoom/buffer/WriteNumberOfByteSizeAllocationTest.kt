@@ -26,7 +26,7 @@ class WriteNumberOfByteSizeAllocationTest {
     }
 
     private fun bytesPerCall(order: ByteOrder): Long {
-        val buffer = BufferFactory.Default.allocate(64, order)
+        val buffer = BufferFactory.Default.allocate(64.bytes, order)
         return fewestBytesOver8Rounds {
             buffer.resetForWrite()
             for (size in 1..8) buffer.writeNumberOfByteSize(0x0102030405060708L, size)

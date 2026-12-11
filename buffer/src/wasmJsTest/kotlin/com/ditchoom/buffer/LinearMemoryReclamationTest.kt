@@ -41,7 +41,7 @@ class LinearMemoryReclamationTest {
     fun allocationAdvancesTheWatermark() {
         val size = sizeClass(0)
         val before = watermark()
-        BufferFactory.Default.allocate(size)
+        BufferFactory.Default.allocate(size.bytes)
         assertTrue(watermark() >= before + size, "expected the bump pointer to advance by at least $size")
     }
 
@@ -52,7 +52,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun freeNativeMemoryReclaimsTheBlock() {
         val before = watermark()
-        val buffer = BufferFactory.Default.allocate(sizeClass(1))
+        val buffer = BufferFactory.Default.allocate((sizeClass(1)).bytes)
         assertTrue(watermark() > before, "allocation should have consumed linear memory")
         buffer.freeNativeMemory()
         assertEquals(before, watermark(), "freeNativeMemory() must return the block to the allocator")
@@ -62,7 +62,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun deterministicUseBlockReclaimsImmediately() {
         val before = watermark()
-        BufferFactory.deterministic().allocate(sizeClass(2)).use { it.writeByte(1) }
+        BufferFactory.deterministic().allocate((sizeClass(2)).bytes).use { it.writeByte(1) }
         assertEquals(
             before,
             watermark(),
@@ -74,9 +74,9 @@ class LinearMemoryReclamationTest {
     @Test
     fun repeatedAllocateAndReleaseDoesNotGrowTheWatermark() {
         val size = sizeClass(3)
-        BufferFactory.Default.allocate(size).use { it.writeByte(1) }
+        BufferFactory.Default.allocate(size.bytes).use { it.writeByte(1) }
         val afterFirst = watermark()
-        repeat(ITERATIONS) { BufferFactory.Default.allocate(size).use { buffer -> buffer.writeByte(1) } }
+        repeat(ITERATIONS) { BufferFactory.Default.allocate(size.bytes).use { buffer -> buffer.writeByte(1) } }
         assertEquals(afterFirst, watermark(), "$ITERATIONS allocate/release cycles must not accumulate")
     }
 
@@ -88,19 +88,19 @@ class LinearMemoryReclamationTest {
     @Test
     fun freedBlockIsHandedBackOutExactlyOnce() {
         val size = sizeClass(4)
-        val first = BufferFactory.Default.allocate(size) as LinearBuffer
-        val pinnedAbove = BufferFactory.Default.allocate(size) as LinearBuffer
+        val first = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
+        val pinnedAbove = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
 
         val reusedBefore = reusedBlocks()
         first.freeNativeMemory()
         assertTrue(freeListBytes() > 0, "a non-top-of-heap block should be parked on the free list")
 
-        val recycled = BufferFactory.Default.allocate(size) as LinearBuffer
+        val recycled = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
         assertEquals(first.baseOffset, recycled.baseOffset, "the freed block should satisfy the next request")
         assertEquals(reusedBefore + 1, reusedBlocks(), "reuse should be counted")
 
         // The block must not still be on the free list after being handed out.
-        val fresh = BufferFactory.Default.allocate(size) as LinearBuffer
+        val fresh = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
         assertNotEquals(first.baseOffset, fresh.baseOffset, "a freed block must not be issued twice")
         assertNotEquals(pinnedAbove.baseOffset, fresh.baseOffset, "a live block must not be reissued")
     }
@@ -109,22 +109,22 @@ class LinearMemoryReclamationTest {
     @Test
     fun doubleFreeReclaimsOnce() {
         val size = sizeClass(5)
-        val buffer = BufferFactory.Default.allocate(size)
-        BufferFactory.Default.allocate(size) // pins `buffer` below the top of the heap
+        val buffer = BufferFactory.Default.allocate(size.bytes)
+        BufferFactory.Default.allocate(size.bytes) // pins `buffer` below the top of the heap
 
         buffer.freeNativeMemory()
         val afterFirstFree = freeListBytes()
         buffer.freeNativeMemory()
         assertEquals(afterFirstFree, freeListBytes(), "the second release must be a no-op")
 
-        val recycled = BufferFactory.Default.allocate(size) as LinearBuffer
-        val fresh = BufferFactory.Default.allocate(size) as LinearBuffer
+        val recycled = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
+        val fresh = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
         assertNotEquals(recycled.baseOffset, fresh.baseOffset, "the block must not be on the free list twice")
     }
 
     @Test
     fun isFreedTracksTheRelease() {
-        val buffer = BufferFactory.Default.allocate(sizeClass(6))
+        val buffer = BufferFactory.Default.allocate((sizeClass(6)).bytes)
         val closeable = buffer as CloseableBuffer
         assertFalse(closeable.isFreed, "a fresh buffer is not freed")
         buffer.freeNativeMemory()
@@ -143,7 +143,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun releasingASliceDoesNotReclaimTheParentBlock() {
         val size = sizeClass(7)
-        val parent = BufferFactory.Default.allocate(size)
+        val parent = BufferFactory.Default.allocate(size.bytes)
         val afterAllocate = watermark()
         val freeListBefore = freeListBytes()
 
@@ -163,7 +163,7 @@ class LinearMemoryReclamationTest {
     /** A slice stays a valid view of the parent for as long as the parent is alive. */
     @Test
     fun sliceReadsThroughToTheParentWhileTheParentIsAlive() {
-        val parent = BufferFactory.Default.allocate(sizeClass(8))
+        val parent = BufferFactory.Default.allocate((sizeClass(8)).bytes)
         parent.writeInt(0x0BADF00D)
         parent.resetForRead()
 
@@ -182,7 +182,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun wrappedExternalAddressIsNeverReclaimed() {
         val size = sizeClass(9)
-        val owner = BufferFactory.Default.allocate(size) as LinearBuffer
+        val owner = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
         val afterAllocate = watermark()
         val freeListBefore = freeListBytes()
 
@@ -201,14 +201,14 @@ class LinearMemoryReclamationTest {
     @Test
     fun largeBlocksAreReclaimedAndReused() {
         val size = LARGE_SIZE
-        val first = BufferFactory.Default.allocate(size) as LinearBuffer
-        BufferFactory.Default.allocate(size) // pins `first` below the top of the heap
+        val first = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
+        BufferFactory.Default.allocate(size.bytes) // pins `first` below the top of the heap
 
         first.freeNativeMemory()
-        val recycled = BufferFactory.Default.allocate(size) as LinearBuffer
+        val recycled = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
         assertEquals(first.baseOffset, recycled.baseOffset, "a large freed block should be reused")
 
-        val fresh = BufferFactory.Default.allocate(size) as LinearBuffer
+        val fresh = BufferFactory.Default.allocate(size.bytes) as LinearBuffer
         assertNotEquals(first.baseOffset, fresh.baseOffset, "a large block must not be issued twice")
     }
 
@@ -220,7 +220,7 @@ class LinearMemoryReclamationTest {
     @Test
     fun managedFactoryDoesNotConsumeLinearMemory() {
         val before = watermark()
-        repeat(REPEATS) { BufferFactory.managed().allocate(sizeClass(10)).writeByte(1) }
+        repeat(REPEATS) { BufferFactory.managed().allocate((sizeClass(10)).bytes).writeByte(1) }
         assertEquals(before, watermark(), "managed() must not draw from linear memory")
     }
 
@@ -233,11 +233,11 @@ class LinearMemoryReclamationTest {
     fun deterministicMatchesDefaultAndBothAreCloseable() {
         val size = sizeClass(11)
         val before = watermark()
-        val deterministic = BufferFactory.deterministic().allocate(size)
+        val deterministic = BufferFactory.deterministic().allocate(size.bytes)
         val deterministicCost = watermark() - before
 
         val beforeDefault = watermark()
-        val default = BufferFactory.Default.allocate(size)
+        val default = BufferFactory.Default.allocate(size.bytes)
         val defaultCost = watermark() - beforeDefault
 
         assertEquals(defaultCost, deterministicCost, "deterministic() draws from the same allocator as Default")
@@ -255,9 +255,9 @@ class LinearMemoryReclamationTest {
             com.ditchoom.buffer.pool
                 .BufferPool(defaultBufferSize = size)
         val factory = BufferFactory.Default.withPooling(pool)
-        repeat(WARMUP) { factory.allocate(size).also { it.writeByte(1) }.freeNativeMemory() }
+        repeat(WARMUP) { factory.allocate(size.bytes).also { it.writeByte(1) }.freeNativeMemory() }
         val afterWarm = watermark()
-        repeat(REPEATS) { factory.allocate(size).also { it.writeByte(1) }.freeNativeMemory() }
+        repeat(REPEATS) { factory.allocate(size.bytes).also { it.writeByte(1) }.freeNativeMemory() }
         assertEquals(
             afterWarm,
             watermark(),

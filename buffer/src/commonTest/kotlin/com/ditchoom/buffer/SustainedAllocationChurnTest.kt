@@ -64,7 +64,7 @@ class SustainedAllocationChurnTest {
         churn(
             "BufferFactory.deterministic() + use",
             release = { it.freeNativeMemory() },
-        ) { BufferFactory.deterministic().allocate(it) }
+        ) { BufferFactory.deterministic().allocate(it.bytes) }
 
     /** Same loop, but explicitly freeing rather than relying on scope exit. */
     @Test
@@ -72,11 +72,11 @@ class SustainedAllocationChurnTest {
         churn(
             "BufferFactory.Default + freeNativeMemory",
             release = { it.freeNativeMemory() },
-        ) { BufferFactory.Default.allocate(it) }
+        ) { BufferFactory.Default.allocate(it.bytes) }
 
     /** The GC-managed heap alternative. */
     @Test
-    fun managedFactory() = churn("BufferFactory.managed()") { BufferFactory.managed().allocate(it) }
+    fun managedFactory() = churn("BufferFactory.managed()") { BufferFactory.managed().allocate(it.bytes) }
 
     private companion object {
         private const val CHURN_BYTES = 4096

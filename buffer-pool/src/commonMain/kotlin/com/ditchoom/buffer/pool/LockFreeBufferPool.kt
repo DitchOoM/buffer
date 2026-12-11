@@ -1,9 +1,11 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -47,14 +49,15 @@ internal class LockFreeBufferPool(
     private val poolMisses = AtomicLong(0L)
 
     override fun allocate(
-        size: Int,
+        size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        val buffer = acquire(size)
+        val requested = size.toIntOrThrow()
+        val buffer = acquire(requested)
         if (buffer is PlatformBuffer && buffer.byteOrder == byteOrder) return buffer
         release(buffer)
         return allocateOrReclaim {
-            factory.allocate(BufferSizeClass.roundUp(maxOf(size, defaultBufferSize)), byteOrder)
+            factory.allocate(BufferSizeClass.roundUp(maxOf(requested, defaultBufferSize)).bytes, byteOrder)
         }
     }
 
@@ -110,7 +113,7 @@ internal class LockFreeBufferPool(
                 // buffer's native memory before allocating fresh, otherwise it leaks
                 // (Arena.ofShared never closes, FfmAutoBuffer waits on GC).
                 buffer?.freeNativeMemory()
-                allocateOrReclaim { factory.allocate(BufferSizeClass.roundUp(size)) }
+                allocateOrReclaim { factory.allocate(BufferSizeClass.roundUp(size).bytes) }
             }
         return raw
     }

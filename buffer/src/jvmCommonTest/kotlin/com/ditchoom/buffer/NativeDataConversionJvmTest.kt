@@ -11,7 +11,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toNativeDataReturnsReadOnlyByteBufferAtPositionZero() {
         val source = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
 
@@ -24,7 +24,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toNativeDataReturnsRemainingBytesFromPosition() {
         val source = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
         buffer.readByte() // position = 1
@@ -44,7 +44,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toNativeDataRespectsLimit() {
         val source = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
         buffer.setLimit(LIMIT_FIVE)
@@ -61,7 +61,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toMutableNativeDataReturnsMutableByteBuffer() {
         val source = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
 
@@ -77,7 +77,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toMutableNativeDataRespectsPositionAndLimit() {
         val source = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
         buffer.readByte() // position = 1
@@ -99,7 +99,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toNativeDataFromDirectBufferReturnsDirect() {
         val source = byteArrayOf(10, 20, 30, 40, 50, 60, 70, 80)
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
         buffer.readByte() // position = 1
@@ -112,7 +112,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toNativeDataFromHeapBufferReturnsDirect() {
         val source = byteArrayOf(10, 20, 30, 40, 50, 60, 70, 80)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
         buffer.readByte() // position = 1
@@ -146,7 +146,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toMutableNativeDataFromDirectBufferReturnsDirect() {
         val source = byteArrayOf(10, 20, 30, 40, 50, 60, 70, 80)
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
 
@@ -157,7 +157,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toMutableNativeDataFromHeapBufferReturnsDirect() {
         val source = byteArrayOf(10, 20, 30, 40, 50, 60, 70, 80)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
 
@@ -205,7 +205,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toByteArrayAlwaysCopiesForDirectBuffer() {
         val source = byteArrayOf(1, 2, 3, 4, 5)
-        val buffer = BufferFactory.Default.allocate(LIMIT_FIVE)
+        val buffer = BufferFactory.Default.allocate(LIMIT_FIVE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
 
@@ -224,7 +224,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toMutableNativeDataSharesMemoryWithDirectBuffer() {
         val source = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
 
@@ -238,7 +238,7 @@ class NativeDataConversionJvmTest {
     @Test
     fun toMutableNativeDataCopiesFromHeapBuffer() {
         val source = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
-        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
         buffer.writeBytes(source)
         buffer.resetForRead()
 

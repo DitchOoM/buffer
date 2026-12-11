@@ -25,7 +25,7 @@ import kotlin.test.Test
 class BufferSlotsLincheckTest {
     private val slots = BufferSlots(slotCount = 2, bucketCount = 2)
 
-    private val tokens = Array(MAX_OFFERS) { BufferFactory.managed().allocate(1) }
+    private val tokens = Array(MAX_OFFERS) { BufferFactory.managed().allocate(1.bytes) }
     private val tokenBucket = AtomicIntegerArray(MAX_OFFERS)
     private val nextToken = AtomicInteger()
     private val accepted = AtomicIntegerArray(MAX_OFFERS)

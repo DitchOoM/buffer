@@ -21,7 +21,7 @@ class BufferUnderflowTests {
         )
 
     private fun emptyForRead(factory: BufferFactory): ReadBuffer {
-        val buffer = factory.allocate(0)
+        val buffer = factory.allocate(0.bytes)
         buffer.resetForRead()
         return buffer
     }
@@ -30,7 +30,7 @@ class BufferUnderflowTests {
         factory: BufferFactory,
         bytes: Int,
     ): ReadBuffer {
-        val buffer = factory.allocate(bytes)
+        val buffer = factory.allocate(bytes.bytes)
         repeat(bytes) { buffer.writeByte(0x00) }
         buffer.resetForRead()
         return buffer
@@ -117,7 +117,7 @@ class BufferUnderflowTests {
     @Test
     fun getByteOutOfBoundsThrows() {
         for ((name, factory) in factories) {
-            val buffer = factory.allocate(2)
+            val buffer = factory.allocate(2.bytes)
             buffer.writeByte(0x00)
             buffer.writeByte(0x00)
             buffer.resetForRead()
@@ -130,7 +130,7 @@ class BufferUnderflowTests {
     @Test
     fun getShortOutOfBoundsThrows() {
         for ((name, factory) in factories) {
-            val buffer = factory.allocate(2)
+            val buffer = factory.allocate(2.bytes)
             buffer.writeByte(0x00)
             buffer.writeByte(0x00)
             buffer.resetForRead()
@@ -143,7 +143,7 @@ class BufferUnderflowTests {
     @Test
     fun getIntOutOfBoundsThrows() {
         for ((name, factory) in factories) {
-            val buffer = factory.allocate(4)
+            val buffer = factory.allocate(4.bytes)
             repeat(4) { buffer.writeByte(0x00) }
             buffer.resetForRead()
             assertFailsWith<BufferUnderflowException>("$name: getInt(1) with limit=4") {
@@ -155,7 +155,7 @@ class BufferUnderflowTests {
     @Test
     fun getLongOutOfBoundsThrows() {
         for ((name, factory) in factories) {
-            val buffer = factory.allocate(8)
+            val buffer = factory.allocate(8.bytes)
             repeat(8) { buffer.writeByte(0x00) }
             buffer.resetForRead()
             assertFailsWith<BufferUnderflowException>("$name: getLong(1) with limit=8") {

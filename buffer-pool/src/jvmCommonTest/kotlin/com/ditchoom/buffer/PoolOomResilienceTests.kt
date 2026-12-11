@@ -27,7 +27,7 @@ class PoolOomResilienceTests {
             private set
 
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             allocateCalls++

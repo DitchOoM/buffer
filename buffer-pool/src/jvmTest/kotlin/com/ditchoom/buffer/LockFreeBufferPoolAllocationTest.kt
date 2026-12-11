@@ -79,7 +79,7 @@ class LockFreeBufferPoolAllocationTest {
             }
         }
         repeat(20) { cycle() }
-        val raw = BufferFactory.managed().allocate(64)
+        val raw = BufferFactory.managed().allocate(64.bytes)
         val handle = {
             for (i in 0 until calls) sink[i and 15] = PooledBuffer(raw, pool, i)
         }

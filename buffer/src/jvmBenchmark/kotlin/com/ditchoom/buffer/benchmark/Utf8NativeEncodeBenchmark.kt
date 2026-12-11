@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
@@ -56,10 +57,10 @@ open class Utf8NativeEncodeBenchmark {
             buildString { while (length < chars) append(unit) }.substring(0, chars).let {
                 if (it.last().isHighSurrogate()) it.dropLast(1) + "x" else it
             }
-        target = BufferFactory.Default.allocate(MAX_UTF8_BYTES_PER_CHAR * chars + Long.SIZE_BYTES)
+        target = BufferFactory.Default.allocate((MAX_UTF8_BYTES_PER_CHAR * chars + Long.SIZE_BYTES).bytes)
         if (profile == "mixed") {
             val ascii = "The quick brown fox jumps over the lazy dog 0123456789. ".repeat(WARM_REPEAT)
-            val warm = BufferFactory.Default.allocate(ascii.length)
+            val warm = BufferFactory.Default.allocate(ascii.length.bytes)
             repeat(WARM_ROUNDS) {
                 warm.position(0)
                 warm.writeText(ascii, Utf8.Lenient)

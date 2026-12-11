@@ -45,7 +45,7 @@ class BufferSliceByteOrderBehaviorTests {
      */
     private fun zeroCopySliceFactories(): List<Pair<String, BufferFactory>> =
         factories().filter { (_, factory) ->
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             val slice = parent.slice()
             slice.writeInt(0xCAFEBABE.toInt())
             // If the slice's write was visible in parent[0..3], it's zero-copy.
@@ -60,7 +60,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun readShortRespectsSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(2, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(2.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeShort(0x1234.toShort()) // wire: 12 34
             parent.resetForRead()
 
@@ -76,7 +76,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun readLongRespectsSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeLong(0x0102030405060708L) // wire: 01 02 … 08
             parent.resetForRead()
 
@@ -92,7 +92,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun readFloatRespectsSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(4, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(4.bytes, ByteOrder.BIG_ENDIAN)
             // Pick a Float whose 4-byte representation differs in BE vs LE.
             // 1.0f in IEEE 754 = 0x3F800000.
             parent.writeFloat(1.0f)
@@ -111,7 +111,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun readDoubleRespectsSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeDouble(1.0) // 0x3FF0000000000000 BE
             parent.resetForRead()
 
@@ -129,7 +129,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun getShortAbsoluteRespectsSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(2, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(2.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeShort(0x1234.toShort())
             parent.resetForRead()
 
@@ -145,7 +145,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun getIntAbsoluteRespectsSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(4, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(4.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeInt(0x12345678)
             parent.resetForRead()
 
@@ -161,7 +161,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun getLongAbsoluteRespectsSliceByteOrder() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeLong(0x0102030405060708L)
             parent.resetForRead()
 
@@ -182,7 +182,7 @@ class BufferSliceByteOrderBehaviorTests {
         // meaningful. After the slice-normalization work this is every
         // factory preset on every reachable platform.
         for ((name, factory) in zeroCopySliceFactories()) {
-            val parent = factory.allocate(2, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(2.bytes, ByteOrder.BIG_ENDIAN)
             val slice = parent.slice(ByteOrder.LITTLE_ENDIAN)
             // The slice IS a writeable buffer too on every backend (PlatformBuffer).
             (slice as WriteBuffer).writeShort(0x1234.toShort()) // LE wire: 34 12
@@ -197,7 +197,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun writesThroughSliceRespectSliceByteOrderInt() {
         for ((name, factory) in zeroCopySliceFactories()) {
-            val parent = factory.allocate(4, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(4.bytes, ByteOrder.BIG_ENDIAN)
             val slice = parent.slice(ByteOrder.LITTLE_ENDIAN)
             (slice as WriteBuffer).writeInt(0x12345678) // LE wire: 78 56 34 12
 
@@ -211,7 +211,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun writesThroughSliceAreVisibleInParent() {
         for ((name, factory) in zeroCopySliceFactories()) {
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             // Pre-fill parent with a known pattern.
             (parent as WriteBuffer).writeLong(0L)
             parent.resetForRead()
@@ -238,7 +238,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun slicePropagatesWritesToParent() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             val slice = parent.slice()
             slice.writeInt(0xCAFEBABE.toInt())
             assertEquals(0xCA.toByte(), parent[0], "$name slice writes must propagate to parent[0]")
@@ -253,7 +253,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun multipleSlicesWithDifferentByteOrdersAreIndependent() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(4, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(4.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeInt(0x12345678) // wire: 12 34 56 78
             parent.resetForRead()
 
@@ -279,7 +279,7 @@ class BufferSliceByteOrderBehaviorTests {
     @Test
     fun emptySliceRetainsByteOrderField() {
         for ((name, factory) in factories()) {
-            val parent = factory.allocate(8, ByteOrder.BIG_ENDIAN)
+            val parent = factory.allocate(8.bytes, ByteOrder.BIG_ENDIAN)
             parent.writeLong(0L)
             parent.resetForRead()
             parent.position(parent.limit()) // exhaust

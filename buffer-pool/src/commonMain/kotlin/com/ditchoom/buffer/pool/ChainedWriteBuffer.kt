@@ -10,6 +10,7 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextSinks
 import com.ditchoom.buffer.UnsafeMemory
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
@@ -51,14 +52,14 @@ class ChainedWriteBuffer(
 
     // Which links are borrowed slices; every other link is a raw chunk this chain owns and returns.
     private var borrowed = BooleanArray(INITIAL_SEGMENTS)
-    private val noChunk = BufferFactory.managed().allocate(0)
+    private val noChunk = BufferFactory.managed().allocate(0.bytes)
     private var current: PlatformBuffer = noChunk
     private var currentLink = -1
 
     // The tail link; `current` is it except while a seek-back patch writes through `stage` or a
     // prefix settles into a gap of an earlier link.
     private var tail: PlatformBuffer = noChunk
-    private val stage = BufferFactory.managed().allocate(Long.SIZE_BYTES)
+    private val stage = BufferFactory.managed().allocate(Long.SIZE_BYTES.bytes)
 
     // The write cursor: bytes go to `current` at [pos, end). The links' own nio position and limit
     // are set only for a bulk copy and the hand-out. While patching or settling a prefix, the
@@ -83,7 +84,7 @@ class ChainedWriteBuffer(
     internal var nativeWrites: NativeLinkWrites = runtimeNativeLinkWrites
 
     // Text bound for a native link under NativeLinkWrites.Staged is encoded here, then copied in bulk.
-    private val textStage = BufferFactory.managed().allocate(TEXT_STAGE_BYTES)
+    private val textStage = BufferFactory.managed().allocate(TEXT_STAGE_BYTES.bytes)
     private val textStageAccess = checkNotNull(textStage.managedMemoryAccess) { "a managed buffer has an array" }
     private val textStageArray = textStageAccess.backingArray
     private val textStageOffset = textStageAccess.arrayOffset

@@ -50,11 +50,11 @@ class WriteSourceCopiesTests {
                     val original = originalBytes(size)
                     val mutated = mutatedBytes(size)
 
-                    val src = srcFactory.allocate(size)
+                    val src = srcFactory.allocate(size.bytes)
                     src.writeBytes(original)
                     src.resetForRead()
 
-                    val dst = dstFactory.allocate(size)
+                    val dst = dstFactory.allocate(size.bytes)
                     dst.write(src)
                     dst.resetForRead()
 

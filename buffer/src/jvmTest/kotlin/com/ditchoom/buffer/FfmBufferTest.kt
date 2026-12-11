@@ -467,7 +467,7 @@ class FfmBufferTest {
             ffm.writeLong(0x1234567890ABCDEFL)
             ffm.resetForRead()
 
-            val heap = BufferFactory.managed().allocate(64)
+            val heap = BufferFactory.managed().allocate(64.bytes)
             heap.write(ffm)
             heap.resetForRead()
 
@@ -478,7 +478,7 @@ class FfmBufferTest {
     @Test
     fun `write HeapJvmBuffer to FfmBuffer`() =
         createFfmBuffer(64).use { ffm ->
-            val heap = BufferFactory.managed().allocate(64)
+            val heap = BufferFactory.managed().allocate(64.bytes)
             heap.writeInt(0x12345678)
             heap.resetForRead()
 
@@ -504,7 +504,7 @@ class FfmBufferTest {
     @Test
     fun `contentEquals between FfmBuffer and HeapJvmBuffer`() =
         createFfmBuffer(64).use { ffm ->
-            val heap = BufferFactory.managed().allocate(64)
+            val heap = BufferFactory.managed().allocate(64.bytes)
             repeat(64) {
                 ffm.writeByte(it.toByte())
                 heap.writeByte(it.toByte())
@@ -531,7 +531,7 @@ class FfmBufferTest {
 
     @Test
     fun `asMemorySegment returns null for heap buffer`() {
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         val segment = buffer.asMemorySegment()
         assertEquals(null, segment)
     }

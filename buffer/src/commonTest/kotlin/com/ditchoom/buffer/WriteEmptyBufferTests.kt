@@ -15,14 +15,14 @@ import kotlin.test.assertEquals
 class WriteEmptyBufferTests {
     @Test
     fun writeEmptyBufferIntoManagedBuffer() {
-        val target = BufferFactory.managed().allocate(16)
+        val target = BufferFactory.managed().allocate(16.bytes)
         target.write(EMPTY_BUFFER)
         assertEquals(0, target.position())
     }
 
     @Test
     fun writeEmptyBufferIntoDefaultBuffer() {
-        val target = BufferFactory.Default.allocate(16)
+        val target = BufferFactory.Default.allocate(16.bytes)
         target.write(EMPTY_BUFFER)
         assertEquals(0, target.position())
     }
@@ -36,18 +36,18 @@ class WriteEmptyBufferTests {
 
     @Test
     fun writeEmptyManagedBufferIntoDefaultBuffer() {
-        val empty = BufferFactory.managed().allocate(0)
+        val empty = BufferFactory.managed().allocate(0.bytes)
         empty.resetForRead()
-        val target = BufferFactory.Default.allocate(16)
+        val target = BufferFactory.Default.allocate(16.bytes)
         target.write(empty)
         assertEquals(0, target.position())
     }
 
     @Test
     fun writeEmptyDefaultBufferIntoDefaultBuffer() {
-        val empty = BufferFactory.Default.allocate(0)
+        val empty = BufferFactory.Default.allocate(0.bytes)
         empty.resetForRead()
-        val target = BufferFactory.Default.allocate(16)
+        val target = BufferFactory.Default.allocate(16.bytes)
         target.write(empty)
         assertEquals(0, target.position())
     }
@@ -59,7 +59,7 @@ class WriteEmptyBufferTests {
         val combined = pool.acquire(20)
 
         combined.write(EMPTY_BUFFER)
-        val payload = BufferFactory.managed().allocate(20)
+        val payload = BufferFactory.managed().allocate(20.bytes)
         repeat(20) { payload.writeByte((it + 1).toByte()) }
         payload.resetForRead()
         combined.write(payload)
@@ -78,7 +78,7 @@ class WriteEmptyBufferTests {
         val combined = pool.acquire(20)
 
         combined.write(EMPTY_BUFFER)
-        val payload = BufferFactory.Default.allocate(20)
+        val payload = BufferFactory.Default.allocate(20.bytes)
         repeat(20) { payload.writeByte((it + 1).toByte()) }
         payload.resetForRead()
         combined.write(payload)
@@ -99,7 +99,7 @@ class WriteEmptyBufferTests {
         val combined = pool.acquire(20)
 
         combined.write(EMPTY_BUFFER)
-        val payload = factory.allocate(20)
+        val payload = factory.allocate(20.bytes)
         repeat(20) { payload.writeByte((it + 1).toByte()) }
         payload.resetForRead()
         combined.write(payload)
@@ -123,12 +123,12 @@ class WriteEmptyBufferTests {
                 }
             }
         for (factory in factories) {
-            val empty = factory.allocate(0)
+            val empty = factory.allocate(0.bytes)
             empty.resetForRead()
             assertEquals(0, empty.remaining())
 
             for (targetFactory in factories) {
-                val target = targetFactory.allocate(8)
+                val target = targetFactory.allocate(8.bytes)
                 target.write(empty)
                 assertEquals(
                     0,

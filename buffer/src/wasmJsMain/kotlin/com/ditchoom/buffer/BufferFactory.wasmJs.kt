@@ -11,18 +11,18 @@ package com.ditchoom.buffer
  * `freeNativeMemory()` / `use { }`; see [LinearBuffer] for the ownership rules.
  */
 private fun allocateOwnedLinearBuffer(
-    size: Int,
+    size: ByteCount,
     byteOrder: ByteOrder,
 ): PlatformBuffer {
-    require(size >= 0) { "Buffer size must be non-negative, got $size" }
-    val (offset, _) = LinearMemoryAllocator.allocate(size)
-    return LinearBuffer(offset, size, byteOrder, owned = true)
+    val sizeBytes = size.toIntOrThrow()
+    val (offset, _) = LinearMemoryAllocator.allocate(sizeBytes)
+    return LinearBuffer(offset, sizeBytes, byteOrder, owned = true)
 }
 
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer = allocateOwnedLinearBuffer(size, byteOrder)
 
@@ -35,9 +35,9 @@ internal actual val defaultBufferFactory: BufferFactory =
 internal actual val managedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = ByteArrayBuffer(ByteArray(size), byteOrder)
+        ): PlatformBuffer = ByteArrayBuffer(ByteArray(size.toIntOrThrow()), byteOrder)
 
         override fun wrap(
             array: ByteArray,
@@ -53,7 +53,7 @@ internal actual val managedBufferFactory: BufferFactory =
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer = allocateOwnedLinearBuffer(size, byteOrder)
 
@@ -77,7 +77,7 @@ internal actual val sharedBufferFactory: BufferFactory =
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer = allocateOwnedLinearBuffer(size, byteOrder)
 

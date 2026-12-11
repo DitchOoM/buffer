@@ -25,90 +25,90 @@ class ParcelBundleIntegrationTests {
 
     @Test
     fun directBufferSmallParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.Default.allocate(64), 64)
+        parcelRoundTrip(BufferFactory.Default.allocate(64.bytes), 64)
     }
 
     @Test
     fun directBuffer1KBParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.Default.allocate(1024), 1024)
+        parcelRoundTrip(BufferFactory.Default.allocate(1024.bytes), 1024)
     }
 
     @Test
     fun directBuffer1MBParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.Default.allocate(1_000_000), 1_000_000)
+        parcelRoundTrip(BufferFactory.Default.allocate(1_000_000.bytes), 1_000_000)
     }
 
     @Test
     fun directBuffer4MBParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.Default.allocate(4_000_000), 4_000_000)
+        parcelRoundTrip(BufferFactory.Default.allocate(4_000_000.bytes), 4_000_000)
     }
 
     @Test
     fun directBuffer25MBParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.Default.allocate(25_000_000), 25_000_000)
+        parcelRoundTrip(BufferFactory.Default.allocate(25_000_000.bytes), 25_000_000)
     }
 
     @Test
     fun heapBufferSmallParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.managed().allocate(64), 64)
+        parcelRoundTrip(BufferFactory.managed().allocate(64.bytes), 64)
     }
 
     @Test
     fun heapBuffer1MBParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.managed().allocate(1_000_000), 1_000_000)
+        parcelRoundTrip(BufferFactory.managed().allocate(1_000_000.bytes), 1_000_000)
     }
 
     @Test
     fun heapBuffer25MBParcelRoundTrip() {
-        parcelRoundTrip(BufferFactory.managed().allocate(25_000_000), 25_000_000)
+        parcelRoundTrip(BufferFactory.managed().allocate(25_000_000.bytes), 25_000_000)
     }
 
     @Test
     fun sharedMemorySmallParcelRoundTrip() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
-        parcelRoundTrip(BufferFactory.shared().allocate(64), 64)
+        parcelRoundTrip(BufferFactory.shared().allocate(64.bytes), 64)
     }
 
     @Test
     fun sharedMemory1MBParcelRoundTrip() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
-        parcelRoundTrip(BufferFactory.shared().allocate(1_000_000), 1_000_000)
+        parcelRoundTrip(BufferFactory.shared().allocate(1_000_000.bytes), 1_000_000)
     }
 
     @Test
     fun sharedMemory25MBParcelRoundTrip() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
-        parcelRoundTrip(BufferFactory.shared().allocate(25_000_000), 25_000_000)
+        parcelRoundTrip(BufferFactory.shared().allocate(25_000_000.bytes), 25_000_000)
     }
 
     // --- Bundle save/restore ---
 
     @Test
     fun directBufferBundleSaveRestore() {
-        bundleSaveRestore(BufferFactory.Default.allocate(4096), 4096)
+        bundleSaveRestore(BufferFactory.Default.allocate(4096.bytes), 4096)
     }
 
     @Test
     fun directBufferLargeBundleSaveRestore() {
-        bundleSaveRestore(BufferFactory.Default.allocate(4_000_000), 4_000_000)
+        bundleSaveRestore(BufferFactory.Default.allocate(4_000_000.bytes), 4_000_000)
     }
 
     @Test
     fun heapBufferBundleSaveRestore() {
-        bundleSaveRestore(BufferFactory.managed().allocate(4096), 4096)
+        bundleSaveRestore(BufferFactory.managed().allocate(4096.bytes), 4096)
     }
 
     @Test
     fun sharedMemoryBundleSaveRestore() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return
-        bundleSaveRestore(BufferFactory.shared().allocate(4096), 4096)
+        bundleSaveRestore(BufferFactory.shared().allocate(4096.bytes), 4096)
     }
 
     // --- Position/limit preservation ---
 
     @Test
     fun positionAndLimitPreservedAfterParcel() {
-        val buf = BufferFactory.Default.allocate(100) as JvmBuffer
+        val buf = BufferFactory.Default.allocate(100.bytes) as JvmBuffer
         // Write 40 bytes of data
         val data = Random.nextBytes(40)
         buf.writeBytes(data)
@@ -139,7 +139,7 @@ class ParcelBundleIntegrationTests {
     @Test
     fun mixedTypesPreservedThroughParcel() {
         // 1 + 2 + 4 + 8 + 4 + 8 = 27 bytes
-        val buf = BufferFactory.Default.allocate(27) as JvmBuffer
+        val buf = BufferFactory.Default.allocate(27.bytes) as JvmBuffer
         buf.writeByte(0x42)
         buf.writeShort(0x1234.toShort())
         buf.writeInt(0xDEADBEEF.toInt())
@@ -170,7 +170,7 @@ class ParcelBundleIntegrationTests {
 
     @Test
     fun emptyBufferParcelRoundTrip() {
-        val buf = BufferFactory.Default.allocate(0) as JvmBuffer
+        val buf = BufferFactory.Default.allocate(0.bytes) as JvmBuffer
         val parcel = Parcel.obtain()
         try {
             buf.writeToParcel(parcel, 0)

@@ -9,7 +9,7 @@ package com.ditchoom.buffer
  *
  * Use [BufferFactory] to create buffers:
  * ```kotlin
- * val buf = BufferFactory.Default.allocate(1024)
+ * val buf = BufferFactory.Default.allocate(1024.bytes)
  * val wrapped = BufferFactory.Default.wrap(byteArray)
  * ```
  *

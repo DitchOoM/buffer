@@ -123,7 +123,7 @@ class BufferPoolTests {
         val factory =
             object : BufferFactory {
                 override fun allocate(
-                    size: Int,
+                    size: ByteCount,
                     byteOrder: ByteOrder,
                 ) = BufferFactory.Default.allocate(size, ByteOrder.BIG_ENDIAN)
 
@@ -147,7 +147,7 @@ class BufferPoolTests {
         val factory =
             object : BufferFactory {
                 override fun allocate(
-                    size: Int,
+                    size: ByteCount,
                     byteOrder: ByteOrder,
                 ) = BufferFactory.Default.allocate(size, ByteOrder.LITTLE_ENDIAN)
 
@@ -300,7 +300,7 @@ class BufferPoolTests {
 
     @Test
     fun directBufferSlicePreservesNativeMemoryAccess() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
 
@@ -315,7 +315,7 @@ class BufferPoolTests {
 
     @Test
     fun heapBufferSlicePreservesManagedMemoryAccess() {
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         buffer.writeInt(0x12345678)
         buffer.resetForRead()
 
@@ -330,7 +330,7 @@ class BufferPoolTests {
 
     @Test
     fun directBufferDoubleSlicePreservesNativeMemoryAccess() {
-        val buffer = BufferFactory.Default.allocate(128)
+        val buffer = BufferFactory.Default.allocate(128.bytes)
         for (i in 0 until 32) buffer.writeInt(i)
         buffer.resetForRead()
         buffer.readInt() // skip first
@@ -347,7 +347,7 @@ class BufferPoolTests {
 
     @Test
     fun heapBufferDoubleSlicePreservesManagedMemoryAccess() {
-        val buffer = BufferFactory.managed().allocate(128)
+        val buffer = BufferFactory.managed().allocate(128.bytes)
         for (i in 0 until 32) buffer.writeInt(i)
         buffer.resetForRead()
         buffer.readInt() // skip first
@@ -364,7 +364,7 @@ class BufferPoolTests {
 
     @Test
     fun directBufferSliceDataIntegrity() {
-        val buffer = BufferFactory.Default.allocate(64)
+        val buffer = BufferFactory.Default.allocate(64.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -377,7 +377,7 @@ class BufferPoolTests {
 
     @Test
     fun heapBufferSliceDataIntegrity() {
-        val buffer = BufferFactory.managed().allocate(64)
+        val buffer = BufferFactory.managed().allocate(64.bytes)
         buffer.writeInt(0x11223344)
         buffer.writeInt(0x55667788)
         buffer.resetForRead()
@@ -1977,7 +1977,7 @@ class BufferPoolTests {
     fun pooledBufferWriteFromNonPooled() =
         withPool(defaultBufferSize = 1024) { pool ->
             // Create a non-pooled buffer
-            val src = BufferFactory.managed().allocate(256)
+            val src = BufferFactory.managed().allocate(256.bytes)
             src.writeInt(0xAABBCCDD.toInt())
             src.writeInt(0x11223344)
             src.resetForRead()
@@ -2021,7 +2021,7 @@ class BufferPoolTests {
     fun pooledBufferContentEqualsNonPooled() =
         withPool(defaultBufferSize = 1024) { pool ->
             pool.withBuffer(256) { pooled ->
-                val direct = BufferFactory.managed().allocate(256)
+                val direct = BufferFactory.managed().allocate(256.bytes)
                 val data = ByteArray(64) { (it * 3 + 7).toByte() }
                 pooled.writeBytes(data)
                 direct.writeBytes(data)

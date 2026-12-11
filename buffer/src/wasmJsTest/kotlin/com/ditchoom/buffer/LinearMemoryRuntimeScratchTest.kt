@@ -39,7 +39,7 @@ class LinearMemoryRuntimeScratchTest {
      */
     @Test
     fun theRuntimeAllocatesItsScratchFromAddressZero() {
-        BufferFactory.Default.allocate(1024).freeNativeMemory()
+        BufferFactory.Default.allocate(1024.bytes).freeNativeMemory()
         val first = withScopedMemoryAllocator { it.allocate(64).address.toInt() }
         val second = withScopedMemoryAllocator { it.allocate(64).address.toInt() }
         assertEquals(0, first, "the stdlib's top-level scope is documented to start at address 0")
@@ -48,7 +48,7 @@ class LinearMemoryRuntimeScratchTest {
 
     @Test
     fun theBufferPoolIsBasedAboveTheRuntimeScratchReserve() {
-        BufferFactory.Default.allocate(1032).freeNativeMemory()
+        BufferFactory.Default.allocate(1032.bytes).freeNativeMemory()
         val heapBase = LinearMemoryAllocator.getAllocationStats().heapBase
         assertTrue(
             heapBase >= LinearMemoryAllocator.runtimeScratchReserveBytes,
@@ -69,13 +69,13 @@ class LinearMemoryRuntimeScratchTest {
      */
     @Test
     fun aRuntimeScopedAllocationInsideTheReserveLeavesThePoolIntact() {
-        val live = BufferFactory.Default.allocate(1040)
+        val live = BufferFactory.Default.allocate(1040.bytes)
         repeat(260) { live.writeInt(0x5EED_1234) }
 
         // Two same-class blocks: releasing the lower one parks it on the free list (the upper one is
         // still live, so it is not a top-of-heap rewind) with its next-link written into its bytes.
-        val parked = BufferFactory.Default.allocate(1048)
-        val keepAbove = BufferFactory.Default.allocate(1048)
+        val parked = BufferFactory.Default.allocate(1048.bytes)
+        val keepAbove = BufferFactory.Default.allocate(1048.bytes)
         parked.freeNativeMemory()
 
         withScopedMemoryAllocator { allocator ->
@@ -95,7 +95,7 @@ class LinearMemoryRuntimeScratchTest {
 
         // Popping the parked block dereferences the link that lived in the scribbled region.
         val reusedBefore = LinearMemoryAllocator.getAllocationStats().reusedBlocks
-        val reused = BufferFactory.Default.allocate(1048)
+        val reused = BufferFactory.Default.allocate(1048.bytes)
         assertTrue(
             LinearMemoryAllocator.getAllocationStats().reusedBlocks > reusedBefore,
             "the parked block should have been reused, exercising its next-link",
@@ -118,7 +118,7 @@ class LinearMemoryRuntimeScratchTest {
      */
     @Test
     fun scratchCrossingThePoolBaseIsReportedAndTheAllocatorRecovers() {
-        BufferFactory.Default.allocate(1072).freeNativeMemory()
+        BufferFactory.Default.allocate(1072.bytes).freeNativeMemory()
         val heapBase = LinearMemoryAllocator.getAllocationStats().heapBase
         Pointer(heapBase.toUInt()).storeInt(0x0BAD_BEEF)
         assertTrue(
@@ -128,7 +128,7 @@ class LinearMemoryRuntimeScratchTest {
 
         val fault =
             assertFailsWith<LinearMemoryFault.RuntimeScratchBreach> {
-                BufferFactory.Default.allocate(1072)
+                BufferFactory.Default.allocate(1072.bytes)
             }
         assertEquals(1, fault.overwrittenWords, "one word was clobbered, so one should be reported")
         assertEquals(
@@ -142,7 +142,7 @@ class LinearMemoryRuntimeScratchTest {
             LinearMemoryAllocator.checkRuntimeScratchCanary(),
             "the canary should be re-stamped before the fault is thrown",
         )
-        BufferFactory.Default.allocate(1072).freeNativeMemory()
+        BufferFactory.Default.allocate(1072.bytes).freeNativeMemory()
     }
 
     /**
@@ -182,8 +182,8 @@ class LinearMemoryRuntimeScratchTest {
         sizeBytes: Int,
         corruptLink: Int,
     ) {
-        val parked = BufferFactory.Default.allocate(sizeBytes)
-        val keepAbove = BufferFactory.Default.allocate(sizeBytes)
+        val parked = BufferFactory.Default.allocate(sizeBytes.bytes)
+        val keepAbove = BufferFactory.Default.allocate(sizeBytes.bytes)
         val access =
             checkNotNull(parked.nativeMemoryAccess) {
                 "BufferFactory.Default must yield native memory on wasmJs"
@@ -197,7 +197,7 @@ class LinearMemoryRuntimeScratchTest {
         // summary whose wording is not API.
         val fault =
             assertFailsWith<LinearMemoryFault.FreeListCorruption> {
-                BufferFactory.Default.allocate(sizeBytes)
+                BufferFactory.Default.allocate(sizeBytes.bytes)
             }
         assertEquals(LinearMemoryFault.FreeListCorruption.Site.Link, fault.site)
         assertEquals(corruptLink, fault.offset, "the fault should name the offset it rejected")
@@ -205,7 +205,7 @@ class LinearMemoryRuntimeScratchTest {
         assertEquals(parkedAddress, fault.inBlock, "the fault should name the block the link came from")
 
         // The chain was dropped on the way out of the throw, so the class allocates again.
-        val recovered = BufferFactory.Default.allocate(sizeBytes)
+        val recovered = BufferFactory.Default.allocate(sizeBytes.bytes)
         recovered.freeNativeMemory()
         keepAbove.freeNativeMemory()
     }

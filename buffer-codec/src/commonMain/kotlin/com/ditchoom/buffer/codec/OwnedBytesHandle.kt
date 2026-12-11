@@ -130,7 +130,7 @@ object OwnedBytesHandleCodec : Codec<OwnedBytesHandle> {
     ): OwnedBytesHandle {
         val factory = context[BufferFactoryKey] ?: ownedBytesFallbackFactory()
         val remaining = buffer.remaining()
-        val dst = factory.allocate(remaining)
+        val dst = factory.allocate(remaining.bytes)
         dst.write(buffer)
         dst.resetForRead()
         return ownedBytesFrom(dst)

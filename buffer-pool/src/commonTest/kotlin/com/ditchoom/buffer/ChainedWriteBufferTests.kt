@@ -22,7 +22,7 @@ class ChainedWriteBufferTests {
         byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
         block: (WriteBuffer) -> Unit,
     ): ByteArray {
-        val buffer = BufferFactory.managed().allocate(1 shl 20, byteOrder)
+        val buffer = BufferFactory.managed().allocate((1 shl 20).bytes, byteOrder)
         block(buffer)
         buffer.resetForRead()
         return buffer.readByteArray(buffer.remaining())
@@ -30,7 +30,7 @@ class ChainedWriteBufferTests {
 
     private fun ChainedWriteBuffer.handOutBytes(): ByteArray {
         seal()
-        val out = BufferFactory.managed().allocate(position())
+        val out = BufferFactory.managed().allocate(position().bytes)
         forEachLink { segment -> out.write(segment) }
         out.resetForRead()
         return out.readByteArray(out.remaining())
@@ -259,7 +259,7 @@ class ChainedWriteBufferTests {
         type: Int,
         body: WriteBuffer.() -> Unit,
     ) {
-        val scratch = BufferFactory.managed().allocate(1 shl 16)
+        val scratch = BufferFactory.managed().allocate((1 shl 16).bytes)
         scratch.body()
         scratch.resetForRead()
         writeByte(type.toByte())
@@ -323,7 +323,7 @@ class ChainedWriteBufferTests {
 
     @Test
     fun writingASourceBufferSpansChunksAndConsumesTheSource() {
-        val source = BufferFactory.Default.allocate(1000)
+        val source = BufferFactory.Default.allocate(1000.bytes)
         repeat(1000) { source.writeByte((it * 7).toByte()) }
         source.resetForRead()
         source.position(3)
@@ -390,7 +390,7 @@ class ChainedWriteBufferTests {
         val pool = smallPool()
         val chain = ChainedWriteBuffer(pool)
         repeat(40) { chain.writeByte(it.toByte()) }
-        val read = BufferFactory.managed().allocate(40)
+        val read = BufferFactory.managed().allocate(40.bytes)
         chain.seal()
         chain.forEachLink { read.write(it) }
         chain.release()
@@ -492,7 +492,7 @@ class ChainedWriteBufferTests {
     @Test
     fun aBorrowedLinkIsHandedOutUncopiedBetweenOwnedBytes() {
         val pool = smallPool()
-        val source = BufferFactory.Default.allocate(100)
+        val source = BufferFactory.Default.allocate(100.bytes)
         repeat(100) { source.writeByte(it.toByte()) }
         source.resetForRead()
         val chain = ChainedWriteBuffer(pool)

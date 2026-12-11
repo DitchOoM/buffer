@@ -7,6 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
@@ -113,7 +114,7 @@ open class ChainMqttBenchmark {
 
     @Setup
     fun setup() {
-        source = BufferFactory.Default.allocate(payload).also { b -> repeat(payload) { b.writeByte(it.toByte()) } }
+        source = BufferFactory.Default.allocate(payload.bytes).also { b -> repeat(payload) { b.writeByte(it.toByte()) } }
         pool = BufferPool(maxPoolSize = 64, defaultBufferSize = 8192)
         chain = ChainedWriteBuffer(pool)
         scratch = GrowingScratch(pool, 256)
@@ -226,7 +227,7 @@ open class ChainTextBenchmark {
             }
         pool = BufferPool(maxPoolSize = 512, defaultBufferSize = link)
         chain = ChainedWriteBuffer(pool)
-        contiguousTarget = BufferFactory.Default.allocate(3 * chars + 8)
+        contiguousTarget = BufferFactory.Default.allocate((3 * chars + 8).bytes)
     }
 
     @TearDown
@@ -305,7 +306,7 @@ open class ChainLargeBenchmark {
 
     @Setup
     fun setup() {
-        source = BufferFactory.Default.allocate(size)
+        source = BufferFactory.Default.allocate(size.bytes)
         while (source.hasRemaining()) source.writeLong(source.position().toLong() * 0x9E3779B97F4A7C15uL.toLong())
         pool = BufferPool(maxPoolSize = 32, defaultBufferSize = piece)
         linkPool = BufferPool(maxPoolSize = 8192, defaultBufferSize = link)
@@ -393,8 +394,8 @@ open class ChainNestedBenchmark {
 
     @Setup
     fun setup() {
-        source = BufferFactory.Default.allocate(body).also { b -> repeat(body) { b.writeByte(it.toByte()) } }
-        recursiveTarget = BufferFactory.Default.allocate(body + 9 * 9)
+        source = BufferFactory.Default.allocate(body.bytes).also { b -> repeat(body) { b.writeByte(it.toByte()) } }
+        recursiveTarget = BufferFactory.Default.allocate((body + 9 * 9).bytes)
         pool = BufferPool(maxPoolSize = 256, defaultBufferSize = 16384)
         closing = ChainedWriteBuffer(pool).also { it.gapCloseLimit = Int.MAX_VALUE }
         splitting = ChainedWriteBuffer(pool).also { it.gapCloseLimit = 0 }
@@ -557,7 +558,7 @@ object ChainLinkCounts {
         for (size in listOf(4 shl 20, 32 shl 20)) {
             for (link in listOf(8192, 16384, 65536)) {
                 count("large size=$size", link) { c ->
-                    val piece = BufferFactory.Default.allocate(65536)
+                    val piece = BufferFactory.Default.allocate(65536.bytes)
                     val s = c.reserve(4)
                     repeat(size / 65536) {
                         piece.position(0)

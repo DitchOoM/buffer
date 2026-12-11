@@ -70,7 +70,7 @@ class TextPolicyTests {
         factory: BufferFactory,
         text: String,
     ): List<Byte> {
-        val buffer = factory.allocate(text.length * 3 + 8)
+        val buffer = factory.allocate((text.length * 3 + 8).bytes)
         buffer.writeText(text, Utf8.Lenient)
         val count = buffer.position()
         buffer.resetForRead()
@@ -81,7 +81,7 @@ class TextPolicyTests {
     fun lenientSizeMatchesBytesWrittenExactly() {
         for ((name, factory) in factories) {
             for (text in wellFormed + illFormed.map { it.first }) {
-                val buffer = factory.allocate(text.length * 3 + 8)
+                val buffer = factory.allocate((text.length * 3 + 8).bytes)
                 val returned = buffer.writeText(text, Utf8.Lenient)
                 assertSame(buffer, returned, "lenient write must be fluent on the same instance")
                 assertEquals(
@@ -116,7 +116,7 @@ class TextPolicyTests {
     fun checkedAcceptsWellFormedWithSameBytesAsLenient() {
         for ((name, factory) in factories) {
             for (text in wellFormed) {
-                val buffer = factory.allocate(text.length * 3 + 8)
+                val buffer = factory.allocate((text.length * 3 + 8).bytes)
                 val outcome = buffer.writeText(text, Utf8.Checked)
                 assertIs<TextOutcome.Bytes>(outcome, "well-formed must be accepted [$name]")
                 assertEquals(outcome.count, buffer.position(), "reported count must equal bytes written [$name]")
@@ -129,7 +129,7 @@ class TextPolicyTests {
     fun checkedRejectsIllFormedAtomically() {
         for ((name, factory) in factories) {
             for ((text, expectedIndex) in illFormed) {
-                val buffer = factory.allocate(64)
+                val buffer = factory.allocate(64.bytes)
                 buffer.writeInt(42) // non-zero starting position
                 val before = buffer.position()
                 val outcome = buffer.writeText(text, Utf8.Checked)
@@ -156,7 +156,7 @@ class TextPolicyTests {
 
     @Test
     fun oneArgWriteTextIsLenient() {
-        val buffer = BufferFactory.Default.allocate(16)
+        val buffer = BufferFactory.Default.allocate(16.bytes)
         assertSame(buffer, buffer.writeText(loneHigh))
         assertEquals(3, buffer.position())
     }
@@ -249,7 +249,7 @@ class TextPolicyTests {
 
     @Test
     fun overflowThrowsInsteadOfShortWrite() {
-        val buffer = BufferFactory.Default.allocate(2)
+        val buffer = BufferFactory.Default.allocate(2.bytes)
         assertFailsWith<BufferOverflowException> { buffer.writeText("€", Utf8.Lenient) }
     }
 

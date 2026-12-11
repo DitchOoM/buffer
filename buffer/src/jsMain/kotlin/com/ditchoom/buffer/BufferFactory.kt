@@ -10,12 +10,9 @@ import org.khronos.webgl.Int8Array
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer {
-            require(size >= 0) { "Buffer size must be non-negative, got $size" }
-            return JsBuffer(Int8Array(size), byteOrder)
-        }
+        ): PlatformBuffer = JsBuffer(Int8Array(size.toIntOrThrow()), byteOrder)
 
         override fun wrap(
             array: ByteArray,
@@ -37,7 +34,7 @@ internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferF
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             // SharedArrayBuffer.slice(0, 0) hits a V8 species-constructor edge case
@@ -46,20 +43,21 @@ internal actual val sharedBufferFactory: BufferFactory =
             // violating the spec requirement that the species constructor return a
             // fresh instance. Empty shared buffers carry no semantic value anyway —
             // fall through to the non-shared empty-buffer path.
-            if (size == 0) {
+            if (size == ByteCount.ZERO) {
                 return JsBuffer(Int8Array(0), byteOrder)
             }
+            val sizeBytes = size.toIntOrThrow()
             val sharedArrayBuffer =
                 try {
-                    SharedArrayBuffer(size)
+                    SharedArrayBuffer(sizeBytes)
                 } catch (_: Exception) {
                     null
                 }
             return if (sharedArrayBuffer != null) {
-                val arrayBuffer = sharedArrayBuffer.unsafeCast<ArrayBuffer>().slice(0, size)
+                val arrayBuffer = sharedArrayBuffer.unsafeCast<ArrayBuffer>().slice(0, sizeBytes)
                 JsBuffer(Int8Array(arrayBuffer), byteOrder, sharedArrayBuffer = sharedArrayBuffer)
             } else {
-                JsBuffer(Int8Array(size), byteOrder)
+                JsBuffer(Int8Array(sizeBytes), byteOrder)
             }
         }
 

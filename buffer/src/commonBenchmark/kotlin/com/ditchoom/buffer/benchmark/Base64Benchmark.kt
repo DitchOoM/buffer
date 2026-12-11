@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.base64EncodedLength
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.decodeBase64Into
 import com.ditchoom.buffer.encodeBase64Into
 import kotlinx.benchmark.Benchmark
@@ -47,15 +48,15 @@ open class Base64Benchmark {
 
     @Setup
     fun setup() {
-        raw = BufferFactory.Default.allocate(size64k)
-        encodeDest = BufferFactory.Default.allocate(b64Size)
-        decodeDest = BufferFactory.Default.allocate(size64k)
+        raw = BufferFactory.Default.allocate(size64k.bytes)
+        encodeDest = BufferFactory.Default.allocate(b64Size.bytes)
+        decodeDest = BufferFactory.Default.allocate(size64k.bytes)
         for (i in 0 until size64k) {
             raw.writeByte(i.toByte())
         }
         raw.resetForRead()
 
-        b64 = BufferFactory.Default.allocate(b64Size)
+        b64 = BufferFactory.Default.allocate(b64Size.bytes)
         raw.encodeBase64Into(b64)
         b64.resetForRead()
         raw.resetForRead()

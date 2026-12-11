@@ -12,10 +12,10 @@ class XorMaskBoundsTest {
     @Test
     fun xorMaskCopyThatDoesNotFitThrowsBeforeWriting() {
         for (factory in listOf(BufferFactory.Default, BufferFactory.managed())) {
-            val source = factory.allocate(64)
+            val source = factory.allocate(64.bytes)
             for (i in 0 until 64) source.writeByte(i.toByte())
             source.resetForRead()
-            val destination = factory.allocate(64)
+            val destination = factory.allocate(64.bytes)
             destination.position(8) // 56 bytes left for 64
             assertFailsWith<BufferOverflowException> { destination.xorMaskCopy(source, 0x11223344) }
             assertEquals(0, source.position(), "source untouched")
@@ -26,8 +26,8 @@ class XorMaskBoundsTest {
 
     @Test
     fun freedDeterministicBufferNeverReachesFreedMemory() {
-        val source = BufferFactory.deterministic().allocate(64)
-        val destination = BufferFactory.deterministic().allocate(64)
+        val source = BufferFactory.deterministic().allocate(64.bytes)
+        val destination = BufferFactory.deterministic().allocate(64.bytes)
         for (i in 0 until 64) source.writeByte(i.toByte())
         source.resetForRead()
         destination.xorMaskCopy(source, 0x11223344) // resolves both addresses

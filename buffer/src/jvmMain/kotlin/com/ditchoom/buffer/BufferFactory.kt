@@ -11,9 +11,9 @@ import java.nio.ByteBuffer
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size).order(byteOrder.toJava()))
+        ): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size.toIntOrThrow()).order(byteOrder.toJava()))
 
         override fun wrap(
             array: ByteArray,
@@ -24,9 +24,9 @@ internal actual val defaultBufferFactory: BufferFactory =
 internal actual val managedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = HeapJvmBuffer(ByteBuffer.allocate(size).order(byteOrder.toJava()))
+        ): PlatformBuffer = HeapJvmBuffer(ByteBuffer.allocate(size.toIntOrThrow()).order(byteOrder.toJava()))
 
         override fun wrap(
             array: ByteArray,
@@ -37,9 +37,9 @@ internal actual val managedBufferFactory: BufferFactory =
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
-        ): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size).order(byteOrder.toJava()))
+        ): PlatformBuffer = DirectJvmBuffer(ByteBuffer.allocateDirect(size.toIntOrThrow()).order(byteOrder.toJava()))
 
         override fun wrap(
             array: ByteArray,
@@ -50,17 +50,17 @@ internal actual val sharedBufferFactory: BufferFactory =
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
         override fun allocate(
-            size: Int,
+            size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
             // JVM 9+: use invokeCleaner on a direct ByteBuffer
             if (invokeCleanerFn != null) {
                 return JvmDeterministicDirectJvmBuffer(
-                    ByteBuffer.allocateDirect(size).order(byteOrder.toJava()),
+                    ByteBuffer.allocateDirect(size.toIntOrThrow()).order(byteOrder.toJava()),
                 )
             }
             // JVM 8: fall back to Unsafe.allocateMemory + DirectByteBuffer
-            return JvmDeterministicUnsafeJvmBuffer.allocate(size, byteOrder)
+            return JvmDeterministicUnsafeJvmBuffer.allocate(size.toIntOrThrow(), byteOrder)
         }
 
         override fun wrap(

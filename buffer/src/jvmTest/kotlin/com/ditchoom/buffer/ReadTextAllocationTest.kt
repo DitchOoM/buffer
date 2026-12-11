@@ -28,9 +28,9 @@ class ReadTextAllocationTest {
 
     private val kinds =
         listOf<Pair<String, (Int) -> PlatformBuffer>>(
-            "managed" to { n -> BufferFactory.managed().allocate(n) },
-            "default" to { n -> BufferFactory.Default.allocate(n) },
-            "deterministic" to { n -> BufferFactory.deterministic().allocate(n) },
+            "managed" to { n -> BufferFactory.managed().allocate(n.bytes) },
+            "default" to { n -> BufferFactory.Default.allocate(n.bytes) },
+            "deterministic" to { n -> BufferFactory.deterministic().allocate(n.bytes) },
         )
 
     /** Escapes every result, so escape analysis cannot drop part of one side's allocation. */
@@ -94,7 +94,7 @@ class ReadTextAllocationTest {
                         val text = unit.repeat(1 + t * 37)
                         val bytes = text.encodeToByteArray()
                         val factory = if (t % 2 == 0) BufferFactory.Default else BufferFactory.managed()
-                        val buffer = factory.allocate(bytes.size)
+                        val buffer = factory.allocate(bytes.size.bytes)
                         buffer.writeBytes(bytes)
                         start.await()
                         repeat(2_000) {

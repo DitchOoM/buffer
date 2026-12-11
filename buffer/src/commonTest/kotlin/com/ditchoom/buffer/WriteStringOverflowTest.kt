@@ -26,7 +26,7 @@ class WriteStringOverflowTest {
     @Test
     fun writeStringThrowsWhenAsciiExceedsCapacity() {
         for ((name, factory) in factories()) {
-            val buffer = factory.allocate(4)
+            val buffer = factory.allocate(4.bytes)
             assertFailsWith<BufferOverflowException>("[$name] ascii overflow must throw") {
                 buffer.writeString("abcdefgh") // 8 ASCII bytes into a 4-byte buffer
             }
@@ -39,7 +39,7 @@ class WriteStringOverflowTest {
         // The pre-fix native path overran the buffer instead of throwing because
         // it checked only the char count (5), not the encoded length (10).
         for ((name, factory) in factories()) {
-            val buffer = factory.allocate(4)
+            val buffer = factory.allocate(4.bytes)
             assertFailsWith<BufferOverflowException>("[$name] multibyte overflow must throw") {
                 buffer.writeString("ééééé")
             }
@@ -50,7 +50,7 @@ class WriteStringOverflowTest {
     fun writeStringThrowsWhenAppendingPastRemaining() {
         // Partially fill, then overflow the remaining window — the silent-truncation case.
         for ((name, factory) in factories()) {
-            val buffer = factory.allocate(8)
+            val buffer = factory.allocate(8.bytes)
             buffer.writeString("123456") // 6 bytes, remaining = 2
             assertFailsWith<BufferOverflowException>("[$name] short write past remaining must throw") {
                 buffer.writeString("789") // 3 bytes into 2 remaining
@@ -61,7 +61,7 @@ class WriteStringOverflowTest {
     @Test
     fun writeStringSucceedsWhenExactlyFits() {
         for ((name, factory) in factories()) {
-            val buffer = factory.allocate(5)
+            val buffer = factory.allocate(5.bytes)
             buffer.writeString("hello") // exactly 5 UTF-8 bytes
             buffer.resetForRead()
             assertEquals(5, buffer.remaining(), "[$name] full string must be written")

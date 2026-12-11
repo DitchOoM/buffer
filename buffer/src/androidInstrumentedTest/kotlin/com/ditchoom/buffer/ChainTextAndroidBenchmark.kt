@@ -79,7 +79,7 @@ class ChainTextAndroidBenchmark(
 
     @Test
     fun contiguous() {
-        val target = BufferFactory.Default.allocate(3 * chars + 8)
+        val target = BufferFactory.Default.allocate((3 * chars + 8).bytes)
         benchmarkRule.measureRepeated {
             target.resetForWrite()
             target.writeText(text)

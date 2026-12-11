@@ -27,14 +27,14 @@ package com.ditchoom.buffer
  * ## Usage
  *
  * ```kotlin
- * val buffer = BufferFactory.Default.allocate(1024)
+ * val buffer = BufferFactory.Default.allocate(1024.bytes)
  * if (buffer is CloseableBuffer) {
  *     // Platform requires explicit cleanup
  *     buffer.use { /* ... */ }
  * }
  * // Or always safe — use {} releases any buffer (frees native memory, returns a pooled
  * // buffer to its pool, or no-ops for GC-managed buffers):
- * BufferFactory.Default.allocate(1024).use { buf ->
+ * BufferFactory.Default.allocate(1024.bytes).use { buf ->
  *     buf.writeInt(42)
  * }
  * ```

@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 class DeterministicBufferAndroidTest {
     @Test
     fun deterministicAllocateAndFree() {
-        val buffer = BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         assertTrue(buffer is CloseableBuffer)
         assertTrue(buffer is NativeMemoryAccess)
         buffer.writeInt(0xDEADBEEF.toInt())
@@ -29,7 +29,7 @@ class DeterministicBufferAndroidTest {
 
     @Test
     fun deterministicRoundTripAllTypes() {
-        BufferFactory.deterministic().allocate(128, ByteOrder.BIG_ENDIAN).use { buffer ->
+        BufferFactory.deterministic().allocate(128.bytes, ByteOrder.BIG_ENDIAN).use { buffer ->
             buffer.writeByte(0x42)
             buffer.writeShort(1000)
             buffer.writeInt(123456)
@@ -48,7 +48,7 @@ class DeterministicBufferAndroidTest {
 
     @Test
     fun deterministicLittleEndian() {
-        BufferFactory.deterministic().allocate(64, ByteOrder.LITTLE_ENDIAN).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.LITTLE_ENDIAN).use { buffer ->
             buffer.writeInt(0x01020304)
             buffer.resetForRead()
             assertEquals(0x04.toByte(), buffer[0])
@@ -59,7 +59,7 @@ class DeterministicBufferAndroidTest {
 
     @Test
     fun deterministicNativeAddress() {
-        BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN).use { buffer ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN).use { buffer ->
             val nma = buffer.nativeMemoryAccess
             assertTrue(nma != null)
             assertTrue(nma!!.nativeAddress != 0L)
@@ -69,7 +69,7 @@ class DeterministicBufferAndroidTest {
 
     @Test
     fun deterministicFreeIsIdempotent() {
-        val buffer = BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         buffer.freeNativeMemory()
         buffer.freeNativeMemory() // second call should not crash
         assertTrue((buffer as CloseableBuffer).isFreed)
@@ -77,7 +77,7 @@ class DeterministicBufferAndroidTest {
 
     @Test
     fun deterministicThrowsAfterFree() {
-        val buffer = BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN)
+        val buffer = BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         buffer.freeNativeMemory()
         assertFailsWith<IllegalStateException> {
             buffer.readByte()
@@ -86,7 +86,7 @@ class DeterministicBufferAndroidTest {
 
     @Test
     fun deterministicStringRoundTrip() {
-        BufferFactory.deterministic().allocate(256, ByteOrder.BIG_ENDIAN).use { buffer ->
+        BufferFactory.deterministic().allocate(256.bytes, ByteOrder.BIG_ENDIAN).use { buffer ->
             val text = "Hello from Android deterministic buffer!"
             buffer.writeString(text)
             buffer.resetForRead()
@@ -96,11 +96,11 @@ class DeterministicBufferAndroidTest {
 
     @Test
     fun deterministicCopyToHeap() {
-        BufferFactory.deterministic().allocate(64, ByteOrder.BIG_ENDIAN).use { det ->
+        BufferFactory.deterministic().allocate(64.bytes, ByteOrder.BIG_ENDIAN).use { det ->
             det.writeInt(0xCAFEBABE.toInt())
             det.resetForRead()
 
-            val heap = BufferFactory.managed().allocate(64, ByteOrder.BIG_ENDIAN)
+            val heap = BufferFactory.managed().allocate(64.bytes, ByteOrder.BIG_ENDIAN)
             heap.write(det)
             heap.resetForRead()
             assertEquals(0xCAFEBABE.toInt(), heap.readInt())

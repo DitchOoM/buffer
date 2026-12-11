@@ -26,8 +26,8 @@ class WriteTextAllocationTest {
 
     private val kinds =
         listOf<Pair<String, (Int) -> PlatformBuffer>>(
-            "managed" to { n -> BufferFactory.managed().allocate(n) },
-            "default" to { n -> BufferFactory.Default.allocate(n) },
+            "managed" to { n -> BufferFactory.managed().allocate(n.bytes) },
+            "default" to { n -> BufferFactory.Default.allocate(n.bytes) },
             // What Android's direct buffers, JDK 8-20 without --add-opens, and a fat jar without
             // `Multi-Release` get: a direct buffer whose address this library cannot resolve.
             "addressless direct" to { n -> AddresslessDirectBuffer(ByteBuffer.allocateDirect(n)) },
@@ -110,7 +110,7 @@ class WriteTextAllocationTest {
         for (text in cases) {
             // The JDK's own encoder substitutes '?' for a lone surrogate; Lenient's bytes are U+FFFD.
             val expected = Utf8TextEncoder.encodeSubstituting(text)
-            val buffer = BufferFactory.managed().allocate(expected.size)
+            val buffer = BufferFactory.managed().allocate(expected.size.bytes)
             buffer.writeText(text, Utf8.Lenient)
             assertEquals(expected.size, buffer.position(), "length for ${text.length} chars")
             buffer.resetForRead()

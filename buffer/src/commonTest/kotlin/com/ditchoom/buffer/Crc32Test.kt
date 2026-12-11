@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
  */
 class Crc32Test {
     private fun bufferOf(text: String): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(maxOf(1, text.length))
+        val buffer = BufferFactory.Default.allocate((maxOf(1, text.length)).bytes)
         if (text.isNotEmpty()) buffer.writeString(text)
         buffer.resetForRead()
         buffer.setLimit(text.length)
@@ -42,10 +42,10 @@ class Crc32Test {
         // The bulk 8-byte read has a per-byte-order branch; the checksum must be identical either way.
         // 13 bytes exercises one bulk word + a 5-byte tail.
         val text = "123456789ABCD"
-        val be = BufferFactory.Default.allocate(text.length, ByteOrder.BIG_ENDIAN)
+        val be = BufferFactory.Default.allocate(text.length.bytes, ByteOrder.BIG_ENDIAN)
         be.writeString(text)
         be.resetForRead()
-        val le = BufferFactory.Default.allocate(text.length, ByteOrder.LITTLE_ENDIAN)
+        val le = BufferFactory.Default.allocate(text.length.bytes, ByteOrder.LITTLE_ENDIAN)
         le.writeString(text)
         le.resetForRead()
         assertEquals(be.crc32(), le.crc32())

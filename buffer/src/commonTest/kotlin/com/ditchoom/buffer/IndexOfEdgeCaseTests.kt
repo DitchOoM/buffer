@@ -15,7 +15,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfByteAtPosition0() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeByte(0x42)
         for (i in 1 until 8) buf.writeByte(0)
         buf.resetForRead()
@@ -24,7 +24,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfByteAtLastPosition() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         for (i in 0 until 7) buf.writeByte(0)
         buf.writeByte(0x42)
         buf.resetForRead()
@@ -33,7 +33,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfByteNotPresent() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         for (i in 0 until 8) buf.writeByte(0)
         buf.resetForRead()
         assertEquals(-1, buf.indexOf(0x42.toByte()))
@@ -41,14 +41,14 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfByteInEmptyBuffer() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.resetForRead()
         assertEquals(-1, buf.indexOf(0x42.toByte()))
     }
 
     @Test
     fun indexOfByteReturnsFirstOccurrence() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeByte(0x42)
         buf.writeByte(0x00)
         buf.writeByte(0x42)
@@ -61,7 +61,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfByteRelativeToPosition() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         for (i in 0 until 4) buf.writeByte(0)
         buf.writeByte(0x42)
         for (i in 5 until 8) buf.writeByte(0)
@@ -72,7 +72,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfByteSingleElementBuffer() {
-        val buf = BufferFactory.Default.allocate(1)
+        val buf = BufferFactory.Default.allocate(1.bytes)
         buf.writeByte(0x42)
         buf.resetForRead()
         assertEquals(0, buf.indexOf(0x42.toByte()))
@@ -84,7 +84,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfShortAtPosition0() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeShort(0x1234.toShort())
         for (i in 2 until 8) buf.writeByte(0)
         buf.resetForRead()
@@ -93,7 +93,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfShortAtLastValidPosition() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         for (i in 0 until 6) buf.writeByte(0)
         buf.writeShort(0x1234.toShort())
         buf.resetForRead()
@@ -102,7 +102,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfShortNotPresent() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         for (i in 0 until 8) buf.writeByte(0)
         buf.resetForRead()
         assertEquals(-1, buf.indexOf(0x1234.toShort()))
@@ -110,7 +110,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfShortBufferTooSmall() {
-        val buf = BufferFactory.Default.allocate(1)
+        val buf = BufferFactory.Default.allocate(1.bytes)
         buf.writeByte(0x12)
         buf.resetForRead()
         assertEquals(-1, buf.indexOf(0x1234.toShort()))
@@ -119,7 +119,7 @@ class IndexOfEdgeCaseTests {
     @Test
     fun indexOfShortAlignedSkipsOddPositions() {
         // Place the value at an odd offset — aligned search should miss it
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeByte(0x00)
         buf.writeShort(0x1234.toShort()) // at offset 1 (unaligned)
         for (i in 3 until 8) buf.writeByte(0)
@@ -130,7 +130,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfShortAlignedFindsAtEvenPosition() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeByte(0x00)
         buf.writeByte(0x00)
         buf.writeShort(0x1234.toShort()) // at offset 2 (aligned)
@@ -145,7 +145,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfIntAtPosition0() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeInt(0x12345678)
         buf.writeInt(0)
         buf.resetForRead()
@@ -154,7 +154,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfIntAtLastValidPosition() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeInt(0)
         buf.writeInt(0x12345678)
         buf.resetForRead()
@@ -163,7 +163,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfIntNotPresent() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeLong(0)
         buf.resetForRead()
         assertEquals(-1, buf.indexOf(0x12345678))
@@ -171,7 +171,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfIntBufferTooSmall() {
-        val buf = BufferFactory.Default.allocate(3)
+        val buf = BufferFactory.Default.allocate(3.bytes)
         buf.writeByte(0x12)
         buf.writeByte(0x34)
         buf.writeByte(0x56)
@@ -181,7 +181,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfIntAlignedSkipsUnalignedPositions() {
-        val buf = BufferFactory.Default.allocate(12)
+        val buf = BufferFactory.Default.allocate(12.bytes)
         buf.writeByte(0x00)
         buf.writeInt(0x12345678) // at offset 1 (unaligned)
         for (i in 5 until 12) buf.writeByte(0)
@@ -196,7 +196,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfLongAtPosition0() {
-        val buf = BufferFactory.Default.allocate(16)
+        val buf = BufferFactory.Default.allocate(16.bytes)
         buf.writeLong(0x123456789ABCDEF0L)
         buf.writeLong(0)
         buf.resetForRead()
@@ -205,7 +205,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfLongAtLastValidPosition() {
-        val buf = BufferFactory.Default.allocate(16)
+        val buf = BufferFactory.Default.allocate(16.bytes)
         buf.writeLong(0)
         buf.writeLong(0x123456789ABCDEF0L)
         buf.resetForRead()
@@ -214,7 +214,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfLongNotPresent() {
-        val buf = BufferFactory.Default.allocate(16)
+        val buf = BufferFactory.Default.allocate(16.bytes)
         buf.writeLong(0)
         buf.writeLong(0)
         buf.resetForRead()
@@ -223,7 +223,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfLongBufferTooSmall() {
-        val buf = BufferFactory.Default.allocate(7)
+        val buf = BufferFactory.Default.allocate(7.bytes)
         for (i in 0 until 7) buf.writeByte(0)
         buf.resetForRead()
         assertEquals(-1, buf.indexOf(0x123456789ABCDEF0L))
@@ -231,7 +231,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfLongAlignedSkipsUnalignedPositions() {
-        val buf = BufferFactory.Default.allocate(24)
+        val buf = BufferFactory.Default.allocate(24.bytes)
         for (i in 0 until 3) buf.writeByte(0x00) // 3 bytes padding
         buf.writeLong(0x123456789ABCDEF0L) // at offset 3 (unaligned)
         for (i in 11 until 24) buf.writeByte(0)
@@ -246,7 +246,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfStringAtBeginning() {
-        val buf = BufferFactory.Default.allocate(32)
+        val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeString("Hello World")
         buf.resetForRead()
         assertEquals(0, buf.indexOf("Hello"))
@@ -254,7 +254,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfStringInMiddle() {
-        val buf = BufferFactory.Default.allocate(32)
+        val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeString("Hello World")
         buf.resetForRead()
         assertEquals(6, buf.indexOf("World"))
@@ -262,7 +262,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfStringNotPresent() {
-        val buf = BufferFactory.Default.allocate(32)
+        val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeString("Hello World")
         buf.resetForRead()
         assertEquals(-1, buf.indexOf("Goodbye"))
@@ -270,7 +270,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfEmptyStringReturnsZero() {
-        val buf = BufferFactory.Default.allocate(8)
+        val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeString("test")
         buf.resetForRead()
         assertEquals(0, buf.indexOf(""))
@@ -278,7 +278,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfStringInEmptyBuffer() {
-        val buf = BufferFactory.Default.allocate(0)
+        val buf = BufferFactory.Default.allocate(0.bytes)
         buf.resetForRead()
         assertEquals(-1, buf.indexOf("test"))
     }
@@ -289,11 +289,11 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfBufferNeedleAtStart() {
-        val haystack = BufferFactory.Default.allocate(16)
+        val haystack = BufferFactory.Default.allocate(16.bytes)
         haystack.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         haystack.resetForRead()
 
-        val needle = BufferFactory.Default.allocate(3)
+        val needle = BufferFactory.Default.allocate(3.bytes)
         needle.writeBytes(byteArrayOf(1, 2, 3))
         needle.resetForRead()
 
@@ -302,11 +302,11 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfBufferNeedleAtEnd() {
-        val haystack = BufferFactory.Default.allocate(16)
+        val haystack = BufferFactory.Default.allocate(16.bytes)
         haystack.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
         haystack.resetForRead()
 
-        val needle = BufferFactory.Default.allocate(3)
+        val needle = BufferFactory.Default.allocate(3.bytes)
         needle.writeBytes(byteArrayOf(6, 7, 8))
         needle.resetForRead()
 
@@ -315,11 +315,11 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfBufferNeedleNotFound() {
-        val haystack = BufferFactory.Default.allocate(16)
+        val haystack = BufferFactory.Default.allocate(16.bytes)
         haystack.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
         haystack.resetForRead()
 
-        val needle = BufferFactory.Default.allocate(3)
+        val needle = BufferFactory.Default.allocate(3.bytes)
         needle.writeBytes(byteArrayOf(9, 10, 11))
         needle.resetForRead()
 
@@ -328,11 +328,11 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfEmptyNeedleReturnsZero() {
-        val haystack = BufferFactory.Default.allocate(8)
+        val haystack = BufferFactory.Default.allocate(8.bytes)
         haystack.writeBytes(byteArrayOf(1, 2, 3))
         haystack.resetForRead()
 
-        val needle = BufferFactory.Default.allocate(0)
+        val needle = BufferFactory.Default.allocate(0.bytes)
         needle.resetForRead()
 
         assertEquals(0, haystack.indexOf(needle))
@@ -340,11 +340,11 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfNeedleLargerThanHaystackReturnsNegative() {
-        val haystack = BufferFactory.Default.allocate(4)
+        val haystack = BufferFactory.Default.allocate(4.bytes)
         haystack.writeBytes(byteArrayOf(1, 2))
         haystack.resetForRead()
 
-        val needle = BufferFactory.Default.allocate(8)
+        val needle = BufferFactory.Default.allocate(8.bytes)
         needle.writeBytes(byteArrayOf(1, 2, 3, 4, 5))
         needle.resetForRead()
 
@@ -353,11 +353,11 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfSingleByteNeedleDelegatesToByteSearch() {
-        val haystack = BufferFactory.Default.allocate(8)
+        val haystack = BufferFactory.Default.allocate(8.bytes)
         haystack.writeBytes(byteArrayOf(0, 0, 0, 0x42, 0, 0))
         haystack.resetForRead()
 
-        val needle = BufferFactory.Default.allocate(1)
+        val needle = BufferFactory.Default.allocate(1.bytes)
         needle.writeByte(0x42)
         needle.resetForRead()
 
@@ -371,14 +371,14 @@ class IndexOfEdgeCaseTests {
     @Test
     fun indexOfShortRespectsBufferByteOrder() {
         // Write 0x1234 in big-endian → bytes are [0x12, 0x34]
-        val be = BufferFactory.Default.allocate(4, byteOrder = ByteOrder.BIG_ENDIAN)
+        val be = BufferFactory.Default.allocate(4.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
         be.writeShort(0x1234.toShort())
         be.writeShort(0)
         be.resetForRead()
         assertEquals(0, be.indexOf(0x1234.toShort()))
 
         // Write 0x1234 in little-endian → bytes are [0x34, 0x12]
-        val le = BufferFactory.Default.allocate(4, byteOrder = ByteOrder.LITTLE_ENDIAN)
+        val le = BufferFactory.Default.allocate(4.bytes, byteOrder = ByteOrder.LITTLE_ENDIAN)
         le.writeShort(0x1234.toShort())
         le.writeShort(0)
         le.resetForRead()
@@ -387,13 +387,13 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfIntRespectsBufferByteOrder() {
-        val be = BufferFactory.Default.allocate(8, byteOrder = ByteOrder.BIG_ENDIAN)
+        val be = BufferFactory.Default.allocate(8.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
         be.writeInt(0x12345678)
         be.writeInt(0)
         be.resetForRead()
         assertEquals(0, be.indexOf(0x12345678))
 
-        val le = BufferFactory.Default.allocate(8, byteOrder = ByteOrder.LITTLE_ENDIAN)
+        val le = BufferFactory.Default.allocate(8.bytes, byteOrder = ByteOrder.LITTLE_ENDIAN)
         le.writeInt(0x12345678)
         le.writeInt(0)
         le.resetForRead()
@@ -406,7 +406,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfByteWorksOnManagedBuffer() {
-        val buf = BufferFactory.managed().allocate(8)
+        val buf = BufferFactory.managed().allocate(8.bytes)
         buf.writeByte(0x00)
         buf.writeByte(0x00)
         buf.writeByte(0x42)
@@ -417,7 +417,7 @@ class IndexOfEdgeCaseTests {
 
     @Test
     fun indexOfIntWorksOnManagedBuffer() {
-        val buf = BufferFactory.managed().allocate(8)
+        val buf = BufferFactory.managed().allocate(8.bytes)
         buf.writeInt(0)
         buf.writeInt(0xDEADBEEF.toInt())
         buf.resetForRead()

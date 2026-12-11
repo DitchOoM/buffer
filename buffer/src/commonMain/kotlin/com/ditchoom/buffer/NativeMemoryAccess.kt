@@ -13,7 +13,7 @@ package com.ditchoom.buffer
  *
  * Example usage:
  * ```kotlin
- * val buffer = BufferFactory.Default.allocate(1024)
+ * val buffer = BufferFactory.Default.allocate(1024.bytes)
  * buffer.nativeMemoryAccess?.let { native ->
  *     val address = native.nativeAddress
  *     val size = native.nativeSize
@@ -51,7 +51,7 @@ interface NativeMemoryAccess {
  *
  * Example:
  * ```kotlin
- * val buffer = BufferFactory.Default.allocate(1024)
+ * val buffer = BufferFactory.Default.allocate(1024.bytes)
  * buffer.nativeMemoryAccess?.let { native ->
  *     // Buffer supports native access
  *     passToNativeCode(native.nativeAddress, native.nativeSize)
@@ -109,7 +109,7 @@ val PlatformBuffer.nativeMemoryAccess: NativeMemoryAccess?
  *
  * Example usage:
  * ```kotlin
- * val buffer = BufferFactory.managed().allocate(1024)
+ * val buffer = BufferFactory.managed().allocate(1024.bytes)
  * buffer.managedMemoryAccess?.let { managed ->
  *     val array = managed.backingArray
  *     val offset = managed.arrayOffset
@@ -198,7 +198,7 @@ val PlatformBuffer.managedMemoryAccess: ManagedMemoryAccess?
  *
  * Example usage:
  * ```kotlin
- * val buffer = BufferFactory.shared().allocate(1024)
+ * val buffer = BufferFactory.shared().allocate(1024.bytes)
  * if (buffer.sharedMemoryAccess?.isShared == true) {
  *     // Buffer can be shared across processes/workers
  * }
@@ -286,28 +286,28 @@ fun BufferFactory.Companion.wrapNativeAddress(
 //
 // **JVM/Android** - Get `java.nio.ByteBuffer`:
 // ```kotlin
-// val buffer = BufferFactory.Default.allocate(1024)
+// val buffer = BufferFactory.Default.allocate(1024.bytes)
 // val byteBuffer: ByteBuffer = (buffer.unwrapFully() as BaseJvmBuffer).byteBuffer
 // // Use with NIO channels, memory-mapped files, etc.
 // ```
 //
 // **Apple (iOS/macOS)** - Get `NSMutableData`:
 // ```kotlin
-// val buffer = BufferFactory.Default.allocate(1024)
+// val buffer = BufferFactory.Default.allocate(1024.bytes)
 // val nsData: NSMutableData = (buffer.unwrapFully() as MutableDataBuffer).data
 // // Use with Foundation APIs, file I/O, etc.
 // ```
 //
 // **JavaScript** - Get `Int8Array`:
 // ```kotlin
-// val buffer = BufferFactory.Default.allocate(1024)
+// val buffer = BufferFactory.Default.allocate(1024.bytes)
 // val int8Array: Int8Array = (buffer.unwrapFully() as JsBuffer).buffer
 // // Use with WebGL, fetch, WebSockets, etc.
 // ```
 //
 // **WASM** - Get linear memory offset for JS interop:
 // ```kotlin
-// val buffer = BufferFactory.Default.allocate(1024)
+// val buffer = BufferFactory.Default.allocate(1024.bytes)
 // val linearBuffer = buffer.unwrapFully() as LinearBuffer
 // val offset = linearBuffer.baseOffset + linearBuffer.position()
 // // Create JS DataView: new DataView(wasmMemory.buffer, offset, size)
@@ -315,7 +315,7 @@ fun BufferFactory.Companion.wrapNativeAddress(
 //
 // **Linux** - Get native buffer:
 // ```kotlin
-// val buffer = BufferFactory.Default.allocate(1024)
+// val buffer = BufferFactory.Default.allocate(1024.bytes)
 // val nativeBuffer = buffer.unwrapFully() as NativeBuffer
 // ```
 //

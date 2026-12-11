@@ -3,6 +3,7 @@ package com.ditchoom.buffer.benchmark
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.encodeBase64Into
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -48,10 +49,10 @@ open class Base64PlatformComparisonBenchmark {
 
     @Setup
     fun setup() {
-        smallSrc = BufferFactory.Default.allocate(smallSize)
-        largeSrc = BufferFactory.Default.allocate(largeSize)
-        smallDest = BufferFactory.Default.allocate(smallSize / INPUT_GROUP * OUTPUT_GROUP)
-        largeDest = BufferFactory.Default.allocate(largeSize / INPUT_GROUP * OUTPUT_GROUP)
+        smallSrc = BufferFactory.Default.allocate(smallSize.bytes)
+        largeSrc = BufferFactory.Default.allocate(largeSize.bytes)
+        smallDest = BufferFactory.Default.allocate((smallSize / INPUT_GROUP * OUTPUT_GROUP).bytes)
+        largeDest = BufferFactory.Default.allocate((largeSize / INPUT_GROUP * OUTPUT_GROUP).bytes)
         smallSrcBB = ByteBuffer.allocateDirect(smallSize)
         largeSrcBB = ByteBuffer.allocateDirect(largeSize)
         for (i in 0 until smallSize) {

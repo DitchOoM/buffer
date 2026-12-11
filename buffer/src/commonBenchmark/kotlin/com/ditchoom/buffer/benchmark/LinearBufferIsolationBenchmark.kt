@@ -2,6 +2,7 @@ package com.ditchoom.buffer.benchmark
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -29,12 +30,12 @@ open class LinearBufferIsolationBenchmark {
     @Setup
     fun setup() {
         // Only allocate Heap buffer in setup - Direct would trigger the bug
-        heapBuffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+        heapBuffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
     }
 
     // Benchmark 1: Just heap allocation - should work
     @Benchmark
-    fun heapAllocationOnly(): PlatformBuffer = BufferFactory.managed().allocate(BUFFER_SIZE)
+    fun heapAllocationOnly(): PlatformBuffer = BufferFactory.managed().allocate(BUFFER_SIZE.bytes)
 
     // Benchmark 2: Heap buffer operations - should work
     @Benchmark
