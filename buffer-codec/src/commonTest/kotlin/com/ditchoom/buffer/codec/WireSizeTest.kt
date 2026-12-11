@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 private const val HINT_UTF8_100 = 109L
 
@@ -155,7 +156,7 @@ class WireSizeTest {
             val got = size.likely.inWholeBytes
             assertTrue(got in min..max)
             val ratio = (got + 1).toDouble() / (want + 1)
-            assertTrue(ratio < 1.15 && ratio > 1 / 1.15, "min=$min max=$max want=$want got=$got")
+            if (ratio >= 1.15 || ratio <= 1 / 1.15) fail("min=$min max=$max want=$want got=$got")
             // Re-hinting with the value read back changes nothing: the stored step is a fixed point.
             assertEquals(size, WireSize.between(min.bytes, max.bytes, size.likely))
         }
@@ -218,8 +219,9 @@ class WireSizeTest {
             val c = randomSize(random)
             val left = parts((a + b) + c)
             val right = parts(a + (b + c))
-            assertEquals(left.min, right.min, "min of $a $b $c")
-            assertEquals(left.max, right.max, "max of $a $b $c")
+            // A message is built only on failure: formatting three sizes on every iteration made this test slow on
+            // Kotlin/JS (an emulated Long per field), past Mocha's 2 s timeout on a CI runner.
+            if (left.min != right.min || left.max != right.max) fail("(a + b) + c != a + (b + c) for $a $b $c")
             val ab = parts(a + b)
             val ba = parts(b + a)
             assertEquals(ab.min, ba.min)
