@@ -14,6 +14,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object BigWireFrameSampleCodec : Codec<BigWireFrame.Sample>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigWireFrame.Sample {
     val shortRaw = buffer.readShort()
     val short = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) shortRaw else swapBytes(shortRaw)

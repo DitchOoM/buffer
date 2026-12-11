@@ -16,6 +16,8 @@ import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object Issue156CommandLedStateSetCodec : Codec<Issue156Command.LedStateSet>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Issue156Command.LedStateSet {
     val ledId = buffer.readUByte()
     val duty = buffer.readUShort()

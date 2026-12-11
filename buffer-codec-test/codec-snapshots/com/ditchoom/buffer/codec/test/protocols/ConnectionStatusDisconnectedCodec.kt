@@ -13,6 +13,8 @@ import kotlin.Int
 
 public object ConnectionStatusDisconnectedCodec : Codec<ConnectionStatus.Disconnected>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConnectionStatus.Disconnected = ConnectionStatus.Disconnected
 
   override fun encode(

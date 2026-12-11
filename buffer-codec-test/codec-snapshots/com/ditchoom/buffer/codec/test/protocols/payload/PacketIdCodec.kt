@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object PacketIdCodec : Codec<PacketId>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PacketId {
     val raw = buffer.readUShort()
     return PacketId(raw = raw)

@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5UnsubAckReasonCodeSuccessCodec : Codec<V5UnsubAckReasonCode.Success>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5UnsubAckReasonCode.Success {
     val id = V5UnsubAckReasonCodeRaw(buffer.readUByte())
     return V5UnsubAckReasonCode.Success(id = id)

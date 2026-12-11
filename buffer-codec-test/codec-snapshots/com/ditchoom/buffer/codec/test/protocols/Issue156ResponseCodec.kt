@@ -15,6 +15,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object Issue156ResponseCodec : Codec<Issue156Response>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Issue156Response {
     val discriminatorPosition = buffer.position()
     val discriminator = buffer.readUByte().toInt()

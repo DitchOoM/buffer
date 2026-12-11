@@ -20,6 +20,8 @@ import kotlin.Int
 import kotlin.collections.List
 
 public object PropertyBagFrameCodec : Codec<PropertyBagFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): PropertyBagFrame {
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = MqttRemainingLengthCodec.decode(buffer, context)

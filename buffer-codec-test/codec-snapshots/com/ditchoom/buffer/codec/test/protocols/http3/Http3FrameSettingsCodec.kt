@@ -17,6 +17,8 @@ import kotlin.Int
 import kotlin.ULong
 
 public object Http3FrameSettingsCodec : Codec<Http3Frame.Settings>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3Frame.Settings {
     val frameType = Http3FrameTypeCodec.decode(buffer, context)
     val __lengthOuterLimit = buffer.limit()

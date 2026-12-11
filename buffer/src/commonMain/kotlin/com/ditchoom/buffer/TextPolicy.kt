@@ -22,6 +22,9 @@ package com.ditchoom.buffer
  * byte contract is the author's responsibility (validate it with `TextTranscoderContractKit`).
  */
 sealed class TextPolicy<out W, out D> {
+    /** The bytes one UTF-16 code unit of text takes under this policy, as a range plus an average. */
+    abstract val charWidth: CharWidth
+
     /** Maps a successful write of [byteCount] bytes into the policy's write-result type. */
     internal abstract fun written(
         buffer: WriteBuffer,
@@ -108,6 +111,8 @@ object Utf8 {
      * Identical bytes and characters on every platform.
      */
     object Lenient : FluentTextPolicy() {
+        override val charWidth: CharWidth get() = CharWidth.Utf8
+
         override fun size(text: CharSequence): Int = Utf8TextEncoder.sizeSubstituting(text)
 
         override fun malformedWrite(index: Int): Nothing = error("unreachable: Lenient substitutes")
@@ -122,6 +127,8 @@ object Utf8 {
      * callers whose answer to malformed input is "that's an error".
      */
     object Strict : FluentTextPolicy() {
+        override val charWidth: CharWidth get() = CharWidth.Utf8
+
         override fun size(text: CharSequence): Int =
             scanUtf8(text).fold(
                 wellFormed = { it },
@@ -145,6 +152,8 @@ object Utf8 {
      * exhaustively matching [DecodedText] is not the same as handling every failure.
      */
     object Checked : TextPolicy<TextOutcome, DecodedText>() {
+        override val charWidth: CharWidth get() = CharWidth.Utf8
+
         /**
          * [TextOutcome.Bytes] with exactly the bytes `writeText(text, Checked)` writes, or
          * [TextOutcome.Malformed] with the UTF-16 index of the first unpaired surrogate.
@@ -173,6 +182,8 @@ internal class CustomTextPolicy(
     val customEncoder: TextEncoder,
     val customDecoder: TextDecoder,
 ) : FluentTextPolicy() {
+    override val charWidth: CharWidth get() = customEncoder.charWidth
+
     override fun size(text: CharSequence): Int = customEncoder.size(text)
 
     override fun malformedWrite(index: Int): Nothing = error("unreachable: custom handles malformed input")
@@ -242,6 +253,9 @@ sealed interface DecodedText {
  * [size], in which case `TextTranscoderContractKit` verifies the override.
  */
 interface TextEncoder {
+    /** The bytes one UTF-16 code unit takes; [CharWidth.Unbounded] unless the transcoder says more. */
+    val charWidth: CharWidth get() = CharWidth.Unbounded
+
     /** Writes [text] to [buffer] at its position; returns bytes written (position advances by it). */
     fun encodeInto(
         buffer: WriteBuffer,
@@ -447,3 +461,37 @@ fun CharSequence.toReadBuffer(
     buffer.resetForRead()
     return buffer.slice()
 }
+
+/**
+ * The bytes one UTF-16 code unit of text takes under a [TextPolicy]: from [min] to [max], on average
+ * [likelyTenths] tenths of a byte. A string of n chars therefore takes between `n * min` and `n * max`
+ * bytes, most likely `n * likelyTenths / 10`; a [max] of [Int.MAX_VALUE] means no bound.
+ */
+class CharWidth(
+    val min: Int,
+    val max: Int,
+    val likelyTenths: Int,
+) {
+    init {
+        if (min < 0 || max < min || likelyTenths < min * TENTHS || (max != Int.MAX_VALUE && likelyTenths > max * TENTHS)) {
+            throw InvalidCharWidthException(min, max, likelyTenths)
+        }
+    }
+
+    companion object {
+        /** UTF-8: 1 byte (ASCII) to 3 (a BMP char; a surrogate pair is 2 chars for 4 bytes), 1.1 on average as the JDK's encoder assumes. */
+        val Utf8: CharWidth = CharWidth(min = 1, max = 3, likelyTenths = 11)
+
+        /** Nothing is known about a custom transcoder: from 0 bytes, no maximum, most likely 1 byte. */
+        val Unbounded: CharWidth = CharWidth(min = 0, max = Int.MAX_VALUE, likelyTenths = 10)
+
+        private const val TENTHS = 10
+    }
+}
+
+/** A [CharWidth] whose [min], [max] and [likelyTenths] are not in order. */
+class InvalidCharWidthException(
+    val min: Int,
+    val max: Int,
+    val likelyTenths: Int,
+) : IllegalArgumentException("a char width needs 0 <= min <= likely <= max: $min, $likelyTenths tenths, $max")

@@ -24,6 +24,8 @@ public class DeferredDispatchFrameCommandCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<DeferredDispatchFrame.Command<P>>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DeferredDispatchFrame.Command<P> {
     val __batch1 = buffer.readInt()
     val counter: kotlin.UShort

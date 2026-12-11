@@ -14,6 +14,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object CountInnerFixedCodec : Codec<CountInnerFixed>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountInnerFixed {
     val aRaw = buffer.readShort()
     val a = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) aRaw else swapBytes(aRaw)

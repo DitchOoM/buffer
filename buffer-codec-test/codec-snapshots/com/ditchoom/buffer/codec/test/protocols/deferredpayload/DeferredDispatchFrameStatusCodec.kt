@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object DeferredDispatchFrameStatusCodec : Codec<DeferredDispatchFrame.Status>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DeferredDispatchFrame.Status {
     val code = buffer.readUByte()
     return DeferredDispatchFrame.Status(code = code)

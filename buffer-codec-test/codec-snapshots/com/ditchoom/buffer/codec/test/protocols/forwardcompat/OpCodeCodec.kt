@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object OpCodeCodec : Codec<OpCode>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): OpCode {
     val raw = buffer.readUByte()
     return OpCode(raw = raw)

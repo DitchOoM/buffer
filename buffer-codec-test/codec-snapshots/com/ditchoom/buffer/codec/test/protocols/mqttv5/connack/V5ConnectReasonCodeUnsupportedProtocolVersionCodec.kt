@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5ConnectReasonCodeUnsupportedProtocolVersionCodec : Codec<V5ConnectReasonCode.UnsupportedProtocolVersion>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode.UnsupportedProtocolVersion {
     val id = V5ConnectReasonCodeRaw(buffer.readUByte())
     return V5ConnectReasonCode.UnsupportedProtocolVersion(id = id)

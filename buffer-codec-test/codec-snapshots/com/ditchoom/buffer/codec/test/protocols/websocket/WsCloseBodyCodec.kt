@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object WsCloseBodyCodec : Codec<WsCloseBody> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsCloseBody {
     val statusCodeRaw = buffer.readShort()
     val statusCode = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) statusCodeRaw else swapBytes(statusCodeRaw)).toUShort()

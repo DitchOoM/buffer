@@ -19,6 +19,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TlsRecordCodec : Codec<TlsRecord>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsRecord {
     val contentType = buffer.readUByte()
     val legacyRecordVersionRaw = buffer.readShort()

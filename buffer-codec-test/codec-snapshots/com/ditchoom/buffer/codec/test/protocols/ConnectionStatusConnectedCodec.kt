@@ -12,6 +12,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object ConnectionStatusConnectedCodec : Codec<ConnectionStatus.Connected>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConnectionStatus.Connected = ConnectionStatus.Connected
 
   override fun encode(

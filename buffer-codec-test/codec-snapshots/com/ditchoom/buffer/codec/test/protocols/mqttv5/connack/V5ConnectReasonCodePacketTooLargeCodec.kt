@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5ConnectReasonCodePacketTooLargeCodec : Codec<V5ConnectReasonCode.PacketTooLarge>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode.PacketTooLarge {
     val id = V5ConnectReasonCodeRaw(buffer.readUByte())
     return V5ConnectReasonCode.PacketTooLarge(id = id)

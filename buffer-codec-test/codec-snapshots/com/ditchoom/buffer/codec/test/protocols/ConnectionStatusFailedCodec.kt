@@ -12,6 +12,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object ConnectionStatusFailedCodec : Codec<ConnectionStatus.Failed>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConnectionStatus.Failed = ConnectionStatus.Failed
 
   override fun encode(

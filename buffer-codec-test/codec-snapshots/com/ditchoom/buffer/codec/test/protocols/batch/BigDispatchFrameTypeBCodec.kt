@@ -14,6 +14,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object BigDispatchFrameTypeBCodec : Codec<BigDispatchFrame.TypeB>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigDispatchFrame.TypeB {
     val __batch1Raw = buffer.readLong()
     val __batch1 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch1Raw else swapBytes(__batch1Raw)

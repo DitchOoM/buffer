@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5ConnectReasonCodeClientIdentifierNotValidCodec : Codec<V5ConnectReasonCode.ClientIdentifierNotValid>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode.ClientIdentifierNotValid {
     val id = V5ConnectReasonCodeRaw(buffer.readUByte())
     return V5ConnectReasonCode.ClientIdentifierNotValid(id = id)

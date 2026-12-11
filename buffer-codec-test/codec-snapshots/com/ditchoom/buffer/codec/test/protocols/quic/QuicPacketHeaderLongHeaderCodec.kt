@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object QuicPacketHeaderLongHeaderCodec : Codec<QuicPacketHeader.LongHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): QuicPacketHeader.LongHeader {
     val firstByte = QuicHeaderByte(buffer.readUByte())
     return QuicPacketHeader.LongHeader(firstByte = firstByte)

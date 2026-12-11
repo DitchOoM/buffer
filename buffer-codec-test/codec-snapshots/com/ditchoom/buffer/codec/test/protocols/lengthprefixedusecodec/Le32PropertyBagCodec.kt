@@ -20,6 +20,8 @@ import kotlin.Int
 import kotlin.collections.List
 
 public object Le32PropertyBagCodec : Codec<Le32PropertyBag>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Le32PropertyBag {
     val __propertiesOuterLimit = buffer.limit()
     val __propertiesLength = Le32LengthCodec.decode(buffer, context)

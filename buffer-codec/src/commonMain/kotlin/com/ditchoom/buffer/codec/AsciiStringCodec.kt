@@ -84,8 +84,7 @@ object AsciiStringCodec : Codec<String> {
         buffer.writeString(value)
     }
 
-    override fun wireSize(
-        value: String,
-        context: EncodeContext,
-    ): WireSize = WireSize.exact(value.length)
+    override val wireSize: WireSize = WireSize.Unknown // phase 4: bounded by the enclosing length, not by this codec
+
+    override fun wireSize(value: String): WireSize = WireSize.exact(value.length)
 }

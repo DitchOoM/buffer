@@ -176,6 +176,9 @@ abstract interface com.ditchoom.buffer/TextDecoder { // com.ditchoom.buffer/Text
 }
 
 abstract interface com.ditchoom.buffer/TextEncoder { // com.ditchoom.buffer/TextEncoder|null[0]
+    open val charWidth // com.ditchoom.buffer/TextEncoder.charWidth|{}charWidth[0]
+        open fun <get-charWidth>(): com.ditchoom.buffer/CharWidth // com.ditchoom.buffer/TextEncoder.charWidth.<get-charWidth>|<get-charWidth>(){}[0]
+
     abstract fun encodeInto(com.ditchoom.buffer/WriteBuffer, kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/TextEncoder.encodeInto|encodeInto(com.ditchoom.buffer.WriteBuffer;kotlin.CharSequence){}[0]
     open fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/TextEncoder.size|size(kotlin.CharSequence){}[0]
 }
@@ -330,11 +333,40 @@ final class com.ditchoom.buffer/ByteCountUnderflowException : com.ditchoom.buffe
         final fun <get-subtrahend>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/ByteCountUnderflowException.subtrahend.<get-subtrahend>|<get-subtrahend>(){}[0]
 }
 
+final class com.ditchoom.buffer/CharWidth { // com.ditchoom.buffer/CharWidth|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/CharWidth.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val likelyTenths // com.ditchoom.buffer/CharWidth.likelyTenths|{}likelyTenths[0]
+        final fun <get-likelyTenths>(): kotlin/Int // com.ditchoom.buffer/CharWidth.likelyTenths.<get-likelyTenths>|<get-likelyTenths>(){}[0]
+    final val max // com.ditchoom.buffer/CharWidth.max|{}max[0]
+        final fun <get-max>(): kotlin/Int // com.ditchoom.buffer/CharWidth.max.<get-max>|<get-max>(){}[0]
+    final val min // com.ditchoom.buffer/CharWidth.min|{}min[0]
+        final fun <get-min>(): kotlin/Int // com.ditchoom.buffer/CharWidth.min.<get-min>|<get-min>(){}[0]
+
+    final object Companion { // com.ditchoom.buffer/CharWidth.Companion|null[0]
+        final val Unbounded // com.ditchoom.buffer/CharWidth.Companion.Unbounded|{}Unbounded[0]
+            final fun <get-Unbounded>(): com.ditchoom.buffer/CharWidth // com.ditchoom.buffer/CharWidth.Companion.Unbounded.<get-Unbounded>|<get-Unbounded>(){}[0]
+        final val Utf8 // com.ditchoom.buffer/CharWidth.Companion.Utf8|{}Utf8[0]
+            final fun <get-Utf8>(): com.ditchoom.buffer/CharWidth // com.ditchoom.buffer/CharWidth.Companion.Utf8.<get-Utf8>|<get-Utf8>(){}[0]
+    }
+}
+
 final class com.ditchoom.buffer/CharacterDecodingException : kotlin/Exception { // com.ditchoom.buffer/CharacterDecodingException|null[0]
     constructor <init>(kotlin/String, kotlin/Int = ...) // com.ditchoom.buffer/CharacterDecodingException.<init>|<init>(kotlin.String;kotlin.Int){}[0]
 
     final val inputPosition // com.ditchoom.buffer/CharacterDecodingException.inputPosition|{}inputPosition[0]
         final fun <get-inputPosition>(): kotlin/Int // com.ditchoom.buffer/CharacterDecodingException.inputPosition.<get-inputPosition>|<get-inputPosition>(){}[0]
+}
+
+final class com.ditchoom.buffer/InvalidCharWidthException : kotlin/IllegalArgumentException { // com.ditchoom.buffer/InvalidCharWidthException|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/InvalidCharWidthException.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val likelyTenths // com.ditchoom.buffer/InvalidCharWidthException.likelyTenths|{}likelyTenths[0]
+        final fun <get-likelyTenths>(): kotlin/Int // com.ditchoom.buffer/InvalidCharWidthException.likelyTenths.<get-likelyTenths>|<get-likelyTenths>(){}[0]
+    final val max // com.ditchoom.buffer/InvalidCharWidthException.max|{}max[0]
+        final fun <get-max>(): kotlin/Int // com.ditchoom.buffer/InvalidCharWidthException.max.<get-max>|<get-max>(){}[0]
+    final val min // com.ditchoom.buffer/InvalidCharWidthException.min|{}min[0]
+        final fun <get-min>(): kotlin/Int // com.ditchoom.buffer/InvalidCharWidthException.min.<get-min>|<get-min>(){}[0]
 }
 
 final class com.ditchoom.buffer/MutableNativeData { // com.ditchoom.buffer/MutableNativeData|null[0]
@@ -467,6 +499,9 @@ final value class com.ditchoom.buffer/ByteCount : kotlin/Comparable<com.ditchoom
 }
 
 sealed class <#A: out kotlin/Any?, #B: out kotlin/Any?> com.ditchoom.buffer/TextPolicy { // com.ditchoom.buffer/TextPolicy|null[0]
+    abstract val charWidth // com.ditchoom.buffer/TextPolicy.charWidth|{}charWidth[0]
+        abstract fun <get-charWidth>(): com.ditchoom.buffer/CharWidth // com.ditchoom.buffer/TextPolicy.charWidth.<get-charWidth>|<get-charWidth>(){}[0]
+
     final object Companion { // com.ditchoom.buffer/TextPolicy.Companion|null[0]
         final fun custom(com.ditchoom.buffer/TextEncoder, com.ditchoom.buffer/TextDecoder): com.ditchoom.buffer/FluentTextPolicy // com.ditchoom.buffer/TextPolicy.Companion.custom|custom(com.ditchoom.buffer.TextEncoder;com.ditchoom.buffer.TextDecoder){}[0]
     }
@@ -533,14 +568,23 @@ final object com.ditchoom.buffer/UnsafeMemory { // com.ditchoom.buffer/UnsafeMem
 
 final object com.ditchoom.buffer/Utf8 { // com.ditchoom.buffer/Utf8|null[0]
     final object Checked : com.ditchoom.buffer/TextPolicy<com.ditchoom.buffer/TextOutcome, com.ditchoom.buffer/DecodedText> { // com.ditchoom.buffer/Utf8.Checked|null[0]
+        final val charWidth // com.ditchoom.buffer/Utf8.Checked.charWidth|{}charWidth[0]
+            final fun <get-charWidth>(): com.ditchoom.buffer/CharWidth // com.ditchoom.buffer/Utf8.Checked.charWidth.<get-charWidth>|<get-charWidth>(){}[0]
+
         final fun size(kotlin/CharSequence): com.ditchoom.buffer/TextOutcome // com.ditchoom.buffer/Utf8.Checked.size|size(kotlin.CharSequence){}[0]
     }
 
     final object Lenient : com.ditchoom.buffer/FluentTextPolicy { // com.ditchoom.buffer/Utf8.Lenient|null[0]
+        final val charWidth // com.ditchoom.buffer/Utf8.Lenient.charWidth|{}charWidth[0]
+            final fun <get-charWidth>(): com.ditchoom.buffer/CharWidth // com.ditchoom.buffer/Utf8.Lenient.charWidth.<get-charWidth>|<get-charWidth>(){}[0]
+
         final fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/Utf8.Lenient.size|size(kotlin.CharSequence){}[0]
     }
 
     final object Strict : com.ditchoom.buffer/FluentTextPolicy { // com.ditchoom.buffer/Utf8.Strict|null[0]
+        final val charWidth // com.ditchoom.buffer/Utf8.Strict.charWidth|{}charWidth[0]
+            final fun <get-charWidth>(): com.ditchoom.buffer/CharWidth // com.ditchoom.buffer/Utf8.Strict.charWidth.<get-charWidth>|<get-charWidth>(){}[0]
+
         final fun size(kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/Utf8.Strict.size|size(kotlin.CharSequence){}[0]
     }
 }

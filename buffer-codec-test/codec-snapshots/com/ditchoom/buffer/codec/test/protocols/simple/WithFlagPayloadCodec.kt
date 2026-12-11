@@ -22,6 +22,8 @@ import kotlin.Int
 import kotlin.String
 
 public object WithFlagPayloadCodec : Codec<WithFlagPayload>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithFlagPayload {
     val flags = SmallFlags(buffer.readUByte())
     val payload: String? = if (flags.want) {

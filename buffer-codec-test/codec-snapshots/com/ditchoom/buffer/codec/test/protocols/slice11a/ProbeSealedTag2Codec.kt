@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object ProbeSealedTag2Codec : Codec<ProbeSealed.Tag2>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ProbeSealed.Tag2 {
     val msgPrefixRaw = buffer.readShort()
     val msgPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) msgPrefixRaw else swapBytes(msgPrefixRaw)).toUShort().toUInt()

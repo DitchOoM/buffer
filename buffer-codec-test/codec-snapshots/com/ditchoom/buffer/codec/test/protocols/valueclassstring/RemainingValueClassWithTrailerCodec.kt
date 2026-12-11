@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWithTrailer> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemainingValueClassWithTrailer {
     val kind = buffer.readByte()
     val id = SessionId(buffer.readText(buffer.remaining() - 4, Utf8.Strict))

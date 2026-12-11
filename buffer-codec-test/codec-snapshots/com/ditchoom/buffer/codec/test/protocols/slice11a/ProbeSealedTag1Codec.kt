@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object ProbeSealedTag1Codec : Codec<ProbeSealed.Tag1>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ProbeSealed.Tag1 {
     val n = buffer.readUByte()
     return ProbeSealed.Tag1(n = n)

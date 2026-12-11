@@ -11,6 +11,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object CountSealedEntryCodec : Codec<CountSealedEntry> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountSealedEntry {
     val idRaw = buffer.readShort()
     val id = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idRaw else swapBytes(idRaw)).toUShort()

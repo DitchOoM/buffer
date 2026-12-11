@@ -9,6 +9,8 @@ import com.ditchoom.buffer.codec.WireSize
 import kotlin.Int
 
 public object CountNestedEntryCodec : Codec<CountNestedEntry> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountNestedEntry {
     val inner = CountInnerFixedCodec.decode(buffer, context)
     return CountNestedEntry(inner = inner)

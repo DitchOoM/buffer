@@ -541,6 +541,7 @@ internal class CodecEmitter(
                     .objectBuilder(shape.codecSimpleName)
                     .withVisibility(shape.visibility)
                     .addSuperinterface(CODEC_CN.parameterizedBy(shape.messageClassName))
+                    .addUnknownWireSizeRange()
                     .addFunction(buildDecodeFun(shape))
                     .addFunction(buildEncodeFun(shape))
                     .addFunction(buildWireSizeFun(shape))
@@ -604,6 +605,7 @@ internal class CodecEmitter(
                     .initializer(binding.codecParameterName)
                     .build(),
             ).addSuperinterface(CODEC_CN.parameterizedBy(parameterizedMessage))
+            .addUnknownWireSizeRange()
             .addFunction(buildDecodeFun(shape, parameterizedMessage))
             .addFunction(buildEncodeFun(shape, parameterizedMessage))
             .addFunction(buildWireSizeFun(shape, parameterizedMessage))

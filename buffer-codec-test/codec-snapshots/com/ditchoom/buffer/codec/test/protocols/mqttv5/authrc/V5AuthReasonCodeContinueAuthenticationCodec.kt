@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5AuthReasonCodeContinueAuthenticationCodec : Codec<V5AuthReasonCode.ContinueAuthentication>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5AuthReasonCode.ContinueAuthentication {
     val id = V5AuthReasonCodeRaw(buffer.readUByte())
     return V5AuthReasonCode.ContinueAuthentication(id = id)

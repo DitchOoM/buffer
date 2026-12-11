@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object ConnectionStatusConnectingCodec : Codec<ConnectionStatus.Connecting>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): ConnectionStatus.Connecting {
     val attempt = buffer.readUByte()
     return ConnectionStatus.Connecting(attempt = attempt)

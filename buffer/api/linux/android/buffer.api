@@ -319,6 +319,19 @@ public final class com/ditchoom/buffer/ChainTextSink$DefaultImpls {
 	public static fun refusesFill (Lcom/ditchoom/buffer/ChainTextSink;Lcom/ditchoom/buffer/WriteBuffer;)Z
 }
 
+public final class com/ditchoom/buffer/CharWidth {
+	public static final field Companion Lcom/ditchoom/buffer/CharWidth$Companion;
+	public fun <init> (III)V
+	public final fun getLikelyTenths ()I
+	public final fun getMax ()I
+	public final fun getMin ()I
+}
+
+public final class com/ditchoom/buffer/CharWidth$Companion {
+	public final fun getUnbounded ()Lcom/ditchoom/buffer/CharWidth;
+	public final fun getUtf8 ()Lcom/ditchoom/buffer/CharWidth;
+}
+
 public final class com/ditchoom/buffer/CharacterDecodingException : java/lang/Exception {
 	public fun <init> (Ljava/lang/String;I)V
 	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -472,6 +485,13 @@ public final class com/ditchoom/buffer/HexStringKt {
 }
 
 public abstract interface annotation class com/ditchoom/buffer/InternalBufferApi : java/lang/annotation/Annotation {
+}
+
+public final class com/ditchoom/buffer/InvalidCharWidthException : java/lang/IllegalArgumentException {
+	public fun <init> (III)V
+	public final fun getLikelyTenths ()I
+	public final fun getMax ()I
+	public final fun getMin ()I
 }
 
 public class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBuffer, android/os/Parcelable {
@@ -888,10 +908,12 @@ public abstract interface class com/ditchoom/buffer/TextDecoder {
 
 public abstract interface class com/ditchoom/buffer/TextEncoder {
 	public abstract fun encodeInto (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)I
+	public fun getCharWidth ()Lcom/ditchoom/buffer/CharWidth;
 	public fun size (Ljava/lang/CharSequence;)I
 }
 
 public final class com/ditchoom/buffer/TextEncoder$DefaultImpls {
+	public static fun getCharWidth (Lcom/ditchoom/buffer/TextEncoder;)Lcom/ditchoom/buffer/CharWidth;
 	public static fun size (Lcom/ditchoom/buffer/TextEncoder;Ljava/lang/CharSequence;)I
 }
 
@@ -931,6 +953,7 @@ public final class com/ditchoom/buffer/TextOutcome$Malformed : com/ditchoom/buff
 
 public abstract class com/ditchoom/buffer/TextPolicy {
 	public static final field Companion Lcom/ditchoom/buffer/TextPolicy$Companion;
+	public abstract fun getCharWidth ()Lcom/ditchoom/buffer/CharWidth;
 }
 
 public final class com/ditchoom/buffer/TextPolicy$Companion {
@@ -982,6 +1005,7 @@ public final class com/ditchoom/buffer/Utf8 {
 public final class com/ditchoom/buffer/Utf8$Checked : com/ditchoom/buffer/TextPolicy {
 	public static final field INSTANCE Lcom/ditchoom/buffer/Utf8$Checked;
 	public synthetic fun decoded$com_ditchoom_buffer_release (Ljava/lang/String;)Ljava/lang/Object;
+	public fun getCharWidth ()Lcom/ditchoom/buffer/CharWidth;
 	public synthetic fun malformedRead$com_ditchoom_buffer_release (I)Ljava/lang/Object;
 	public synthetic fun malformedWrite$com_ditchoom_buffer_release (I)Ljava/lang/Object;
 	public final fun size (Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/TextOutcome;
@@ -990,6 +1014,7 @@ public final class com/ditchoom/buffer/Utf8$Checked : com/ditchoom/buffer/TextPo
 
 public final class com/ditchoom/buffer/Utf8$Lenient : com/ditchoom/buffer/FluentTextPolicy {
 	public static final field INSTANCE Lcom/ditchoom/buffer/Utf8$Lenient;
+	public fun getCharWidth ()Lcom/ditchoom/buffer/CharWidth;
 	public synthetic fun malformedRead$com_ditchoom_buffer_release (I)Ljava/lang/Object;
 	public synthetic fun malformedWrite$com_ditchoom_buffer_release (I)Ljava/lang/Object;
 	public fun size (Ljava/lang/CharSequence;)I
@@ -997,6 +1022,7 @@ public final class com/ditchoom/buffer/Utf8$Lenient : com/ditchoom/buffer/Fluent
 
 public final class com/ditchoom/buffer/Utf8$Strict : com/ditchoom/buffer/FluentTextPolicy {
 	public static final field INSTANCE Lcom/ditchoom/buffer/Utf8$Strict;
+	public fun getCharWidth ()Lcom/ditchoom/buffer/CharWidth;
 	public synthetic fun malformedRead$com_ditchoom_buffer_release (I)Ljava/lang/Object;
 	public synthetic fun malformedWrite$com_ditchoom_buffer_release (I)Ljava/lang/Object;
 	public fun size (Ljava/lang/CharSequence;)I

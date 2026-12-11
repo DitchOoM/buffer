@@ -14,6 +14,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object BigWirePacketCodec : Codec<BigWirePacket>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigWirePacket {
     val bool = buffer.readByte() != 0.toByte()
     val __batch1Raw = buffer.readInt()

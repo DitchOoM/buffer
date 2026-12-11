@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object V5PubAckReasonCodeCodec : Codec<V5PubAckReasonCode>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5PubAckReasonCode {
     val discriminatorPosition = buffer.position()
     val __discriminator = V5PubAckReasonCodeRawCodec.decode(buffer, context)

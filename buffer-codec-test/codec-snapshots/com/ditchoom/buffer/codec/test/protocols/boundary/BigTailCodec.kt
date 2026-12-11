@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object BigTailCodec : Codec<BigTail>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BigTail {
     val aPrefixRaw = buffer.readShort()
     val aPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) aPrefixRaw else swapBytes(aPrefixRaw)).toUShort().toUInt()

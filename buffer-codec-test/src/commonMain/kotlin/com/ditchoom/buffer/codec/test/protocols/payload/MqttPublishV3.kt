@@ -119,6 +119,8 @@ data class TextPayload(
 ) : Payload
 
 object TextPayloadCodec : Codec<TextPayload> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
@@ -214,6 +216,8 @@ class JpegImage internal constructor(
  * pixel buffer accessor.
  */
 object JpegImageCodec : Codec<JpegImage> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

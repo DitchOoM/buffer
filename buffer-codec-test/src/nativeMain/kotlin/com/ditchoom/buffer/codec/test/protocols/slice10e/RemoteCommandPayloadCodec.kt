@@ -14,6 +14,8 @@ import com.ditchoom.buffer.codec.WireSize
  * impl. See JVM peer for rationale.
  */
 actual object RemoteCommandPayloadCodec : Codec<RemoteCommandPayload> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

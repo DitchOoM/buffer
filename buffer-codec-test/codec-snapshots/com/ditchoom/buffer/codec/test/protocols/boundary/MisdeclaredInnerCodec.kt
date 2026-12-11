@@ -9,6 +9,8 @@ import com.ditchoom.buffer.codec.WireSize
 import kotlin.Int
 
 public object MisdeclaredInnerCodec : Codec<MisdeclaredInner> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MisdeclaredInner {
     val v = MisdeclaredSizeCodec.decode(buffer, context)
     return MisdeclaredInner(v = v)

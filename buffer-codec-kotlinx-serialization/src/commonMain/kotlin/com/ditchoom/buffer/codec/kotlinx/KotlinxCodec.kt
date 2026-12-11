@@ -12,6 +12,7 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
+import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.kotlinxio.asRawSink
 import com.ditchoom.buffer.writeText
 import kotlinx.io.buffered
@@ -93,6 +94,8 @@ public class KotlinxCodec<T>(
     private val serializer: KSerializer<T>,
     private val text: FluentTextPolicy = Utf8.Strict,
 ) : Codec<T> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun encode(
         buffer: WriteBuffer,
         value: T,

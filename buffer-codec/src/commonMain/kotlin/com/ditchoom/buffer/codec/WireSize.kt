@@ -1,6 +1,8 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.CharWidth
+import com.ditchoom.buffer.TextPolicy
 import com.ditchoom.buffer.bytes
 import kotlin.jvm.JvmInline
 
@@ -175,6 +177,9 @@ public value class WireSize private constructor(
     @PublishedApi
     internal fun maxBytes(): Long = (bits ushr MAX_SHIFT) and FIELD_MASK
 
+    /** The maximum in bytes, or -1 when there is none. */
+    internal fun maxOrUnbounded(): Long = maxLong()
+
     /** The maximum in bytes, or [UNBOUNDED]. */
     private fun maxLong(): Long =
         when (tag()) {
@@ -243,14 +248,30 @@ public value class WireSize private constructor(
         }
 
         /**
-         * The UTF-8 size of [chars] UTF-16 code units: from [chars] (all ASCII) to 3 times that, most likely
-         * 1.1 times (the JDK's `averageBytesPerChar` for UTF-8). A negative count throws [NegativeWireSizeException].
+         * The size of [chars] UTF-16 code units under a text of [width] bytes a char: from `chars * min` to
+         * `chars * max` (no maximum when [CharWidth.max] is [Int.MAX_VALUE]), most likely `chars * likelyTenths / 10`.
+         * A negative count throws [NegativeWireSizeException].
          */
-        public fun utf8(chars: Int): WireSize {
+        public fun text(
+            chars: Int,
+            width: CharWidth,
+        ): WireSize {
             if (chars < 0) throw NegativeWireSizeException(chars)
             val n = chars.toLong()
-            return build(n, n * 3, n + n / 10)
+            val max = if (width.max == Int.MAX_VALUE && n > 0) UNBOUNDED else n * width.max
+            return build(n * width.min, max, n * width.likelyTenths / TEN)
         }
+
+        /** The size of [chars] UTF-16 code units under [policy]: [text] with the policy's own [TextPolicy.charWidth]. */
+        public fun text(
+            chars: Int,
+            policy: TextPolicy<*, *>,
+        ): WireSize = text(chars, policy.charWidth)
+
+        /** The UTF-8 size of [chars] code units: [text] with [CharWidth.Utf8], from [chars] (all ASCII) to 3 times that, most likely 1.1 times. */
+        public fun utf8(chars: Int): WireSize = text(chars, CharWidth.Utf8)
+
+        private const val TEN = 10L
 
         private const val FIELD_BITS = 28
         private const val FIELD_MASK = (1L shl FIELD_BITS) - 1

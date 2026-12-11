@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object MqttV5PropertyRequestProblemInformationCodec : Codec<MqttV5Property.RequestProblemInformation>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.RequestProblemInformation {
     val id = MqttV5PropertyId(buffer.readUByte())
     val value = buffer.readUByte()

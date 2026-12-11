@@ -11,6 +11,8 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import kotlin.Int
 
 public object CountNestedEntryListCodec : Codec<CountNestedEntryList> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountNestedEntryList {
     val __entriesCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
     val entries = ArrayList<CountNestedEntry>(__entriesCount.coerceIn(0, 1_024))

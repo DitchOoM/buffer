@@ -12,6 +12,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 internal object InternalCommandPingCodec : Codec<InternalCommand.Ping>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): InternalCommand.Ping {
     val ts = buffer.readLong()
     return InternalCommand.Ping(ts = ts)

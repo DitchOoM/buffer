@@ -17,6 +17,8 @@ import kotlin.Int
 
 public object Issue156ResponseLedStateSetCodec : Codec<Issue156Response.LedStateSet>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Issue156Response.LedStateSet {
     val ledId = buffer.readUByte()
     val duty = buffer.readUShort()

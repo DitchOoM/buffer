@@ -437,6 +437,8 @@ private object FakeTransportError : DatagramCloseReason {
  */
 @OptIn(ExperimentalDatagramApi::class)
 private object WholeStringCodec : Codec<String> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun encode(
         buffer: WriteBuffer,
         value: String,

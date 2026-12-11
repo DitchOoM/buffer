@@ -11,6 +11,8 @@ import com.ditchoom.buffer.codec.declaredFrameBytes
 import kotlin.Int
 
 public object CountTaggedListCodec : Codec<CountTaggedList> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountTaggedList {
     val __tagsCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())
     val tags = ArrayList<CountTaggedEntry>(__tagsCount.coerceIn(0, 1_024))

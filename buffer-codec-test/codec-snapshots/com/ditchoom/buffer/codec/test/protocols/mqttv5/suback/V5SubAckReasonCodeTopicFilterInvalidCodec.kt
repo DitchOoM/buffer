@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5SubAckReasonCodeTopicFilterInvalidCodec : Codec<V5SubAckReasonCode.TopicFilterInvalid>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5SubAckReasonCode.TopicFilterInvalid {
     val id = V5SubAckReasonCodeRaw(buffer.readUByte())
     return V5SubAckReasonCode.TopicFilterInvalid(id = id)

@@ -21,6 +21,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object V5SubscriptionCodec : Codec<V5Subscription>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5Subscription {
     val topicFilterPrefixRaw = buffer.readShort()
     val topicFilterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicFilterPrefixRaw else swapBytes(topicFilterPrefixRaw)).toUShort().toUInt()

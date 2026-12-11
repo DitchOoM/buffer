@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object SimpleGenericFrameStatusCodec : Codec<SimpleGenericFrame.Status>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SimpleGenericFrame.Status {
     val code = buffer.readUByte()
     return SimpleGenericFrame.Status(code = code)

@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.test.protocols.http3
 
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.BoundingLengthCodec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
@@ -28,6 +29,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * share one source of truth; the buffer library itself ships no QUIC encoding.
  */
 object Http3LengthCodec : BoundingLengthCodec<ULong> {
+    override val wireSize: WireSize = WireSize.between(1.bytes, 8.bytes)
+
     /** A QUIC varint is at most 8 bytes (the 62-bit length class). */
     override val maxWireSize: Int = 8
 

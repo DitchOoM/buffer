@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object MqttV3SubAckReturnCodeFailureCodec : Codec<MqttV3SubAckReturnCode.Failure>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV3SubAckReturnCode.Failure {
     buffer.readUByte()
     return MqttV3SubAckReturnCode.Failure

@@ -59,6 +59,8 @@ value class BinaryData(
  * message's codec which walks the prefix in its own `frameSize`.
  */
 object BinaryDataCodec : Codec<BinaryData> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

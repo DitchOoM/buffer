@@ -4,10 +4,28 @@ public final class com/ditchoom/buffer/codec/AsciiStringCodec : com/ditchoom/buf
 	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/String;
 	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
 	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getWireSize-sJ9U0M0 ()J
 	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
 	public fun sizeHint (Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (Ljava/lang/String;)J
 	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 	public fun wireSize-fFbuUVc (Ljava/lang/String;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+}
+
+public abstract interface class com/ditchoom/buffer/codec/BoundedCodec : com/ditchoom/buffer/codec/Codec {
+	public fun getMax-6dmygjs ()J
+}
+
+public final class com/ditchoom/buffer/codec/BoundedCodec$DefaultImpls {
+	public static fun getMax-6dmygjs (Lcom/ditchoom/buffer/codec/BoundedCodec;)J
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/BoundedCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/BoundedCodec;Ljava/lang/Object;)J
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/BoundedCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+}
+
+public final class com/ditchoom/buffer/codec/BoundedCodecKt {
+	public static final fun bounded (Lcom/ditchoom/buffer/codec/Codec;)Lcom/ditchoom/buffer/codec/BoundedCodec;
 }
 
 public abstract interface class com/ditchoom/buffer/codec/BoundingLengthCodec : com/ditchoom/buffer/codec/Codec {
@@ -19,6 +37,7 @@ public abstract interface class com/ditchoom/buffer/codec/BoundingLengthCodec : 
 public final class com/ditchoom/buffer/codec/BoundingLengthCodec$DefaultImpls {
 	public static fun peekLength-OQSauW0 (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;I)J
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;)J
 	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
@@ -27,10 +46,14 @@ public final class com/ditchoom/buffer/codec/BufferFactoryKey : com/ditchoom/buf
 }
 
 public abstract interface class com/ditchoom/buffer/codec/Codec : com/ditchoom/buffer/codec/Decoder, com/ditchoom/buffer/codec/Encoder {
+	public abstract fun getWireSize-sJ9U0M0 ()J
+	public fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/Codec$DefaultImpls {
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;)J
 	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
@@ -92,6 +115,43 @@ public class com/ditchoom/buffer/codec/EncodeException : java/lang/IllegalStateE
 public abstract interface class com/ditchoom/buffer/codec/EncodeKey {
 }
 
+public final class com/ditchoom/buffer/codec/EncodeTooLargeException : java/lang/IllegalStateException {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLimit-6dmygjs ()J
+	public final fun getNeeded-6dmygjs ()J
+}
+
+public final class com/ditchoom/buffer/codec/Encoded {
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/Encoded;
+	public static final fun close-impl (J)V
+	public static final fun copyTo-impl (JLcom/ditchoom/buffer/WriteBuffer;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun fold-impl (JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun forEachLink-impl (JLkotlin/jvm/functions/Function1;)V
+	public static final fun getOwnership-impl (J)Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+	public static final fun getSize-6dmygjs (J)J
+	public static final fun handOff-impl (J)V
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun held-impl (J)Lcom/ditchoom/buffer/pool/ChainedWriteBuffer;
+	public static final fun linkCount-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+	public static final fun use-impl (JLkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+}
+
+public final class com/ditchoom/buffer/codec/Encoded$Ownership : java/lang/Enum {
+	public static final field Consumer Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+	public static final field Encoder Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+	public static final field Released Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+	public static fun values ()[Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+}
+
 public final class com/ditchoom/buffer/codec/EncodedChain : java/lang/AutoCloseable {
 	public final fun buffers ()Ljava/util/List;
 	public fun close ()V
@@ -104,6 +164,22 @@ public final class com/ditchoom/buffer/codec/EncodedChain : java/lang/AutoClosea
 public final class com/ditchoom/buffer/codec/EncodedChainKt {
 	public static final fun encodeToChain (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)Lcom/ditchoom/buffer/codec/EncodedChain;
 	public static synthetic fun encodeToChain$default (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;ILjava/lang/Object;)Lcom/ditchoom/buffer/codec/EncodedChain;
+}
+
+public final class com/ditchoom/buffer/codec/EncodedKt {
+	public static final fun encodeOwned-tsHXRBw (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;J)J
+	public static synthetic fun encodeOwned-tsHXRBw$default (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;JILjava/lang/Object;)J
+	public static final fun getDEFAULT_MESSAGE_BUDGET ()J
+	public static final fun shouldEncodeOffThread-DcPcCfI (J)Z
+}
+
+public final class com/ditchoom/buffer/codec/EncodedOwnershipException : java/lang/IllegalStateException {
+	public fun <init> (Lcom/ditchoom/buffer/codec/Encoded$Ownership;)V
+	public final fun getActual ()Lcom/ditchoom/buffer/codec/Encoded$Ownership;
+}
+
+public final class com/ditchoom/buffer/codec/EncodedReleasedException : java/lang/IllegalStateException {
+	public fun <init> ()V
 }
 
 public final class com/ditchoom/buffer/codec/EncodedSizeMismatchException : com/ditchoom/buffer/codec/EncodeException {
@@ -129,8 +205,114 @@ public final class com/ditchoom/buffer/codec/Encoder$DefaultImpls {
 	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
+public final class com/ditchoom/buffer/codec/Fit {
+	public static final field Companion Lcom/ditchoom/buffer/codec/Fit$Companion;
+	public static final field FIELD_MASK J
+	public static final field MIN_SHIFT I
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/Fit;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun fold-impl (JLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+	public static final fun writtenOrThrow-6dmygjs (J)J
+}
+
+public final class com/ditchoom/buffer/codec/Fit$Companion {
+}
+
+public final class com/ditchoom/buffer/codec/FitKt {
+	public static final fun encodeIfFits (Lcom/ditchoom/buffer/codec/Codec;Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public static synthetic fun encodeIfFits$default (Lcom/ditchoom/buffer/codec/Codec;Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;ILjava/lang/Object;)J
+}
+
+public final class com/ditchoom/buffer/codec/FixedFloatCodec : com/ditchoom/buffer/codec/ScalarCodec {
+	public static final field Companion Lcom/ditchoom/buffer/codec/FixedFloatCodec$Companion;
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getMax-6dmygjs ()J
+	public fun getWireSize-sJ9U0M0 ()J
+	public fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+}
+
+public final class com/ditchoom/buffer/codec/FixedFloatCodec$Companion {
+	public final fun float32 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedFloatCodec;
+	public final fun float64 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedFloatCodec;
+}
+
+public final class com/ditchoom/buffer/codec/FixedIntCodec : com/ditchoom/buffer/codec/IntScalarCodec {
+	public static final field Companion Lcom/ditchoom/buffer/codec/FixedIntCodec$Companion;
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Integer;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;ILcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getMax-6dmygjs ()J
+	public fun getWireSize-sJ9U0M0 ()J
+	public fun intSize (I)I
+	public fun readInt (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun sizeHint (ILcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun sizeOf-D_uQqFU (I)J
+	public synthetic fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (I)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-fFbuUVc (ILcom/ditchoom/buffer/codec/EncodeContext;)J
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public fun writeInt (Lcom/ditchoom/buffer/WriteBuffer;I)V
+}
+
+public final class com/ditchoom/buffer/codec/FixedIntCodec$Companion {
+	public final fun getInt8 ()Lcom/ditchoom/buffer/codec/FixedIntCodec;
+	public final fun getUint8 ()Lcom/ditchoom/buffer/codec/FixedIntCodec;
+	public final fun int16 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedIntCodec;
+	public final fun int24 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedIntCodec;
+	public final fun int32 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedIntCodec;
+	public final fun uint16 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedIntCodec;
+	public final fun uint24 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedIntCodec;
+}
+
+public final class com/ditchoom/buffer/codec/FixedLongCodec : com/ditchoom/buffer/codec/LongScalarCodec {
+	public static final field Companion Lcom/ditchoom/buffer/codec/FixedLongCodec$Companion;
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Long;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;JLcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getMax-6dmygjs ()J
+	public fun getWireSize-sJ9U0M0 ()J
+	public fun longSize (J)I
+	public fun readLong (Lcom/ditchoom/buffer/ReadBuffer;)J
+	public fun sizeHint (JLcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun sizeOf-D_uQqFU (J)J
+	public synthetic fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (J)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-fFbuUVc (JLcom/ditchoom/buffer/codec/EncodeContext;)J
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public fun writeLong (Lcom/ditchoom/buffer/WriteBuffer;J)V
+}
+
+public final class com/ditchoom/buffer/codec/FixedLongCodec$Companion {
+	public final fun int64 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedLongCodec;
+	public final fun uint32 (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/codec/FixedLongCodec;
+}
+
 public final class com/ditchoom/buffer/codec/ForwardCompatibleFactoryKey : com/ditchoom/buffer/codec/DecodeKey {
 	public static final field INSTANCE Lcom/ditchoom/buffer/codec/ForwardCompatibleFactoryKey;
+}
+
+public final class com/ditchoom/buffer/codec/FrameBelowMinimumException : com/ditchoom/buffer/codec/DecodeException {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDeclaredBytes ()J
+	public final fun getMin-6dmygjs ()J
 }
 
 public abstract interface class com/ditchoom/buffer/codec/FrameDetector {
@@ -209,10 +391,95 @@ public final class com/ditchoom/buffer/codec/FramedEncoder {
 	public static synthetic fun encode$default (Lcom/ditchoom/buffer/codec/FramedEncoder;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/BoundingLengthCodec;Lcom/ditchoom/buffer/codec/EncodeContext;ILkotlin/jvm/functions/Function1;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 }
 
+public abstract interface class com/ditchoom/buffer/codec/IntScalarCodec : com/ditchoom/buffer/codec/ScalarCodec {
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Integer;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;ILcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public abstract fun intSize (I)I
+	public abstract fun readInt (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun sizeOf-D_uQqFU (I)J
+	public synthetic fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (I)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public abstract fun writeInt (Lcom/ditchoom/buffer/WriteBuffer;I)V
+}
+
+public final class com/ditchoom/buffer/codec/IntScalarCodec$DefaultImpls {
+	public static fun decode (Lcom/ditchoom/buffer/codec/IntScalarCodec;Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Integer;
+	public static fun encode (Lcom/ditchoom/buffer/codec/IntScalarCodec;Lcom/ditchoom/buffer/WriteBuffer;ILcom/ditchoom/buffer/codec/EncodeContext;)V
+	public static fun getMax-6dmygjs (Lcom/ditchoom/buffer/codec/IntScalarCodec;)J
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/IntScalarCodec;ILcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun sizeOf-D_uQqFU (Lcom/ditchoom/buffer/codec/IntScalarCodec;I)J
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/IntScalarCodec;I)J
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/IntScalarCodec;ILcom/ditchoom/buffer/codec/EncodeContext;)J
+}
+
+public final class com/ditchoom/buffer/codec/InvalidLeb128WidthException : java/lang/IllegalArgumentException {
+	public fun <init> (II)V
+	public final fun getLimit ()I
+	public final fun getMaxBytes ()I
+}
+
 public final class com/ditchoom/buffer/codec/InvalidRepeatCountException : java/lang/IllegalArgumentException {
 	public fun <init> (II)V
 	public final fun getMaxCount ()I
 	public final fun getMinCount ()I
+}
+
+public final class com/ditchoom/buffer/codec/Leb128IntCodec : com/ditchoom/buffer/codec/IntScalarCodec {
+	public fun <init> (I)V
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Integer;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;ILcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getMax-6dmygjs ()J
+	public final fun getMaxBytes ()I
+	public fun getWireSize-sJ9U0M0 ()J
+	public fun intSize (I)I
+	public fun readInt (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun sizeHint (ILcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun sizeOf-D_uQqFU (I)J
+	public synthetic fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (I)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-fFbuUVc (ILcom/ditchoom/buffer/codec/EncodeContext;)J
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public fun writeInt (Lcom/ditchoom/buffer/WriteBuffer;I)V
+}
+
+public final class com/ditchoom/buffer/codec/Leb128LongCodec : com/ditchoom/buffer/codec/LongScalarCodec {
+	public fun <init> (I)V
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Long;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;JLcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getMax-6dmygjs ()J
+	public final fun getMaxBytes ()I
+	public fun getWireSize-sJ9U0M0 ()J
+	public fun longSize (J)I
+	public fun readLong (Lcom/ditchoom/buffer/ReadBuffer;)J
+	public fun sizeHint (JLcom/ditchoom/buffer/codec/EncodeContext;)I
+	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun sizeOf-D_uQqFU (J)J
+	public synthetic fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (J)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-fFbuUVc (JLcom/ditchoom/buffer/codec/EncodeContext;)J
+	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public fun writeLong (Lcom/ditchoom/buffer/WriteBuffer;J)V
+}
+
+public final class com/ditchoom/buffer/codec/Leb128OverlongException : com/ditchoom/buffer/codec/DecodeException {
+	public fun <init> (II)V
+	public final fun getMaxBytes ()I
+}
+
+public final class com/ditchoom/buffer/codec/Leb128ValueException : com/ditchoom/buffer/codec/EncodeException {
+	public fun <init> (JI)V
+	public final fun getMaxBytes ()I
+	public final fun getValue ()J
 }
 
 public final class com/ditchoom/buffer/codec/LengthPrefixOverflowException : com/ditchoom/buffer/codec/EncodeException {
@@ -225,6 +492,30 @@ public final class com/ditchoom/buffer/codec/LengthPrefixedListEncoder {
 	public static final field INSTANCE Lcom/ditchoom/buffer/codec/LengthPrefixedListEncoder;
 	public final fun encode (Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Iterable;Lcom/ditchoom/buffer/codec/Encoder;Lcom/ditchoom/buffer/codec/EncodeContext;I)V
 	public static synthetic fun encode$default (Lcom/ditchoom/buffer/codec/LengthPrefixedListEncoder;Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/codec/Encoder;Ljava/lang/Iterable;Lcom/ditchoom/buffer/codec/Encoder;Lcom/ditchoom/buffer/codec/EncodeContext;IILjava/lang/Object;)V
+}
+
+public abstract interface class com/ditchoom/buffer/codec/LongScalarCodec : com/ditchoom/buffer/codec/ScalarCodec {
+	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Long;
+	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;JLcom/ditchoom/buffer/codec/EncodeContext;)V
+	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public abstract fun longSize (J)I
+	public abstract fun readLong (Lcom/ditchoom/buffer/ReadBuffer;)J
+	public fun sizeOf-D_uQqFU (J)J
+	public synthetic fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (J)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public abstract fun writeLong (Lcom/ditchoom/buffer/WriteBuffer;J)V
+}
+
+public final class com/ditchoom/buffer/codec/LongScalarCodec$DefaultImpls {
+	public static fun decode (Lcom/ditchoom/buffer/codec/LongScalarCodec;Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Long;
+	public static fun encode (Lcom/ditchoom/buffer/codec/LongScalarCodec;Lcom/ditchoom/buffer/WriteBuffer;JLcom/ditchoom/buffer/codec/EncodeContext;)V
+	public static fun getMax-6dmygjs (Lcom/ditchoom/buffer/codec/LongScalarCodec;)J
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/LongScalarCodec;JLcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun sizeOf-D_uQqFU (Lcom/ditchoom/buffer/codec/LongScalarCodec;J)J
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/LongScalarCodec;J)J
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/LongScalarCodec;JLcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/MaxFrameBytesKey : com/ditchoom/buffer/codec/DecodeKey {
@@ -247,8 +538,11 @@ public final class com/ditchoom/buffer/codec/OwnedBytesHandleCodec : com/ditchoo
 	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
 	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)V
 	public synthetic fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getWireSize-sJ9U0M0 ()J
 	public fun sizeHint (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)I
 	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
 	public fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/OwnedBytesHandle;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
@@ -292,10 +586,58 @@ public final class com/ditchoom/buffer/codec/PeekedInteger$Companion {
 	public final fun of-grq-HG0 (J)J
 }
 
+public final class com/ditchoom/buffer/codec/Prepared {
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/codec/Prepared;
+	public static final fun close-impl (J)V
+	public static final fun encoded-bid3oMg (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun forEachLink-impl (JLkotlin/jvm/functions/Function1;)V
+	public static final fun getSize-6dmygjs (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+	public static final fun use-impl (JLkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static final fun writeTo-impl (JLcom/ditchoom/buffer/WriteBuffer;)V
+}
+
+public final class com/ditchoom/buffer/codec/PreparedKt {
+	public static final fun prepare-tsHXRBw (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;J)J
+	public static synthetic fun prepare-tsHXRBw$default (Lcom/ditchoom/buffer/codec/Codec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;JILjava/lang/Object;)J
+}
+
+public final class com/ditchoom/buffer/codec/RangeDecodingKt {
+	public static final fun readFrameWithinRange (Lcom/ditchoom/buffer/codec/Codec;Lcom/ditchoom/buffer/stream/StreamProcessor;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
+	public static synthetic fun readFrameWithinRange$default (Lcom/ditchoom/buffer/codec/Codec;Lcom/ditchoom/buffer/stream/StreamProcessor;Lcom/ditchoom/buffer/codec/DecodeContext;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class com/ditchoom/buffer/codec/RegionPastLimitException : com/ditchoom/buffer/codec/DecodeException {
 	public fun <init> (Ljava/lang/String;III)V
 	public final fun getAvailableBytes ()I
 	public final fun getRegionBytes ()I
+}
+
+public abstract interface class com/ditchoom/buffer/codec/ScalarCodec : com/ditchoom/buffer/codec/BoundedCodec {
+	public abstract fun sizeOf-D_uQqFU (Ljava/lang/Object;)J
+	public fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+}
+
+public final class com/ditchoom/buffer/codec/ScalarCodec$DefaultImpls {
+	public static fun getMax-6dmygjs (Lcom/ditchoom/buffer/codec/ScalarCodec;)J
+	public static fun sizeHint (Lcom/ditchoom/buffer/codec/ScalarCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/ScalarCodec;Ljava/lang/Object;)J
+	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/ScalarCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+}
+
+public final class com/ditchoom/buffer/codec/Signedness : java/lang/Enum {
+	public static final field Signed Lcom/ditchoom/buffer/codec/Signedness;
+	public static final field Unsigned Lcom/ditchoom/buffer/codec/Signedness;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/codec/Signedness;
+	public static fun values ()[Lcom/ditchoom/buffer/codec/Signedness;
 }
 
 public final class com/ditchoom/buffer/codec/StagedParts {
@@ -319,12 +661,24 @@ public abstract interface class com/ditchoom/buffer/codec/TextPolicyProvider {
 	public abstract fun getPolicy ()Lcom/ditchoom/buffer/FluentTextPolicy;
 }
 
+public final class com/ditchoom/buffer/codec/UnboundedCodecException : java/lang/IllegalArgumentException {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMin-6dmygjs ()J
+	public final fun getWireSize-sJ9U0M0 ()J
+}
+
 public final class com/ditchoom/buffer/codec/UnframedCodecException : java/lang/IllegalStateException {
 	public fun <init> (Lcom/ditchoom/buffer/codec/FrameDetector;)V
 	public final fun getDetector ()Lcom/ditchoom/buffer/codec/FrameDetector;
 }
 
-public final class com/ditchoom/buffer/codec/UnsignedVarIntCodec : com/ditchoom/buffer/codec/VariableLengthCodec {
+public final class com/ditchoom/buffer/codec/UnitTooLargeException : java/lang/IllegalStateException {
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getMin-6dmygjs ()J
+	public final fun getRoom-6dmygjs ()J
+}
+
+public final class com/ditchoom/buffer/codec/UnsignedVarIntCodec : com/ditchoom/buffer/codec/BoundedCodec, com/ditchoom/buffer/codec/VariableLengthCodec {
 	public static final field INSTANCE Lcom/ditchoom/buffer/codec/UnsignedVarIntCodec;
 	public static final field MAX_BYTES I
 	public synthetic fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
@@ -334,9 +688,13 @@ public final class com/ditchoom/buffer/codec/UnsignedVarIntCodec : com/ditchoom/
 	public synthetic fun encodedLength (Ljava/lang/Object;)I
 	public fun encodedLength-WZ4Q5Ns (I)I
 	public fun frameSize-OQSauW0 (Lcom/ditchoom/buffer/stream/StreamProcessor;I)J
+	public fun getMax-6dmygjs ()J
+	public fun getWireSize-sJ9U0M0 ()J
 	public fun peekInteger-SNBr1lU (Lcom/ditchoom/buffer/stream/StreamProcessor;I)J
 	public synthetic fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
 	public fun sizeHint-qim9Vi0 (ILcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-FAMSEH0 (I)J
+	public synthetic fun wireSize-aGmBUVs (Ljava/lang/Object;)J
 	public synthetic fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 	public fun wireSize-nZ4qkRU (ILcom/ditchoom/buffer/codec/EncodeContext;)J
 }
@@ -345,12 +703,13 @@ public abstract interface class com/ditchoom/buffer/codec/VariableLengthCodec : 
 	public abstract fun encodedLength (Ljava/lang/Object;)I
 	public abstract fun peekInteger-SNBr1lU (Lcom/ditchoom/buffer/stream/StreamProcessor;I)J
 	public static synthetic fun peekInteger-SNBr1lU$default (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)J
-	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
+	public fun wireSize-aGmBUVs (Ljava/lang/Object;)J
 }
 
 public final class com/ditchoom/buffer/codec/VariableLengthCodec$DefaultImpls {
 	public static synthetic fun peekInteger-SNBr1lU$default (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)J
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;)J
 	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/VariableLengthCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
@@ -359,6 +718,7 @@ public abstract interface class com/ditchoom/buffer/codec/ViewCodec : com/ditcho
 
 public final class com/ditchoom/buffer/codec/ViewCodec$DefaultImpls {
 	public static fun sizeHint (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public static fun wireSize-aGmBUVs (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;)J
 	public static fun wireSize-fFbuUVc (Lcom/ditchoom/buffer/codec/ViewCodec;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
@@ -406,6 +766,8 @@ public final class com/ditchoom/buffer/codec/WireSize$Companion {
 	public final fun exact-aGmBUVs (I)J
 	public final fun exact-tPzEvnY (J)J
 	public final fun getUnknown-sJ9U0M0 ()J
+	public final fun text-fFbuUVc (ILcom/ditchoom/buffer/CharWidth;)J
+	public final fun text-fFbuUVc (ILcom/ditchoom/buffer/TextPolicy;)J
 	public final fun utf8-aGmBUVs (I)J
 }
 

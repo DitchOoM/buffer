@@ -23,6 +23,8 @@ public class SmpGenericFrameCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<SmpGenericFrame<P>>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpGenericFrame<P> {
     val __batch1 = buffer.readLong()
     val op: kotlin.UByte

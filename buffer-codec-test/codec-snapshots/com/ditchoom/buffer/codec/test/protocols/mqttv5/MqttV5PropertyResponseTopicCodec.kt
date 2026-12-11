@@ -22,6 +22,8 @@ import kotlin.Int
 
 public object MqttV5PropertyResponseTopicCodec : Codec<MqttV5Property.ResponseTopic>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.ResponseTopic {
     val id = MqttV5PropertyId(buffer.readUByte())
     val valuePrefixRaw = buffer.readShort()

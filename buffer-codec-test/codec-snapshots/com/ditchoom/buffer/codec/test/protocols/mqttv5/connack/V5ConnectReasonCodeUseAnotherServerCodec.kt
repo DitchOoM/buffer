@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5ConnectReasonCodeUseAnotherServerCodec : Codec<V5ConnectReasonCode.UseAnotherServer>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode.UseAnotherServer {
     val id = V5ConnectReasonCodeRaw(buffer.readUByte())
     return V5ConnectReasonCode.UseAnotherServer(id = id)

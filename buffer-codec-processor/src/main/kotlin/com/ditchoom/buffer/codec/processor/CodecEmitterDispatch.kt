@@ -754,7 +754,7 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                         .withVisibility(shape.visibility)
                 // A framed dispatcher isn't a `Codec` (its encode returns a ReadBuffer), but it
                 // does detect frames — so it binds the one interface it genuinely satisfies.
-                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef))
+                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef)).addUnknownWireSizeRange()
                 if (frames) builder.addSuperinterface(FRAME_DETECTOR_CN)
                 builder.addFunction(buildDispatchDecodeFun(shape))
                 if (framed) {
@@ -789,7 +789,7 @@ internal fun buildDispatchFileSpec(shape: DispatchShape): FileSpec {
                                 .initializer(binding.codecParameterName)
                                 .build(),
                         )
-                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef))
+                if (!framed) builder.addSuperinterface(CODEC_CN.parameterizedBy(parentTypeRef)).addUnknownWireSizeRange()
                 if (frames) builder.addSuperinterface(FRAME_DETECTOR_CN)
                 for (variant in shape.variants) {
                     val ref = variant.codecRef as? VariantCodecRef.GenericInstance ?: continue

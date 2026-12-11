@@ -220,6 +220,7 @@ class RemainingBytesElementTypeValidatorTest {
                 data class TextBody(val text: String) : Payload
 
                 object TextBodyCodec : Codec<TextBody> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): TextBody =
                         TextBody(buffer.readString(buffer.remaining()))
                     override fun encode(buffer: WriteBuffer, value: TextBody, context: EncodeContext) {

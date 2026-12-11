@@ -3,8 +3,10 @@ public final class com/ditchoom/buffer/codec/kotlinx/KotlinxCodec : com/ditchoom
 	public synthetic fun <init> (Lkotlinx/serialization/json/Json;Lkotlinx/serialization/KSerializer;Lcom/ditchoom/buffer/FluentTextPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;)Ljava/lang/Object;
 	public fun encode (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)V
+	public fun getWireSize-sJ9U0M0 ()J
 	public fun sizeHint (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
-	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)I
+	public fun wireSize-aGmBUVs (Ljava/lang/Object;)J
+	public fun wireSize-fFbuUVc (Ljava/lang/Object;Lcom/ditchoom/buffer/codec/EncodeContext;)J
 }
 
 public final class com/ditchoom/buffer/codec/kotlinx/KotlinxDecodeException : com/ditchoom/buffer/codec/DecodeException {

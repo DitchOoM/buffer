@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5SubAckReasonCodeQuotaExceededCodec : Codec<V5SubAckReasonCode.QuotaExceeded>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5SubAckReasonCode.QuotaExceeded {
     val id = V5SubAckReasonCodeRaw(buffer.readUByte())
     return V5SubAckReasonCode.QuotaExceeded(id = id)

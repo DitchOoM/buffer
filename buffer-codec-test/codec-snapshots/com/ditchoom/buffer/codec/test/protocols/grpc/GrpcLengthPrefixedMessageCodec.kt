@@ -19,6 +19,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object GrpcLengthPrefixedMessageCodec : Codec<GrpcLengthPrefixedMessage>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): GrpcLengthPrefixedMessage {
     val compressedFlag = buffer.readUByte()
     val messagePrefixRaw = buffer.readInt()

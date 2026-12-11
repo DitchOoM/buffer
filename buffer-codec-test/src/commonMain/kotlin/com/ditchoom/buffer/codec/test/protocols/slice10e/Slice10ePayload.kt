@@ -122,6 +122,8 @@ data class RemoteCommandPayload(
  * lockdown plan, no intermediate `ByteArray`.
  */
 internal object RemoteCommandPayloadCodecImpl : Codec<RemoteCommandPayload> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5UnsubAckReasonCodeNoSubscriptionExistedCodec : Codec<V5UnsubAckReasonCode.NoSubscriptionExisted>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5UnsubAckReasonCode.NoSubscriptionExisted {
     val id = V5UnsubAckReasonCodeRaw(buffer.readUByte())
     return V5UnsubAckReasonCode.NoSubscriptionExisted(id = id)

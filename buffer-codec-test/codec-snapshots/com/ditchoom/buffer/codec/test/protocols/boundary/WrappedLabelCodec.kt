@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object WrappedLabelCodec : Codec<WrappedLabel>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WrappedLabel {
     val labelPrefixRaw = buffer.readShort()
     val labelPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) labelPrefixRaw else swapBytes(labelPrefixRaw)).toUShort().toUInt()

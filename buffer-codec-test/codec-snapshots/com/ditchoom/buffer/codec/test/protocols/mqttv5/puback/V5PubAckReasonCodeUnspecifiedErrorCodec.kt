@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5PubAckReasonCodeUnspecifiedErrorCodec : Codec<V5PubAckReasonCode.UnspecifiedError>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5PubAckReasonCode.UnspecifiedError {
     val id = V5PubAckReasonCodeRaw(buffer.readUByte())
     return V5PubAckReasonCode.UnspecifiedError(id = id)

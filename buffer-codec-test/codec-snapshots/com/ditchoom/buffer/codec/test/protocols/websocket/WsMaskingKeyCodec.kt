@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object WsMaskingKeyCodec : Codec<WsMaskingKey>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsMaskingKey {
     val raw = buffer.readUInt()
     return WsMaskingKey(raw = raw)

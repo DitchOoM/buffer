@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5SubAckReasonCodeImplementationSpecificErrorCodec : Codec<V5SubAckReasonCode.ImplementationSpecificError>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5SubAckReasonCode.ImplementationSpecificError {
     val id = V5SubAckReasonCodeRaw(buffer.readUByte())
     return V5SubAckReasonCode.ImplementationSpecificError(id = id)

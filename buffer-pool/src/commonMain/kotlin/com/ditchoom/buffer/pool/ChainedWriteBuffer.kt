@@ -191,6 +191,16 @@ class ChainedWriteBuffer(
 
     /** Ends the value. Writes are refused until [release] or [resetForWrite]. */
     fun seal(): ChainSeal {
+        endValue()
+        val written = position()
+        return if (written > maxBytes) ChainSeal.TooLarge(written, maxBytes) else ChainSeal.Fits(written, linkCount())
+    }
+
+    /**
+     * [seal] without a result object, for a caller that must not allocate: afterwards [position] is the bytes written
+     * (past [maxBytes] means too large, and the excess was counted, not kept) and [runCount] the contiguous runs.
+     */
+    fun endValue() {
         if (depth != 0) throw ChainStateException.PrefixOpen(depth)
         if (phase == Phase.Patching) position(patchEnd)
         if (phase == Phase.Writing) {
@@ -198,9 +208,10 @@ class ChainedWriteBuffer(
             if (segments > 0) segEnd[segments - 1] = pos
             end = pos // every further write reaches advance(), which refuses it
         }
-        val written = position()
-        return if (written > maxBytes) ChainSeal.TooLarge(written, maxBytes) else ChainSeal.Fits(written, linkCount())
     }
+
+    /** How many contiguous runs [forEachLink] lends once the value is ended. */
+    fun runCount(): Int = linkCount()
 
     /** Empties the chain, keeping its first link for the next value and returning the rest. */
     override fun resetForWrite() {

@@ -27,6 +27,8 @@ import kotlin.String
 import kotlin.UShort
 
 public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpFrameWithTrailer {
     val payloadLength = buffer.readUShort()
     val payloadBytes = payloadLength.toInt()

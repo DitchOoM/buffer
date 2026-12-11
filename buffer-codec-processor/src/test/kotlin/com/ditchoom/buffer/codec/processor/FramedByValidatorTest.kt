@@ -41,6 +41,7 @@ class FramedByValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 
                 object MyLengthCodec : BoundingLengthCodec<UInt> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override val maxWireSize: Int = 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt = buffer.readInt().toUInt()
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
@@ -82,6 +83,7 @@ class FramedByValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 
                 object PlainUIntCodec : Codec<UInt> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt = buffer.readInt().toUInt()
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
                         buffer.writeInt(value.toInt())
@@ -119,6 +121,7 @@ class FramedByValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 
                 object MyCodec : BoundingLengthCodec<UInt> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override val maxWireSize: Int = 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt = buffer.readInt().toUInt()
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
@@ -161,6 +164,7 @@ class FramedByValidatorTest {
                 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 
                 object MyCodec : BoundingLengthCodec<UInt> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override val maxWireSize: Int = 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt = buffer.readInt().toUInt()
                     override fun encode(buffer: WriteBuffer, value: UInt, context: EncodeContext) {
@@ -409,6 +413,7 @@ class FramedByValidatorTest {
         val BOUNDING_CODEC =
             """
             object MyCodec : BoundingLengthCodec<UInt> {
+                override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                 override val maxWireSize: Int = 4
                 override fun decode(buffer: ReadBuffer, context: DecodeContext): UInt =
                     buffer.readInt().toUInt()

@@ -33,6 +33,8 @@ value class SlicePayload(
 ) : Payload
 
 object SlicePayloadCodec : Codec<SlicePayload> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

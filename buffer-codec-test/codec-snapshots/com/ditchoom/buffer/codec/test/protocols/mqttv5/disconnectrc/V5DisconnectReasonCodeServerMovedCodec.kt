@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5DisconnectReasonCodeServerMovedCodec : Codec<V5DisconnectReasonCode.ServerMoved>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode.ServerMoved {
     val id = V5DisconnectReasonCodeRaw(buffer.readUByte())
     return V5DisconnectReasonCode.ServerMoved(id = id)

@@ -17,6 +17,8 @@ import kotlin.Int
 
 public object MqttV5PropertySessionExpiryIntervalCodec : Codec<MqttV5Property.SessionExpiryInterval>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property.SessionExpiryInterval {
     val id = MqttV5PropertyId(buffer.readUByte())
     val secondsRaw = buffer.readInt()

@@ -22,6 +22,8 @@ import com.ditchoom.buffer.writeUShort
 import kotlin.Int
 
 public object RemoteHeaderCodec : Codec<RemoteHeader>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemoteHeader {
     val payloadLength = buffer.readUShort()
     val flags = buffer.readUByte()

@@ -23,6 +23,8 @@ import com.ditchoom.buffer.writeUInt
 
 /** Contract violation on purpose: declares 3 bytes, encode writes 4. */
 object MisdeclaredSizeCodec : Codec<UInt> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
@@ -44,6 +46,8 @@ object MisdeclaredSizeCodec : Codec<UInt> {
 
 /** Honest twin: declares 4 bytes, encode writes 4. */
 object HonestSizeCodec : Codec<UInt> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

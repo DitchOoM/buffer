@@ -13,6 +13,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import kotlin.Int
 
 public object DispatchVarintUnionMixedCodec : Codec<DispatchVarintUnion.Mixed>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DispatchVarintUnion.Mixed {
     val v = QuicVarintCodec.decode(buffer, context)
     val flag = buffer.readByte() != 0.toByte()

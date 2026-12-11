@@ -17,6 +17,8 @@ import com.ditchoom.buffer.writeText
 import kotlin.Int
 
 public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LengthFromValueClassId {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val len: kotlin.UByte

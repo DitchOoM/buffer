@@ -102,16 +102,46 @@ interface FrameDetector {
 }
 
 /**
- * Convenience union of [Encoder] and [Decoder].
+ * Convenience union of [Encoder] and [Decoder], with what it knows about its encoded size.
  *
  * Send-only consumers can implement just [Encoder]; receive-only consumers
  * just [Decoder] or [SuspendingDecoder]. A codec that also frames a stream
  * implements [FrameDetector] too. Generated code emits whichever subset the
  * consumer's per-field path-reachability requires.
+ *
+ * ## Size
+ *
+ * [wireSize] is the range of the *type*: every value encodes inside it. It is abstract, so a codec
+ * always says what it knows (a codec that knows nothing says [WireSize.Unknown]). `wireSize(value)`
+ * narrows it to one value and must be O(1): it may read a length or a flag, never scan text or
+ * compress. The range drives both directions: an encoder sizes its first link and runs the
+ * [encodeIfFits] check from it, and a decoder waits for [WireSize.min] bytes before trying and
+ * rejects a declared length past the maximum before buffering anything ([readFrameWithinRange]).
+ *
+ * ## Where encoding runs
+ *
+ * Encoding is the caller's work, never the connection's: the connection's loop only takes finished
+ * links and sends them. A small [WireSize.exact] or bounded value is encoded in place, where a thread
+ * hop costs more than the encode; an open-ended value, or one larger than a link, is encoded on a
+ * worker. [shouldEncodeOffThread] makes that call from the range. No dispatcher lives in this module.
  */
 interface Codec<T> :
     Encoder<T>,
-    Decoder<T>
+    Decoder<T> {
+    /** What every value of [T] encodes to: a range, known without a value. */
+    val wireSize: WireSize
+
+    /**
+     * What [value] encodes to: inside [wireSize], narrower when the value says more (an absent optional
+     * field is exact 0). O(1): reads lengths and flags, never scans text or compresses. Defaults to [wireSize].
+     */
+    fun wireSize(value: T): WireSize = wireSize
+
+    override fun wireSize(
+        value: T,
+        context: EncodeContext,
+    ): WireSize = wireSize(value)
+}
 
 /**
  * Marker interface for self-contained typed payload slot types.

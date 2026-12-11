@@ -93,6 +93,7 @@ class ProtocolMessagePayloadValidatorTest {
                 data class OpaqueBlob(val bytes: ByteArray) : Payload
 
                 object OpaqueBlobCodec : Codec<OpaqueBlob> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): OpaqueBlob =
                         OpaqueBlob(buffer.readByteArray(buffer.remaining()))
                     override fun encode(buffer: WriteBuffer, value: OpaqueBlob, context: EncodeContext) {
@@ -238,6 +239,7 @@ class ProtocolMessagePayloadValidatorTest {
                 value class Blob(val bytes: ByteArray) : Payload
 
                 object BlobCodec : Codec<Blob> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Blob =
                         Blob(buffer.readByteArray(buffer.remaining()))
                     override fun encode(buffer: WriteBuffer, value: Blob, context: EncodeContext) {
@@ -349,6 +351,7 @@ class ProtocolMessagePayloadValidatorTest {
                 data class Dimensions(val width: UShort, val height: UShort) : Payload
 
                 object DimensionsCodec : Codec<Dimensions> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Dimensions =
                         Dimensions(buffer.readUShort(), buffer.readUShort())
                     override fun encode(buffer: WriteBuffer, value: Dimensions, context: EncodeContext) {
@@ -394,6 +397,7 @@ class ProtocolMessagePayloadValidatorTest {
                 data class TextPayload(val text: String) : Payload
 
                 object TextCodec : Codec<TextPayload> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): TextPayload =
                         TextPayload(buffer.readString(buffer.remaining()))
                     override fun encode(buffer: WriteBuffer, value: TextPayload, context: EncodeContext) {
@@ -442,6 +446,7 @@ class ProtocolMessagePayloadValidatorTest {
                 }
 
                 object EventCodec : Codec<Event> {
+                    override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.Unknown // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): Event = Event.Tick(0u)
                     override fun encode(buffer: WriteBuffer, value: Event, context: EncodeContext) {}
                     override fun wireSize(value: Event, context: EncodeContext): WireSize = WireSize.exact(4)

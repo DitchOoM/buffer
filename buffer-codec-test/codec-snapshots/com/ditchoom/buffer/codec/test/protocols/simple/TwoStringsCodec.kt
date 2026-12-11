@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object TwoStringsCodec : Codec<TwoStrings>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TwoStrings {
     val firstPrefixRaw = buffer.readShort()
     val firstPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) firstPrefixRaw else swapBytes(firstPrefixRaw)).toUShort().toUInt()

@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5ConnectReasonCodeMalformedPacketCodec : Codec<V5ConnectReasonCode.MalformedPacket>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode.MalformedPacket {
     val id = V5ConnectReasonCodeRaw(buffer.readUByte())
     return V5ConnectReasonCode.MalformedPacket(id = id)

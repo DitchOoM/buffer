@@ -22,6 +22,8 @@ import com.ditchoom.buffer.readBytes
  * when the decoded value outlives the frame buffer.
  */
 object RawBytesCodec : ViewCodec<ReadBuffer> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

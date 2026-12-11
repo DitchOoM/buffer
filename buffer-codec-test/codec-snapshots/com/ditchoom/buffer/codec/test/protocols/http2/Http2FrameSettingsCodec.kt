@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUInt
 import kotlin.Int
 
 public object Http2FrameSettingsCodec : Codec<Http2Frame.Settings>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame.Settings {
     val headerRaw = buffer.readInt()
     val header = Http2LengthAndType((if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) headerRaw else swapBytes(headerRaw)).toUInt())

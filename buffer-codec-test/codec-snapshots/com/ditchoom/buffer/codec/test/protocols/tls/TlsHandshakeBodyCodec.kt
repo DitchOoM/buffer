@@ -13,6 +13,8 @@ import kotlin.Int
 import kotlin.UShort
 
 public object TlsHandshakeBodyCodec : Codec<TlsHandshakeBody> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TlsHandshakeBody {
     val legacyVersionRaw = buffer.readShort()
     val legacyVersion = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) legacyVersionRaw else swapBytes(legacyVersionRaw)).toUShort()

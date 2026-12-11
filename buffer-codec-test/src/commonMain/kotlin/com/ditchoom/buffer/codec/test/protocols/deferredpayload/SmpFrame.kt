@@ -108,6 +108,8 @@ data class SmpFrameWithTrailer(
  * than silently desynchronising; [ShortReadFrame] is the vector.
  */
 object ShortReadPayloadCodec : Codec<TextPayload> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

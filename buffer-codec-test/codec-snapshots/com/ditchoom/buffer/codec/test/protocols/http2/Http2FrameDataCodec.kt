@@ -20,6 +20,8 @@ import kotlin.UByte
 public class Http2FrameDataCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<Http2Frame.Data<P>> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame.Data<P> {
     val headerRaw = buffer.readInt()
     val header = Http2LengthAndType((if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) headerRaw else swapBytes(headerRaw)).toUInt())

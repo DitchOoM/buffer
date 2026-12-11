@@ -16,6 +16,8 @@ import kotlin.Int
 import kotlin.UInt
 
 public object SandwichBatchCodec : Codec<SandwichBatch>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SandwichBatch {
     val __batch1Raw = buffer.readInt()
     val __batch1 = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch1Raw else swapBytes(__batch1Raw)

@@ -14,6 +14,8 @@ import com.ditchoom.buffer.swapBytes
 import kotlin.Int
 
 public object Http2SettingCodec : Codec<Http2Setting>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Setting {
     val identifierRaw = buffer.readShort()
     val identifier = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) identifierRaw else swapBytes(identifierRaw)).toUShort()

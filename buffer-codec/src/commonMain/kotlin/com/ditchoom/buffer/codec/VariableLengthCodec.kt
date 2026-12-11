@@ -44,8 +44,5 @@ interface VariableLengthCodec<T> :
         baseOffset: Int = 0,
     ): PeekedInteger
 
-    override fun wireSize(
-        value: T,
-        context: EncodeContext,
-    ): WireSize = WireSize.exact(encodedLength(value))
+    override fun wireSize(value: T): WireSize = WireSize.exact(encodedLength(value))
 }

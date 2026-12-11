@@ -15,6 +15,8 @@ import kotlin.Int
 
 public object V5PubAckReasonCodeNotAuthorizedCodec : Codec<V5PubAckReasonCode.NotAuthorized>,
     FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5PubAckReasonCode.NotAuthorized {
     val id = V5PubAckReasonCodeRaw(buffer.readUByte())
     return V5PubAckReasonCode.NotAuthorized(id = id)

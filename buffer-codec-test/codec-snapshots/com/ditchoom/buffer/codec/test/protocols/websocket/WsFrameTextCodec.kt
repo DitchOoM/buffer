@@ -20,6 +20,8 @@ import kotlin.UShort
 public class WsFrameTextCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<WsFrame.Text<P>> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrame.Text<P> {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val byte1: com.ditchoom.buffer.codec.test.protocols.websocket.FrameHeaderByte1

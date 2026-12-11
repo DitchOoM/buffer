@@ -15,6 +15,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object CommandPayloadSetRgbStateCodec : Codec<CommandPayload.SetRgbState>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CommandPayload.SetRgbState {
     val __batch1 = buffer.readShort().toInt() and 0xFFFF
     val r: kotlin.UByte

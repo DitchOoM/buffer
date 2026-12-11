@@ -16,6 +16,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object BoundaryHostCodec : Codec<BoundaryHost> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BoundaryHost {
     val hostPrefixRaw = buffer.readShort()
     val hostPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) hostPrefixRaw else swapBytes(hostPrefixRaw)).toUShort().toUInt()

@@ -19,6 +19,8 @@ import kotlin.UByte
 import kotlin.UShort
 
 public object SmpFrameCodec : Codec<SmpFrame>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SmpFrame {
     val __batch1 = buffer.readLong()
     val op: kotlin.UByte

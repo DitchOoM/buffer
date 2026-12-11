@@ -16,6 +16,8 @@ import kotlin.UByte
 public class SimpleGenericFrameCommandCodec<P : Payload>(
   private val payloadCodec: Codec<P>,
 ) : Codec<SimpleGenericFrame.Command<P>> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SimpleGenericFrame.Command<P> {
     val counter = buffer.readUByte()
     val payload = payloadCodec.decode(buffer, context)

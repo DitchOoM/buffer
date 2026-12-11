@@ -11,6 +11,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object DeviceStateCodec : Codec<DeviceState> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): DeviceState {
     val deviceId = buffer.readUByte()
     val connection = ConnectionStatusCodec.decode(buffer, context)

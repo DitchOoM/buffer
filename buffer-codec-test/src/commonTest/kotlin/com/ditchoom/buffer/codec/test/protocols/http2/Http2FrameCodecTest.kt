@@ -631,6 +631,8 @@ internal data class Http2BinaryPayload(
 }
 
 internal object Http2BinaryPayloadCodec : Codec<Http2BinaryPayload> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
@@ -660,6 +662,8 @@ internal data class Http2OpaquePayload(
 ) : Payload
 
 internal object Http2OpaquePayloadCodec : Codec<Http2OpaquePayload> {
+    override val wireSize: WireSize = WireSize.Unknown // phase 4
+
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,

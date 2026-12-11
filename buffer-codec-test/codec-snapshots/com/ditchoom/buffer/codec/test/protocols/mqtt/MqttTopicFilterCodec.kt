@@ -21,6 +21,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttTopicFilterCodec : Codec<MqttTopicFilter>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttTopicFilter {
     val filterPrefixRaw = buffer.readShort()
     val filterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) filterPrefixRaw else swapBytes(filterPrefixRaw)).toUShort().toUInt()

@@ -13,6 +13,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object CountFixedListCodec : Codec<CountFixedList> {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): CountFixedList {
     val id = buffer.readUByte()
     val __pointsCount = declaredFrameBytes(0, UnsignedVarIntCodec.decode(buffer, context).toLong())

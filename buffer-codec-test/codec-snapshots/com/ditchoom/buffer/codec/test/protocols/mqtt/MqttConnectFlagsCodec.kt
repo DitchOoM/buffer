@@ -14,6 +14,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object MqttConnectFlagsCodec : Codec<MqttConnectFlags>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttConnectFlags {
     val raw = buffer.readUByte()
     return MqttConnectFlags(raw = raw)

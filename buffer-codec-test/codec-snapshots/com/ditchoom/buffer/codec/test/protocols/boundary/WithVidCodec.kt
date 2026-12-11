@@ -20,6 +20,8 @@ import com.ditchoom.buffer.writeUByte
 import kotlin.Int
 
 public object WithVidCodec : Codec<WithVid>, FrameDetector {
+  override val wireSize: WireSize = WireSize.Unknown
+
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WithVid {
     val padPrefixRaw = buffer.readShort()
     val padPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) padPrefixRaw else swapBytes(padPrefixRaw)).toUShort().toUInt()
