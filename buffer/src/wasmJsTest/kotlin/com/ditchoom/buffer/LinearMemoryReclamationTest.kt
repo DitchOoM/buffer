@@ -253,7 +253,7 @@ class LinearMemoryReclamationTest {
         val size = sizeClass(12)
         val pool =
             com.ditchoom.buffer.pool
-                .BufferPool(defaultBufferSize = size)
+                .BufferPool(defaultBufferSize = size.bytes)
         val factory = BufferFactory.Default.withPooling(pool)
         repeat(WARMUP) { factory.allocate(size.bytes).also { it.writeByte(1) }.freeNativeMemory() }
         val afterWarm = watermark()

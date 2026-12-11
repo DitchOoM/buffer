@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteArrayBuffer
 import com.ditchoom.buffer.ByteOrder
@@ -52,7 +53,7 @@ open class WasmAllocatorBenchmark {
     /** Allocate, touch, release — the shape `use { }` produces. Release rewinds the bump pointer. */
     @Benchmark
     fun allocateAndReleaseLifo(): Int {
-        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         buffer.writeInt(SENTINEL_VALUE)
         buffer.freeNativeMemory()
         return buffer.capacity
@@ -64,8 +65,8 @@ open class WasmAllocatorBenchmark {
      */
     @Benchmark
     fun allocateAndReleaseViaFreeList(): Int {
-        val first = BufferFactory.Default.allocate(BUFFER_SIZE)
-        val second = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val first = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
+        val second = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         first.writeInt(SENTINEL_VALUE)
         second.writeInt(SENTINEL_VALUE)
         first.freeNativeMemory() // pinned below `second` — parked on the free list
@@ -79,8 +80,8 @@ open class WasmAllocatorBenchmark {
      */
     @Benchmark
     fun allocateAndReleaseViaFreeListLarge(): Int {
-        val first = BufferFactory.Default.allocate(LARGE_SIZE)
-        val second = BufferFactory.Default.allocate(LARGE_SIZE)
+        val first = BufferFactory.Default.allocate(LARGE_SIZE.bytes)
+        val second = BufferFactory.Default.allocate(LARGE_SIZE.bytes)
         first.writeInt(SENTINEL_VALUE)
         second.writeInt(SENTINEL_VALUE)
         first.freeNativeMemory()
@@ -97,7 +98,7 @@ open class WasmAllocatorBenchmark {
             setup()
         }
         leaked++
-        val buffer: PlatformBuffer = BufferFactory.Default.allocate(BUFFER_SIZE)
+        val buffer: PlatformBuffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes)
         buffer.writeInt(SENTINEL_VALUE)
         return buffer.capacity
     }
