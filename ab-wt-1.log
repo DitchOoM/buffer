@@ -1,0 +1,2482 @@
+
+> Configure project :buffer
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+w: ⚠️ Native task 'macosX64Test' is disabled
+Task 'macosX64Test' for target 'macos_x64' cannot run on the current host (macos_arm64).
+Reason: tests can only run on macos_x64
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+w: ⚠️ Native task 'iosX64Test' is disabled
+Task 'iosX64Test' for target 'ios_x64' cannot run on the current host (macos-aarch64).
+Reason: architecture mismatch - target requires X64, current host is ARM64
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+w: ⚠️ Native task 'watchosX64Test' is disabled
+Task 'watchosX64Test' for target 'watchos_x64' cannot run on the current host (macos-aarch64).
+Reason: architecture mismatch - target requires X64, current host is ARM64
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+w: ⚠️ Native task 'tvosX64Test' is disabled
+Task 'tvosX64Test' for target 'tvos_x64' cannot run on the current host (macos-aarch64).
+Reason: architecture mismatch - target requires X64, current host is ARM64
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+
+> Configure project :buffer-1brc
+w: ⚠️ Native task 'linuxX64Test' is disabled
+Task 'linuxX64Test' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: tests can only run on linux_x64
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+w: ⚠️ Native task 'runDebugExecutableLinuxX64' is disabled
+Task 'runDebugExecutableLinuxX64' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: executable can only run on linux_x64
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+w: ⚠️ Native task 'runReleaseExecutableLinuxX64' is disabled
+Task 'runReleaseExecutableLinuxX64' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: executable can only run on linux_x64
+Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
+
+
+> Configure project :buffer-codec
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-codec-kotlinx-serialization
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-compression
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-crypto
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-flow
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-kotlinx-io
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-ktor
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-okio
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-pool
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-secure
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-sqldelight
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Configure project :buffer-text
+w: ⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+Solution: Please use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.
+See https://kotl.in/gradle/agp-new-kmp for more details.
+
+
+> Task :buffer-codec-processor:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-test:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec-bench:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec-schema:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-bench:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-test:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-processor:processResources UP-TO-DATE
+> Task :buffer-codec-bench:generateProtoc UP-TO-DATE
+> Task :buffer:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer:compileJava11KotlinJvm UP-TO-DATE
+> Task :buffer-codec-schema:compileKotlin UP-TO-DATE
+> Task :buffer-codec-schema:compileJava NO-SOURCE
+> Task :buffer-codec-schema:processResources NO-SOURCE
+> Task :buffer-codec-schema:classes UP-TO-DATE
+> Task :buffer-codec-schema:jar UP-TO-DATE
+> Task :buffer:compileKotlinJvm UP-TO-DATE
+> Task :buffer:compileJvmMainJava NO-SOURCE
+> Task :buffer:jvmProcessResources NO-SOURCE
+> Task :buffer:processJvmMainResources SKIPPED
+> Task :buffer:jvmMainClasses UP-TO-DATE
+> Task :buffer-codec-bench:generateWire UP-TO-DATE
+> Task :buffer:compileJava21KotlinJvm UP-TO-DATE
+> Task :buffer:compileJvmJava11Java NO-SOURCE
+> Task :buffer:compileJvmJava21Java NO-SOURCE
+> Task :buffer:jvmJava11ProcessResources NO-SOURCE
+> Task :buffer:processJvmJava11Resources SKIPPED
+> Task :buffer:jvmJava11Classes UP-TO-DATE
+> Task :buffer:jvmJava21ProcessResources NO-SOURCE
+> Task :buffer:processJvmJava21Resources SKIPPED
+> Task :buffer:jvmJava21Classes UP-TO-DATE
+> Task :buffer:jvmJar UP-TO-DATE
+> Task :buffer:cinteropSimdMacosArm64 UP-TO-DATE
+> Task :buffer:transformCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileCommonMainKotlinMetadata UP-TO-DATE
+> Task :buffer:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer:metadataCommonMainClasses UP-TO-DATE
+> Task :buffer:transformJvmCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer:transformNonJvmMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileNonJvmMainKotlinMetadata UP-TO-DATE
+> Task :buffer:transformWebMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileWebMainKotlinMetadata UP-TO-DATE
+> Task :buffer:generateProjectStructureMetadata UP-TO-DATE
+> Task :buffer:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer:metadataJvmCommonMainClasses UP-TO-DATE
+> Task :buffer:metadataNonJvmMainProcessResources NO-SOURCE
+> Task :buffer:metadataNonJvmMainClasses UP-TO-DATE
+> Task :buffer:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer:metadataWebMainClasses UP-TO-DATE
+> Task :buffer:allMetadataJar UP-TO-DATE
+> Task :buffer:cinteropSimdIosArm64 UP-TO-DATE
+> Task :buffer:cinteropSimdIosSimulatorArm64 UP-TO-DATE
+> Task :buffer:cinteropSimdIosX64 UP-TO-DATE
+> Task :buffer:cinteropSimdMacosX64 UP-TO-DATE
+> Task :buffer:cinteropSimdTvosArm64 UP-TO-DATE
+> Task :buffer:cinteropSimdTvosSimulatorArm64 UP-TO-DATE
+> Task :buffer:cinteropSimdTvosX64 UP-TO-DATE
+> Task :buffer:cinteropSimdWatchosArm64 UP-TO-DATE
+> Task :buffer:cinteropSimdWatchosDeviceArm64 UP-TO-DATE
+> Task :buffer:cinteropSimdWatchosSimulatorArm64 UP-TO-DATE
+> Task :buffer:cinteropSimdWatchosX64 UP-TO-DATE
+> Task :buffer:commonizeNativeDistribution UP-TO-DATE
+> Task :buffer:downloadKotlinNativeDistribution UP-TO-DATE
+> Task :buffer:commonizeCInterop UP-TO-DATE
+> Task :buffer:transformNativeMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer:transformNativeMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileNativeMainKotlinMetadata UP-TO-DATE
+> Task :buffer:metadataNativeMainProcessResources NO-SOURCE
+> Task :buffer:metadataNativeMainClasses UP-TO-DATE
+> Task :buffer:transformAppleMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer:transformAppleMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileAppleMainKotlinMetadata UP-TO-DATE
+> Task :buffer:metadataAppleMainProcessResources NO-SOURCE
+> Task :buffer:metadataAppleMainClasses UP-TO-DATE
+> Task :buffer:transformAppleLp64MainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer:transformAppleLp64MainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileAppleLp64MainKotlinMetadata NO-SOURCE
+> Task :buffer:transformIosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer:transformIosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileIosMainKotlinMetadata NO-SOURCE
+> Task :buffer:transformMacosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer:transformMacosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileMacosMainKotlinMetadata NO-SOURCE
+> Task :buffer:transformTvosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer:transformTvosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileTvosMainKotlinMetadata NO-SOURCE
+> Task :buffer:transformWatchosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer:transformWatchosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer:compileWatchosMainKotlinMetadata NO-SOURCE
+> Task :buffer:metadataAppleLp64MainProcessResources NO-SOURCE
+> Task :buffer:metadataAppleLp64MainClasses UP-TO-DATE
+> Task :buffer:metadataIosMainProcessResources NO-SOURCE
+> Task :buffer:metadataIosMainClasses UP-TO-DATE
+> Task :buffer:metadataMacosMainProcessResources NO-SOURCE
+> Task :buffer:metadataMacosMainClasses UP-TO-DATE
+> Task :buffer:metadataTvosMainProcessResources NO-SOURCE
+> Task :buffer:metadataTvosMainClasses UP-TO-DATE
+> Task :buffer:metadataWatchosMainProcessResources NO-SOURCE
+> Task :buffer:metadataWatchosMainClasses UP-TO-DATE
+> Task :buffer:exportCommonSourceSetsMetadataLocationsForMetadataApiElements UP-TO-DATE
+> Task :buffer:iosArm64MetadataElements UP-TO-DATE
+> Task :buffer:iosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer:iosX64MetadataElements UP-TO-DATE
+> Task :buffer:macosArm64MetadataElements UP-TO-DATE
+> Task :buffer:macosX64MetadataElements UP-TO-DATE
+> Task :buffer:tvosArm64MetadataElements UP-TO-DATE
+> Task :buffer:tvosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer:tvosX64MetadataElements UP-TO-DATE
+> Task :buffer:watchosArm64MetadataElements UP-TO-DATE
+> Task :buffer:watchosDeviceArm64MetadataElements UP-TO-DATE
+> Task :buffer:watchosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer:watchosX64MetadataElements UP-TO-DATE
+> Task :buffer:exportRootPublicationCoordinatesForMetadataApiElements UP-TO-DATE
+> Task :buffer-pool:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-text:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-pool:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-okio:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-okio:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-kotlinx-io:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-text:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-kotlinx-io:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-pool:compileKotlinJvm UP-TO-DATE
+> Task :buffer-okio:compileKotlinJvm UP-TO-DATE
+> Task :buffer-pool:compileJvmMainJava NO-SOURCE
+> Task :buffer-kotlinx-io:compileKotlinJvm UP-TO-DATE
+> Task :buffer-pool:jvmProcessResources NO-SOURCE
+> Task :buffer-okio:compileJvmMainJava NO-SOURCE
+> Task :buffer-text:transformCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:processJvmMainResources SKIPPED
+> Task :buffer-pool:jvmMainClasses UP-TO-DATE
+> Task :buffer-kotlinx-io:compileJvmMainJava NO-SOURCE
+> Task :buffer-okio:jvmProcessResources NO-SOURCE
+> Task :buffer-pool:jvmJar UP-TO-DATE
+> Task :buffer-kotlinx-io:jvmProcessResources NO-SOURCE
+> Task :buffer-okio:processJvmMainResources SKIPPED
+> Task :buffer-okio:jvmMainClasses UP-TO-DATE
+> Task :buffer-okio:jvmJar UP-TO-DATE
+> Task :buffer-kotlinx-io:processJvmMainResources SKIPPED
+> Task :buffer-kotlinx-io:jvmMainClasses UP-TO-DATE
+> Task :buffer-kotlinx-io:jvmJar UP-TO-DATE
+> Task :buffer-text:compileCommonMainKotlinMetadata UP-TO-DATE
+> Task :buffer-pool:transformCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataCommonMainClasses UP-TO-DATE
+> Task :buffer-text:transformJvmCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileCommonMainKotlinMetadata UP-TO-DATE
+> Task :buffer-text:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer-pool:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataCommonMainClasses UP-TO-DATE
+> Task :buffer-text:transformWebMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformJvmCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer-text:compileWebMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:transformWebMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileWebMainKotlinMetadata NO-SOURCE
+> Task :buffer-text:generateProjectStructureMetadata UP-TO-DATE
+> Task :buffer-text:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataJvmCommonMainClasses UP-TO-DATE
+> Task :buffer-text:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataWebMainClasses UP-TO-DATE
+> Task :buffer-text:allMetadataJar UP-TO-DATE
+> Task :buffer-pool:generateProjectStructureMetadata UP-TO-DATE
+> Task :buffer-pool:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataJvmCommonMainClasses UP-TO-DATE
+> Task :buffer-pool:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataWebMainClasses UP-TO-DATE
+> Task :buffer-pool:allMetadataJar UP-TO-DATE
+> Task :buffer-text:commonizeNativeDistribution UP-TO-DATE
+> Task :buffer-pool:commonizeNativeDistribution UP-TO-DATE
+> Task :buffer-text:transformNativeMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformNativeMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:transformNativeMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformNativeMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:compileNativeMainKotlinMetadata NO-SOURCE
+> Task :buffer-text:metadataNativeMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataNativeMainClasses UP-TO-DATE
+> Task :buffer-text:transformAppleMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:transformAppleMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileNativeMainKotlinMetadata UP-TO-DATE
+> Task :buffer-pool:metadataNativeMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataNativeMainClasses UP-TO-DATE
+> Task :buffer-pool:transformAppleMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformAppleMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileAppleMainKotlinMetadata NO-SOURCE
+> Task :buffer-text:compileAppleMainKotlinMetadata UP-TO-DATE
+> Task :buffer-pool:metadataAppleMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataAppleMainClasses UP-TO-DATE
+> Task :buffer-text:metadataAppleMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataAppleMainClasses UP-TO-DATE
+> Task :buffer-pool:transformIosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:transformAppleLp64MainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformIosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:transformAppleLp64MainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileIosMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:transformMacosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformMacosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileMacosMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:transformTvosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformTvosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:compileAppleLp64MainKotlinMetadata UP-TO-DATE
+> Task :buffer-pool:compileTvosMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:transformWatchosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:transformIosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:transformWatchosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-text:transformIosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:compileWatchosMainKotlinMetadata NO-SOURCE
+> Task :buffer-text:compileIosMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:metadataIosMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataIosMainClasses UP-TO-DATE
+> Task :buffer-pool:metadataMacosMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataMacosMainClasses UP-TO-DATE
+> Task :buffer-pool:metadataTvosMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataTvosMainClasses UP-TO-DATE
+> Task :buffer-pool:metadataWatchosMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataWatchosMainClasses UP-TO-DATE
+> Task :buffer-text:transformMacosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:exportCommonSourceSetsMetadataLocationsForMetadataApiElements UP-TO-DATE
+> Task :buffer-pool:iosArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:transformMacosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:iosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-pool:iosX64MetadataElements UP-TO-DATE
+> Task :buffer-pool:macosArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:compileMacosMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:macosX64MetadataElements UP-TO-DATE
+> Task :buffer-pool:tvosArm64MetadataElements UP-TO-DATE
+> Task :buffer-pool:tvosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:transformTvosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:tvosX64MetadataElements UP-TO-DATE
+> Task :buffer-pool:watchosArm64MetadataElements UP-TO-DATE
+> Task :buffer-pool:watchosDeviceArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:transformTvosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-pool:watchosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:compileTvosMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:watchosX64MetadataElements UP-TO-DATE
+> Task :buffer-pool:exportRootPublicationCoordinatesForMetadataApiElements UP-TO-DATE
+> Task :buffer-text:transformWatchosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-text:transformWatchosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec-kotlinx-serialization:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec-kotlinx-serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-text:compileWatchosMainKotlinMetadata NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:jvmProcessResources NO-SOURCE
+> Task :buffer-text:metadataAppleLp64MainProcessResources NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:processJvmMainResources SKIPPED
+> Task :buffer-text:metadataAppleLp64MainClasses UP-TO-DATE
+> Task :buffer-text:metadataIosMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataIosMainClasses UP-TO-DATE
+> Task :buffer-text:metadataMacosMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataMacosMainClasses UP-TO-DATE
+> Task :buffer-text:metadataTvosMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataTvosMainClasses UP-TO-DATE
+> Task :buffer-text:metadataWatchosMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataWatchosMainClasses UP-TO-DATE
+> Task :buffer-text:exportCommonSourceSetsMetadataLocationsForMetadataApiElements UP-TO-DATE
+> Task :buffer-codec:compileKotlinJvm UP-TO-DATE
+> Task :buffer-codec:compileJvmMainJava NO-SOURCE
+> Task :buffer-codec:jvmProcessResources NO-SOURCE
+> Task :buffer-codec:processJvmMainResources SKIPPED
+> Task :buffer-codec:jvmMainClasses UP-TO-DATE
+> Task :buffer-text:iosArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:iosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:jvmJar UP-TO-DATE
+> Task :buffer-text:iosX64MetadataElements UP-TO-DATE
+> Task :buffer-text:macosArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:macosX64MetadataElements UP-TO-DATE
+> Task :buffer-text:tvosArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:tvosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:tvosX64MetadataElements UP-TO-DATE
+> Task :buffer-text:watchosArm64MetadataElements UP-TO-DATE
+> Task :buffer-text:watchosDeviceArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec-kotlinx-serialization:compileKotlinJvm UP-TO-DATE
+> Task :buffer-text:watchosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec-kotlinx-serialization:compileJvmMainJava NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:jvmMainClasses UP-TO-DATE
+> Task :buffer-text:watchosX64MetadataElements UP-TO-DATE
+> Task :buffer-codec-kotlinx-serialization:jvmJar UP-TO-DATE
+> Task :buffer-codec-processor:compileKotlin UP-TO-DATE
+> Task :buffer-codec-processor:compileJava NO-SOURCE
+> Task :buffer-codec-processor:classes UP-TO-DATE
+> Task :buffer-codec-processor:jar UP-TO-DATE
+> Task :buffer-text:compileKotlinJvm UP-TO-DATE
+> Task :buffer-text:compileJvmMainJava NO-SOURCE
+> Task :buffer-text:jvmProcessResources NO-SOURCE
+> Task :buffer-text:processJvmMainResources SKIPPED
+> Task :buffer-text:jvmMainClasses UP-TO-DATE
+> Task :buffer-text:jvmJar UP-TO-DATE
+> Task :buffer-codec:transformCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileCommonMainKotlinMetadata UP-TO-DATE
+> Task :buffer-codec:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataCommonMainClasses UP-TO-DATE
+> Task :buffer-codec:transformJvmCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer-codec:transformWebMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileWebMainKotlinMetadata NO-SOURCE
+> Task :buffer-codec:generateProjectStructureMetadata UP-TO-DATE
+> Task :buffer-codec:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataJvmCommonMainClasses UP-TO-DATE
+> Task :buffer-codec:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataWebMainClasses UP-TO-DATE
+> Task :buffer-codec:allMetadataJar UP-TO-DATE
+> Task :buffer-codec:commonizeNativeDistribution UP-TO-DATE
+> Task :buffer-codec:transformNativeMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:transformNativeMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileNativeMainKotlinMetadata UP-TO-DATE
+> Task :buffer-codec:metadataNativeMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataNativeMainClasses UP-TO-DATE
+> Task :buffer-codec:transformAppleMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:transformAppleMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileAppleMainKotlinMetadata NO-SOURCE
+> Task :buffer-codec:metadataAppleMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataAppleMainClasses UP-TO-DATE
+> Task :buffer-codec:transformIosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:transformIosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileIosMainKotlinMetadata NO-SOURCE
+> Task :buffer-codec:transformMacosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:transformMacosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileMacosMainKotlinMetadata NO-SOURCE
+> Task :buffer-codec:transformTvosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:transformTvosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileTvosMainKotlinMetadata NO-SOURCE
+> Task :buffer-codec:transformWatchosMainCInteropDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:transformWatchosMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec:compileWatchosMainKotlinMetadata NO-SOURCE
+> Task :buffer-codec:metadataIosMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataIosMainClasses UP-TO-DATE
+> Task :buffer-codec:metadataMacosMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataMacosMainClasses UP-TO-DATE
+> Task :buffer-codec:metadataTvosMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataTvosMainClasses UP-TO-DATE
+> Task :buffer-codec:metadataWatchosMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataWatchosMainClasses UP-TO-DATE
+> Task :buffer-codec:exportCommonSourceSetsMetadataLocationsForMetadataApiElements UP-TO-DATE
+> Task :buffer-codec:iosArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:iosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:iosX64MetadataElements UP-TO-DATE
+> Task :buffer-codec:macosArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:macosX64MetadataElements UP-TO-DATE
+> Task :buffer-codec:tvosArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:tvosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:tvosX64MetadataElements UP-TO-DATE
+> Task :buffer-codec:watchosArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:watchosDeviceArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:watchosSimulatorArm64MetadataElements UP-TO-DATE
+> Task :buffer-codec:watchosX64MetadataElements UP-TO-DATE
+> Task :buffer-codec-test:transformCommonMainDependenciesMetadata UP-TO-DATE
+> Task :buffer-codec-test:kspCommonMainKotlinMetadata UP-TO-DATE
+> Task :buffer-codec-test:kspKotlinJvm UP-TO-DATE
+> Task :buffer-codec-test:compileKotlinJvm UP-TO-DATE
+> Task :buffer-codec-test:compileJvmMainJava NO-SOURCE
+> Task :buffer-codec-test:jvmProcessResources NO-SOURCE
+> Task :buffer-codec-test:processJvmMainResources SKIPPED
+> Task :buffer-codec-test:jvmMainClasses UP-TO-DATE
+> Task :buffer-codec-test:jvmJar UP-TO-DATE
+> Task :buffer-codec-bench:kspKotlinJvm UP-TO-DATE
+> Task :buffer-codec-bench:compileKotlinJvm UP-TO-DATE
+> Task :buffer-codec-bench:compileJvmMainJava UP-TO-DATE
+> Task :buffer-codec-bench:jvmProcessResources UP-TO-DATE
+> Task :buffer-codec-bench:processJvmMainResources SKIPPED
+> Task :buffer-codec-bench:jvmMainClasses UP-TO-DATE
+> Task :buffer-codec-bench:jvmJar UP-TO-DATE
+> Task :buffer-codec-bench:kspBenchmarkKotlinJvm UP-TO-DATE
+> Task :buffer-codec-bench:compileBenchmarkKotlinJvm UP-TO-DATE
+> Task :buffer-codec-bench:compileJvmBenchmarkJava NO-SOURCE
+> Task :buffer-codec-bench:jvmBenchmarkProcessResources NO-SOURCE
+> Task :buffer-codec-bench:processJvmBenchmarkResources SKIPPED
+> Task :buffer-codec-bench:jvmBenchmarkClasses UP-TO-DATE
+> Task :buffer-codec-bench:jvmBenchmarkBenchmarkGenerate UP-TO-DATE
+> Task :buffer-codec-bench:jvmBenchmarkBenchmarkCompile UP-TO-DATE
+> Task :buffer-codec-bench:jvmBenchmarkBenchmarkJar UP-TO-DATE
+
+> Task :buffer-codec-bench:jmh
+# WARNING: JMH lock is ignored by user request, make sure no other JMH instances are running
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = PUBLISH_16, text = ASCII)
+
+# Run progress: 0.00% complete, ETA 00:03:36
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/ASCII: 68 B/msg, buffer=FfmAutoBuffer
+56.568 ns/op
+# Warmup Iteration   2: 48.576 ns/op
+Iteration   1: 48.492 ns/op
+                 gc.alloc.rate:      7393.622 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           6.000 counts
+                 gc.time:            7.000 ms
+
+Iteration   2: 48.369 ns/op
+                 gc.alloc.rate:      7412.400 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           6.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   3: 48.788 ns/op
+                 gc.alloc.rate:      7348.694 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           6.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   4: 48.712 ns/op
+                 gc.alloc.rate:      7360.340 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           7.000 counts
+                 gc.time:            6.000 ms
+
+
+# Run progress: 2.78% complete, ETA 00:03:39
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/ASCII: 68 B/msg, buffer=FfmAutoBuffer
+56.767 ns/op
+# Warmup Iteration   2: 48.599 ns/op
+Iteration   1: 48.481 ns/op
+                 gc.alloc.rate:      7395.602 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           6.000 counts
+                 gc.time:            7.000 ms
+
+Iteration   2: 48.152 ns/op
+                 gc.alloc.rate:      7445.854 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           6.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   3: 48.396 ns/op
+                 gc.alloc.rate:      7408.492 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           7.000 counts
+                 gc.time:            6.000 ms
+
+Iteration   4: 48.331 ns/op
+                 gc.alloc.rate:      7418.533 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           6.000 counts
+                 gc.time:            5.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  48.465 ±(99.9%) 0.394 ns/op [Average]
+  (min, avg, max) = (48.152, 48.465, 48.788), stdev = 0.206
+  CI (99.9%): [48.072, 48.859] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  7397.942 ±(99.9%) 60.043 MB/sec [Average]
+  (min, avg, max) = (7348.694, 7397.942, 7445.854), stdev = 31.404
+  CI (99.9%): [7337.899, 7457.985] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  376.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (376.000, 376.000, 376.000), stdev = 0.001
+  CI (99.9%): [376.000, 376.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  50.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (6.000, 6.250, 7.000), stdev = 0.463
+  CI (99.9%): [50.000, 50.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  45.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (4.000, 5.625, 7.000), stdev = 1.061
+  CI (99.9%): [45.000, 45.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = PUBLISH_16, text = CJK)
+
+# Run progress: 5.56% complete, ETA 00:03:32
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/CJK: 71 B/msg, buffer=FfmAutoBuffer
+73.852 ns/op
+# Warmup Iteration   2: 63.294 ns/op
+Iteration   1: 63.526 ns/op
+                 gc.alloc.rate:      6124.378 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            8.000 ms
+
+Iteration   2: 63.299 ns/op
+                 gc.alloc.rate:      6146.232 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   3: 63.132 ns/op
+                 gc.alloc.rate:      6161.996 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   4: 63.080 ns/op
+                 gc.alloc.rate:      6167.606 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           6.000 counts
+                 gc.time:            4.000 ms
+
+
+# Run progress: 8.33% complete, ETA 00:03:26
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/CJK: 71 B/msg, buffer=FfmAutoBuffer
+72.964 ns/op
+# Warmup Iteration   2: 63.823 ns/op
+Iteration   1: 63.733 ns/op
+                 gc.alloc.rate:      6104.427 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            8.000 ms
+
+Iteration   2: 63.293 ns/op
+                 gc.alloc.rate:      6146.597 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   3: 63.447 ns/op
+                 gc.alloc.rate:      6131.894 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   4: 63.437 ns/op
+                 gc.alloc.rate:      6132.842 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            4.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  63.368 ±(99.9%) 0.408 ns/op [Average]
+  (min, avg, max) = (63.080, 63.368, 63.733), stdev = 0.213
+  CI (99.9%): [62.960, 63.776] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  6139.496 ±(99.9%) 39.268 MB/sec [Average]
+  (min, avg, max) = (6104.427, 6139.496, 6167.606), stdev = 20.538
+  CI (99.9%): [6100.229, 6178.764] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  408.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (408.000, 408.000, 408.000), stdev = 0.001
+  CI (99.9%): [408.000, 408.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  41.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (5.000, 5.125, 6.000), stdev = 0.354
+  CI (99.9%): [41.000, 41.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  42.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (4.000, 5.250, 8.000), stdev = 1.753
+  CI (99.9%): [42.000, 42.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = PUBLISH_1K, text = ASCII)
+
+# Run progress: 11.11% complete, ETA 00:03:20
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/ASCII: 1077 B/msg, buffer=FfmAutoBuffer
+71.464 ns/op
+# Warmup Iteration   2: 50.717 ns/op
+Iteration   1: 49.477 ns/op
+                 gc.alloc.rate:      7246.584 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   2: 49.440 ns/op
+                 gc.alloc.rate:      7251.912 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   3: 49.429 ns/op
+                 gc.alloc.rate:      7253.525 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   4: 49.582 ns/op
+                 gc.alloc.rate:      7231.245 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+
+# Run progress: 13.89% complete, ETA 00:03:13
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/ASCII: 1077 B/msg, buffer=FfmAutoBuffer
+69.753 ns/op
+# Warmup Iteration   2: 50.749 ns/op
+Iteration   1: 49.432 ns/op
+                 gc.alloc.rate:      7253.213 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   2: 49.369 ns/op
+                 gc.alloc.rate:      7262.358 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   3: 49.528 ns/op
+                 gc.alloc.rate:      7239.093 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   4: 49.482 ns/op
+                 gc.alloc.rate:      7245.900 MB/sec
+                 gc.alloc.rate.norm: 376.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  49.467 ±(99.9%) 0.126 ns/op [Average]
+  (min, avg, max) = (49.369, 49.467, 49.582), stdev = 0.066
+  CI (99.9%): [49.342, 49.593] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  7247.979 ±(99.9%) 18.362 MB/sec [Average]
+  (min, avg, max) = (7231.245, 7247.979, 7262.358), stdev = 9.604
+  CI (99.9%): [7229.616, 7266.341] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  376.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (376.000, 376.000, 376.000), stdev = 0.001
+  CI (99.9%): [376.000, 376.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  25.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (3.000, 3.125, 4.000), stdev = 0.354
+  CI (99.9%): [25.000, 25.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  23.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (2.000, 2.875, 3.000), stdev = 0.354
+  CI (99.9%): [23.000, 23.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = PUBLISH_1K, text = CJK)
+
+# Run progress: 16.67% complete, ETA 00:03:07
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/CJK: 1080 B/msg, buffer=FfmAutoBuffer
+86.343 ns/op
+# Warmup Iteration   2: 65.499 ns/op
+Iteration   1: 63.198 ns/op
+                 gc.alloc.rate:      6156.091 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   2: 63.478 ns/op
+                 gc.alloc.rate:      6128.910 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           2.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   3: 63.816 ns/op
+                 gc.alloc.rate:      6096.496 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   4: 63.497 ns/op
+                 gc.alloc.rate:      6127.145 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            2.000 ms
+
+
+# Run progress: 19.44% complete, ETA 00:03:01
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/CJK: 1080 B/msg, buffer=FfmAutoBuffer
+87.389 ns/op
+# Warmup Iteration   2: 65.980 ns/op
+Iteration   1: 63.281 ns/op
+                 gc.alloc.rate:      6148.055 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           2.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   2: 63.314 ns/op
+                 gc.alloc.rate:      6144.746 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   3: 63.416 ns/op
+                 gc.alloc.rate:      6134.921 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   4: 63.272 ns/op
+                 gc.alloc.rate:      6148.887 MB/sec
+                 gc.alloc.rate.norm: 408.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  63.409 ±(99.9%) 0.373 ns/op [Average]
+  (min, avg, max) = (63.198, 63.409, 63.816), stdev = 0.195
+  CI (99.9%): [63.036, 63.782] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  6135.656 ±(99.9%) 35.995 MB/sec [Average]
+  (min, avg, max) = (6096.496, 6135.656, 6156.091), stdev = 18.826
+  CI (99.9%): [6099.661, 6171.651] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  408.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (408.000, 408.000, 408.000), stdev = 0.001
+  CI (99.9%): [408.000, 408.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  22.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (2.000, 2.750, 3.000), stdev = 0.463
+  CI (99.9%): [22.000, 22.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  20.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (2.000, 2.500, 3.000), stdev = 0.535
+  CI (99.9%): [20.000, 20.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = CONNECT, text = ASCII)
+
+# Run progress: 22.22% complete, ETA 00:02:55
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/ASCII: 115 B/msg, buffer=FfmAutoBuffer
+115.295 ns/op
+# Warmup Iteration   2: 96.834 ns/op
+Iteration   1: 101.753 ns/op
+                 gc.alloc.rate:      5472.869 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            8.000 ms
+
+Iteration   2: 96.444 ns/op
+                 gc.alloc.rate:      5774.103 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   3: 96.093 ns/op
+                 gc.alloc.rate:      5795.226 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            3.000 ms
+
+Iteration   4: 98.015 ns/op
+                 gc.alloc.rate:      5681.584 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            3.000 ms
+
+
+# Run progress: 25.00% complete, ETA 00:02:49
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/ASCII: 115 B/msg, buffer=FfmAutoBuffer
+118.231 ns/op
+# Warmup Iteration   2: 109.395 ns/op
+Iteration   1: 99.309 ns/op
+                 gc.alloc.rate:      5607.555 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            6.000 ms
+
+Iteration   2: 98.501 ns/op
+                 gc.alloc.rate:      5653.313 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            7.000 ms
+
+Iteration   3: 96.870 ns/op
+                 gc.alloc.rate:      5748.777 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   4: 97.040 ns/op
+                 gc.alloc.rate:      5738.713 MB/sec
+                 gc.alloc.rate.norm: 584.001 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            3.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  98.003 ±(99.9%) 3.563 ns/op [Average]
+  (min, avg, max) = (96.093, 98.003, 101.753), stdev = 1.863
+  CI (99.9%): [94.440, 101.566] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  5684.017 ±(99.9%) 203.178 MB/sec [Average]
+  (min, avg, max) = (5472.869, 5684.017, 5795.226), stdev = 106.266
+  CI (99.9%): [5480.840, 5887.195] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  584.001 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (584.001, 584.001, 584.001), stdev = 0.001
+  CI (99.9%): [584.001, 584.001] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  28.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (3.000, 3.500, 4.000), stdev = 0.535
+  CI (99.9%): [28.000, 28.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  37.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (2.000, 4.625, 8.000), stdev = 2.200
+  CI (99.9%): [37.000, 37.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = CONNECT, text = CJK)
+
+# Run progress: 27.78% complete, ETA 00:02:42
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/CJK: 123 B/msg, buffer=FfmAutoBuffer
+159.778 ns/op
+# Warmup Iteration   2: 120.926 ns/op
+Iteration   1: 123.362 ns/op
+                 gc.alloc.rate:      5132.590 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            8.000 ms
+
+Iteration   2: 121.385 ns/op
+                 gc.alloc.rate:      5216.151 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            7.000 ms
+
+Iteration   3: 120.868 ns/op
+                 gc.alloc.rate:      5238.512 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   4: 121.094 ns/op
+                 gc.alloc.rate:      5228.732 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           5.000 counts
+                 gc.time:            4.000 ms
+
+
+# Run progress: 30.56% complete, ETA 00:02:36
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/CJK: 123 B/msg, buffer=FfmAutoBuffer
+148.867 ns/op
+# Warmup Iteration   2: 114.022 ns/op
+Iteration   1: 121.518 ns/op
+                 gc.alloc.rate:      5210.485 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            6.000 ms
+
+Iteration   2: 113.521 ns/op
+                 gc.alloc.rate:      5577.479 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            6.000 ms
+
+Iteration   3: 113.284 ns/op
+                 gc.alloc.rate:      5589.021 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   4: 113.378 ns/op
+                 gc.alloc.rate:      5584.581 MB/sec
+                 gc.alloc.rate.norm: 664.001 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            3.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  118.551 ±(99.9%) 8.291 ns/op [Average]
+  (min, avg, max) = (113.284, 118.551, 123.362), stdev = 4.336
+  CI (99.9%): [110.260, 126.842] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  5347.194 ±(99.9%) 379.396 MB/sec [Average]
+  (min, avg, max) = (5132.590, 5347.194, 5589.021), stdev = 198.432
+  CI (99.9%): [4967.798, 5726.590] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  664.001 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (664.001, 664.001, 664.001), stdev = 0.001
+  CI (99.9%): [664.001, 664.001] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  33.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (3.000, 4.125, 5.000), stdev = 0.641
+  CI (99.9%): [33.000, 33.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  42.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (3.000, 5.250, 8.000), stdev = 1.753
+  CI (99.9%): [42.000, 42.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = PUBACK, text = ASCII)
+
+# Run progress: 33.33% complete, ETA 00:02:30
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/ASCII: 4 B/msg, buffer=FfmAutoBuffer
+4.691 ns/op
+# Warmup Iteration   2: 4.098 ns/op
+Iteration   1: 4.095 ns/op
+                 gc.alloc.rate:      3726.003 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   2: 4.081 ns/op
+                 gc.alloc.rate:      3738.103 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   3: 4.096 ns/op
+                 gc.alloc.rate:      3725.151 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   4: 4.083 ns/op
+                 gc.alloc.rate:      3737.026 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            2.000 ms
+
+
+# Run progress: 36.11% complete, ETA 00:02:23
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/ASCII: 4 B/msg, buffer=FfmAutoBuffer
+4.693 ns/op
+# Warmup Iteration   2: 4.100 ns/op
+Iteration   1: 4.092 ns/op
+                 gc.alloc.rate:      3728.550 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   2: 4.094 ns/op
+                 gc.alloc.rate:      3726.162 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   3: 4.173 ns/op
+                 gc.alloc.rate:      3656.058 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   4: 4.093 ns/op
+                 gc.alloc.rate:      3727.699 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            4.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  4.101 ±(99.9%) 0.057 ns/op [Average]
+  (min, avg, max) = (4.081, 4.101, 4.173), stdev = 0.030
+  CI (99.9%): [4.044, 4.158] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  3720.594 ±(99.9%) 50.773 MB/sec [Average]
+  (min, avg, max) = (3656.058, 3720.594, 3738.103), stdev = 26.555
+  CI (99.9%): [3669.821, 3771.367] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  16.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (16.000, 16.000, 16.000), stdev = 0.001
+  CI (99.9%): [16.000, 16.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  26.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (3.000, 3.250, 4.000), stdev = 0.463
+  CI (99.9%): [26.000, 26.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  33.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (2.000, 4.125, 5.000), stdev = 0.991
+  CI (99.9%): [33.000, 33.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.decodeHand
+# Parameters: (kind = PUBACK, text = CJK)
+
+# Run progress: 38.89% complete, ETA 00:02:17
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/CJK: 4 B/msg, buffer=FfmAutoBuffer
+4.787 ns/op
+# Warmup Iteration   2: 4.106 ns/op
+Iteration   1: 4.125 ns/op
+                 gc.alloc.rate:      3698.640 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   2: 4.096 ns/op
+                 gc.alloc.rate:      3725.171 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   3: 4.090 ns/op
+                 gc.alloc.rate:      3730.014 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   4: 4.086 ns/op
+                 gc.alloc.rate:      3733.625 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            3.000 ms
+
+
+# Run progress: 41.67% complete, ETA 00:02:11
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/CJK: 4 B/msg, buffer=FfmAutoBuffer
+4.732 ns/op
+# Warmup Iteration   2: 4.087 ns/op
+Iteration   1: 4.104 ns/op
+                 gc.alloc.rate:      3718.000 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   2: 4.079 ns/op
+                 gc.alloc.rate:      3740.352 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            5.000 ms
+
+Iteration   3: 4.092 ns/op
+                 gc.alloc.rate:      3728.618 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           3.000 counts
+                 gc.time:            4.000 ms
+
+Iteration   4: 4.092 ns/op
+                 gc.alloc.rate:      3728.542 MB/sec
+                 gc.alloc.rate.norm: 16.000 B/op
+                 gc.count:           4.000 counts
+                 gc.time:            3.000 ms
+
+
+
+Result "bench.MqttBenchmark.decodeHand":
+  4.095 ±(99.9%) 0.026 ns/op [Average]
+  (min, avg, max) = (4.079, 4.095, 4.125), stdev = 0.014
+  CI (99.9%): [4.069, 4.122] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate":
+  3725.370 ±(99.9%) 24.007 MB/sec [Average]
+  (min, avg, max) = (3698.640, 3725.370, 3740.352), stdev = 12.556
+  CI (99.9%): [3701.363, 3749.377] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.alloc.rate.norm":
+  16.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (16.000, 16.000, 16.000), stdev = 0.001
+  CI (99.9%): [16.000, 16.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.count":
+  26.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (3.000, 3.250, 4.000), stdev = 0.463
+  CI (99.9%): [26.000, 26.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.decodeHand:gc.time":
+  32.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (3.000, 4.000, 5.000), stdev = 0.756
+  CI (99.9%): [32.000, 32.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = PUBLISH_16, text = ASCII)
+
+# Run progress: 44.44% complete, ETA 00:02:04
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/ASCII: 68 B/msg, buffer=FfmAutoBuffer
+44.712 ns/op
+# Warmup Iteration   2: 43.996 ns/op
+Iteration   1: 43.684 ns/op
+                 gc.alloc.rate:      523.895 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   2: 43.019 ns/op
+                 gc.alloc.rate:      531.990 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 43.642 ns/op
+                 gc.alloc.rate:      524.389 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 42.770 ns/op
+                 gc.alloc.rate:      535.091 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            1.000 ms
+
+
+# Run progress: 47.22% complete, ETA 00:01:58
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/ASCII: 68 B/msg, buffer=FfmAutoBuffer
+44.353 ns/op
+# Warmup Iteration   2: 43.364 ns/op
+Iteration   1: 43.247 ns/op
+                 gc.alloc.rate:      529.187 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   2: 42.474 ns/op
+                 gc.alloc.rate:      538.767 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 43.097 ns/op
+                 gc.alloc.rate:      531.005 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            1.000 ms
+
+Iteration   4: 41.752 ns/op
+                 gc.alloc.rate:      548.144 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  42.961 ±(99.9%) 1.215 ns/op [Average]
+  (min, avg, max) = (41.752, 42.961, 43.684), stdev = 0.635
+  CI (99.9%): [41.746, 44.176] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  532.808 ±(99.9%) 15.215 MB/sec [Average]
+  (min, avg, max) = (523.895, 532.808, 548.144), stdev = 7.958
+  CI (99.9%): [517.594, 548.023] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  24.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (24.000, 24.000, 24.000), stdev = 0.001
+  CI (99.9%): [24.000, 24.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  4.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (≈ 0, 0.500, 1.000), stdev = 0.535
+  CI (99.9%): [4.000, 4.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.time":
+  6.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (≈ 0, 0.750, 2.000), stdev = 0.886
+  CI (99.9%): [6.000, 6.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = PUBLISH_16, text = CJK)
+
+# Run progress: 50.00% complete, ETA 00:01:52
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/CJK: 71 B/msg, buffer=FfmAutoBuffer
+56.623 ns/op
+# Warmup Iteration   2: 54.773 ns/op
+Iteration   1: 54.877 ns/op
+                 gc.alloc.rate:      417.025 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 53.936 ns/op
+                 gc.alloc.rate:      424.310 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   3: 54.099 ns/op
+                 gc.alloc.rate:      423.031 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 54.939 ns/op
+                 gc.alloc.rate:      416.571 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+
+# Run progress: 52.78% complete, ETA 00:01:46
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_16/CJK: 71 B/msg, buffer=FfmAutoBuffer
+58.286 ns/op
+# Warmup Iteration   2: 57.482 ns/op
+Iteration   1: 57.718 ns/op
+                 gc.alloc.rate:      396.513 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 57.603 ns/op
+                 gc.alloc.rate:      397.302 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            2.000 ms
+
+Iteration   3: 56.536 ns/op
+                 gc.alloc.rate:      404.782 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 56.992 ns/op
+                 gc.alloc.rate:      401.564 MB/sec
+                 gc.alloc.rate.norm: 24.000 B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  55.838 ±(99.9%) 2.966 ns/op [Average]
+  (min, avg, max) = (53.936, 55.838, 57.718), stdev = 1.551
+  CI (99.9%): [52.872, 58.803] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  410.137 ±(99.9%) 21.782 MB/sec [Average]
+  (min, avg, max) = (396.513, 410.137, 424.310), stdev = 11.392
+  CI (99.9%): [388.355, 431.919] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  24.000 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (24.000, 24.000, 24.000), stdev = 0.001
+  CI (99.9%): [24.000, 24.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  2.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (≈ 0, 0.250, 1.000), stdev = 0.463
+  CI (99.9%): [2.000, 2.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.time":
+  4.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (≈ 0, 0.500, 2.000), stdev = 0.926
+  CI (99.9%): [4.000, 4.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = PUBLISH_1K, text = ASCII)
+
+# Run progress: 55.56% complete, ETA 00:01:39
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/ASCII: 1077 B/msg, buffer=FfmAutoBuffer
+82.324 ns/op
+# Warmup Iteration   2: 83.931 ns/op
+Iteration   1: 84.429 ns/op
+                 gc.alloc.rate:      271.069 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 84.013 ns/op
+                 gc.alloc.rate:      272.384 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 84.511 ns/op
+                 gc.alloc.rate:      270.800 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 86.889 ns/op
+                 gc.alloc.rate:      263.395 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            1.000 ms
+
+
+# Run progress: 58.33% complete, ETA 00:01:33
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/ASCII: 1077 B/msg, buffer=FfmAutoBuffer
+78.986 ns/op
+# Warmup Iteration   2: 79.243 ns/op
+Iteration   1: 82.074 ns/op
+                 gc.alloc.rate:      278.849 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 80.538 ns/op
+                 gc.alloc.rate:      284.159 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 80.778 ns/op
+                 gc.alloc.rate:      283.318 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 79.083 ns/op
+                 gc.alloc.rate:      289.391 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            1.000 ms
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  82.789 ±(99.9%) 4.971 ns/op [Average]
+  (min, avg, max) = (79.083, 82.789, 86.889), stdev = 2.600
+  CI (99.9%): [77.818, 87.761] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  276.671 ±(99.9%) 16.594 MB/sec [Average]
+  (min, avg, max) = (263.395, 276.671, 289.391), stdev = 8.679
+  CI (99.9%): [260.077, 293.265] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  24.001 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (24.001, 24.001, 24.001), stdev = 0.001
+  CI (99.9%): [24.001, 24.001] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  2.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (≈ 0, 0.250, 1.000), stdev = 0.463
+  CI (99.9%): [2.000, 2.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.time":
+  2.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (≈ 0, 0.250, 1.000), stdev = 0.463
+  CI (99.9%): [2.000, 2.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = PUBLISH_1K, text = CJK)
+
+# Run progress: 61.11% complete, ETA 00:01:27
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/CJK: 1080 B/msg, buffer=FfmAutoBuffer
+86.070 ns/op
+# Warmup Iteration   2: 87.847 ns/op
+Iteration   1: 89.407 ns/op
+                 gc.alloc.rate:      255.979 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 89.541 ns/op
+                 gc.alloc.rate:      255.582 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 90.597 ns/op
+                 gc.alloc.rate:      252.608 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 89.681 ns/op
+                 gc.alloc.rate:      255.194 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           1.000 counts
+                 gc.time:            1.000 ms
+
+
+# Run progress: 63.89% complete, ETA 00:01:21
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBLISH_1K/CJK: 1080 B/msg, buffer=FfmAutoBuffer
+90.786 ns/op
+# Warmup Iteration   2: 92.103 ns/op
+Iteration   1: 93.768 ns/op
+                 gc.alloc.rate:      244.069 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 94.637 ns/op
+                 gc.alloc.rate:      241.825 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 94.328 ns/op
+                 gc.alloc.rate:      242.618 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 94.305 ns/op
+                 gc.alloc.rate:      242.683 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  92.033 ±(99.9%) 4.623 ns/op [Average]
+  (min, avg, max) = (89.407, 92.033, 94.637), stdev = 2.418
+  CI (99.9%): [87.410, 96.656] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  248.820 ±(99.9%) 12.508 MB/sec [Average]
+  (min, avg, max) = (241.825, 248.820, 255.979), stdev = 6.542
+  CI (99.9%): [236.312, 261.328] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  24.001 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (24.001, 24.001, 24.001), stdev = 0.001
+  CI (99.9%): [24.001, 24.001] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  1.000 ±(99.9%) 0.001 counts [Sum]
+  (min, avg, max) = (≈ 0, 0.125, 1.000), stdev = 0.354
+  CI (99.9%): [1.000, 1.000] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.time":
+  1.000 ±(99.9%) 0.001 ms [Sum]
+  (min, avg, max) = (≈ 0, 0.125, 1.000), stdev = 0.354
+  CI (99.9%): [1.000, 1.000] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = CONNECT, text = ASCII)
+
+# Run progress: 66.67% complete, ETA 00:01:14
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/ASCII: 115 B/msg, buffer=FfmAutoBuffer
+133.503 ns/op
+# Warmup Iteration   2: 127.388 ns/op
+Iteration   1: 128.967 ns/op
+                 gc.alloc.rate:      177.460 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 129.117 ns/op
+                 gc.alloc.rate:      177.256 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 127.872 ns/op
+                 gc.alloc.rate:      178.979 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 127.193 ns/op
+                 gc.alloc.rate:      179.935 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+
+# Run progress: 69.44% complete, ETA 00:01:08
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/ASCII: 115 B/msg, buffer=FfmAutoBuffer
+114.576 ns/op
+# Warmup Iteration   2: 109.922 ns/op
+Iteration   1: 110.823 ns/op
+                 gc.alloc.rate:      206.514 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 111.190 ns/op
+                 gc.alloc.rate:      205.833 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 110.450 ns/op
+                 gc.alloc.rate:      207.210 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 110.847 ns/op
+                 gc.alloc.rate:      206.469 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  119.557 ±(99.9%) 17.885 ns/op [Average]
+  (min, avg, max) = (110.450, 119.557, 129.117), stdev = 9.354
+  CI (99.9%): [101.673, 137.442] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  192.457 ±(99.9%) 28.770 MB/sec [Average]
+  (min, avg, max) = (177.256, 192.457, 207.210), stdev = 15.047
+  CI (99.9%): [163.687, 221.227] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  24.001 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (24.001, 24.001, 24.001), stdev = 0.001
+  CI (99.9%): [24.001, 24.001] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = CONNECT, text = CJK)
+
+# Run progress: 72.22% complete, ETA 00:01:02
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/CJK: 123 B/msg, buffer=FfmAutoBuffer
+130.596 ns/op
+# Warmup Iteration   2: 124.407 ns/op
+Iteration   1: 125.324 ns/op
+                 gc.alloc.rate:      182.618 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 126.293 ns/op
+                 gc.alloc.rate:      181.218 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 125.865 ns/op
+                 gc.alloc.rate:      181.833 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 125.125 ns/op
+                 gc.alloc.rate:      182.908 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+
+# Run progress: 75.00% complete, ETA 00:00:56
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark CONNECT/CJK: 123 B/msg, buffer=FfmAutoBuffer
+131.271 ns/op
+# Warmup Iteration   2: 125.742 ns/op
+Iteration   1: 126.028 ns/op
+                 gc.alloc.rate:      181.598 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 126.385 ns/op
+                 gc.alloc.rate:      181.078 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 126.494 ns/op
+                 gc.alloc.rate:      180.929 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 126.582 ns/op
+                 gc.alloc.rate:      180.805 MB/sec
+                 gc.alloc.rate.norm: 24.001 B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  126.012 ±(99.9%) 1.036 ns/op [Average]
+  (min, avg, max) = (125.125, 126.012, 126.582), stdev = 0.542
+  CI (99.9%): [124.976, 127.048] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  181.623 ±(99.9%) 1.499 MB/sec [Average]
+  (min, avg, max) = (180.805, 181.623, 182.908), stdev = 0.784
+  CI (99.9%): [180.125, 183.122] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  24.001 ±(99.9%) 0.001 B/op [Average]
+  (min, avg, max) = (24.001, 24.001, 24.001), stdev = 0.001
+  CI (99.9%): [24.001, 24.001] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = PUBACK, text = ASCII)
+
+# Run progress: 77.78% complete, ETA 00:00:49
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/ASCII: 4 B/msg, buffer=FfmAutoBuffer
+11.360 ns/op
+# Warmup Iteration   2: 11.135 ns/op
+Iteration   1: 11.124 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 11.157 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 11.195 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 11.158 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+
+# Run progress: 80.56% complete, ETA 00:00:43
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/ASCII: 4 B/msg, buffer=FfmAutoBuffer
+9.912 ns/op
+# Warmup Iteration   2: 9.673 ns/op
+Iteration   1: 9.671 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 9.666 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 9.572 ns/op
+                 gc.alloc.rate:      0.006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 9.657 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  10.400 ±(99.9%) 1.551 ns/op [Average]
+  (min, avg, max) = (9.572, 10.400, 11.195), stdev = 0.811
+  CI (99.9%): [8.849, 11.952] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  0.007 ±(99.9%) 0.001 MB/sec [Average]
+  (min, avg, max) = (0.006, 0.007, 0.007), stdev = 0.001
+  CI (99.9%): [0.006, 0.007] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  ≈ 10⁻⁴ B/op
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.MqttBenchmark.encodeKotlinx
+# Parameters: (kind = PUBACK, text = CJK)
+
+# Run progress: 83.33% complete, ETA 00:00:37
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/CJK: 4 B/msg, buffer=FfmAutoBuffer
+11.348 ns/op
+# Warmup Iteration   2: 11.081 ns/op
+Iteration   1: 11.088 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 11.082 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 11.106 ns/op
+                 gc.alloc.rate:      0.006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 11.050 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+
+# Run progress: 86.11% complete, ETA 00:00:31
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+MqttBenchmark PUBACK/CJK: 4 B/msg, buffer=FfmAutoBuffer
+11.310 ns/op
+# Warmup Iteration   2: 11.066 ns/op
+Iteration   1: 11.047 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 11.091 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 11.086 ns/op
+                 gc.alloc.rate:      0.006 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 11.061 ns/op
+                 gc.alloc.rate:      0.007 MB/sec
+                 gc.alloc.rate.norm: ≈ 10⁻⁴ B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.MqttBenchmark.encodeKotlinx":
+  11.076 ±(99.9%) 0.040 ns/op [Average]
+  (min, avg, max) = (11.047, 11.076, 11.106), stdev = 0.021
+  CI (99.9%): [11.036, 11.117] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate":
+  0.006 ±(99.9%) 0.001 MB/sec [Average]
+  (min, avg, max) = (0.006, 0.006, 0.007), stdev = 0.001
+  CI (99.9%): [0.006, 0.007] (assumes normal distribution)
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm":
+  ≈ 10⁻⁴ B/op
+
+Secondary result "bench.MqttBenchmark.encodeKotlinx:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.TextPolicyEncodeBenchmark.plainBareSink
+# Parameters: (text = ASCII)
+
+# Run progress: 88.89% complete, ETA 00:00:24
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+TextPolicyEncodeBenchmark ASCII: 70751 B
+108.453 us/op
+# Warmup Iteration   2: 104.236 us/op
+Iteration   1: 103.949 us/op
+                 gc.alloc.rate:      2.282 MB/sec
+                 gc.alloc.rate.norm: 248.709 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 103.666 us/op
+                 gc.alloc.rate:      2.288 MB/sec
+                 gc.alloc.rate.norm: 248.707 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 103.675 us/op
+                 gc.alloc.rate:      2.287 MB/sec
+                 gc.alloc.rate.norm: 248.704 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 103.775 us/op
+                 gc.alloc.rate:      2.285 MB/sec
+                 gc.alloc.rate.norm: 248.711 B/op
+                 gc.count:           ≈ 0 counts
+
+
+# Run progress: 91.67% complete, ETA 00:00:18
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+TextPolicyEncodeBenchmark ASCII: 70751 B
+106.916 us/op
+# Warmup Iteration   2: 103.637 us/op
+Iteration   1: 102.886 us/op
+                 gc.alloc.rate:      2.305 MB/sec
+                 gc.alloc.rate.norm: 248.706 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 103.454 us/op
+                 gc.alloc.rate:      2.292 MB/sec
+                 gc.alloc.rate.norm: 248.709 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 103.222 us/op
+                 gc.alloc.rate:      2.298 MB/sec
+                 gc.alloc.rate.norm: 248.701 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 103.801 us/op
+                 gc.alloc.rate:      2.285 MB/sec
+                 gc.alloc.rate.norm: 248.711 B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.TextPolicyEncodeBenchmark.plainBareSink":
+  103.553 ±(99.9%) 0.670 us/op [Average]
+  (min, avg, max) = (102.886, 103.553, 103.949), stdev = 0.350
+  CI (99.9%): [102.883, 104.223] (assumes normal distribution)
+
+Secondary result "bench.TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate":
+  2.290 ±(99.9%) 0.015 MB/sec [Average]
+  (min, avg, max) = (2.282, 2.290, 2.305), stdev = 0.008
+  CI (99.9%): [2.275, 2.305] (assumes normal distribution)
+
+Secondary result "bench.TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate.norm":
+  248.707 ±(99.9%) 0.007 B/op [Average]
+  (min, avg, max) = (248.701, 248.707, 248.711), stdev = 0.004
+  CI (99.9%): [248.700, 248.714] (assumes normal distribution)
+
+Secondary result "bench.TextPolicyEncodeBenchmark.plainBareSink:gc.count":
+  ≈ 0 counts
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13, OpenJDK 64-Bit Server VM, 21.0.13+9-LTS
+# VM invoker: /Users/thebehera/Library/Java/JavaVirtualMachines/jdk-21.0.13+9/Contents/Home/bin/java
+# VM options: -Djmh.ignoreLock=true -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, 1 s each
+# Measurement: 4 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: bench.TextPolicyEncodeBenchmark.plainBareSink
+# Parameters: (text = CJK)
+
+# Run progress: 94.44% complete, ETA 00:00:12
+# Fork: 1 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+TextPolicyEncodeBenchmark CJK: 50995 B
+80.467 us/op
+# Warmup Iteration   2: 78.033 us/op
+Iteration   1: 77.725 us/op
+                 gc.alloc.rate:      3.049 MB/sec
+                 gc.alloc.rate.norm: 248.532 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 77.717 us/op
+                 gc.alloc.rate:      3.049 MB/sec
+                 gc.alloc.rate.norm: 248.530 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 77.809 us/op
+                 gc.alloc.rate:      3.046 MB/sec
+                 gc.alloc.rate.norm: 248.531 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 77.962 us/op
+                 gc.alloc.rate:      3.040 MB/sec
+                 gc.alloc.rate.norm: 248.534 B/op
+                 gc.count:           ≈ 0 counts
+
+
+# Run progress: 97.22% complete, ETA 00:00:06
+# Fork: 2 of 2
+# Warmup Iteration   1: WARNING: A restricted method in java.lang.foreign.MemorySegment has been called
+WARNING: java.lang.foreign.MemorySegment::reinterpret has been called by the unnamed module
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for this module
+
+TextPolicyEncodeBenchmark CJK: 50995 B
+79.506 us/op
+# Warmup Iteration   2: 76.629 us/op
+Iteration   1: 76.555 us/op
+                 gc.alloc.rate:      3.095 MB/sec
+                 gc.alloc.rate.norm: 248.522 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   2: 76.376 us/op
+                 gc.alloc.rate:      3.103 MB/sec
+                 gc.alloc.rate.norm: 248.521 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   3: 76.517 us/op
+                 gc.alloc.rate:      3.097 MB/sec
+                 gc.alloc.rate.norm: 248.522 B/op
+                 gc.count:           ≈ 0 counts
+
+Iteration   4: 76.718 us/op
+                 gc.alloc.rate:      3.089 MB/sec
+                 gc.alloc.rate.norm: 248.525 B/op
+                 gc.count:           ≈ 0 counts
+
+
+
+Result "bench.TextPolicyEncodeBenchmark.plainBareSink":
+  77.172 ±(99.9%) 1.309 us/op [Average]
+  (min, avg, max) = (76.376, 77.172, 77.962), stdev = 0.685
+  CI (99.9%): [75.863, 78.481] (assumes normal distribution)
+
+Secondary result "bench.TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate":
+  3.071 ±(99.9%) 0.052 MB/sec [Average]
+  (min, avg, max) = (3.040, 3.071, 3.103), stdev = 0.027
+  CI (99.9%): [3.019, 3.123] (assumes normal distribution)
+
+Secondary result "bench.TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate.norm":
+  248.527 ±(99.9%) 0.010 B/op [Average]
+  (min, avg, max) = (248.521, 248.527, 248.534), stdev = 0.005
+  CI (99.9%): [248.517, 248.537] (assumes normal distribution)
+
+Secondary result "bench.TextPolicyEncodeBenchmark.plainBareSink:gc.count":
+  ≈ 0 counts
+
+
+# Run complete. Total time: 00:03:44
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                                                       (kind)  (text)  Mode  Cnt     Score     Error   Units
+MqttBenchmark.decodeHand                                    PUBLISH_16   ASCII  avgt    8    48.465 ±   0.394   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                      PUBLISH_16   ASCII  avgt    8  7397.942 ±  60.043  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                 PUBLISH_16   ASCII  avgt    8   376.000 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                           PUBLISH_16   ASCII  avgt    8    50.000            counts
+MqttBenchmark.decodeHand:gc.time                            PUBLISH_16   ASCII  avgt    8    45.000                ms
+MqttBenchmark.decodeHand                                    PUBLISH_16     CJK  avgt    8    63.368 ±   0.408   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                      PUBLISH_16     CJK  avgt    8  6139.496 ±  39.268  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                 PUBLISH_16     CJK  avgt    8   408.000 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                           PUBLISH_16     CJK  avgt    8    41.000            counts
+MqttBenchmark.decodeHand:gc.time                            PUBLISH_16     CJK  avgt    8    42.000                ms
+MqttBenchmark.decodeHand                                    PUBLISH_1K   ASCII  avgt    8    49.467 ±   0.126   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                      PUBLISH_1K   ASCII  avgt    8  7247.979 ±  18.362  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                 PUBLISH_1K   ASCII  avgt    8   376.000 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                           PUBLISH_1K   ASCII  avgt    8    25.000            counts
+MqttBenchmark.decodeHand:gc.time                            PUBLISH_1K   ASCII  avgt    8    23.000                ms
+MqttBenchmark.decodeHand                                    PUBLISH_1K     CJK  avgt    8    63.409 ±   0.373   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                      PUBLISH_1K     CJK  avgt    8  6135.656 ±  35.995  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                 PUBLISH_1K     CJK  avgt    8   408.000 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                           PUBLISH_1K     CJK  avgt    8    22.000            counts
+MqttBenchmark.decodeHand:gc.time                            PUBLISH_1K     CJK  avgt    8    20.000                ms
+MqttBenchmark.decodeHand                                       CONNECT   ASCII  avgt    8    98.003 ±   3.563   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                         CONNECT   ASCII  avgt    8  5684.017 ± 203.178  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                    CONNECT   ASCII  avgt    8   584.001 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                              CONNECT   ASCII  avgt    8    28.000            counts
+MqttBenchmark.decodeHand:gc.time                               CONNECT   ASCII  avgt    8    37.000                ms
+MqttBenchmark.decodeHand                                       CONNECT     CJK  avgt    8   118.551 ±   8.291   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                         CONNECT     CJK  avgt    8  5347.194 ± 379.396  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                    CONNECT     CJK  avgt    8   664.001 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                              CONNECT     CJK  avgt    8    33.000            counts
+MqttBenchmark.decodeHand:gc.time                               CONNECT     CJK  avgt    8    42.000                ms
+MqttBenchmark.decodeHand                                        PUBACK   ASCII  avgt    8     4.101 ±   0.057   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                          PUBACK   ASCII  avgt    8  3720.594 ±  50.773  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                     PUBACK   ASCII  avgt    8    16.000 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                               PUBACK   ASCII  avgt    8    26.000            counts
+MqttBenchmark.decodeHand:gc.time                                PUBACK   ASCII  avgt    8    33.000                ms
+MqttBenchmark.decodeHand                                        PUBACK     CJK  avgt    8     4.095 ±   0.026   ns/op
+MqttBenchmark.decodeHand:gc.alloc.rate                          PUBACK     CJK  avgt    8  3725.370 ±  24.007  MB/sec
+MqttBenchmark.decodeHand:gc.alloc.rate.norm                     PUBACK     CJK  avgt    8    16.000 ±   0.001    B/op
+MqttBenchmark.decodeHand:gc.count                               PUBACK     CJK  avgt    8    26.000            counts
+MqttBenchmark.decodeHand:gc.time                                PUBACK     CJK  avgt    8    32.000                ms
+MqttBenchmark.encodeKotlinx                                 PUBLISH_16   ASCII  avgt    8    42.961 ±   1.215   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                   PUBLISH_16   ASCII  avgt    8   532.808 ±  15.215  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm              PUBLISH_16   ASCII  avgt    8    24.000 ±   0.001    B/op
+MqttBenchmark.encodeKotlinx:gc.count                        PUBLISH_16   ASCII  avgt    8     4.000            counts
+MqttBenchmark.encodeKotlinx:gc.time                         PUBLISH_16   ASCII  avgt    8     6.000                ms
+MqttBenchmark.encodeKotlinx                                 PUBLISH_16     CJK  avgt    8    55.838 ±   2.966   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                   PUBLISH_16     CJK  avgt    8   410.137 ±  21.782  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm              PUBLISH_16     CJK  avgt    8    24.000 ±   0.001    B/op
+MqttBenchmark.encodeKotlinx:gc.count                        PUBLISH_16     CJK  avgt    8     2.000            counts
+MqttBenchmark.encodeKotlinx:gc.time                         PUBLISH_16     CJK  avgt    8     4.000                ms
+MqttBenchmark.encodeKotlinx                                 PUBLISH_1K   ASCII  avgt    8    82.789 ±   4.971   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                   PUBLISH_1K   ASCII  avgt    8   276.671 ±  16.594  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm              PUBLISH_1K   ASCII  avgt    8    24.001 ±   0.001    B/op
+MqttBenchmark.encodeKotlinx:gc.count                        PUBLISH_1K   ASCII  avgt    8     2.000            counts
+MqttBenchmark.encodeKotlinx:gc.time                         PUBLISH_1K   ASCII  avgt    8     2.000                ms
+MqttBenchmark.encodeKotlinx                                 PUBLISH_1K     CJK  avgt    8    92.033 ±   4.623   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                   PUBLISH_1K     CJK  avgt    8   248.820 ±  12.508  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm              PUBLISH_1K     CJK  avgt    8    24.001 ±   0.001    B/op
+MqttBenchmark.encodeKotlinx:gc.count                        PUBLISH_1K     CJK  avgt    8     1.000            counts
+MqttBenchmark.encodeKotlinx:gc.time                         PUBLISH_1K     CJK  avgt    8     1.000                ms
+MqttBenchmark.encodeKotlinx                                    CONNECT   ASCII  avgt    8   119.557 ±  17.885   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                      CONNECT   ASCII  avgt    8   192.457 ±  28.770  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm                 CONNECT   ASCII  avgt    8    24.001 ±   0.001    B/op
+MqttBenchmark.encodeKotlinx:gc.count                           CONNECT   ASCII  avgt    8       ≈ 0            counts
+MqttBenchmark.encodeKotlinx                                    CONNECT     CJK  avgt    8   126.012 ±   1.036   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                      CONNECT     CJK  avgt    8   181.623 ±   1.499  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm                 CONNECT     CJK  avgt    8    24.001 ±   0.001    B/op
+MqttBenchmark.encodeKotlinx:gc.count                           CONNECT     CJK  avgt    8       ≈ 0            counts
+MqttBenchmark.encodeKotlinx                                     PUBACK   ASCII  avgt    8    10.400 ±   1.551   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                       PUBACK   ASCII  avgt    8     0.007 ±   0.001  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm                  PUBACK   ASCII  avgt    8    ≈ 10⁻⁴              B/op
+MqttBenchmark.encodeKotlinx:gc.count                            PUBACK   ASCII  avgt    8       ≈ 0            counts
+MqttBenchmark.encodeKotlinx                                     PUBACK     CJK  avgt    8    11.076 ±   0.040   ns/op
+MqttBenchmark.encodeKotlinx:gc.alloc.rate                       PUBACK     CJK  avgt    8     0.006 ±   0.001  MB/sec
+MqttBenchmark.encodeKotlinx:gc.alloc.rate.norm                  PUBACK     CJK  avgt    8    ≈ 10⁻⁴              B/op
+MqttBenchmark.encodeKotlinx:gc.count                            PUBACK     CJK  avgt    8       ≈ 0            counts
+TextPolicyEncodeBenchmark.plainBareSink                            N/A   ASCII  avgt    8   103.553 ±   0.670   us/op
+TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate              N/A   ASCII  avgt    8     2.290 ±   0.015  MB/sec
+TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate.norm         N/A   ASCII  avgt    8   248.707 ±   0.007    B/op
+TextPolicyEncodeBenchmark.plainBareSink:gc.count                   N/A   ASCII  avgt    8       ≈ 0            counts
+TextPolicyEncodeBenchmark.plainBareSink                            N/A     CJK  avgt    8    77.172 ±   1.309   us/op
+TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate              N/A     CJK  avgt    8     3.071 ±   0.052  MB/sec
+TextPolicyEncodeBenchmark.plainBareSink:gc.alloc.rate.norm         N/A     CJK  avgt    8   248.527 ±   0.010    B/op
+TextPolicyEncodeBenchmark.plainBareSink:gc.count                   N/A     CJK  avgt    8       ≈ 0            counts
+
+Benchmark result is saved to /private/tmp/claude-501/s/290370395879/scratchpad/ws2/ab-wt-1.json
+
+[Incubating] Problems report is available at: file:///private/tmp/claude-501/s/290370395879/scratchpad/ws2/wt/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 3m 48s
+205 actionable tasks: 10 executed, 195 up-to-date
+
+Publishing Build Scan to Develocity...
+https://gradle.com/s/ojrldjtihjfn4
+
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.0/userguide/configuration_cache_enabling.html
