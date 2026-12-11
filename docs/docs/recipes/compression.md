@@ -467,16 +467,18 @@ The synchronous `StreamingCompressor` / `StreamingDecompressor` let you tune the
 output chunk size (the suspending variants do not expose this):
 
 ```kotlin
+import com.ditchoom.buffer.KiB
+
 // Smaller chunks - lower latency, more overhead
 StreamingCompressor.create(
     algorithm = CompressionAlgorithm.Gzip,
-    outputBufferSize = 4096,
+    outputBufferSize = 4.KiB,
 )
 
 // Larger chunks - higher throughput, more memory
 StreamingCompressor.create(
     algorithm = CompressionAlgorithm.Gzip,
-    outputBufferSize = 65536,
+    outputBufferSize = 64.KiB,
 )
 ```
 

@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
 
 // Shared JS/wasmJs streaming compression factories and implementations.
@@ -14,7 +15,7 @@ actual fun StreamingCompressor.Companion.create(
     algorithm: CompressionAlgorithm,
     level: CompressionLevel,
     bufferFactory: BufferFactory,
-    outputBufferSize: Int,
+    outputBufferSize: ByteCount,
     windowBits: WindowBits,
     dictionary: ReadBuffer?,
 ): StreamingCompressor {
@@ -32,8 +33,8 @@ actual fun StreamingCompressor.Companion.create(
 actual fun StreamingDecompressor.Companion.create(
     algorithm: CompressionAlgorithm,
     bufferFactory: BufferFactory,
-    outputBufferSize: Int,
-    expectedSize: Int,
+    outputBufferSize: ByteCount,
+    expectedSize: ByteCount,
     dictionary: ReadBuffer?,
 ): StreamingDecompressor {
     requireDictionarySupport(algorithm, dictionary)

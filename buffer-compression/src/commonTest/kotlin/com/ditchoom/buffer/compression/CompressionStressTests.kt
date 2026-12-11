@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toReadBuffer
@@ -114,7 +115,7 @@ class CompressionStressTests {
      */
     private fun generateCompressibleBuffer(size: Int): PlatformBuffer {
         val pattern = "ABCDEFGHIJKLMNOP" // 16 chars
-        val buffer = BufferFactory.Default.allocate(size)
+        val buffer = BufferFactory.Default.allocate(size.bytes)
         for (i in 0 until size) {
             buffer.writeByte(pattern[i % pattern.length].code.toByte())
         }
@@ -131,7 +132,7 @@ class CompressionStressTests {
         seed: Long = 42L,
     ): PlatformBuffer {
         val random = Random(seed)
-        val buffer = BufferFactory.Default.allocate(size)
+        val buffer = BufferFactory.Default.allocate(size.bytes)
         // Write in Long chunks for efficiency, then remaining bytes
         var i = 0
         while (i + 8 <= size) {
@@ -151,7 +152,7 @@ class CompressionStressTests {
      * Returns a buffer ready for reading.
      */
     private fun generateMixedBuffer(size: Int): PlatformBuffer {
-        val buffer = BufferFactory.Default.allocate(size)
+        val buffer = BufferFactory.Default.allocate(size.bytes)
         val random = Random(123)
         var i = 0
         while (i < size) {
@@ -187,7 +188,7 @@ class CompressionStressTests {
      */
     private fun copyBuffer(source: ReadBuffer): PlatformBuffer {
         val size = source.remaining()
-        val copy = BufferFactory.Default.allocate(size)
+        val copy = BufferFactory.Default.allocate(size.bytes)
         copy.write(source)
         copy.resetForRead()
         // Reset source position for reuse
@@ -207,7 +208,7 @@ class CompressionStressTests {
         val originalPosition = source.position()
         while (source.remaining() > 0) {
             val thisChunkSize = minOf(chunkSize, source.remaining())
-            val chunk = BufferFactory.Default.allocate(thisChunkSize)
+            val chunk = BufferFactory.Default.allocate(thisChunkSize.bytes)
             for (j in 0 until thisChunkSize) {
                 chunk.writeByte(source.readByte())
             }
@@ -232,7 +233,7 @@ class CompressionStressTests {
         while (source.remaining() > 0) {
             // Random chunk size between 1 and 4KB
             val chunkSize = minOf(random.nextInt(1, 4096), source.remaining())
-            val chunk = BufferFactory.Default.allocate(chunkSize)
+            val chunk = BufferFactory.Default.allocate(chunkSize.bytes)
             for (j in 0 until chunkSize) {
                 chunk.writeByte(source.readByte())
             }
@@ -428,7 +429,7 @@ class CompressionStressTests {
 
                 // Combine compressed chunks
                 val totalCompressedSize = compressedChunks.sumOf { it.remaining() }
-                val compressed = BufferFactory.Default.allocate(totalCompressedSize)
+                val compressed = BufferFactory.Default.allocate(totalCompressedSize.bytes)
                 for (chunk in compressedChunks) {
                     compressed.write(chunk)
                 }
@@ -483,7 +484,7 @@ class CompressionStressTests {
 
                 // Combine decompressed chunks
                 val totalDecompressedSize = decompressedChunks.sumOf { it.remaining() }
-                val decompressed = BufferFactory.Default.allocate(totalDecompressedSize)
+                val decompressed = BufferFactory.Default.allocate(totalDecompressedSize.bytes)
                 for (chunk in decompressedChunks) {
                     decompressed.write(chunk)
                 }
@@ -523,7 +524,7 @@ class CompressionStressTests {
 
             // Combine compressed data
             val totalCompressedSize = compressedOutput.sumOf { it.remaining() }
-            val compressed = BufferFactory.Default.allocate(totalCompressedSize)
+            val compressed = BufferFactory.Default.allocate(totalCompressedSize.bytes)
             for (chunk in compressedOutput) {
                 compressed.write(chunk)
             }
@@ -545,7 +546,7 @@ class CompressionStressTests {
 
             // Combine and verify
             val totalDecompressedSize = decompressedOutput.sumOf { it.remaining() }
-            val decompressed = BufferFactory.Default.allocate(totalDecompressedSize)
+            val decompressed = BufferFactory.Default.allocate(totalDecompressedSize.bytes)
             for (chunk in decompressedOutput) {
                 decompressed.write(chunk)
             }
@@ -599,7 +600,7 @@ class CompressionStressTests {
                 val decompressed =
                     decompressAsync(
                         compressed,
-                        expectedOutputSize = size,
+                        expectedOutputSize = size.bytes,
                     )
 
                 assertBuffersEqual(
@@ -636,7 +637,7 @@ class CompressionStressTests {
                 val decompressed =
                     decompressAsync(
                         compressed,
-                        expectedOutputSize = underestimate,
+                        expectedOutputSize = underestimate.bytes,
                     )
 
                 assertBuffersEqual(
@@ -670,7 +671,7 @@ class CompressionStressTests {
                 val decompressed =
                     decompressAsync(
                         compressed,
-                        expectedOutputSize = overestimate,
+                        expectedOutputSize = overestimate.bytes,
                     )
 
                 // Verify buffer is right-sized, not oversized
@@ -846,7 +847,7 @@ class CompressionStressTests {
                     decompressAsync(
                         compressed,
                         factory = factory,
-                        expectedOutputSize = size,
+                        expectedOutputSize = size.bytes,
                     )
 
                 originalCopy.position(0)
@@ -868,7 +869,7 @@ class CompressionStressTests {
             // Test various sizes of repeated single byte (highly compressible)
             for (byteValue in listOf(0x00, 0x55, 0xAA, 0xFF)) {
                 for (size in listOf(100, 1000, 10_000, 100_000)) {
-                    val original = BufferFactory.Default.allocate(size)
+                    val original = BufferFactory.Default.allocate(size.bytes)
                     repeat(size) {
                         original.writeByte(byteValue.toByte())
                     }
@@ -1058,9 +1059,9 @@ class CompressionStressTests {
      * Helper to combine buffers for stress tests.
      */
     private fun combineBuffers(buffers: List<ReadBuffer>): PlatformBuffer {
-        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0)
+        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0.bytes)
         val totalSize = buffers.sumOf { it.remaining() }
-        val combined = BufferFactory.Default.allocate(totalSize)
+        val combined = BufferFactory.Default.allocate(totalSize.bytes)
         for (buffer in buffers) {
             combined.write(buffer)
         }

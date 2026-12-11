@@ -3,6 +3,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.pool.BufferPool
@@ -18,7 +19,7 @@ class BufferAllocatorAssumptionTests {
     @Test
     fun defaultFactoryOutputHasMemoryAccess() {
         val factory: BufferFactory = BufferFactory.Default
-        val buffer = factory.allocate(64)
+        val buffer = factory.allocate(64.bytes)
         val readBuf = buffer as ReadBuffer
         val hasAccess = readBuf.nativeMemoryAccess != null || readBuf.managedMemoryAccess != null
         assertTrue(
@@ -29,9 +30,9 @@ class BufferAllocatorAssumptionTests {
 
     @Test
     fun poolFactoryOutputHasMemoryAccess() {
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
         val factory: BufferFactory = pool
-        val buffer = factory.allocate(64)
+        val buffer = factory.allocate(64.bytes)
         val readBuf = buffer as ReadBuffer
         val hasAccess = readBuf.nativeMemoryAccess != null || readBuf.managedMemoryAccess != null
         assertTrue(

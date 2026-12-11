@@ -5,6 +5,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
 import kotlinx.coroutines.await
@@ -144,7 +145,7 @@ private fun stageManaged(
     length: Int,
 ): JsByteArray {
     if (length == 0) return emptyJsByteArray()
-    val staging = BufferFactory.Default.allocate(length)
+    val staging = BufferFactory.Default.allocate(length.bytes)
     try {
         val address =
             checkNotNull(staging.nativeMemoryAccess) {
@@ -219,12 +220,12 @@ private external fun jsCopyToWasmMemory(
 internal actual fun JsByteArray.toPlatformBuffer(bufferFactory: BufferFactory): ReadBuffer {
     val length = byteLength()
     if (length == 0) {
-        return bufferFactory.allocate(0)
+        return bufferFactory.allocate(0.bytes)
     }
     // Allocate via the provided factory (supports pool, direct, heap).
     // If the buffer has native memory access (LinearBuffer), copy JS data directly
     // into its WASM linear memory region. Single copy, no ByteArray intermediate.
-    val buf = bufferFactory.allocate(length)
+    val buf = bufferFactory.allocate(length.bytes)
     val native = buf.nativeMemoryAccess
     if (native != null) {
         jsCopyToWasmMemory(wasmMemory, ref, native.nativeAddress.toInt())
@@ -235,7 +236,7 @@ internal actual fun JsByteArray.toPlatformBuffer(bufferFactory: BufferFactory): 
         // the JS bytes have to land somewhere addressable first. Stage that through the pool for the
         // same reason as ByteArray.toJsByteArray above — the runtime's scoped allocator must never
         // carry a payload — then bulk-copy across instead of the byte-at-a-time loop this replaced.
-        val staging = BufferFactory.Default.allocate(length)
+        val staging = BufferFactory.Default.allocate(length.bytes)
         try {
             val address =
                 checkNotNull(staging.nativeMemoryAccess) {

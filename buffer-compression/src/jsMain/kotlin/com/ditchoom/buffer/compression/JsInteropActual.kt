@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.JsBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import kotlinx.coroutines.await
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.Uint8Array
@@ -63,13 +64,13 @@ internal actual fun emptyJsByteArray(): JsByteArray = JsByteArray(Int8Array(0))
 
 internal actual fun JsByteArray.toPlatformBuffer(bufferFactory: BufferFactory): ReadBuffer {
     val length = array.length
-    if (length == 0) return bufferFactory.allocate(0)
+    if (length == 0) return bufferFactory.allocate(0.bytes)
     // For non-default factories (e.g. pool-backed), copy into the factory's buffer.
     // For the default factory, wrap the underlying Int8Array directly for zero-copy.
     return if (bufferFactory === BufferFactory.Default) {
         JsBuffer(array)
     } else {
-        val buf = bufferFactory.allocate(length)
+        val buf = bufferFactory.allocate(length.bytes)
         val src = JsBuffer(array)
         buf.write(src)
         buf.resetForRead()

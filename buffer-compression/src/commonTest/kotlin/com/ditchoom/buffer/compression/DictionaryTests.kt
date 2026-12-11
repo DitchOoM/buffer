@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toReadBuffer
@@ -192,9 +193,9 @@ class DictionaryTests {
     fun dictionaryFromPooledBufferRoundTrips() {
         if (!supportsSyncCompression || !CompressionAlgorithm.Raw.supportsDictionary()) return
 
-        val pool = BufferPool(defaultBufferSize = 1024, maxPoolSize = 4)
+        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
         try {
-            val dictBuffer = pool.allocate(topicDictionary.length)
+            val dictBuffer = pool.allocate(topicDictionary.length.bytes)
             dictBuffer.writeString(topicDictionary)
             dictBuffer.resetForRead()
 
@@ -202,7 +203,7 @@ class DictionaryTests {
             val compressed = compress(message.toReadBuffer(), CompressionAlgorithm.Raw, dictionary = dictBuffer)
             assertIs<CompressionResult.Success>(compressed)
 
-            val dictBuffer2 = pool.allocate(topicDictionary.length)
+            val dictBuffer2 = pool.allocate(topicDictionary.length.bytes)
             dictBuffer2.writeString(topicDictionary)
             dictBuffer2.resetForRead()
             val decompressed =
@@ -266,9 +267,9 @@ class DictionaryTests {
     }
 
     private fun combineBuffers(buffers: List<ReadBuffer>): PlatformBuffer {
-        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0)
+        if (buffers.isEmpty()) return BufferFactory.Default.allocate(0.bytes)
         val totalSize = buffers.sumOf { it.remaining() }
-        val combined = BufferFactory.Default.allocate(totalSize)
+        val combined = BufferFactory.Default.allocate(totalSize.bytes)
         for (buffer in buffers) {
             combined.write(buffer)
         }

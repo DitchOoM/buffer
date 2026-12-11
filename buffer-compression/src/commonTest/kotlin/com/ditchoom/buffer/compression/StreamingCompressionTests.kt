@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.test.runTest
@@ -479,7 +480,7 @@ class StreamingCompressionTests {
             while (compressed.remaining() > 0) {
                 val bytesToRead = minOf(chunkSize, compressed.remaining())
                 // Create a chunk buffer and copy bytes into it
-                val chunk = BufferFactory.Default.allocate(bytesToRead)
+                val chunk = BufferFactory.Default.allocate(bytesToRead.bytes)
                 repeat(bytesToRead) {
                     chunk.writeByte(compressed.readByte())
                 }
@@ -517,11 +518,11 @@ class StreamingCompressionTests {
      */
     private fun combineBuffers(buffers: List<ReadBuffer>): PlatformBuffer {
         if (buffers.isEmpty()) {
-            return BufferFactory.Default.allocate(0)
+            return BufferFactory.Default.allocate(0.bytes)
         }
 
         val totalSize = buffers.sumOf { it.remaining() }
-        val combined = BufferFactory.Default.allocate(totalSize)
+        val combined = BufferFactory.Default.allocate(totalSize.bytes)
 
         for (buffer in buffers) {
             while (buffer.remaining() > 0) {
@@ -793,7 +794,7 @@ class StreamingCompressionTests {
     @Test
     fun stripSyncFlushMarkerRemovesTrailingMarker() {
         // Create buffer ending with sync marker: 00 00 FF FF
-        val data = BufferFactory.Default.allocate(10)
+        val data = BufferFactory.Default.allocate(10.bytes)
         data.writeByte(0x01) // some data
         data.writeByte(0x02)
         data.writeByte(0x03)
@@ -824,7 +825,7 @@ class StreamingCompressionTests {
     @Test
     fun stripSyncFlushMarkerLeavesDataWithoutMarker() {
         // Create buffer NOT ending with sync marker
-        val data = BufferFactory.Default.allocate(6)
+        val data = BufferFactory.Default.allocate(6.bytes)
         data.writeByte(0x01)
         data.writeByte(0x02)
         data.writeByte(0x03)
@@ -840,7 +841,7 @@ class StreamingCompressionTests {
     @Test
     fun stripSyncFlushMarkerHandlesSmallBuffers() {
         // Buffer too small to contain marker
-        val data = BufferFactory.Default.allocate(2)
+        val data = BufferFactory.Default.allocate(2.bytes)
         data.writeByte(0x01)
         data.writeByte(0x02)
         data.resetForRead()

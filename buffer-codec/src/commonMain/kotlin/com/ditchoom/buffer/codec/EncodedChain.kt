@@ -17,29 +17,29 @@ private const val MAX_ENCODE_BYTES = 1 shl 30 // 1 GiB safety ceiling
 
 // Every unknown-size encode draws its links here; MultiThreaded because chains move between threads.
 internal val EncodeLinks: BufferPool =
-    BufferPool(ThreadingMode.MultiThreaded, defaultBufferSize = DEFAULT_NETWORK_BUFFER_SIZE)
+    BufferPool(ThreadingMode.MultiThreaded, defaultBufferSize = DEFAULT_NETWORK_BUFFER_SIZE.bytes)
 
 private val IdleChains = SlotPool<ChainedWriteBuffer>()
 
 // Chains bounded by the default message budget, which every [encodeOwned] without an explicit budget uses.
 private val IdleBudgetedChains = SlotPool<ChainedWriteBuffer>()
 
-private fun acquireChain(): ChainedWriteBuffer = IdleChains.poll() ?: ChainedWriteBuffer(EncodeLinks, maxBytes = MAX_ENCODE_BYTES)
+private fun acquireChain(): ChainedWriteBuffer = IdleChains.poll() ?: ChainedWriteBuffer(EncodeLinks, maxBytes = MAX_ENCODE_BYTES.bytes)
 
 /** A chain that holds [budget] bytes at most: pooled when it is the default budget, else made for this encode. */
 internal fun acquireChain(budget: Int): ChainedWriteBuffer =
     if (budget == DEFAULT_MESSAGE_BUDGET_BYTES) {
-        IdleBudgetedChains.poll() ?: ChainedWriteBuffer(EncodeLinks, maxBytes = budget)
+        IdleBudgetedChains.poll() ?: ChainedWriteBuffer(EncodeLinks, maxBytes = budget.bytes)
     } else {
-        ChainedWriteBuffer(EncodeLinks, maxBytes = budget)
+        ChainedWriteBuffer(EncodeLinks, maxBytes = budget.bytes)
     }
 
 /** Returns [chain]'s links to the pool and keeps the chain for the next encode. */
 internal fun returnChain(chain: ChainedWriteBuffer) {
     chain.release()
     when (chain.maxBytes) {
-        MAX_ENCODE_BYTES -> IdleChains.offer(chain)
-        DEFAULT_MESSAGE_BUDGET_BYTES -> IdleBudgetedChains.offer(chain)
+        MAX_ENCODE_BYTES.bytes -> IdleChains.offer(chain)
+        DEFAULT_MESSAGE_BUDGET_BYTES.bytes -> IdleBudgetedChains.offer(chain)
     }
 }
 

@@ -2,6 +2,7 @@ package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
@@ -22,7 +23,7 @@ class CompressionLifecycleContractTests {
     private val factory: BufferFactory = BufferFactory.managed()
 
     private fun ByteArray.toReadBuffer(): ReadBuffer {
-        val buf = factory.allocate(size)
+        val buf = factory.allocate(size.bytes)
         if (isNotEmpty()) buf.writeBytes(this)
         buf.resetForRead()
         return buf

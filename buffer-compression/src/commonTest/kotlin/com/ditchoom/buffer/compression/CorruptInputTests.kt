@@ -3,6 +3,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.writeBytes
 import com.ditchoom.buffer.writeString
@@ -48,7 +49,7 @@ class CorruptInputTests {
         }
 
     private fun Case.input(): ReadBuffer {
-        val buffer = factory.allocate(bytes.size)
+        val buffer = factory.allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
         return buffer
@@ -60,7 +61,7 @@ class CorruptInputTests {
         case: Case,
     ) {
         val text = "hello after a corrupt frame"
-        val valid = compress(factory.allocate(text.length).apply { writeString(text) }.also { it.resetForRead() }, case.algorithm)
+        val valid = compress(factory.allocate(text.length.bytes).apply { writeString(text) }.also { it.resetForRead() }, case.algorithm)
         d.reset()
         val out = StringBuilder()
         d.decompress(valid.getOrThrow()) { out.append(it.readString(it.remaining())) }

@@ -3,9 +3,11 @@
 package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
 import kotlinx.cinterop.ByteVar
@@ -44,7 +46,7 @@ actual fun StreamingCompressor.Companion.create(
     algorithm: CompressionAlgorithm,
     level: CompressionLevel,
     bufferFactory: BufferFactory,
-    outputBufferSize: Int,
+    outputBufferSize: ByteCount,
     windowBits: WindowBits,
     dictionary: ReadBuffer?,
 ): StreamingCompressor {
@@ -53,7 +55,7 @@ actual fun StreamingCompressor.Companion.create(
         algorithm,
         level,
         bufferFactory,
-        outputBufferSize,
+        outputBufferSize.toIntOrThrow(),
         windowBits,
         bufferFactory.materializeDictionary(dictionary),
     )
@@ -65,15 +67,15 @@ actual fun StreamingCompressor.Companion.create(
 actual fun StreamingDecompressor.Companion.create(
     algorithm: CompressionAlgorithm,
     bufferFactory: BufferFactory,
-    outputBufferSize: Int,
-    expectedSize: Int,
+    outputBufferSize: ByteCount,
+    expectedSize: ByteCount,
     dictionary: ReadBuffer?,
 ): StreamingDecompressor {
     requireDictionarySupport(algorithm, dictionary)
     return AppleZlibStreamingDecompressor(
         algorithm,
         bufferFactory,
-        outputBufferSize,
+        outputBufferSize.toIntOrThrow(),
         bufferFactory.materializeDictionary(dictionary),
     )
 }
@@ -149,7 +151,7 @@ private class AppleZlibStreamingCompressor(
             s.pointed.avail_in = remaining.convert()
 
             while (s.pointed.avail_in > 0u) {
-                val chunk = bufferFactory.allocate(outputBufferSize)
+                val chunk = bufferFactory.allocate(outputBufferSize.bytes)
                 withOutputPointer(chunk) { chunkPtr ->
                     s.pointed.next_out = chunkPtr.reinterpret()
                     s.pointed.avail_out = outputBufferSize.convert()
@@ -181,7 +183,7 @@ private class AppleZlibStreamingCompressor(
 
         // Drain with Z_SYNC_FLUSH until no more output
         while (true) {
-            val chunk = bufferFactory.allocate(outputBufferSize)
+            val chunk = bufferFactory.allocate(outputBufferSize.bytes)
             val shouldBreak =
                 withOutputPointer(chunk) { chunkPtr ->
                     s.pointed.next_out = chunkPtr.reinterpret()
@@ -215,7 +217,7 @@ private class AppleZlibStreamingCompressor(
 
         var finished = false
         while (!finished) {
-            val chunk = bufferFactory.allocate(outputBufferSize)
+            val chunk = bufferFactory.allocate(outputBufferSize.bytes)
             withOutputPointer(chunk) { chunkPtr ->
                 s.pointed.next_out = chunkPtr.reinterpret()
                 s.pointed.avail_out = outputBufferSize.convert()
@@ -325,7 +327,7 @@ private class AppleZlibStreamingDecompressor(
                 s.pointed.avail_in = remaining.convert()
 
                 while (s.pointed.avail_in > 0u && !streamEnded) {
-                    val chunk = bufferFactory.allocate(outputBufferSize)
+                    val chunk = bufferFactory.allocate(outputBufferSize.bytes)
                     withOutputPointer(chunk) { chunkPtr ->
                         s.pointed.next_out = chunkPtr.reinterpret()
                         s.pointed.avail_out = outputBufferSize.convert()
@@ -368,7 +370,7 @@ private class AppleZlibStreamingDecompressor(
         s.pointed.avail_in = 0u
 
         while (!streamEnded) {
-            val chunk = bufferFactory.allocate(outputBufferSize)
+            val chunk = bufferFactory.allocate(outputBufferSize.bytes)
             val shouldBreak =
                 withOutputPointer(chunk) { chunkPtr ->
                     s.pointed.next_out = chunkPtr.reinterpret()
