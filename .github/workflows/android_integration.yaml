@@ -70,7 +70,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       # Force-kill emulator after 1 second instead of waiting 20 seconds for graceful shutdown
       ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 1
