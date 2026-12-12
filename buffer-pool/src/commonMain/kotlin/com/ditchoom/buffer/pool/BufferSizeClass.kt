@@ -15,10 +15,10 @@ package com.ditchoom.buffer.pool
  * - **Size-aware reuse:** bucketing by class lets acquire() pop a buffer that is
  *   guaranteed to fit instead of freeing and reallocating on a wrong-sized pop.
  *
- * Invariant: a buffer stored in bucket `k` has `capacity >= 1 shl k` (floor log2), and a
- * request routed to bucket `k` needs at most `1 shl k` bytes (ceil log2), so any buffer
- * found in bucket `k` or higher satisfies the request. The single exception is bucket 0,
- * which also holds zero-capacity buffers; acquire() keeps a defensive capacity check.
+ * Invariant: a buffer stored in bucket `b` has `capacity >= classSize(b)`, and a request routed to
+ * bucket `b` needs at most `classSize(b)` bytes, so any buffer found in bucket `b` or higher satisfies
+ * the request (see [BUCKET_COUNT] for the class layout). The single exception is bucket 0, which also
+ * holds zero-capacity buffers; acquire() keeps a defensive capacity check.
  */
 internal object BufferSizeClass {
     /** Largest power-of-two size representable as a positive Int (2^30 = 1 GiB). */
@@ -35,24 +35,46 @@ internal object BufferSizeClass {
      */
     private const val LARGE_GRANULARITY: Int = 1 shl 20
 
-    /** One bucket per power-of-two exponent of a non-negative Int capacity. */
-    const val BUCKET_COUNT: Int = 32
+    private const val MIB_SHIFT: Int = 20
+
+    /** Bucket of the 1 MiB class: the last of the power-of-two buckets (2^0 .. 2^20). */
+    private const val ONE_MIB_BUCKET: Int = MIB_SHIFT
+
+    /**
+     * Above 1 MiB, every class up to this many MiB has a bucket of its own, because that is the range where
+     * sizes the pool allocates are 1 MiB multiples that are not powers of two (3, 5, 6, 7, 9 ... MiB). With
+     * one bucket per power-of-two exponent such a buffer would be filed below the bucket its own size
+     * class searches, and exact same-size churn would miss the pool on every acquire.
+     */
+    private const val FINE_MAX_MIB: Int = 64
+
+    /** Fine buckets: class m MiB (2 <= m <= [FINE_MAX_MIB]) is bucket `FINE_BASE + m`. */
+    private const val FINE_BASE: Int = ONE_MIB_BUCKET - 1
+
+    /** First coarse bucket: capacities of 2^[COARSE_FIRST_EXP] and up, one bucket per power of two. */
+    private const val COARSE_FIRST_EXP: Int = 27
+
+    private const val COARSE_BASE: Int = FINE_BASE + FINE_MAX_MIB + 1
+
+    /**
+     * Buckets: 0..20 are 2^0..2^20 bytes, 21..83 are 2..64 MiB in 1 MiB steps, 84..87 are 2^27..2^30 bytes.
+     * Bucket `b` holds buffers of at least its class size, and a request routed to `b` needs at most that,
+     * so any buffer found in `b` or higher satisfies it.
+     */
+    const val BUCKET_COUNT: Int = COARSE_BASE + (30 - COARSE_FIRST_EXP) + 1
 
     /**
      * Rounds [size] up to its size class: the next power of two up to [LARGE_GRANULARITY],
      * the next [LARGE_GRANULARITY] multiple up to [MAX_POW2], or the exact size above
      * [MAX_POW2] (where rounding could overflow Int).
      *
-     * Requests above [MAX_POW2] map to bucket 31, which no capacity's floor log2 can
-     * reach — they always miss and allocate exactly, and are (deliberately) never
-     * served from the pool. Their released buffers land in bucket 30 and remain
+     * Requests above [MAX_POW2] route to no bucket: they always miss and allocate exactly, and are
+     * (deliberately) never served from the pool. Their released buffers land in the top bucket and remain
      * reusable for any request up to [MAX_POW2].
      *
-     * Note that a non-power-of-two rounded size (e.g. 17 MiB) is stored under its floor
-     * log2 bucket, one below where an equal-sized request starts searching — so exact
-     * same-size churn above [LARGE_GRANULARITY] misses the pool and reallocates. That
-     * matches the pre-size-class pool's behavior for mismatched pops; commensurable
-     * block sizes make the free/realloc cycle fragmentation-safe.
+     * Same-size churn is served from the pool for every class up to [FINE_MAX_MIB] MiB (each has its own
+     * bucket) and for powers of two above it; a non-power-of-two class above that is filed under the
+     * bucket below its own and so reallocates, as before, fragmentation-safely.
      */
     fun roundUp(size: Int): Int =
         when {
@@ -60,22 +82,32 @@ internal object BufferSizeClass {
             size > MAX_POW2 -> size
             size > LARGE_GRANULARITY ->
                 (size + LARGE_GRANULARITY - 1) and (LARGE_GRANULARITY - 1).inv()
-            else -> 1 shl bucketForRequest(size)
+            else -> 1 shl ceilLog2(size)
         }
 
-    /** Index of the smallest bucket whose buffers are guaranteed to satisfy [size]. */
+    private fun ceilLog2(size: Int): Int = Int.SIZE_BITS - (size - 1).countLeadingZeroBits()
+
+    /**
+     * Index of the smallest bucket whose buffers are guaranteed to satisfy [size], or [BUCKET_COUNT] (no
+     * bucket: always a miss) for a request above [MAX_POW2].
+     */
     fun bucketForRequest(size: Int): Int =
-        if (size <= 1) {
-            0
-        } else {
-            (Int.SIZE_BITS - (size - 1).countLeadingZeroBits()).coerceAtMost(BUCKET_COUNT - 1)
+        when {
+            size <= 1 -> 0
+            size > MAX_POW2 -> BUCKET_COUNT
+            size <= LARGE_GRANULARITY -> ceilLog2(size)
+            size <= FINE_MAX_MIB shl MIB_SHIFT -> FINE_BASE + ((size + LARGE_GRANULARITY - 1) ushr MIB_SHIFT)
+            else -> COARSE_BASE + (ceilLog2(size) - COARSE_FIRST_EXP)
         }
 
-    /** Index of the bucket a buffer of [capacity] is stored in (floor log2). */
+    /** Index of the bucket a buffer of [capacity] is stored in: its largest class that it satisfies. */
     fun bucketForCapacity(capacity: Int): Int =
-        if (capacity <= 1) {
-            0
-        } else {
-            (Int.SIZE_BITS - 1) - capacity.countLeadingZeroBits()
+        when {
+            capacity <= 1 -> 0
+            capacity < LARGE_GRANULARITY -> (Int.SIZE_BITS - 1) - capacity.countLeadingZeroBits()
+            capacity < 2 * LARGE_GRANULARITY -> ONE_MIB_BUCKET
+            capacity < (1 shl COARSE_FIRST_EXP) ->
+                FINE_BASE + minOf(capacity ushr MIB_SHIFT, FINE_MAX_MIB)
+            else -> COARSE_BASE + ((Int.SIZE_BITS - 1) - capacity.countLeadingZeroBits() - COARSE_FIRST_EXP)
         }
 }

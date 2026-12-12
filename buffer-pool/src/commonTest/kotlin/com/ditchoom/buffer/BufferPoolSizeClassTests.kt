@@ -1,0 +1,97 @@
+package com.ditchoom.buffer
+
+import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.BufferSizeClass
+import com.ditchoom.buffer.pool.ThreadingMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Size classes above 1 MiB: same-size churn is served from the pool, and no bucket ever holds a buffer too small for a request routed to it. */
+class BufferPoolSizeClassTests {
+    private val mib = 1 shl 20
+
+    @Test
+    fun sameSizeChurnAboveOneMiBHitsThePool() {
+        for (mode in ThreadingMode.entries) {
+            for (size in listOf(
+                mib + 1,
+                2 * mib + mib / 2,
+                3 * mib,
+                5 * mib + 17,
+                6 * mib,
+                7 * mib - 1,
+                9 * mib,
+                17 * mib + 29,
+                33 * mib + 1,
+            )) {
+                val pool = BufferPool(mode, maxPoolSize = 4, defaultBufferSize = 1024.bytes, factory = BufferFactory.managed())
+                repeat(5) {
+                    val buffer = pool.acquire(size.bytes)
+                    assertTrue(buffer.capacity >= size, "$mode $size: capacity ${buffer.capacity}")
+                    pool.release(buffer)
+                }
+                val stats = pool.stats()
+                assertEquals(1L, stats.poolMisses, "$mode $size: only the first acquire allocates")
+                assertEquals(4L, stats.poolHits, "$mode $size: the rest are hits")
+                pool.clear()
+            }
+        }
+    }
+
+    @Test
+    fun aLargerCachedBufferServesASmallerRequestOfALargerClass() {
+        val pool =
+            BufferPool(
+                threadingMode = ThreadingMode.MultiThreaded,
+                maxPoolSize = 4,
+                defaultBufferSize = 1024.bytes,
+                factory = BufferFactory.managed(),
+            )
+        pool.release(pool.acquire((7 * mib).bytes))
+        val buffer = pool.acquire((3 * mib + 5).bytes)
+        assertEquals(7 * mib, buffer.capacity)
+        assertEquals(1L, pool.stats().poolHits)
+        pool.release(buffer)
+        pool.clear()
+    }
+
+    @Test
+    fun aBucketNeverHoldsABufferSmallerThanARequestRoutedToIt() {
+        val sizes = mutableListOf<Int>()
+        for (exp in 0..30) {
+            val pow = 1 shl exp
+            sizes += listOf(pow - 1, pow, pow + 1, pow + mib / 2, pow + mib + 1)
+        }
+        for (m in 1..70) sizes += listOf(m * mib - 1, m * mib, m * mib + 1, m * mib + mib / 3)
+        for (m in listOf(96, 127, 128, 129, 255, 256, 257, 511, 700, 1000, 1023)) sizes += listOf(m * mib - 1, m * mib, m * mib + 1)
+        val valid = sizes.filter { it in 1..(1 shl 30) }.distinct()
+        for (capacity in valid) {
+            val stored = BufferSizeClass.bucketForCapacity(capacity)
+            assertTrue(stored in 0 until BufferSizeClass.BUCKET_COUNT, "capacity $capacity bucket $stored")
+            for (request in valid) {
+                val routed = BufferSizeClass.bucketForRequest(request)
+                if (stored >=
+                    routed
+                ) {
+                    assertTrue(capacity >= request, "capacity $capacity (bucket $stored) found for request $request (bucket $routed)")
+                }
+            }
+        }
+        assertEquals(BufferSizeClass.BUCKET_COUNT, BufferSizeClass.bucketForRequest((1 shl 30) + 1))
+    }
+
+    @Test
+    fun theClassOfARequestIsTheBucketItsOwnBufferIsFiledUnder() {
+        // The point of the fine buckets: allocate what roundUp says, and the acquire that asked for it finds it again.
+        for (request in listOf(1, 2, 3, 1000, 4096, 65_537, mib, mib + 1, 3 * mib - 1, 5 * mib + 7, 40 * mib + 3, 64 * mib, 64 * mib - 1)) {
+            val capacity = BufferSizeClass.roundUp(request)
+            assertTrue(
+                BufferSizeClass.bucketForCapacity(capacity) >= BufferSizeClass.bucketForRequest(request),
+                "request $request rounds to $capacity, filed in ${BufferSizeClass.bucketForCapacity(
+                    capacity,
+                )}, searched from ${BufferSizeClass.bucketForRequest(request)}",
+            )
+        }
+    }
+}
