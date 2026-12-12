@@ -14,26 +14,55 @@ class NodeBuffersTests {
 
     private fun owning(size: Int): dynamic = js("Buffer.from(new ArrayBuffer(size))")
 
+    private fun slabView(
+        offset: Int,
+        length: Int,
+    ): dynamic =
+        js(
+            "(function(o, n) { var big = Buffer.alloc(256, 0x55); for (var i = 0; i < n; i++) big[o + i] = i + 1; return big.subarray(o, o + n); })",
+        )(offset, length)
+
     @Test
-    fun pooledViewIsIsolatedFromThePool() {
+    fun poolViewIsWrappedAliasingExactlyItsRange() {
         if (!isNode) return
-        val node = pooled("hello")
-        assertTrue((node.buffer.byteLength as Int) > 5, "Buffer.from of a short string must be a pool slice")
-        val wrapped = PlatformBuffer.wrapNodeBuffer(node)
-        assertEquals(5, wrapped.remaining())
-        node[0] = 'X'.code // the pool's other tenant writes its own bytes
-        assertEquals('h'.code.toByte(), wrapped.readByte())
+        val node = slabView(40, 10)
+        val whole = node.buffer
+        assertEquals(40, node.byteOffset as Int)
+        val wrapped = PlatformBuffer.wrapNodeBuffer(node) as JsBuffer
+        assertEquals(10, wrapped.capacity)
+        assertEquals(10, wrapped.remaining())
+        assertEquals(40, wrapped.buffer.byteOffset)
+        assertTrue(wrapped.buffer.buffer === whole, "must alias the Buffer's ArrayBuffer, not a copy")
+        assertEquals((1..10).toList(), (0 until 10).map { wrapped.readByte().toInt() })
     }
 
     @Test
-    fun heldPooledBuffersSurviveLaterPoolTraffic() {
+    fun writesThroughTheWrapperStayInsideTheViewedRange() {
         if (!isNode) return
-        val held = (0 until 200).map { PlatformBuffer.wrapNodeBuffer(pooled("msg-$it")) to "msg-$it" }
-        repeat(200) {
-            val other = pooled("zzzzzzzz")
-            other.fill(0x7f)
+        val node = slabView(40, 10)
+        val wrapped = PlatformBuffer.wrapNodeBuffer(node)
+        wrapped.writeByte(0x77)
+        wrapped.set(9, 0x66.toByte())
+        assertEquals(0x77, (node[0] as Int))
+        assertEquals(0x66, (node[9] as Int))
+        val all = js("new Uint8Array(node.buffer)")
+        for (i in 0 until 256) {
+            if (i in 40..49) continue
+            assertEquals(0x55, (all[i] as Int), "byte $i outside the view changed")
         }
-        for ((buffer, text) in held) assertEquals(text, buffer.readString(buffer.remaining()))
+        node[3] = 99 // the source's own write is visible to the reader
+        assertEquals(99.toByte(), wrapped.get(3))
+    }
+
+    @Test
+    fun smallPooledStringBufferIsReadFromItsOffset() {
+        if (!isNode) return
+        val node = pooled("hello")
+        val wrapped = PlatformBuffer.wrapNodeBuffer(node)
+        assertEquals(5, wrapped.remaining())
+        assertEquals("hello", wrapped.readString(5))
+        node[0] = 'X'.code // zero-copy: the producer's write is visible
+        assertEquals('X'.code.toByte(), wrapped.get(0))
     }
 
     @Test

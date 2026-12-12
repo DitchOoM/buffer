@@ -4,16 +4,16 @@ import org.khronos.webgl.Int8Array
 import org.khronos.webgl.Uint8Array
 
 /**
- * Wraps a received Node.js `Buffer` (or anything `Buffer.from` accepts) as a [PlatformBuffer] the caller owns.
+ * Wraps a received Node.js `Buffer` (or anything `Buffer.from` accepts) as a [PlatformBuffer], zero-copy, always.
  *
- * Node slices small `Buffer`s (`Buffer.from`, `allocUnsafe`, `unshift`ed or pushed stream chunks) out of a shared
- * pool `ArrayBuffer`, so the bytes of a pooled `Buffer` share memory with unrelated ones. A buffer handed to a
- * reader must not alias that pool: the pooled view is copied once, exactly when the `Buffer` does not own its whole
- * `ArrayBuffer` (`byteOffset > 0` or `byteLength < buffer.byteLength`). A `Buffer` that owns its `ArrayBuffer`
- * (what a `net.Socket` read delivers) is wrapped zero-copy. The returned buffer is positioned for reading
- * (position 0, limit = the byte count).
+ * The result aliases exactly the bytes `[byteOffset, byteOffset + byteLength)` of the `Buffer`'s `ArrayBuffer`
+ * (`new Int8Array(buf.buffer, buf.byteOffset, buf.byteLength)`): capacity equals the `Buffer`'s length, never the
+ * whole `ArrayBuffer`. It is positioned for reading (position 0, limit = the byte count).
  *
- * A zero-copy wrap hands over the `Buffer`'s memory: the caller must not keep using that `Buffer`.
+ * Ownership is handed over: the chunk belongs to the reader from here on, and the producer must not mutate it
+ * (Node's stream contract forbids touching a chunk after pushing it, and Node never reuses pool memory after
+ * handing it out). A small view into a pool slab (`Buffer.from`, `allocUnsafe`) keeps that whole slab reachable
+ * until the wrapper is released.
  */
 fun PlatformBuffer.Companion.wrapNodeBuffer(
     nodeBuffer: Any,
@@ -24,12 +24,7 @@ private fun nodeBufferToInt8Array(obj: Any): Int8Array =
     js(
         """
         var buf = Buffer.isBuffer(obj) ? obj : Buffer.from(obj);
-        if (buf.byteOffset > 0 || buf.byteLength < buf.buffer.byteLength) {
-            var copy = new Uint8Array(buf.byteLength);
-            copy.set(buf);
-            return new Int8Array(copy.buffer, 0, buf.byteLength);
-        }
-        return new Int8Array(buf.buffer, 0, buf.byteLength);
+        return new Int8Array(buf.buffer, buf.byteOffset, buf.byteLength);
         """,
     ) as Int8Array
 
