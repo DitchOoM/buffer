@@ -87,7 +87,8 @@ internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferF
 @SuppressLint("NewApi")
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
-        override val allocatesNativeMemory: Boolean get() = true
+        // SharedMemory-backed buffers (ParcelableSharedMemoryBuffer) expose no NativeMemoryAccess; only the direct fallback does.
+        override val allocatesNativeMemory: Boolean get() = false
 
         override fun allocate(
             size: ByteCount,
