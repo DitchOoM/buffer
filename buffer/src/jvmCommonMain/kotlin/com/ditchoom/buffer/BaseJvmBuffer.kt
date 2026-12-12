@@ -191,6 +191,23 @@ abstract class BaseJvmBuffer protected constructor(
 
     abstract override fun slice(byteOrder: ByteOrder): PlatformBuffer
 
+    // The ByteBuffer's own bulk copy: no address lookup, and none of the array-less direct buffer's
+    // ByteBuffer.compact() failure on ART.
+    override fun moveWithin(
+        from: Int,
+        to: Int,
+        length: Int,
+    ) {
+        checkMoveRange(from, to, length)
+        moveWithinByteBuffer(byteBuffer, from, to, length)
+    }
+
+    abstract override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer
+
     override fun readShort(): Short =
         try {
             byteBuffer.short

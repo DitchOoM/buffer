@@ -37,6 +37,49 @@ interface ReadWriteBuffer :
      */
     override fun slice(byteOrder: ByteOrder): ReadWriteBuffer
 
+    /** The absolute-range [ReadBuffer.slice], narrowed to a writable view. */
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): ReadWriteBuffer
+
+    /**
+     * Moves the bytes of `[position, limit)` to the start of the buffer and leaves the buffer ready to
+     * write after them, exactly like `java.nio.ByteBuffer.compact()`:
+     *
+     * - the `remaining()` bytes now sit at `[0, remaining())`, copied overlap-safely;
+     * - **position** = the old `remaining()`, **limit** = [capacity].
+     *
+     * It works on every buffer, including the array-less direct buffers on which Android's
+     * `ByteBuffer.compact()` throws. It allocates nothing. The bytes at and after the new position are
+     * unspecified.
+     */
+    fun compact() {
+        val count = remaining()
+        moveWithin(position(), 0, count)
+        setLimit(capacity)
+        position(count)
+    }
+
+    /**
+     * Copies [length] bytes from index [from] to index [to] inside this buffer; the ranges may overlap
+     * (`memmove`, not `memcpy`): the result is as if the bytes were first copied out, then in.
+     *
+     * **Position and limit are untouched.** Both ranges must lie inside `[0, limit())` and are checked as a
+     * whole before anything moves; the source is then only read where the destination does not overwrite it
+     * first. Reaches an array copy, a native `memmove` or an eight-byte word loop, per platform, and allocates
+     * nothing.
+     *
+     * @throws BufferUnderflowException if `[from, from + length)` is not inside `[0, limit())`.
+     * @throws BufferOverflowException if `[to, to + length)` is not inside `[0, limit())`.
+     */
+    fun moveWithin(
+        from: Int,
+        to: Int,
+        length: Int,
+    ) = moveRange(from, to, length)
+
     /**
      * XORs bytes in `[position, limit)` in-place with a repeating 4-byte mask.
      *

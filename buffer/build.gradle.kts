@@ -568,6 +568,13 @@ benchmark {
             iterationTimeUnit = "ms"
             include("largeBufferOperations")
         }
+        register("moveCompact") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("MoveCompact")
+        }
         register("refcount") {
             warmups = 3
             iterations = 5

@@ -199,6 +199,15 @@ class MutableDataBuffer private constructor(
         return MutableDataBufferSlice(this, position, limit - position, byteOrder)
     }
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): MutableDataBufferSlice {
+        checkAbsoluteReadRange(offset, length)
+        return MutableDataBufferSlice(this, offset, length, byteOrder)
+    }
+
     override fun readByteArray(size: Int): ByteArray {
         if (size < 1) {
             return ByteArray(0)
@@ -762,6 +771,15 @@ class MutableDataBufferSlice(
 
     override fun slice(byteOrder: ByteOrder): MutableDataBufferSlice =
         MutableDataBufferSlice(parent, sliceOffset + position, limit - position, byteOrder)
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): MutableDataBufferSlice {
+        checkAbsoluteReadRange(offset, length)
+        return MutableDataBufferSlice(parent, sliceOffset + offset, length, byteOrder)
+    }
 
     override fun readByteArray(size: Int): ByteArray {
         if (size < 1) {

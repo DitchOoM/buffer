@@ -15,6 +15,16 @@ internal class JvmDeterministicUnsafeJvmBuffer(
             this,
         )
 
+    override fun sliceRangeImpl(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer =
+        JvmDeterministicSliceBuffer(
+            super.byteBuffer.sliceRange(offset, length).order(byteOrder.toJava()),
+            this,
+        )
+
     companion object {
         fun allocate(
             size: Int,
