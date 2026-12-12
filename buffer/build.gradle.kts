@@ -596,6 +596,13 @@ benchmark {
             iterationTimeUnit = "ms"
             include("PoolChurn")
         }
+        register("largeSizeClassChurn") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("LargeSizeClassChurn")
+        }
         register("subset") {
             warmups = 2
             iterations = 3
