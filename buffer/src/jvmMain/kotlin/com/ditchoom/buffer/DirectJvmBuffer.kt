@@ -97,6 +97,15 @@ class DirectJvmBuffer(
     @Suppress("MaxLineLength")
     override fun slice(byteOrder: ByteOrder): DirectJvmBuffer = DirectJvmBuffer(byteBuffer.slice().order(byteOrder.toJava()))
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): DirectJvmBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return DirectJvmBuffer(byteBuffer.sliceRange(offset, length).order(byteOrder.toJava()))
+    }
+
     private companion object {
         // Sentinel for "address not yet resolved". Distinct from 0L ("resolved but unavailable").
         private const val UNRESOLVED: Long = Long.MIN_VALUE

@@ -66,5 +66,22 @@ abstract class DeterministicUnsafeJvmBuffer private constructor(
 
     protected abstract fun sliceImpl(byteOrder: ByteOrder): PlatformBuffer
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        checkAlive()
+        checkAbsoluteReadRange(offset, length)
+        return sliceRangeImpl(offset, length, byteOrder)
+    }
+
+    /** The view of `[offset, offset + length)`, range already checked and this buffer known alive. */
+    protected abstract fun sliceRangeImpl(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer
+
     companion object
 }

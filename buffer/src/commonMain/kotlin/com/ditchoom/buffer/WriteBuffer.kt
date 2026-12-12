@@ -296,6 +296,29 @@ interface WriteBuffer : PositionBuffer {
         return this
     }
 
+    /**
+     * Fills `[index, index + length)` with [value]: the absolute counterpart of [fill], as `set(index, byte)`
+     * is of `writeByte`. **Neither [position] nor [limit] moves**, whatever position a write by index left, so
+     * a caller that clears a region needs no cursor discipline.
+     *
+     * Writes eight bytes at a time (one array fill on a buffer with a backing array) and allocates nothing.
+     * The range is checked as a whole before the first byte is written.
+     *
+     * @param index Absolute index of the first byte to write.
+     * @param length Number of bytes to fill; 0 writes nothing.
+     * @param value The byte to write.
+     * @return This buffer for chaining.
+     * @throws BufferOverflowException if `index < 0`, `length < 0` or `index + length > limit()`; nothing is written.
+     */
+    fun fill(
+        index: Int,
+        length: Int,
+        value: Byte,
+    ): WriteBuffer {
+        fillRange(index, length, value)
+        return this
+    }
+
     // ===== Bulk Primitive Operations =====
     // These methods write arrays of primitives efficiently.
     // Optimized implementations may use SIMD-like patterns (long-pairs)

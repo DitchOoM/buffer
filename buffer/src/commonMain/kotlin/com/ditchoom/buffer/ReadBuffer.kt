@@ -139,6 +139,38 @@ interface ReadBuffer : PositionBuffer {
     fun slice(byteOrder: ByteOrder = this.byteOrder): ReadBuffer
 
     /**
+     * **Zero-copy view** of the absolute range `[offset, offset + length)` of this buffer: the indexed
+     * counterpart of [slice], as `get(index)` is of [readByte]. Indices count from this buffer's index 0
+     * (the same origin as [get] and `set(index, ...)`), not from [position].
+     *
+     * - Slice position: 0, slice limit: [length]
+     * - **This buffer's position and limit are not touched, not even transiently**, so a view can be
+     *   taken from any thread that only reads this buffer, and a failure leaves nothing to restore.
+     * - Like [slice], the view shares the underlying storage and must not outlive this buffer. A pooled
+     *   or tracked buffer counts the view like any other slice: it takes a reference that
+     *   the view's `freeNativeMemory()` returns.
+     *
+     * Like [get], the range must lie inside `[0, limit())`. It is checked as a whole before anything is
+     * created.
+     *
+     * ```kotlin
+     * buffer.position(10)
+     * val header = buffer.slice(0, 4)   // bytes 0..3, whatever the position is
+     * // buffer.position() is still 10
+     * ```
+     *
+     * @param offset Absolute index of the first byte of the view.
+     * @param length Number of bytes in the view; 0 gives an empty view.
+     * @param byteOrder Byte order for the view. Defaults to this buffer's order.
+     * @throws BufferUnderflowException if `offset < 0`, `length < 0`, or `offset + length > limit()`.
+     */
+    fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder = this.byteOrder,
+    ): ReadBuffer
+
+    /**
      * Reads [size] bytes and advances position. **May return a view sharing
      * storage with this buffer on some platforms** (e.g. JS returns an
      * `Int8Array` over the same underlying `ArrayBuffer`). The returned array

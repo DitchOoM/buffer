@@ -114,6 +114,24 @@ internal class PooledBuffer(
         return TrackedSlice(inner.slice(byteOrder), this)
     }
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        checkNotFreed()
+        addRef()
+        // The range is checked by the inner slice: a bad one must leave the reference count where it was.
+        val view =
+            try {
+                inner.slice(offset, length, byteOrder)
+            } catch (e: Throwable) {
+                releaseRef()
+                throw e
+            }
+        return TrackedSlice(view, this)
+    }
+
     fun close() {
         freeNativeMemory()
     }

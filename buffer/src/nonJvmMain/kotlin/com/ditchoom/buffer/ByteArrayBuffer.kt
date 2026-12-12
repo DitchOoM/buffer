@@ -104,6 +104,15 @@ class ByteArrayBuffer(
             length = limitValue - positionValue,
         )
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): ByteArrayBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return ByteArrayBuffer(data, byteOrder, offset = this.offset + offset, length = length)
+    }
+
     override fun readByteArray(size: Int): ByteArray {
         if (size < 1) return ByteArray(0)
         requireReadable(size)

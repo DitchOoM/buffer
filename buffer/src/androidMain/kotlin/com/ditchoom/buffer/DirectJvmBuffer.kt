@@ -34,4 +34,13 @@ class DirectJvmBuffer(
     // ktlint (no .editorconfig) collapses this expression body onto one line, so it cannot be wrapped.
     @Suppress("MaxLineLength")
     override fun slice(byteOrder: ByteOrder): DirectJvmBuffer = DirectJvmBuffer(byteBuffer.slice().order(byteOrder.toJava()))
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): DirectJvmBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return DirectJvmBuffer(byteBuffer.sliceRange(offset, length).order(byteOrder.toJava()))
+    }
 }

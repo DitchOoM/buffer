@@ -66,4 +66,16 @@ class FfmSliceBuffer :
         val globalView = MemorySegment.ofAddress(sliced.address()).reinterpret(sliced.byteSize())
         return FfmSliceBuffer(sliced, globalView.asByteBuffer().order(byteOrder.toJava()), this)
     }
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        checkScope()
+        checkSliceRange(offset, length)
+        val sliced = segment.asSlice(offset.toLong(), length.toLong())
+        val globalView = MemorySegment.ofAddress(sliced.address()).reinterpret(sliced.byteSize())
+        return FfmSliceBuffer(sliced, globalView.asByteBuffer().order(byteOrder.toJava()), this)
+    }
 }
