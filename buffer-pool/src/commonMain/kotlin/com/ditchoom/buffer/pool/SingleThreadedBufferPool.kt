@@ -99,7 +99,7 @@ internal class SingleThreadedBufferPool(
     private inline fun takeSized(size: Int): PlatformBuffer {
         totalAllocations++
 
-        val buffer = popAtLeast(size)
+        val buffer = popAtLeast(size) ?: popFromFloorBucket(size)
 
         val raw =
             if (buffer != null && buffer.capacity >= size) {
@@ -178,11 +178,6 @@ internal class SingleThreadedBufferPool(
      * request's own size class first and falling back to larger classes, or null.
      */
     private fun popAtLeast(size: Int): PlatformBuffer? {
-        if (size > BufferSizeClass.FINE_LIMIT_BYTES) {
-            val fromFloor = popFromFloorBucket(size)
-            if (fromFloor != null) return fromFloor
-        }
-
         for (bucket in BufferSizeClass.bucketForRequest(size) until BufferSizeClass.BUCKET_COUNT) {
             val buffer = buckets[bucket].removeLastOrNull()
             if (buffer != null) {
@@ -193,7 +188,10 @@ internal class SingleThreadedBufferPool(
         return null
     }
 
-    /** A class above 16 MiB is filed one bucket below the one its own request searches first. */
+    /**
+     * A class above 16 MiB is filed one bucket below the one its own request searches first, so a miss there
+     * tries that bucket too. Off the hit path: the common acquire never reaches it.
+     */
     private fun popFromFloorBucket(size: Int): PlatformBuffer? {
         val floor = BufferSizeClass.floorBucketForRequest(size)
         if (floor < 0) return null
