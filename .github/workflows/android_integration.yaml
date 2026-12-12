@@ -70,7 +70,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       # Force-kill emulator after 1 second instead of waiting 20 seconds for graceful shutdown
       ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 1
@@ -95,6 +95,12 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: '21'
+      - name: Compile instrumented tests
+        # Fails a compile break in the Android test sources in minutes, before any
+        # emulator is created or booted. :buffer's instrumented tests are only built
+        # by its benchmark build type (testBuildType), so name that task explicitly.
+        run: ./gradlew :buffer:compileBenchmarkAndroidTestKotlinAndroid --max-workers=4
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
