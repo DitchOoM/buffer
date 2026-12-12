@@ -561,6 +561,13 @@ benchmark {
         }
     }
     configurations {
+        register("withNativeAddress") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("WithNativeAddress")
+        }
         register("quick") {
             warmups = 1
             iterations = 1
