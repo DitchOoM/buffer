@@ -56,6 +56,7 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (II)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun setLimit (I)V
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
@@ -584,6 +585,7 @@ public final class com/ditchoom/buffer/PlatformBuffer$DefaultImpls {
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;IF)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;II)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun unwrap (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static fun write (Lcom/ditchoom/buffer/PlatformBuffer;Lcom/ditchoom/buffer/ReadBuffer;II)V
@@ -768,6 +770,7 @@ public final class com/ditchoom/buffer/ReadWriteBuffer$DefaultImpls {
 	public static fun set (Lcom/ditchoom/buffer/ReadWriteBuffer;IF)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/ReadWriteBuffer;II)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/ReadWriteBuffer;IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public static fun set (Lcom/ditchoom/buffer/ReadWriteBuffer;ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public static fun set (Lcom/ditchoom/buffer/ReadWriteBuffer;IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun write (Lcom/ditchoom/buffer/ReadWriteBuffer;Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public static fun writeDouble (Lcom/ditchoom/buffer/ReadWriteBuffer;D)Lcom/ditchoom/buffer/WriteBuffer;
@@ -1006,6 +1009,7 @@ public abstract interface class com/ditchoom/buffer/WriteBuffer : com/ditchoom/b
 	public fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (II)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public abstract fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
@@ -1026,6 +1030,7 @@ public final class com/ditchoom/buffer/WriteBuffer$DefaultImpls {
 	public static fun set (Lcom/ditchoom/buffer/WriteBuffer;IF)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/WriteBuffer;II)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/WriteBuffer;IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public static fun set (Lcom/ditchoom/buffer/WriteBuffer;ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public static fun set (Lcom/ditchoom/buffer/WriteBuffer;IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun write (Lcom/ditchoom/buffer/WriteBuffer;Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public static fun writeDouble (Lcom/ditchoom/buffer/WriteBuffer;D)Lcom/ditchoom/buffer/WriteBuffer;

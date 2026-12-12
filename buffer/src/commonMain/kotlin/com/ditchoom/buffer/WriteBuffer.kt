@@ -241,6 +241,30 @@ interface WriteBuffer : PositionBuffer {
     ) = writeRange(source, sourceOffset, length) { copyRangeByIndex(source, sourceOffset, length) }
 
     /**
+     * Copies [length] bytes of [source], starting at its absolute index [sourceOffset], to this
+     * buffer's absolute index [index]: the indexed counterpart of [write] (source range), as
+     * `set(index, byte)` is of `writeByte`. Neither this buffer's position and limit nor [source]'s
+     * move, so a caller that places bytes at an offset needs no cursor discipline, whatever position a
+     * write by index left behind.
+     *
+     * Reaches the same per-platform copy as the relative [write] (one array put, one memmove, one
+     * absolute ByteBuffer copy), with this buffer's position moved to [index] for the copy and
+     * restored before returning, so it is, like any write, for one writer at a time. Allocation-free.
+     * Source and destination ranges must not overlap.
+     *
+     * @throws BufferUnderflowException if `[sourceOffset, sourceOffset + length)` is not inside
+     *   `[0, source.limit())`; nothing is written.
+     * @throws BufferOverflowException if `[index, index + length)` is not inside `[0, limit())`;
+     *   nothing is written.
+     */
+    fun set(
+        index: Int,
+        source: ReadBuffer,
+        sourceOffset: Int,
+        length: Int,
+    ) = setRange(index, source, sourceOffset, length)
+
+    /**
      * Fills the remaining space in this buffer with the specified byte value.
      *
      * Uses optimized bulk writes (8 bytes at a time) when possible.

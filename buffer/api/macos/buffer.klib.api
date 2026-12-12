@@ -195,6 +195,7 @@ abstract interface com.ditchoom.buffer/WriteBuffer : com.ditchoom.buffer/Positio
     abstract fun writeByte(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeByte|writeByte(kotlin.Byte){}[0]
     abstract fun writeBytes(kotlin/ByteArray, kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.writeBytes|writeBytes(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
     open fun fill(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.fill|fill(kotlin.Byte){}[0]
+    open fun set(kotlin/Int, com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
     open fun set(kotlin/Int, kotlin/Double): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Double){}[0]
     open fun set(kotlin/Int, kotlin/Float): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Float){}[0]
     open fun set(kotlin/Int, kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/WriteBuffer.set|set(kotlin.Int;kotlin.Int){}[0]
