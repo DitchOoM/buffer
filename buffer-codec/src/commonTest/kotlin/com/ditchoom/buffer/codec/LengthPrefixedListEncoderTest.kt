@@ -14,6 +14,8 @@ import kotlin.test.fail
 class LengthPrefixedListEncoderTest {
     /** A scratch factory that fails the test if the encoder asks it for a buffer. */
     private object NoScratch : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = false
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,

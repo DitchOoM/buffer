@@ -46,4 +46,7 @@ internal class PoolingFactory(
     // A pool cannot pool an externally-owned buffer, so decoration is the delegate's only
     // contribution here — forward it. (PoolingFactory itself adds no per-buffer wrapper.)
     override fun decorate(buffer: PlatformBuffer): PlatformBuffer = delegate.decorate(buffer)
+
+    // Buffers come from the pool (or, on a mismatch, from the delegate): native only if both are.
+    override val allocatesNativeMemory: Boolean get() = pool.allocatesNativeMemory && delegate.allocatesNativeMemory
 }

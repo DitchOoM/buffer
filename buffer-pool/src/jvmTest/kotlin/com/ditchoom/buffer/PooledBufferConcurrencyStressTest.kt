@@ -137,6 +137,8 @@ class PooledBufferConcurrencyStressTest {
     private class FreeCountingFactory(
         private val delegate: BufferFactory,
     ) : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
+
         @Volatile
         var lastAllocated: FreeCountingBuffer? = null
             private set

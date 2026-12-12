@@ -13,6 +13,8 @@ import java.nio.ByteBuffer
 
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -26,6 +28,8 @@ internal actual val defaultBufferFactory: BufferFactory =
 
 internal actual val managedBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = false
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -39,6 +43,8 @@ internal actual val managedBufferFactory: BufferFactory =
 
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -81,6 +87,9 @@ internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferF
 @SuppressLint("NewApi")
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
+        // SharedMemory-backed buffers (ParcelableSharedMemoryBuffer) expose no NativeMemoryAccess; only the direct fallback does.
+        override val allocatesNativeMemory: Boolean get() = false
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,

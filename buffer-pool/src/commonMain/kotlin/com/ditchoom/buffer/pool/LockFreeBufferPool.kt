@@ -40,6 +40,8 @@ internal class LockFreeBufferPool(
 ) : BufferPool {
     override val threadingMode: ThreadingMode get() = ThreadingMode.MultiThreaded
 
+    override val allocatesNativeMemory: Boolean get() = factory.allocatesNativeMemory
+
     // One slot per cached buffer, so the slot count is the cap. A buffer lives in the bucket of
     // its capacity's floor log2, so every buffer in bucket k has capacity >= 1 shl k.
     private val slots = BufferSlots(maxPoolSize.coerceAtLeast(0), BufferSizeClass.BUCKET_COUNT)

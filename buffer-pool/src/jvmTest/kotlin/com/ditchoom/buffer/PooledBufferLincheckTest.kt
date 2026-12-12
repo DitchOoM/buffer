@@ -130,6 +130,8 @@ class PooledBufferLincheckTest {
     private class ReleaseCountingFactory(
         private val delegate: BufferFactory,
     ) : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
+
         @Volatile
         private var lastAllocated: ReleaseCountingBuffer? = null
 

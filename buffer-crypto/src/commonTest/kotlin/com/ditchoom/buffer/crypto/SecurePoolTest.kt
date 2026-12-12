@@ -24,6 +24,8 @@ class SecurePoolTest {
     private class CapturingFactory(
         private val delegate: BufferFactory = BufferFactory.managed(),
     ) : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
+
         val allocated = mutableListOf<PlatformBuffer>()
 
         override fun allocate(

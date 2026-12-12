@@ -122,6 +122,8 @@ class BufferPoolTests {
     fun createPoolWithBigEndianByteOrder() {
         val factory =
             object : BufferFactory {
+                override val allocatesNativeMemory: Boolean get() = false
+
                 override fun allocate(
                     size: ByteCount,
                     byteOrder: ByteOrder,
@@ -146,6 +148,8 @@ class BufferPoolTests {
     fun createPoolWithLittleEndianByteOrder() {
         val factory =
             object : BufferFactory {
+                override val allocatesNativeMemory: Boolean get() = false
+
                 override fun allocate(
                     size: ByteCount,
                     byteOrder: ByteOrder,
