@@ -175,6 +175,16 @@ internal class LockFreeBufferPool(
      * size class first and falling back to larger classes. Returns null on miss.
      */
     private fun popAtLeast(size: Int): PlatformBuffer? {
+        // A class above 16 MiB is filed one bucket below the one its own request searches first.
+        val floor = BufferSizeClass.floorBucketForRequest(size)
+        if (floor >= 0) {
+            val candidate = slots.take(floor)
+            if (candidate != null) {
+                if (candidate.capacity >= size) return candidate
+                // Smaller than this request: it stays cached for the requests it does fit.
+                if (!slots.offer(floor, candidate)) candidate.freeNativeMemory()
+            }
+        }
         for (bucket in BufferSizeClass.bucketForRequest(size) until BufferSizeClass.BUCKET_COUNT) {
             val buffer = slots.take(bucket)
             if (buffer != null) return buffer

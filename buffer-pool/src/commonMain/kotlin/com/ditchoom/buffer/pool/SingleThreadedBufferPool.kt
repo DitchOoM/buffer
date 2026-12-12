@@ -178,6 +178,16 @@ internal class SingleThreadedBufferPool(
      * request's own size class first and falling back to larger classes, or null.
      */
     private fun popAtLeast(size: Int): PlatformBuffer? {
+        // A class above 16 MiB is filed one bucket below the one its own request searches first.
+        val floor = BufferSizeClass.floorBucketForRequest(size)
+        if (floor >= 0) {
+            val candidate = buckets[floor].lastOrNull()
+            if (candidate != null && candidate.capacity >= size) {
+                buckets[floor].removeLast()
+                pooledCount--
+                return candidate
+            }
+        }
         for (bucket in BufferSizeClass.bucketForRequest(size) until BufferSizeClass.BUCKET_COUNT) {
             val buffer = buckets[bucket].removeLastOrNull()
             if (buffer != null) {

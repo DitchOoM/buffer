@@ -73,8 +73,8 @@ internal object BufferSizeClass {
      * reusable for any request up to [MAX_POW2].
      *
      * Same-size churn is served from the pool for every class up to [FINE_MAX_MIB] MiB (each has its own
-     * bucket) and for powers of two above it; a non-power-of-two class above that is filed under the
-     * bucket below its own and so reallocates, as before, fragmentation-safely.
+     * bucket) and for powers of two above it. A non-power-of-two class above that is filed under the bucket
+     * below the one its own request searches first, so the pools also try that bucket ([floorBucketForRequest]).
      */
     fun roundUp(size: Int): Int =
         when {
@@ -99,6 +99,21 @@ internal object BufferSizeClass {
             size <= FINE_MAX_MIB shl MIB_SHIFT -> FINE_BASE + ((size + LARGE_GRANULARITY - 1) ushr MIB_SHIFT)
             else -> COARSE_BASE + (ceilLog2(size) - COARSE_FIRST_EXP)
         }
+
+    /**
+     * The bucket below [bucketForRequest] where a buffer allocated for [size] is filed, or -1 when it is filed
+     * at or above the bucket searched first (every size up to [FINE_MAX_MIB] MiB, and powers of two above it).
+     *
+     * Above [FINE_MAX_MIB] MiB the buckets are one per power of two but the classes are 1 MiB multiples, so a
+     * 20 MiB buffer is filed under the 16 MiB bucket while its own request starts at the 32 MiB one. That
+     * bucket holds capacities from 16 MiB up to just below 32 MiB, so a buffer popped from it is checked
+     * against [size] and put back when it is too small. Requests above 1 GiB are never served from the pool.
+     */
+    fun floorBucketForRequest(size: Int): Int {
+        if (size <= FINE_MAX_MIB shl MIB_SHIFT || size > MAX_POW2) return -1
+        val floor = bucketForCapacity(roundUp(size))
+        return if (floor < bucketForRequest(size)) floor else -1
+    }
 
     /** Index of the bucket a buffer of [capacity] is stored in: its largest class that it satisfies. */
     fun bucketForCapacity(capacity: Int): Int =
