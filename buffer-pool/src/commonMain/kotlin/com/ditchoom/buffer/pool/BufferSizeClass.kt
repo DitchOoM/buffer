@@ -46,18 +46,18 @@ internal object BufferSizeClass {
      * one bucket per power-of-two exponent such a buffer would be filed below the bucket its own size
      * class searches, and exact same-size churn would miss the pool on every acquire.
      */
-    private const val FINE_MAX_MIB: Int = 64
+    private const val FINE_MAX_MIB: Int = 16
 
     /** Fine buckets: class m MiB (2 <= m <= [FINE_MAX_MIB]) is bucket `FINE_BASE + m`. */
     private const val FINE_BASE: Int = ONE_MIB_BUCKET - 1
 
     /** First coarse bucket: capacities of 2^[COARSE_FIRST_EXP] and up, one bucket per power of two. */
-    private const val COARSE_FIRST_EXP: Int = 27
+    private const val COARSE_FIRST_EXP: Int = 25
 
     private const val COARSE_BASE: Int = FINE_BASE + FINE_MAX_MIB + 1
 
     /**
-     * Buckets: 0..20 are 2^0..2^20 bytes, 21..83 are 2..64 MiB in 1 MiB steps, 84..87 are 2^27..2^30 bytes.
+     * Buckets: 0..20 are 2^0..2^20 bytes, 21..35 are 2..16 MiB in 1 MiB steps, 36..41 are 2^25..2^30 bytes.
      * Bucket `b` holds buffers of at least its class size, and a request routed to `b` needs at most that,
      * so any buffer found in `b` or higher satisfies it.
      */

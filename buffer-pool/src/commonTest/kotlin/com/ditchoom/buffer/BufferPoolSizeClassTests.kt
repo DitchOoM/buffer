@@ -22,8 +22,8 @@ class BufferPoolSizeClassTests {
                 6 * mib,
                 7 * mib - 1,
                 9 * mib,
-                17 * mib + 29,
-                33 * mib + 1,
+                13 * mib + 29,
+                15 * mib + 1,
             )) {
                 val pool = BufferPool(mode, maxPoolSize = 4, defaultBufferSize = 1024.bytes, factory = BufferFactory.managed())
                 repeat(5) {
@@ -84,7 +84,7 @@ class BufferPoolSizeClassTests {
     @Test
     fun theClassOfARequestIsTheBucketItsOwnBufferIsFiledUnder() {
         // The point of the fine buckets: allocate what roundUp says, and the acquire that asked for it finds it again.
-        for (request in listOf(1, 2, 3, 1000, 4096, 65_537, mib, mib + 1, 3 * mib - 1, 5 * mib + 7, 40 * mib + 3, 64 * mib, 64 * mib - 1)) {
+        for (request in listOf(1, 2, 3, 1000, 4096, 65_537, mib, mib + 1, 3 * mib - 1, 5 * mib + 7, 16 * mib - 1, 16 * mib, 32 * mib, 64 * mib)) {
             val capacity = BufferSizeClass.roundUp(request)
             assertTrue(
                 BufferSizeClass.bucketForCapacity(capacity) >= BufferSizeClass.bucketForRequest(request),
@@ -93,5 +93,14 @@ class BufferPoolSizeClassTests {
                 )}, searched from ${BufferSizeClass.bucketForRequest(request)}",
             )
         }
+    }
+
+    @Test
+    fun theBucketScanStaysShortEnoughForTheModelChecker() {
+        // acquire scans buckets upward and offer scans every bucket's spares, one loop iteration per bucket.
+        // Lincheck's model checker reports a loop of more than ~50 iterations as a livelock ("the execution
+        // has hung"), which is how 88 buckets turned LockFreeBufferPoolLincheckTest and PooledBufferLincheckTest
+        // red with no race behind them. Fewer classes, not a looser checker: raise this only with the checker.
+        assertTrue(BufferSizeClass.BUCKET_COUNT <= 50, "BUCKET_COUNT ${BufferSizeClass.BUCKET_COUNT} makes a bucket scan a livelock to Lincheck")
     }
 }
