@@ -85,6 +85,8 @@ class NodeBuffersTests {
         assertEquals(11.toByte(), inner.get(1))
         val sub = source.asUint8Array(2, 3)
         assertEquals(listOf(12, 13, 14), (0 until 3).map { sub[it].toInt() })
+        val behind = source.asUint8Array(0, 2) // behind the cursor: absolute reads
+        assertEquals(listOf(10, 11), (0 until 2).map { behind[it].toInt() })
         assertEquals(1, source.position())
     }
 }

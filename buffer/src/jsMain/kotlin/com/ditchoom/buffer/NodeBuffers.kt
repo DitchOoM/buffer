@@ -58,14 +58,17 @@ fun ReadBuffer.asUint8Array(
         val array = unwrapped.buffer
         return Uint8Array(array.buffer, array.byteOffset + offset, length)
     }
-    val saved = position()
-    position(offset)
     val copy = Uint8Array(length)
-
-    // ByteArray IS Int8Array on Kotlin/JS, so the unsafeCast is free; readInto is a copy (readByteArray may alias).
-    @Suppress("NoByteArrayInProd") // JS API boundary: a non-JsBuffer has no typed-array backing to view
-    val into = copy.unsafeCast<ByteArray>()
-    readInto(into, 0, length)
-    position(saved)
+    val into = copy.unsafeCast<ByteArray>() // ByteArray IS Int8Array on Kotlin/JS: the cast is free
+    val ahead = offset - position()
+    if (ahead >= 0) {
+        // A slice has its own cursor, so this buffer's position is never touched; readInto (unlike
+        // readByteArray, which may alias) copies, in bulk where the buffer can.
+        val window = slice()
+        window.position(ahead)
+        window.readInto(into, 0, length)
+    } else {
+        for (i in 0 until length) into[i] = get(offset + i) // behind the cursor: only absolute reads reach it
+    }
     return copy
 }
