@@ -60,7 +60,7 @@ class ChainTextAndroidBenchmark(
         factory: BufferFactory,
         writes: NativeLinkWrites? = null,
     ) {
-        val pool = BufferPool(maxPoolSize = 512, defaultBufferSize = 16384, factory = factory)
+        val pool = BufferPool(maxPoolSize = 512, defaultBufferSize = 16384.bytes, factory = factory)
         val chain = ChainedWriteBuffer(pool)
         if (writes != null) chain.nativeWrites = writes
         benchmarkRule.measureRepeated {

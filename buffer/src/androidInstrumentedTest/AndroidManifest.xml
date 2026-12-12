@@ -3,7 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- AGP 9 forbids minSdkVersion here; uses-sdk is kept only for tools:overrideLibrary -->
     <uses-sdk tools:overrideLibrary="androidx.test.rules,androidx.test.runner,androidx.test.core,androidx.test.core.ktx,androidx.test.ext.junit,androidx.test.services.storage,androidx.test.monitor,androidx.test.ext.junit.ktx,androidx.benchmark,androidx.benchmark.common,androidx.benchmark.junit4,androidx.benchmark.traceprocessor"/>
-    <application>
+    <!-- The instrumented suite allocates 16-33 MB buffers (ParcelBundleIntegrationTests, StreamingStringDecoderTest); a default
+         app heap limit (48 MB on a small AVD) made those OutOfMemoryError by device config, not by code. -->
+    <application android:largeHeap="true">
         <service
             android:name="com.ditchoom.buffer.IPCSimpleService"
             android:process=":other"
