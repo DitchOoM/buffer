@@ -65,14 +65,25 @@ internal fun base64DecodeChar(c: Int): Int =
 /**
  * Number of ASCII characters [encodeBase64Into] produces for [byteCount] input bytes.
  * Padded output is always a multiple of 4; unpadded output drops the trailing '=' fillers.
+ * With a positive [lineLength] the count includes a [lineSeparatorLength]-character separator between
+ * every two lines (none after the last).
  */
 fun base64EncodedLength(
     byteCount: Int,
     padded: Boolean = true,
+    lineLength: Int = 0,
+    lineSeparatorLength: Int = DEFAULT_LINE_SEPARATOR.length,
 ): Int {
-    if (padded) return (byteCount + GROUP_TAIL_TWO) / BYTES_PER_GROUP * CHARS_PER_GROUP
-    val rem = byteCount % BYTES_PER_GROUP
-    return byteCount / BYTES_PER_GROUP * CHARS_PER_GROUP + if (rem == 0) 0 else rem + 1
+    val unbroken =
+        if (padded) {
+            (byteCount + GROUP_TAIL_TWO) / BYTES_PER_GROUP * CHARS_PER_GROUP
+        } else {
+            val rem = byteCount % BYTES_PER_GROUP
+            byteCount / BYTES_PER_GROUP * CHARS_PER_GROUP + if (rem == 0) 0 else rem + 1
+        }
+    if (lineLength <= 0 || unbroken == 0) return unbroken
+    // A separator sits between lines, never after the last one.
+    return unbroken + (unbroken - 1) / lineLength * lineSeparatorLength
 }
 
 /**
@@ -181,15 +192,20 @@ internal inline fun decodeBase64Fallback(
  * @param dest destination buffer that receives the ASCII Base64 bytes
  * @param urlSafe use the URL-safe alphabet ('-' '_') instead of the standard one ('+' '/')
  * @param padded append '=' padding so the output length is a multiple of 4
+ * @param lineLength when positive, break the output into lines of this many characters (a multiple of 4)
+ *   joined by [lineSeparator], none after the last line; see the absolute overload
+ * @param lineSeparator the ASCII text between lines
  */
 fun ReadBuffer.encodeBase64Into(
     dest: WriteBuffer,
     urlSafe: Boolean = false,
     padded: Boolean = true,
+    lineLength: Int = 0,
+    lineSeparator: CharSequence = DEFAULT_LINE_SEPARATOR,
 ): WriteBuffer {
     val start = position()
     val length = remaining()
-    encodeBase64Into(dest, start, length, urlSafe, padded)
+    encodeBase64Into(dest, start, length, urlSafe, padded, lineLength, lineSeparator)
     position(start + length)
     return dest
 }
@@ -211,3 +227,48 @@ fun ReadBuffer.decodeBase64Into(dest: WriteBuffer): WriteBuffer {
 }
 
 // endregion
+
+/** Between wrapped lines unless told otherwise: LF, as PEM (RFC 7468) writes it. MIME wants "\r\n". */
+const val DEFAULT_LINE_SEPARATOR: String = "\n"
+
+/**
+ * The line-wrapped encode: checks the whole output fits before writing a byte, then encodes one line's worth of
+ * input at a time through [encodeBase64IntoPlatform], so every line takes the platform's fast path. A line's input is
+ * a multiple of 3 bytes, so '=' padding can only fall on the last line.
+ */
+internal fun ReadBuffer.encodeBase64WrappedInto(
+    dest: WriteBuffer,
+    offset: Int,
+    length: Int,
+    urlSafe: Boolean,
+    padded: Boolean,
+    lineLength: Int,
+    lineSeparator: CharSequence,
+) {
+    require(lineLength > 0 && lineLength % CHARS_PER_GROUP == 0) {
+        "lineLength must be a positive multiple of $CHARS_PER_GROUP, was $lineLength"
+    }
+    require(lineSeparator.isNotEmpty()) { "lineSeparator must not be empty" }
+    for (i in lineSeparator.indices) {
+        require(lineSeparator[i].code < ASCII_LIMIT) { "lineSeparator must be ASCII" }
+    }
+    val total = base64EncodedLength(length, padded, lineLength, lineSeparator.length)
+    if (total > dest.remaining()) {
+        throw BufferOverflowException(
+            "Buffer overflow: cannot write $total byte(s) at position ${dest.position()} " +
+                "(limit=${dest.limit()}, remaining=${dest.remaining()})",
+        )
+    }
+    val lineBytes = lineLength / CHARS_PER_GROUP * BYTES_PER_GROUP
+    var done = 0
+    while (done < length) {
+        if (done > 0) {
+            for (i in lineSeparator.indices) dest.writeByte(lineSeparator[i].code.toByte())
+        }
+        val count = minOf(lineBytes, length - done)
+        encodeBase64IntoPlatform(dest, offset + done, count, urlSafe, padded)
+        done += count
+    }
+}
+
+private const val ASCII_LIMIT = 0x80

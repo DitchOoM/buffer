@@ -79,6 +79,14 @@ fun ReadBuffer.decodeHexInto(
  * @param length number of source bytes to encode
  * @param urlSafe use the URL-safe alphabet ('-' '_') instead of the standard one ('+' '/')
  * @param padded append '=' padding so the output length is a multiple of 4
+ * @param lineLength when positive, break the output into lines of this many characters (a multiple of
+ *   4: 64 for PEM, 76 for MIME) with [lineSeparator] between them, none after the last line; 0 (the
+ *   default) writes one unbroken run. Each line is encoded by the same fast path as the unbroken form.
+ * @param lineSeparator the ASCII text between lines; only used when [lineLength] is positive
+ * @throws IllegalArgumentException if [lineLength] is negative or not a multiple of 4, or [lineSeparator]
+ *   is empty or not ASCII.
+ * @throws BufferOverflowException if [dest] cannot take the whole output (see [base64EncodedLength]);
+ *   nothing is written.
  */
 fun ReadBuffer.encodeBase64Into(
     dest: WriteBuffer,
@@ -86,9 +94,15 @@ fun ReadBuffer.encodeBase64Into(
     length: Int,
     urlSafe: Boolean = false,
     padded: Boolean = true,
+    lineLength: Int = 0,
+    lineSeparator: CharSequence = DEFAULT_LINE_SEPARATOR,
 ) {
     requireRange(offset, length)
-    encodeBase64IntoPlatform(dest, offset, length, urlSafe, padded)
+    if (lineLength == 0) {
+        encodeBase64IntoPlatform(dest, offset, length, urlSafe, padded)
+        return
+    }
+    encodeBase64WrappedInto(dest, offset, length, urlSafe, padded, lineLength, lineSeparator)
 }
 
 /**

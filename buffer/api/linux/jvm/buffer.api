@@ -1,10 +1,11 @@
 public final class com/ditchoom/buffer/Base64CodecKt {
+	public static final field DEFAULT_LINE_SEPARATOR Ljava/lang/String;
 	public static final fun base64DecodedMaxLength (I)I
-	public static final fun base64EncodedLength (IZ)I
-	public static synthetic fun base64EncodedLength$default (IZILjava/lang/Object;)I
+	public static final fun base64EncodedLength (IZII)I
+	public static synthetic fun base64EncodedLength$default (IZIIILjava/lang/Object;)I
 	public static final fun decodeBase64Into (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;)Lcom/ditchoom/buffer/WriteBuffer;
-	public static final fun encodeBase64Into (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;ZZ)Lcom/ditchoom/buffer/WriteBuffer;
-	public static synthetic fun encodeBase64Into$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;ZZILjava/lang/Object;)Lcom/ditchoom/buffer/WriteBuffer;
+	public static final fun encodeBase64Into (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;ZZILjava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
+	public static synthetic fun encodeBase64Into$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;ZZILjava/lang/CharSequence;ILjava/lang/Object;)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
 public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/PlatformBuffer {
@@ -547,6 +548,13 @@ public final class com/ditchoom/buffer/NegativeByteCountException : com/ditchoom
 	public final fun getCount ()J
 }
 
+public final class com/ditchoom/buffer/NulTerminatedKt {
+	public static final fun nulTerminatedSize (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/FluentTextPolicy;)I
+	public static synthetic fun nulTerminatedSize$default (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/FluentTextPolicy;ILjava/lang/Object;)I
+	public static final fun writeNulTerminated (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/FluentTextPolicy;)Lcom/ditchoom/buffer/WriteBuffer;
+	public static synthetic fun writeNulTerminated$default (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/FluentTextPolicy;ILjava/lang/Object;)Lcom/ditchoom/buffer/WriteBuffer;
+}
+
 public abstract interface class com/ditchoom/buffer/PlatformBuffer : com/ditchoom/buffer/ReadWriteBuffer {
 	public static final field Companion Lcom/ditchoom/buffer/PlatformBuffer$Companion;
 	public fun freeNativeMemory ()V
@@ -722,8 +730,8 @@ public final class com/ditchoom/buffer/ReadBufferKt {
 public final class com/ditchoom/buffer/ReadBufferScansKt {
 	public static final fun decodeBase64Into (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;II)V
 	public static final fun decodeHexInto (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;II)V
-	public static final fun encodeBase64Into (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;IIZZ)V
-	public static synthetic fun encodeBase64Into$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;IIZZILjava/lang/Object;)V
+	public static final fun encodeBase64Into (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;IIZZILjava/lang/CharSequence;)V
+	public static synthetic fun encodeBase64Into$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;IIZZILjava/lang/CharSequence;ILjava/lang/Object;)V
 	public static final fun encodeHexInto (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;IIZ)V
 	public static synthetic fun encodeHexInto$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/WriteBuffer;IIZILjava/lang/Object;)V
 	public static final fun hashRange (Lcom/ditchoom/buffer/ReadBuffer;II)J
