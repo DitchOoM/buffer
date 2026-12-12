@@ -851,6 +851,77 @@ public final class com/ditchoom/buffer/RequiringFactory : com/ditchoom/buffer/Bu
 	public fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
+public final class com/ditchoom/buffer/SecureBuffer : com/ditchoom/buffer/BufferWrapper, com/ditchoom/buffer/PlatformBuffer {
+	public fun compact ()V
+	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
+	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun freeNativeMemory ()V
+	public fun get (I)B
+	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
+	public fun getCapacity ()I
+	public fun getDouble (I)D
+	public fun getFloat (I)F
+	public fun getGeneration ()I
+	public fun getInt (I)I
+	public fun getLong (I)J
+	public fun getLongUnchecked (I)J
+	public fun getShort (I)S
+	public fun getUnchecked (I)B
+	public fun hasRemaining ()Z
+	public fun indexOf (B)I
+	public fun limit ()I
+	public fun mismatch (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun moveWithin (III)V
+	public fun position ()I
+	public fun position (I)V
+	public fun readByte ()B
+	public fun readByteArray (I)[B
+	public fun readDouble ()D
+	public fun readFloat ()F
+	public fun readInt ()I
+	public fun readInto ([BII)V
+	public fun readLong ()J
+	public fun readShort ()S
+	public fun remaining ()I
+	public fun resetForRead ()V
+	public fun resetForWrite ()V
+	public fun set (IB)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (ID)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (II)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
+	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun setLimit (I)V
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
+	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
+	public fun wrapped ()Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
+	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
+	public fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun writeBytes ([BII)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun writeDouble (D)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun writeFloat (F)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun xorMask (II)V
+	public fun xorMaskCopy (Lcom/ditchoom/buffer/ReadBuffer;II)V
+}
+
+public final class com/ditchoom/buffer/SecureBufferKt {
+	public static final fun getDEFAULT_MAX_SECURE_ALLOCATION_BYTES ()J
+	public static final fun secure-IKPSbEI (Lcom/ditchoom/buffer/BufferFactory;J)Lcom/ditchoom/buffer/BufferFactory;
+	public static synthetic fun secure-IKPSbEI$default (Lcom/ditchoom/buffer/BufferFactory;JILjava/lang/Object;)Lcom/ditchoom/buffer/BufferFactory;
+	public static final fun toSecureBuffer (Lcom/ditchoom/buffer/PlatformBuffer;Z)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static synthetic fun toSecureBuffer$default (Lcom/ditchoom/buffer/PlatformBuffer;ZILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
+}
+
 public abstract interface class com/ditchoom/buffer/SharedMemoryAccess {
 	public abstract fun isShared ()Z
 }

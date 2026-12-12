@@ -7,6 +7,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.SecureBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_AUTH
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_INPUT
@@ -16,7 +17,6 @@ import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_secure_enclave_p256_ka
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_secure_enclave_p256_ka_generate
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_secure_enclave_p256_ka_generate_ac
 import com.ditchoom.buffer.readBytes
-import com.ditchoom.buffer.secure.SecureBuffer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert

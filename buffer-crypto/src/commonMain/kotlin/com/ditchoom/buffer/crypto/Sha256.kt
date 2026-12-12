@@ -52,7 +52,7 @@ expect class Sha256Digest() : AutoCloseable {
  * One-shot SHA-256 of [input]'s remaining bytes, written into [dest] (zero allocation).
  *
  * [dest] must have at least [SHA256_DIGEST_BYTES] remaining. Use a secure/deterministic
- * destination (see [secure][com.ditchoom.buffer.secure.secure]) if the digest must be
+ * destination (see [secure][com.ditchoom.buffer.secure]) if the digest must be
  * wiped after use.
  */
 fun sha256(

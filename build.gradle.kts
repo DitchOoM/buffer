@@ -81,7 +81,7 @@ tasks.register("detektAll") {
 tasks.register("allTests") {
     description = "Run tests for all modules and platforms"
     group = "verification"
-    dependsOn(":buffer:allTests", ":buffer-compression:allTests", ":buffer-text:allTests", ":buffer-secure:allTests", ":buffer-pool:allTests", ":buffer-codec:allTests", ":buffer-codec-schema:test", ":buffer-codec-processor:test", ":buffer-codec-gradle-plugin:test", ":buffer-codec-test:allTests")
+    dependsOn(":buffer:allTests", ":buffer-compression:allTests", ":buffer-text:allTests", ":buffer-pool:allTests", ":buffer-codec:allTests", ":buffer-codec-schema:test", ":buffer-codec-processor:test", ":buffer-codec-gradle-plugin:test", ":buffer-codec-test:allTests")
 }
 
 // Pre-publish gate: superset of `allTests` that also covers Android-host JVM unit tests
@@ -99,7 +99,6 @@ tasks.register("prePublishCheck") {
         ":buffer:testBenchmarkUnitTest",
         ":buffer-compression:testDebugUnitTest",
         ":buffer-text:testDebugUnitTest",
-        ":buffer-secure:testDebugUnitTest",
         ":buffer-pool:testDebugUnitTest",
         ":buffer-codec:testDebugUnitTest",
     )
@@ -107,7 +106,6 @@ tasks.register("prePublishCheck") {
         ":buffer:jsBrowserTest",
         ":buffer-compression:jsBrowserTest",
         ":buffer-text:jsBrowserTest",
-        ":buffer-secure:jsBrowserTest",
         ":buffer-pool:jsBrowserTest",
         ":buffer-codec:jsBrowserTest",
         ":buffer-codec-test:jsBrowserTest",
@@ -139,7 +137,7 @@ subprojects {
 tasks.register("buildAll") {
     description = "Build all modules"
     group = "build"
-    dependsOn(":buffer:build", ":buffer-compression:build", ":buffer-text:build", ":buffer-secure:build", ":buffer-pool:build", ":buffer-codec:build", ":buffer-codec-schema:build", ":buffer-codec-processor:build", ":buffer-codec-gradle-plugin:build", ":buffer-codec-test:build")
+    dependsOn(":buffer:build", ":buffer-compression:build", ":buffer-text:build", ":buffer-pool:build", ":buffer-codec:build", ":buffer-codec-schema:build", ":buffer-codec-processor:build", ":buffer-codec-gradle-plugin:build", ":buffer-codec-test:build")
 }
 
 // minSdk-aware aggregate for Android instrumented tests on a SPECIFIC emulator API level.
@@ -199,7 +197,7 @@ tasks.register("connectedAndroidTestCompatible") {
 tasks.register<Copy>("copyDokkaToDocusaurus") {
     description = "Generate and copy API documentation to Docusaurus"
     group = "documentation"
-    dependsOn(":buffer:dokkaGenerateHtml", ":buffer-compression:dokkaGenerateHtml", ":buffer-text:dokkaGenerateHtml", ":buffer-secure:dokkaGenerateHtml", ":buffer-pool:dokkaGenerateHtml", ":buffer-codec:dokkaGenerateHtml", ":buffer-crypto:dokkaGenerateHtml")
+    dependsOn(":buffer:dokkaGenerateHtml", ":buffer-compression:dokkaGenerateHtml", ":buffer-text:dokkaGenerateHtml", ":buffer-pool:dokkaGenerateHtml", ":buffer-codec:dokkaGenerateHtml", ":buffer-crypto:dokkaGenerateHtml")
 
     from(layout.projectDirectory.dir("buffer/build/dokka/html")) {
         into("buffer")
@@ -209,9 +207,6 @@ tasks.register<Copy>("copyDokkaToDocusaurus") {
     }
     from(layout.projectDirectory.dir("buffer-text/build/dokka/html")) {
         into("buffer-text")
-    }
-    from(layout.projectDirectory.dir("buffer-secure/build/dokka/html")) {
-        into("buffer-secure")
     }
     from(layout.projectDirectory.dir("buffer-pool/build/dokka/html")) {
         into("buffer-pool")

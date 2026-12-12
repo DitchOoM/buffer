@@ -5,8 +5,8 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.SecureBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.secure.SecureBuffer
 
 /**
  * Elliptic-curve key-agreement primitives: X25519 (Curve25519 ECDH, RFC 7748) and ECDH over

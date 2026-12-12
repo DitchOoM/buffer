@@ -88,7 +88,6 @@ val multiplatformModules =
         "buffer",
         "buffer-pool",
         "buffer-text",
-        "buffer-secure",
         "buffer-codec",
         "buffer-compression",
         "buffer-crypto",

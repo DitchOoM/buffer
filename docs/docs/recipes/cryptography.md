@@ -408,7 +408,7 @@ You never construct one directly; you get one from a secure factory via `BufferF
 ```kotlin
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.deterministic
-import com.ditchoom.buffer.secure.secure
+import com.ditchoom.buffer.secure
 
 val secure = BufferFactory.deterministic().secure()
 

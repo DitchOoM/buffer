@@ -58,10 +58,9 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 
 | Module | Description |
 |--------|-------------|
-| `buffer` | Core `ReadBuffer`/`WriteBuffer` interfaces and factories; depends on the Kotlin standard library only |
+| `buffer` | Core `ReadBuffer`/`WriteBuffer` interfaces and factories, `SecureBuffer` and `BufferFactory.secure()` (buffers wiped when freed); depends on the Kotlin standard library only |
 | `buffer-pool` | `BufferPool`, `withPooling()`, `ChainedWriteBuffer`, `BufferFactory.counting()` |
 | `buffer-text` | Text beyond UTF-8: other charsets (`readString(n, charset)`, `writeString(text, charset)`), `readLine()`, decimal parsing. UTF-8 `readString`/`writeString`/`readText`/`writeText` are in `buffer` |
-| `buffer-secure` | `SecureBuffer`, `BufferFactory.secure()`: buffers wiped when freed |
 | `buffer-codec` | `StreamProcessor`, `Codec<T>` interface (operates directly on `ReadBuffer`/`WriteBuffer`), annotations for code generation |
 | `buffer-codec-processor` | KSP processor — generates `Codec` implementations from `@ProtocolMessage` annotations |
 | `buffer-codec-schema` | Wire-format schema descriptor model, parser, and drift classifier (shared by the processor and the Gradle plugin) |

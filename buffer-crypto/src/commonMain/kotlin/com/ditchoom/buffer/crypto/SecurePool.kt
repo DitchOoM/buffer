@@ -3,13 +3,13 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.SecureBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ThreadingMode
-import com.ditchoom.buffer.secure.SecureBuffer
-import com.ditchoom.buffer.secure.secure
-import com.ditchoom.buffer.secure.toSecureBuffer
+import com.ditchoom.buffer.secure
+import com.ditchoom.buffer.toSecureBuffer
 import com.ditchoom.buffer.withPooling
 
 /**
