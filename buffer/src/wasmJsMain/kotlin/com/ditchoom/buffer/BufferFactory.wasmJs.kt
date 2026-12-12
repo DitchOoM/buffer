@@ -21,6 +21,8 @@ private fun allocateOwnedLinearBuffer(
 
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -52,6 +54,8 @@ internal actual val managedBufferFactory: BufferFactory =
  */
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -76,6 +80,8 @@ internal actual val sharedBufferFactory: BufferFactory =
  */
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,

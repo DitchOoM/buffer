@@ -24,6 +24,8 @@ internal actual val sharedBufferFactory: BufferFactory = managedBufferFactory
 
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,

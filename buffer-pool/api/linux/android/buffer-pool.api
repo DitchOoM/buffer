@@ -2,6 +2,7 @@ public final class com/ditchoom/buffer/CountingBufferFactory : com/ditchoom/buff
 	public fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public final fun getAllocatedBytes-6dmygjs ()J
+	public fun getAllocatesNativeMemory ()Z
 	public final fun getAllocationCount ()J
 	public final fun getLargestAllocationSize-6dmygjs ()J
 	public final fun getWrapCount ()J
@@ -43,6 +44,7 @@ public final class com/ditchoom/buffer/pool/BufferPool$DefaultImpls {
 	public static synthetic fun acquire-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public static synthetic fun acquireRaw-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static fun decorate (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static fun getAllocatesNativeMemory (Lcom/ditchoom/buffer/pool/BufferPool;)Z
 }
 
 public final class com/ditchoom/buffer/pool/BufferPoolKt {

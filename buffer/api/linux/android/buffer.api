@@ -130,6 +130,7 @@ public abstract interface class com/ditchoom/buffer/BufferFactory {
 	public abstract fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static synthetic fun allocate-pBctZPI$default (Lcom/ditchoom/buffer/BufferFactory;JLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun getAllocatesNativeMemory ()Z
 	public abstract fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static synthetic fun wrap$default (Lcom/ditchoom/buffer/BufferFactory;[BLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
@@ -140,6 +141,7 @@ public final class com/ditchoom/buffer/BufferFactory$Companion {
 public final class com/ditchoom/buffer/BufferFactory$DefaultImpls {
 	public static synthetic fun allocate-pBctZPI$default (Lcom/ditchoom/buffer/BufferFactory;JLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static fun decorate (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static fun getAllocatesNativeMemory (Lcom/ditchoom/buffer/BufferFactory;)Z
 	public static synthetic fun wrap$default (Lcom/ditchoom/buffer/BufferFactory;[BLcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
@@ -541,6 +543,16 @@ public final class com/ditchoom/buffer/MutableNativeData {
 	public final fun getByteBuffer ()Ljava/nio/ByteBuffer;
 }
 
+public final class com/ditchoom/buffer/NativeAddressKt {
+	public static final fun withNativeAddress (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+	public static final fun withStagedNativeCopy (Lcom/ditchoom/buffer/ReadBuffer;ILkotlin/jvm/functions/Function2;)Ljava/lang/Object;
+}
+
+public final class com/ditchoom/buffer/NativeAddress_jvmCommonKt {
+	public static final fun getArraysCanBePinned ()Z
+	public static final fun usePinnedAddress ([BILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+}
+
 public final class com/ditchoom/buffer/NativeData {
 	public fun <init> (Ljava/nio/ByteBuffer;)V
 	public final fun getByteBuffer ()Ljava/nio/ByteBuffer;
@@ -666,6 +678,7 @@ public final class com/ditchoom/buffer/PreferringFactory : com/ditchoom/buffer/B
 	public fun <init> (Lcom/ditchoom/buffer/BufferFactory;Lkotlin/reflect/KClass;)V
 	public fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun getAllocatesNativeMemory ()Z
 	public fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
@@ -833,6 +846,7 @@ public final class com/ditchoom/buffer/RequiringFactory : com/ditchoom/buffer/Bu
 	public fun <init> (Lcom/ditchoom/buffer/BufferFactory;Lkotlin/reflect/KClass;)V
 	public fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun getAllocatesNativeMemory ()Z
 	public fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
 

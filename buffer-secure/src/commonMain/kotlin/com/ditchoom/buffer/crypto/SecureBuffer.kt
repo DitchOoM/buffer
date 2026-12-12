@@ -120,6 +120,8 @@ internal class SecureBufferFactory(
      * (secure outermost) or `.withSizeLimit(n)` when an attacker controls the length.
      */
     override fun decorate(buffer: PlatformBuffer): PlatformBuffer = SecureBuffer(zeroInitBuffer(buffer))
+
+    override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
 }
 
 /**

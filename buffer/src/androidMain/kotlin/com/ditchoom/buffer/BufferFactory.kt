@@ -13,6 +13,8 @@ import java.nio.ByteBuffer
 
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -39,6 +41,8 @@ internal actual val managedBufferFactory: BufferFactory =
 
 private val deterministicFactoryInstance: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
