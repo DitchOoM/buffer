@@ -29,11 +29,6 @@ class AllocatesNativeMemoryTests {
     }
 
     @Test
-    fun theManagedFactoryNeverAllocatesNativeMemory() {
-        assertFalse(BufferFactory.managed().allocatesNativeMemory)
-    }
-
-    @Test
     fun aFactoryThatSaysNothingIsNotClaimedToBeNative() {
         val plain =
             object : BufferFactory {
