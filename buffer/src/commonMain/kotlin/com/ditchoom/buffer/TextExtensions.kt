@@ -62,26 +62,26 @@ fun <W> WriteBuffer.writeText(
 /** Writes [text] as UTF-8, substituting U+FFFD for an unpaired surrogate; returns the bytes written. */
 internal expect fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int
 
-/** What a wrapper (a pooled buffer or slice) wraps, or this buffer itself; `unwrap` checks the wrapper is still live. */
-@Suppress("DEPRECATION")
-internal fun ReadBuffer.textTarget(): ReadBuffer = if (this is PlatformBuffer) unwrap() else this
+/** What a wrapper (a pooled buffer or slice) wraps, or this buffer itself; the wrapper checks it is still live. */
+@OptIn(InternalBufferApi::class)
+internal fun ReadBuffer.textTarget(): ReadBuffer = if (this is BufferWrapper) wrapped().unwrapFully() else this
 
 /** Same as [textTarget] for [writeText]. */
 @OptIn(InternalBufferApi::class)
-@Suppress("DEPRECATION")
 internal fun WriteBuffer.textWriteTarget(text: CharSequence): WriteBuffer =
     when (this) {
-        is PlatformBuffer -> unwrap()
+        is BufferWrapper -> wrapped().unwrapFully() as WriteBuffer
+        is PlatformBuffer -> this
         is TextForwarding -> textDestination(text)
         else -> this
     }
 
 /** Same as [textTarget] for [writeString]. */
 @OptIn(InternalBufferApi::class)
-@Suppress("DEPRECATION")
 internal fun WriteBuffer.stringWriteTarget(text: CharSequence): WriteBuffer =
     when (this) {
-        is PlatformBuffer -> unwrap()
+        is BufferWrapper -> wrapped().unwrapFully() as WriteBuffer
+        is PlatformBuffer -> this
         is TextForwarding -> stringDestination(text)
         else -> this
     }

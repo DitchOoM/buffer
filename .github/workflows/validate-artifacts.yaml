@@ -68,7 +68,7 @@ jobs:
           fi
 
           # Regression guard: independently derive the set of modules that SHIP Apple
-          # leaf-target artifacts (buffer-codec-macosarm64, buffer-flow-iosarm64, …) and
+          # leaf-target artifacts (buffer-codec-macosarm64, …) and
           # require every one of them to also appear in the detected umbrella set above.
           # A module that publishes Apple leaf klibs but whose umbrella metadata JAR has
           # no appleMain source set has regressed to the old split-publish hack (umbrella

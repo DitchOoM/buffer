@@ -21,8 +21,8 @@ private const val MAX_ENCODE_CAPACITY = 1 shl 30 // 1 GiB safety ceiling
  *
  * Frees the allocated buffer, and returns any pooled links, on any exception from [Encoder.encode].
  *
- * This is the canonical home for codec to buffer encoding; the transport bridges (buffer-ktor,
- * buffer-flow) build their frame helpers on top of it.
+ * This is the canonical home for codec to buffer encoding; the transport bridges (buffer-ktor
+ * and the like) build their frame helpers on top of it.
  *
  * @param value the value to encode.
  * @param factory allocator for the destination buffer (default [BufferFactory.Default]).

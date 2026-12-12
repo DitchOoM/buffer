@@ -267,7 +267,7 @@ mavenPublishing {
 
 // Apple metadata reconciliation is handled by the two-host release merge in
 // .github/workflows/validate-artifacts.yaml (same as buffer, buffer-compression,
-// buffer-flow and buffer-crypto): each host publishes its own umbrella metadata
+// and buffer-crypto): each host publishes its own umbrella metadata
 // module, and CI unions the .module variants and the umbrella JAR's PSM
 // (kotlin-project-structure-metadata.json). Publishing the umbrella on both hosts
 // (rather than disabling it on macOS and hand-injecting Apple variants into the

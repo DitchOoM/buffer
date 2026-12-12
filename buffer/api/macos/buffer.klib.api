@@ -75,6 +75,10 @@ abstract interface com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/Bu
     final object Companion // com.ditchoom.buffer/BufferFactory.Companion|null[0]
 }
 
+abstract interface com.ditchoom.buffer/BufferWrapper { // com.ditchoom.buffer/BufferWrapper|null[0]
+    abstract fun wrapped(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferWrapper.wrapped|wrapped(){}[0]
+}
+
 abstract interface com.ditchoom.buffer/ChainTextSink { // com.ditchoom.buffer/ChainTextSink|null[0]
     abstract fun writeSubstituting(com.ditchoom.buffer/WriteBuffer, kotlin/CharSequence): kotlin/Int // com.ditchoom.buffer/ChainTextSink.writeSubstituting|writeSubstituting(com.ditchoom.buffer.WriteBuffer;kotlin.CharSequence){}[0]
     open fun refusesFill(com.ditchoom.buffer/WriteBuffer): kotlin/Boolean // com.ditchoom.buffer/ChainTextSink.refusesFill|refusesFill(com.ditchoom.buffer.WriteBuffer){}[0]
@@ -103,7 +107,6 @@ abstract interface com.ditchoom.buffer/PlatformBuffer : com.ditchoom.buffer/Read
     abstract fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
     abstract fun slice(kotlin/Int, kotlin/Int, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.slice|slice(kotlin.Int;kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
     open fun freeNativeMemory() // com.ditchoom.buffer/PlatformBuffer.freeNativeMemory|freeNativeMemory(){}[0]
-    open fun unwrap(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PlatformBuffer.unwrap|unwrap(){}[0]
 
     final object Companion // com.ditchoom.buffer/PlatformBuffer.Companion|null[0]
 }

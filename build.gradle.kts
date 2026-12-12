@@ -1,6 +1,6 @@
 // Root build file for multi-module buffer project.
 // Module-specific configuration is in buffer/build.gradle.kts, buffer-compression/build.gradle.kts,
-// buffer-flow/build.gradle.kts, buffer-codec/build.gradle.kts, buffer-codec-processor/build.gradle.kts,
+// buffer-codec/build.gradle.kts, buffer-codec-processor/build.gradle.kts,
 // and buffer-codec-test/build.gradle.kts
 
 plugins {
@@ -81,7 +81,7 @@ tasks.register("detektAll") {
 tasks.register("allTests") {
     description = "Run tests for all modules and platforms"
     group = "verification"
-    dependsOn(":buffer:allTests", ":buffer-compression:allTests", ":buffer-flow:allTests", ":buffer-text:allTests", ":buffer-secure:allTests", ":buffer-pool:allTests", ":buffer-codec:allTests", ":buffer-codec-schema:test", ":buffer-codec-processor:test", ":buffer-codec-gradle-plugin:test", ":buffer-codec-test:allTests")
+    dependsOn(":buffer:allTests", ":buffer-compression:allTests", ":buffer-text:allTests", ":buffer-secure:allTests", ":buffer-pool:allTests", ":buffer-codec:allTests", ":buffer-codec-schema:test", ":buffer-codec-processor:test", ":buffer-codec-gradle-plugin:test", ":buffer-codec-test:allTests")
 }
 
 // Pre-publish gate: superset of `allTests` that also covers Android-host JVM unit tests
@@ -98,7 +98,6 @@ tasks.register("prePublishCheck") {
         // task is testBenchmarkUnitTest (AGP 9 no longer generates testDebugUnitTest for it).
         ":buffer:testBenchmarkUnitTest",
         ":buffer-compression:testDebugUnitTest",
-        ":buffer-flow:testDebugUnitTest",
         ":buffer-text:testDebugUnitTest",
         ":buffer-secure:testDebugUnitTest",
         ":buffer-pool:testDebugUnitTest",
@@ -107,7 +106,6 @@ tasks.register("prePublishCheck") {
     dependsOn(
         ":buffer:jsBrowserTest",
         ":buffer-compression:jsBrowserTest",
-        ":buffer-flow:jsBrowserTest",
         ":buffer-text:jsBrowserTest",
         ":buffer-secure:jsBrowserTest",
         ":buffer-pool:jsBrowserTest",
@@ -125,7 +123,6 @@ tasks.register("prePublishCheckAndroid") {
     dependsOn(":buffer:connectedBenchmarkAndroidTest")
     dependsOn(
         ":buffer-compression:connectedDebugAndroidTest",
-        ":buffer-flow:connectedDebugAndroidTest",
         ":buffer-codec:connectedDebugAndroidTest",
     )
 }
@@ -142,7 +139,7 @@ subprojects {
 tasks.register("buildAll") {
     description = "Build all modules"
     group = "build"
-    dependsOn(":buffer:build", ":buffer-compression:build", ":buffer-flow:build", ":buffer-text:build", ":buffer-secure:build", ":buffer-pool:build", ":buffer-codec:build", ":buffer-codec-schema:build", ":buffer-codec-processor:build", ":buffer-codec-gradle-plugin:build", ":buffer-codec-test:build")
+    dependsOn(":buffer:build", ":buffer-compression:build", ":buffer-text:build", ":buffer-secure:build", ":buffer-pool:build", ":buffer-codec:build", ":buffer-codec-schema:build", ":buffer-codec-processor:build", ":buffer-codec-gradle-plugin:build", ":buffer-codec-test:build")
 }
 
 // minSdk-aware aggregate for Android instrumented tests on a SPECIFIC emulator API level.
@@ -182,7 +179,6 @@ tasks.register("connectedAndroidTestCompatible") {
         listOf(
             Triple(":buffer", ":buffer:connectedBenchmarkAndroidTest", 21),
             Triple(":buffer-compression", ":buffer-compression:connectedDebugAndroidTest", 21),
-            Triple(":buffer-flow", ":buffer-flow:connectedDebugAndroidTest", 21),
             Triple(":buffer-codec", ":buffer-codec:connectedDebugAndroidTest", 21),
         )
 
@@ -203,16 +199,13 @@ tasks.register("connectedAndroidTestCompatible") {
 tasks.register<Copy>("copyDokkaToDocusaurus") {
     description = "Generate and copy API documentation to Docusaurus"
     group = "documentation"
-    dependsOn(":buffer:dokkaGenerateHtml", ":buffer-compression:dokkaGenerateHtml", ":buffer-flow:dokkaGenerateHtml", ":buffer-text:dokkaGenerateHtml", ":buffer-secure:dokkaGenerateHtml", ":buffer-pool:dokkaGenerateHtml", ":buffer-codec:dokkaGenerateHtml", ":buffer-crypto:dokkaGenerateHtml")
+    dependsOn(":buffer:dokkaGenerateHtml", ":buffer-compression:dokkaGenerateHtml", ":buffer-text:dokkaGenerateHtml", ":buffer-secure:dokkaGenerateHtml", ":buffer-pool:dokkaGenerateHtml", ":buffer-codec:dokkaGenerateHtml", ":buffer-crypto:dokkaGenerateHtml")
 
     from(layout.projectDirectory.dir("buffer/build/dokka/html")) {
         into("buffer")
     }
     from(layout.projectDirectory.dir("buffer-compression/build/dokka/html")) {
         into("buffer-compression")
-    }
-    from(layout.projectDirectory.dir("buffer-flow/build/dokka/html")) {
-        into("buffer-flow")
     }
     from(layout.projectDirectory.dir("buffer-text/build/dokka/html")) {
         into("buffer-text")

@@ -76,8 +76,72 @@ val pool = BufferPool(defaultBufferSize = 8.KiB)
 | `WireSize.exact(bytes: Int)` | `Int` overload | removed; use `WireSize.exact(n.bytes)` |
 | `BufferStream(buffer, chunkSize)` | `Int = 1024` | `ByteCount = 1.KiB` |
 | `buffer-ktor` frame streaming `chunkSize` | `Int` | `ByteCount` |
-| `buffer-flow` `maxWritableSize` | `Int` | `ByteCount` |
 | `buffer-codec-parity` `ParityCase.maxPacketBytes` | `Int` | `ByteCount` |
+
+### Modules and moved names
+
+7.0 splits the old `buffer` and `buffer-crypto` artifacts into focused modules and adds a BOM. Package names inside
+a moved type do not change except where noted, so most call sites only need a new dependency.
+
+| What | Was in | Now in | Note |
+|---|---|---|---|
+| `BufferPool`, `ThreadingMode`, `PoolStats`, `createBufferPool`, `withPool`, `withBuffer`, `ChainedWriteBuffer`, `ChainSeal`, `ChainStateException`, `PrefixSlot`, `RawPoolApi`, `RawReleaseException` (`com.ditchoom.buffer.pool`) | `buffer` | `buffer-pool` | same names; `buffer-codec`, `buffer-crypto` and `buffer-compression` bring it in |
+| `withPooling`, `counting`, `CountingBufferFactory` | `buffer` | `buffer-pool` | same names |
+| `StreamProcessor`, `StreamProcessorBuilder`, `SuspendingStreamProcessor`, `AutoFillingSuspendingStreamProcessor`, `BufferStream`, `BufferChunk`, `TransformSpec`, `EndOfStreamException` (`com.ditchoom.buffer.stream`) | `buffer` | `buffer-codec` | same names; `buffer-compression` brings it in |
+| `SecureBuffer`, `secure`, `toSecureBuffer`, `DEFAULT_MAX_SECURE_ALLOCATION_BYTES` (`com.ditchoom.buffer.crypto`) | `buffer-crypto` | `buffer-secure` | same names; `buffer-crypto` brings it in |
+| `Parcelable` | `buffer` | removed | `PlatformBuffer` is no longer `Parcelable`; on Android `JvmBuffer` is an `android.os.Parcelable` |
+| `buffer-flow` | 6.x and 7.0.0-alpha01/02 | retired | not released at 7.0; those versions stay on Maven Central |
+| (new) `buffer-text` | | | non-UTF-8 charsets, `readLine`, decimal parsing |
+| (new) `buffer-bom` | | | `platform("com.ditchoom:buffer-bom:<version>")` pins every module to one version |
+
+Use the BOM so the modules cannot drift apart:
+
+```kotlin
+dependencies {
+    implementation(platform("com.ditchoom:buffer-bom:<version>"))
+    implementation("com.ditchoom:buffer")
+    implementation("com.ditchoom:buffer-pool")
+}
+```
+
+#### Derived members are extensions (#441)
+
+Members that can be written in terms of other members are now extension functions in `com.ditchoom.buffer`
+(`readString`, `writeString`, `readText`, `writeText`, `indexOf`, `toReadBuffer`, the duplicate unsigned spellings).
+Source that calls them keeps compiling after an import; code that overrides them on a `PlatformBuffer`
+implementation must delete the override.
+
+#### UTF-8 and charsets split (#442)
+
+`buffer` handles UTF-8 only, so the charset argument goes away there. Any other charset, plus `readLine`,
+`readSignedInt`, `readDecimalAsLong` and `readFixedDecimalTenths`, moved to `buffer-text` in `com.ditchoom.buffer.text`.
+
+| 6.x | 7.0 |
+|---|---|
+| `readString(length)`, `readString(length, Charset.UTF8)` | `readString(length)` (`com.ditchoom.buffer.readString`) |
+| `readString(length, charset)` with another charset | `com.ditchoom.buffer.text.readString` (add `buffer-text`) |
+| `writeString(text)`, `writeString(text, Charset.UTF8)` | `writeString(text)` |
+| `writeString(text, charset)` with another charset | `com.ditchoom.buffer.text.writeString` (add `buffer-text`) |
+| `String.toReadBuffer(Charset = UTF8, factory)` | `String.toReadBuffer(factory)`; other charsets in `buffer-text` |
+| `ReadBuffer.indexOf(text, Charset = UTF8)` | `indexOf(text)`; other charsets in `buffer-text` |
+| `readLine()`, `readSignedInt(...)`, `readDecimalAsLong(...)`, `readFixedDecimalTenths(...)` | same names, package `com.ditchoom.buffer.text` |
+
+#### Removed 6.x deprecations (#438)
+
+Every deprecation of the 6.x line is gone: the `WriteBuffer.write(x)` overloads and `writeUtf8`,
+`ReadBuffer.readUtf8` and `readUtf8Line`, `allocateNative`, `allocateShared`, `configureWasmMemory(Int)`,
+`CharSequence.maxBufferSize` and `utf8Length`, and the `HardwareAlgorithm` / `HardwareKeySpec` typealiases.
+Use the non-deprecated replacements the 6.x messages named.
+
+#### `PlatformBuffer.unwrap()` removed
+
+`unwrap()` peeled one wrapper layer and needed a cast to `PlatformBuffer` first, so it broke on wrappers that are
+not one. Call `ReadBuffer.unwrapFully()` (`com.ditchoom.buffer.unwrapFully`) for the concrete buffer, or the
+`nativeMemoryAccess` / `managedMemoryAccess` extensions for interface-based dispatch.
+
+#### `buffer-flow` retired
+
+`buffer-flow` (`Connection`, `ByteStream`, the flow operators) is not part of 7.0. Depend on 6.x if you still need it.
 
 ### v7 checklist
 
@@ -85,6 +149,9 @@ val pool = BufferPool(defaultBufferSize = 8.KiB)
 - [ ] Add `FrameDetector` to every hand-written codec that frames a stream; drop `NoFraming` overrides
 - [ ] Replace `when (val peek = codec.peekFrameSize(stream))` loops with `readFrame` or `frameSize(stream).fold(...)`
 - [ ] Replace `VariableLengthCodec.peekValue` with `frameSize` + `peekInteger`
+- [ ] Add `buffer-pool`, `buffer-secure`, `buffer-text` where you used pools, `SecureBuffer` or non-UTF-8 charsets; prefer `buffer-bom`
+- [ ] Replace `unwrap()` with `unwrapFully()`; drop the charset argument for UTF-8
+- [ ] Remove use of `buffer-flow`
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---
@@ -353,7 +420,7 @@ The unused bridge API is gone: `Connection.asByteStream`, `ByteStream.asCodecCon
 `ByteStream.asFramedCodecConnection`, `Sender.contramap`, `Receiver.map`,
 `Receiver.mapNotNull`, and `Connection.map`. The dual-direction
 `Connection.mapNotNull(encode, decode)` used for protocol layering is **retained** —
-see [Flow & Connections](./recipes/flow).
+see the 6.x docs (`buffer-flow` is retired at 7.0).
 
 ### Portable overflow / underflow exceptions {#portable-exceptions}
 

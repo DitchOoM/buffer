@@ -20,10 +20,11 @@ Buffer gives you one `ReadBuffer`/`WriteBuffer` API that delegates to platform-n
 | Memory reuse | Allocate per request, GC cleans up | `BufferPool` — acquire, use, release, same buffer reused |
 | Fragmented data | Manual accumulator + boundary tracking | `StreamProcessor` — peek/read across chunk boundaries |
 | Compression | Platform-specific zlib wrappers | `compress()`/`decompress()` on any `ReadBuffer` |
-| Streaming transforms | Build your own pipeline | `mapBuffer()`, `asStringFlow()`, `lines()` — compose with Flow |
 | Cross-platform | Only type that's truly portable | Same API on JVM, Android, iOS, macOS, Linux, JS, WASM |
 
 ## Installation
+
+7.0 is in alpha (`7.0.0-alphaNN`); the latest stable release is 6.x. Use `buffer-bom` to keep every module on one version:
 
 ```kotlin
 plugins {
@@ -31,6 +32,9 @@ plugins {
 }
 
 dependencies {
+    // One version for every module below (then leave the per-module versions off)
+    implementation(platform("com.ditchoom:buffer-bom:<latest-version>"))
+
     // Core buffer library
     implementation("com.ditchoom:buffer:<latest-version>")
 
@@ -64,7 +68,7 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 | `buffer-codec-gradle-plugin` | Gradle plugin (`com.ditchoom.buffer.codec-schema`) — baselines the wire shape and fails the build on breaking drift |
 | `buffer-compression` | `compress()`/`decompress()` (gzip, deflate) on `ReadBuffer` |
 | `buffer-bom` | One version for all of the above and below |
-| `buffer-flow` | Retired at 7.0; 6.x stays on Maven Central |
+| `buffer-flow` | Retired at 7.0; 6.x and 7.0.0-alpha01/02 remain on Maven Central |
 | `buffer-crypto` | Hashing (SHA family, HMAC, HKDF, CRC-32), AEAD, signatures, key agreement, `secureRandom`, persistent `KeyStore` |
 | `buffer-codec-kotlinx-serialization` | `KotlinxCodec`: a `Codec<T>` that streams UTF-8 JSON through kotlinx-serialization, no whole-document `String` |
 | `buffer-kotlinx-io` | Zero-/single-copy bridges to `kotlinx-io` `RawSource`/`RawSink`/`Buffer` |
@@ -226,19 +230,6 @@ Compress and decompress any `ReadBuffer` — works on all platforms:
 val data = "Hello, World!".toReadBuffer()
 val compressed = compress(data, CompressionAlgorithm.Gzip).getOrThrow()
 val decompressed = decompress(compressed, CompressionAlgorithm.Gzip).getOrThrow()
-```
-
-## Flow Extensions
-
-Compose streaming transforms with Kotlin Flow:
-
-```kotlin
-// Transform a flow of raw buffers into processed lines
-bufferFlow
-    .mapBuffer { decompress(it, Gzip).getOrThrow() }
-    .asStringFlow()
-    .lines()
-    .collect { line -> process(line) }
 ```
 
 ## Deterministic Memory

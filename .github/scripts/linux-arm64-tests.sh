@@ -23,7 +23,6 @@ buffer-codec
 buffer-codec-test
 buffer-compression
 buffer-crypto
-buffer-flow
 buffer-text
 buffer-secure
 buffer-pool
