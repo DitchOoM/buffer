@@ -568,13 +568,6 @@ benchmark {
             iterationTimeUnit = "ms"
             include("largeBufferOperations")
         }
-        register("largeSizeClassChurn") {
-            warmups = 3
-            iterations = 5
-            iterationTime = 500
-            iterationTimeUnit = "ms"
-            include("LargeSizeClassChurn")
-        }
         register("refcount") {
             warmups = 3
             iterations = 5
@@ -588,6 +581,13 @@ benchmark {
             iterationTime = 500
             iterationTimeUnit = "ms"
             include("PoolChurn")
+        }
+        register("largeSizeClassChurn") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("LargeSizeClassChurn")
         }
         register("subset") {
             warmups = 2
