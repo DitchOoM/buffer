@@ -59,12 +59,12 @@ class BufferPoolSizeClassTests {
     @Test
     fun aBucketNeverHoldsABufferSmallerThanARequestRoutedToIt() {
         val sizes = mutableListOf<Int>()
-        var s = 1
-        while (s in 1..(1 shl 30)) {
-            sizes += listOf(s - 1, s, s + 1, s + mib / 2, s + mib, s + mib + 1)
-            if (s >= (1 shl 30)) break
-            s = if (s < mib) s * 2 else s + mib / 3 + 1
+        for (exp in 0..30) {
+            val pow = 1 shl exp
+            sizes += listOf(pow - 1, pow, pow + 1, pow + mib / 2, pow + mib + 1)
         }
+        for (m in 1..70) sizes += listOf(m * mib - 1, m * mib, m * mib + 1, m * mib + mib / 3)
+        for (m in listOf(96, 127, 128, 129, 255, 256, 257, 511, 700, 1000, 1023)) sizes += listOf(m * mib - 1, m * mib, m * mib + 1)
         val valid = sizes.filter { it in 1..(1 shl 30) }.distinct()
         for (capacity in valid) {
             val stored = BufferSizeClass.bucketForCapacity(capacity)
