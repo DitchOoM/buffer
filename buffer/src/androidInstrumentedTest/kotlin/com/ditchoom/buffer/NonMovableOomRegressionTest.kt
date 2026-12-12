@@ -55,7 +55,7 @@ class NonMovableOomRegressionTest {
             BufferPool(
                 threadingMode = ThreadingMode.MultiThreaded,
                 maxPoolSize = 8,
-                defaultBufferSize = 8 * KIB,
+                defaultBufferSize = (8 * KIB).bytes,
                 factory = BufferFactory.Default,
             )
         try {
@@ -66,15 +66,15 @@ class NonMovableOomRegressionTest {
             repeat(6) { round ->
                 for (mb in intArrayOf(1, 2, 4, 8)) {
                     val chops = ArrayList<ReadWriteBuffer>()
-                    repeat(8) { chops += pool.acquire(8 * KIB) }
-                    val big = pool.acquire(mb * MIB + 29 + round * 8 * KIB)
+                    repeat(8) { chops += pool.acquire((8 * KIB).bytes) }
+                    val big = pool.acquire((mb * MIB + 29 + round * 8 * KIB).bytes)
                     big.resetForWrite()
                     big.writeByte(0)
                     chops.forEach { pool.release(it) }
                     pool.release(big)
                 }
             }
-            val final = pool.acquire(FAILING_SIZE) as PlatformBuffer
+            val final = pool.acquire(FAILING_SIZE.bytes) as PlatformBuffer
             assertTrue(final.capacity >= FAILING_SIZE)
             pool.release(final)
         } catch (e: OutOfMemoryError) {
