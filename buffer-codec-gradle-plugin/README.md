@@ -4,7 +4,7 @@ A build-time **wire-compatibility gate** for [`buffer-codec`](../buffer-codec) p
 baselines the wire shape of every `@ProtocolMessage` type into a diffable file you commit, then
 fails (or warns on) the build when a change would break peers already on the wire.
 
-Plugin id: `com.ditchoom.buffer.codec-schema`
+Plugin id: `com.ditchoom.buffer.codec`
 
 > **Status: experimental (v1).** The plugin surface and the descriptor format may change between
 > releases. A descriptor-format change will surface as drift against your committed baseline — re-accept
@@ -51,7 +51,7 @@ Then apply the plugin in the module's build script:
 ```kotlin
 plugins {
     id("com.google.devtools.ksp") version "<ksp-version>"
-    id("com.ditchoom.buffer.codec-schema") version "<latest-version>"
+    id("com.ditchoom.buffer.codec") version "<latest-version>"
 }
 
 dependencies {

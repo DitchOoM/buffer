@@ -12,7 +12,7 @@ import kotlin.test.fail
  * schema-drift checker on this module's protocol fixtures.
  *
  * On each run it reuses the **same** [CodecSchemaParser] + [CodecSchemaClassifier] the published
- * `com.ditchoom.buffer.codec-schema` Gradle plugin runs for consumers, comparing the freshly-
+ * `com.ditchoom.buffer.codec` Gradle plugin runs for consumers, comparing the freshly-
  * generated aggregate descriptor (`build/generated/ksp/metadata/commonMain/resources/codec-schema.txt`,
  * populated by `kspCommonMainKotlinMetadata`) against the committed baseline
  * (`src/codecSchema/codec-schema.txt`). A [DriftSeverity.BREAKING] delta fails the build

@@ -4,7 +4,7 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 
 /**
- * Configuration for the `com.ditchoom.buffer.codec-schema` plugin (SCHEMA_DRIFT.md).
+ * Configuration for the `com.ditchoom.buffer.codec` plugin (SCHEMA_DRIFT.md).
  *
  * ```kotlin
  * codecSchema {

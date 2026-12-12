@@ -6,7 +6,7 @@ import org.gradle.api.Task
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 /**
- * `com.ditchoom.buffer.codec-schema` — a consumer-facing wire-compatibility gate for buffer-codec
+ * `com.ditchoom.buffer.codec` — a consumer-facing wire-compatibility gate for buffer-codec
  * (SCHEMA_DRIFT.md).
  *
  * Registers two tasks against the descriptor the KSP processor emits:

@@ -50,8 +50,8 @@ dependencies {
 
 gradlePlugin {
     plugins {
-        create("codecSchema") {
-            id = "com.ditchoom.buffer.codec-schema"
+        create("codec") {
+            id = "com.ditchoom.buffer.codec"
             implementationClass = "com.ditchoom.buffer.codec.gradle.CodecSchemaPlugin"
             displayName = "Buffer Codec Schema"
             description =

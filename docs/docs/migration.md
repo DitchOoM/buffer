@@ -143,6 +143,10 @@ not one. Call `ReadBuffer.unwrapFully()` (`com.ditchoom.buffer.unwrapFully`) for
 
 `buffer-flow` (`Connection`, `ByteStream`, the flow operators) is not part of 7.0. Depend on 6.x if you still need it.
 
+### Codec Gradle plugin id
+
+The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec`. The `buffer-codec-schema` artifact keeps its name.
+
 ### v7 checklist
 
 - [ ] Rename `peekFrameSize` to `frameSize` and return `FrameSize` instead of `PeekResult`
@@ -152,6 +156,7 @@ not one. Call `ReadBuffer.unwrapFully()` (`com.ditchoom.buffer.unwrapFully`) for
 - [ ] Add `buffer-pool`, `buffer-secure`, `buffer-text` where you used pools, `SecureBuffer` or non-UTF-8 charsets; prefer `buffer-bom`
 - [ ] Replace `unwrap()` with `unwrapFully()`; drop the charset argument for UTF-8
 - [ ] Remove use of `buffer-flow`
+- [ ] Rename the codec Gradle plugin id `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec` (the `buffer-codec-schema` artifact keeps its name)
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---

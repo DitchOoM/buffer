@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Integration tests for the `com.ditchoom.buffer.codec-schema` plugin (SCHEMA_DRIFT.md test
+ * Integration tests for the `com.ditchoom.buffer.codec` plugin (SCHEMA_DRIFT.md test
  * obligations). These drive the plugin through Gradle TestKit against a pre-staged descriptor in
  * the KSP output tree, so they exercise descriptor location, baseline creation, drift
  * classification, and the `failOnBreaking` escalation without paying a full KMP+KSP compile (the
@@ -173,7 +173,7 @@ class CodecSchemaPluginTest {
             """
             plugins {
                 base
-                id("com.ditchoom.buffer.codec-schema")
+                id("com.ditchoom.buffer.codec")
             }
 
             codecSchema {
