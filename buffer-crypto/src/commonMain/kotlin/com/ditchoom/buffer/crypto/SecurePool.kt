@@ -7,6 +7,9 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ThreadingMode
+import com.ditchoom.buffer.secure.SecureBuffer
+import com.ditchoom.buffer.secure.secure
+import com.ditchoom.buffer.secure.toSecureBuffer
 import com.ditchoom.buffer.withPooling
 
 /**

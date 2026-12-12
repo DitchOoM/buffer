@@ -12,6 +12,7 @@ import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ec_generate
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ecdh
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_x25519
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_x25519_keypair
+import com.ditchoom.buffer.secure.SecureBuffer
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc

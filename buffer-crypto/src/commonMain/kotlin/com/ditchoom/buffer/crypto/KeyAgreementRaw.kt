@@ -3,6 +3,7 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.secure.SecureBuffer
 
 /**
  * Internal seam exposing the **raw** Diffie–Hellman shared secret, for the one consumer that

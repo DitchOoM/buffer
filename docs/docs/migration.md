@@ -88,7 +88,7 @@ a moved type do not change except where noted, so most call sites only need a ne
 | `BufferPool`, `ThreadingMode`, `PoolStats`, `createBufferPool`, `withPool`, `withBuffer`, `ChainedWriteBuffer`, `ChainSeal`, `ChainStateException`, `PrefixSlot`, `RawPoolApi`, `RawReleaseException` (`com.ditchoom.buffer.pool`) | `buffer` | `buffer-pool` | same names; `buffer-codec`, `buffer-crypto` and `buffer-compression` bring it in |
 | `withPooling`, `counting`, `CountingBufferFactory` | `buffer` | `buffer-pool` | same names |
 | `StreamProcessor`, `StreamProcessorBuilder`, `SuspendingStreamProcessor`, `AutoFillingSuspendingStreamProcessor`, `BufferStream`, `BufferChunk`, `TransformSpec`, `EndOfStreamException` (`com.ditchoom.buffer.stream`) | `buffer` | `buffer-codec` | same names; `buffer-compression` brings it in |
-| `SecureBuffer`, `secure`, `toSecureBuffer`, `DEFAULT_MAX_SECURE_ALLOCATION_BYTES` (`com.ditchoom.buffer.crypto`) | `buffer-crypto` | `buffer-secure` | same names; `buffer-crypto` brings it in |
+| `SecureBuffer`, `secure`, `toSecureBuffer`, `DEFAULT_MAX_SECURE_ALLOCATION_BYTES` (`com.ditchoom.buffer.crypto`) | `buffer-crypto` | `buffer-secure` | package changes too: `com.ditchoom.buffer.crypto.SecureBuffer` → `com.ditchoom.buffer.secure.SecureBuffer`, `BufferFactory.secure()` → `import com.ditchoom.buffer.secure.secure`; `buffer-crypto` brings the module in |
 | `Parcelable` | `buffer` | removed | `PlatformBuffer` is no longer `Parcelable`; on Android `JvmBuffer` is an `android.os.Parcelable` |
 | `buffer-flow` | 6.x and 7.0.0-alpha01/02 | retired | not released at 7.0; those versions stay on Maven Central |
 | (new) `buffer-text` | | | non-UTF-8 charsets, `readLine`, decimal parsing |
@@ -156,6 +156,7 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Add `buffer-pool`, `buffer-secure`, `buffer-text` where you used pools, `SecureBuffer` or non-UTF-8 charsets; prefer `buffer-bom`
 - [ ] Replace `unwrap()` with `unwrapFully()`; drop the charset argument for UTF-8
 - [ ] Remove use of `buffer-flow`
+- [ ] Import `SecureBuffer`, `secure`, `toSecureBuffer` from `com.ditchoom.buffer.secure` (was `com.ditchoom.buffer.crypto`)
 - [ ] Rename the codec Gradle plugin id `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec` (the `buffer-codec-schema` artifact keeps its name)
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 

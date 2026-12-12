@@ -8,6 +8,9 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.secure.SecureBuffer
+import com.ditchoom.buffer.secure.secure
+import com.ditchoom.buffer.secure.toSecureBuffer
 import com.ditchoom.buffer.withPooling
 import kotlin.test.Test
 import kotlin.test.assertEquals

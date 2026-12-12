@@ -16,6 +16,7 @@ import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_secure_enclave_p256_ka
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_secure_enclave_p256_ka_generate
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_secure_enclave_p256_ka_generate_ac
 import com.ditchoom.buffer.readBytes
+import com.ditchoom.buffer.secure.SecureBuffer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert

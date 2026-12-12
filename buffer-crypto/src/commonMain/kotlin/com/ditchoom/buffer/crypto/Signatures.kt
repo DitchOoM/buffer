@@ -7,6 +7,8 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
+import com.ditchoom.buffer.secure.SecureBuffer
+import com.ditchoom.buffer.secure.secure
 
 /*
  * Digital signatures: Ed25519 + ECDSA over the NIST P-curves.

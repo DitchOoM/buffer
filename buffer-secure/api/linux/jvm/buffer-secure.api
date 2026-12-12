@@ -1,4 +1,4 @@
-public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer/BufferWrapper, com/ditchoom/buffer/PlatformBuffer {
+public final class com/ditchoom/buffer/secure/SecureBuffer : com/ditchoom/buffer/BufferWrapper, com/ditchoom/buffer/PlatformBuffer {
 	public fun compact ()V
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
@@ -61,7 +61,7 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun xorMaskCopy (Lcom/ditchoom/buffer/ReadBuffer;II)V
 }
 
-public final class com/ditchoom/buffer/crypto/SecureBufferKt {
+public final class com/ditchoom/buffer/secure/SecureBufferKt {
 	public static final fun getDEFAULT_MAX_SECURE_ALLOCATION_BYTES ()J
 	public static final fun secure-IKPSbEI (Lcom/ditchoom/buffer/BufferFactory;J)Lcom/ditchoom/buffer/BufferFactory;
 	public static synthetic fun secure-IKPSbEI$default (Lcom/ditchoom/buffer/BufferFactory;JILjava/lang/Object;)Lcom/ditchoom/buffer/BufferFactory;

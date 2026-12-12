@@ -1,4 +1,4 @@
-package com.ditchoom.buffer.crypto
+package com.ditchoom.buffer.secure
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferWrapper
