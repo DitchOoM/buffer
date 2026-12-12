@@ -127,6 +127,8 @@ private class WipeBuffer(
 private class WipeFactory(
     private val delegate: BufferFactory,
 ) : BufferFactory {
+    override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
+
     override fun allocate(
         size: ByteCount,
         byteOrder: ByteOrder,

@@ -10,6 +10,7 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Encoder
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
+import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
@@ -52,6 +53,8 @@ open class GrowableTextBenchmark {
     private class Reuse(
         private val buffer: PlatformBuffer,
     ) : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = buffer.nativeMemoryAccess != null
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
