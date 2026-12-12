@@ -61,3 +61,29 @@ internal fun WriteBuffer.copyRangeByIndex(
         index++
     }
 }
+
+/**
+ * The shared body of [WriteBuffer.set] (source range): checks both sides, then runs the buffer's own relative
+ * [WriteBuffer.write] of the range with the position at [index], and puts the position back, even when the write throws.
+ */
+internal fun WriteBuffer.setRange(
+    index: Int,
+    source: ReadBuffer,
+    sourceOffset: Int,
+    length: Int,
+) {
+    source.checkAbsoluteReadRange(sourceOffset, length)
+    if (index < 0 || length < 0 || index > limit() - length) {
+        throw BufferOverflowException(
+            "Buffer overflow: cannot write $length byte(s) at index $index (limit=${limit()})",
+        )
+    }
+    if (length == 0) return
+    val resume = position()
+    position(index)
+    try {
+        write(source, sourceOffset, length)
+    } finally {
+        position(resume)
+    }
+}

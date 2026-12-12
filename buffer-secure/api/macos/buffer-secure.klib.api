@@ -42,6 +42,7 @@ final class com.ditchoom.buffer.crypto/SecureBuffer : com.ditchoom.buffer/Platfo
     final fun remaining(): kotlin/Int // com.ditchoom.buffer.crypto/SecureBuffer.remaining|remaining(){}[0]
     final fun resetForRead() // com.ditchoom.buffer.crypto/SecureBuffer.resetForRead|resetForRead(){}[0]
     final fun resetForWrite() // com.ditchoom.buffer.crypto/SecureBuffer.resetForWrite|resetForWrite(){}[0]
+    final fun set(kotlin/Int, com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.crypto/SecureBuffer.set|set(kotlin.Int;com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
     final fun set(kotlin/Int, kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.crypto/SecureBuffer.set|set(kotlin.Int;kotlin.Byte){}[0]
     final fun set(kotlin/Int, kotlin/Double): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.crypto/SecureBuffer.set|set(kotlin.Int;kotlin.Double){}[0]
     final fun set(kotlin/Int, kotlin/Float): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.crypto/SecureBuffer.set|set(kotlin.Int;kotlin.Float){}[0]

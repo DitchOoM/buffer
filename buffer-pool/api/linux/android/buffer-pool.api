@@ -156,6 +156,7 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (II)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun setLimit (I)V
 	public final fun settle-Wi9THVs (IILkotlin/jvm/functions/Function1;)V

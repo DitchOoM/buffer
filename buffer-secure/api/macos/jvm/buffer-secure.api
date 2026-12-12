@@ -35,6 +35,7 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (II)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun setLimit (I)V
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
