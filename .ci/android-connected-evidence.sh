@@ -5,6 +5,8 @@
 # Result file names contain spaces ("TEST-test(AVD) - 5.0.2-...xml"), so every path is
 # NUL-delimited and quoted; an unquoted "-" once made grep read stdin and hang the job.
 api="$1"
+# DIAGNOSTIC: stream the instrumentation progress and crashes into the job log
+(adb logcat -v time TestRunner:I AndroidRuntime:E DEBUG:I libc:F ActivityManager:W *:S 2>&1 | sed "s/^/LOGCAT /") &
 ./gradlew connectedAndroidTestCompatible -PdeviceApiLevel="$api" && exit 0
 rc=$?
 out=android-connected-evidence
