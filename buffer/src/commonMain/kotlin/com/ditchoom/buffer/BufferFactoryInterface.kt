@@ -115,6 +115,19 @@ interface BufferFactory {
      */
     fun decorate(buffer: PlatformBuffer): PlatformBuffer = buffer
 
+    /**
+     * Whether every buffer this factory allocates exposes native memory ([nativeMemoryAccess] is non-null),
+     * so its address can go straight to native code with no copy. A capability, answered without allocating:
+     * a caller that must have native memory (a socket, an FFI call) checks it once at setup instead of
+     * allocating a probe buffer.
+     *
+     * `false` means "not guaranteed", not "never": the default is `false`, a decorator reports its
+     * delegate's answer, and a factory that can return either kind (a [preferring] one) reports `false`.
+     * On JavaScript an array-backed buffer's [NativeMemoryAccess.nativeAddress] is an `ArrayBuffer` byte
+     * offset, which this counts as native access too, matching `nativeMemoryAccess != null`.
+     */
+    val allocatesNativeMemory: Boolean get() = false
+
     companion object
 }
 
@@ -307,6 +320,8 @@ internal class RequiringFactory(
 
     // Transparent decorator: forward so an inner wrapping decorator (e.g. secure()) can wrap.
     override fun decorate(buffer: PlatformBuffer): PlatformBuffer = delegate.decorate(buffer)
+
+    override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
 }
 
 @PublishedApi
@@ -376,4 +391,6 @@ internal class SizeLimitedFactory(
     // Transparent decorator: the size guard is allocation-time only; forward so an inner
     // wrapping decorator (e.g. secure()) can wrap a borrowed buffer.
     override fun decorate(buffer: PlatformBuffer): PlatformBuffer = delegate.decorate(buffer)
+
+    override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
 }

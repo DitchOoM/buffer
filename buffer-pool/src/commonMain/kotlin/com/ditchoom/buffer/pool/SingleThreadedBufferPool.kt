@@ -26,6 +26,8 @@ internal class SingleThreadedBufferPool(
 ) : BufferPool {
     override val threadingMode: ThreadingMode get() = ThreadingMode.SingleThreaded
 
+    override val allocatesNativeMemory: Boolean get() = factory.allocatesNativeMemory
+
     // One deque per size class; a buffer lives in the bucket of its capacity's floor
     // log2, so every buffer in bucket k has capacity >= 1 shl k.
     private val buckets = Array(BufferSizeClass.BUCKET_COUNT) { ArrayDeque<PlatformBuffer>() }

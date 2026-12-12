@@ -9,6 +9,8 @@ import org.khronos.webgl.Int8Array
 
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -33,6 +35,8 @@ internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferF
 
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
