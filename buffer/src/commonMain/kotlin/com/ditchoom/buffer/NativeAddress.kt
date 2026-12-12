@@ -25,6 +25,9 @@ package com.ditchoom.buffer
  * Allocation-free for native memory and pinned arrays; one scratch allocation and one copy for the staged
  * case. [length] is `remaining()` and may be 0, in which case the address is that of an empty window.
  *
+ * On the JVM the address of a direct buffer is read reflectively and needs `--add-opens java.base/java.nio=ALL-UNNAMED`
+ * (or the FFM tier on JDK 21+); without it the call throws, as `nativeMemoryAccess.nativeAddress` does.
+ *
  * On JS the "address" of an array-backed buffer is a byte offset into its `ArrayBuffer`, not a pointer.
  *
  * ```kotlin
