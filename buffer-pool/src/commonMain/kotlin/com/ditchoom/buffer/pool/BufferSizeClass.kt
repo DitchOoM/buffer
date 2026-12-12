@@ -48,6 +48,9 @@ internal object BufferSizeClass {
      */
     private const val FINE_MAX_MIB: Int = 16
 
+    /** Requests above this many bytes may be filed one bucket below where they search first: see [floorBucketForRequest]. */
+    const val FINE_LIMIT_BYTES: Int = FINE_MAX_MIB shl MIB_SHIFT
+
     /** Fine buckets: class m MiB (2 <= m <= [FINE_MAX_MIB]) is bucket `FINE_BASE + m`. */
     private const val FINE_BASE: Int = ONE_MIB_BUCKET - 1
 
@@ -110,7 +113,7 @@ internal object BufferSizeClass {
      * against [size] and put back when it is too small. Requests above 1 GiB are never served from the pool.
      */
     fun floorBucketForRequest(size: Int): Int {
-        if (size <= FINE_MAX_MIB shl MIB_SHIFT || size > MAX_POW2) return -1
+        if (size <= FINE_LIMIT_BYTES || size > MAX_POW2) return -1
         val floor = bucketForCapacity(roundUp(size))
         return if (floor < bucketForRequest(size)) floor else -1
     }
