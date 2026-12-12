@@ -37,6 +37,12 @@ class WriteTextAllocationTest {
         byteBuffer: ByteBuffer,
     ) : BaseJvmBuffer(byteBuffer) {
         override fun slice(byteOrder: ByteOrder): PlatformBuffer = AddresslessDirectBuffer(byteBuffer.slice())
+
+        override fun slice(
+            offset: Int,
+            length: Int,
+            byteOrder: ByteOrder,
+        ): PlatformBuffer = AddresslessDirectBuffer(byteBuffer.sliceRange(offset, length))
     }
 
     /** Fewest bytes per call over 8 rounds: one round can be charged a JIT compile request's own allocation. */

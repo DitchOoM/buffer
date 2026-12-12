@@ -150,6 +150,15 @@ private class AddresslessDirectBuffer(
     byteBuffer: ByteBuffer,
 ) : BaseJvmBuffer(byteBuffer) {
     override fun slice(byteOrder: ByteOrder): PlatformBuffer = AddresslessDirectBuffer(byteBuffer.slice())
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer =
+        AddresslessDirectBuffer(
+            (byteBuffer.duplicate() as java.nio.Buffer).limit(offset + length).position(offset).let { (it as ByteBuffer).slice() },
+        )
 }
 
 private const val MIXED = "éあ😀"

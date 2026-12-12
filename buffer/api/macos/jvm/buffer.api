@@ -14,10 +14,12 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	protected fun <init> (Ljava/nio/ByteBuffer;Ljava/io/RandomAccessFile;Lcom/ditchoom/buffer/BaseJvmBuffer$Lifetime;)V
 	protected final fun checkAlive ()V
 	public fun close ()V
+	public fun compact ()V
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
 	protected fun decodeUtf8String (I)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun freeNativeMemory ()V
 	public fun get (I)B
 	public fun getByteBuffer ()Ljava/nio/ByteBuffer;
@@ -38,6 +40,7 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public fun indexOf (B)I
 	public fun limit ()I
 	public fun mismatch (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun moveWithin (III)V
 	public fun position ()I
 	public fun position (I)V
 	public fun readByte ()B
@@ -59,6 +62,9 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun setLimit (I)V
+	public abstract fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
@@ -409,10 +415,14 @@ public abstract class com/ditchoom/buffer/DeterministicUnsafeJvmBuffer : com/dit
 	public fun getNativeAddress ()J
 	public fun getNativeSize ()J
 	public fun isFreed ()Z
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	protected abstract fun sliceImpl (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	protected abstract fun sliceRangeImpl (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
 public final class com/ditchoom/buffer/DeterministicUnsafeJvmBuffer$Companion {
@@ -424,6 +434,10 @@ public final class com/ditchoom/buffer/DirectJvmBuffer : com/ditchoom/buffer/Bas
 	public fun getNativeAddress ()J
 	public fun getNativeSize ()J
 	public fun getUnchecked (I)B
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/DirectJvmBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/DirectJvmBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
@@ -442,6 +456,10 @@ public final class com/ditchoom/buffer/HeapJvmBuffer : com/ditchoom/buffer/BaseJ
 	public fun <init> (Ljava/nio/ByteBuffer;)V
 	public fun getArrayOffset ()I
 	public fun getBackingArray ()[B
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/HeapJvmBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/HeapJvmBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
@@ -476,6 +494,10 @@ public final class com/ditchoom/buffer/InvalidCharWidthException : java/lang/Ill
 public final class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBuffer {
 	public fun <init> (Ljava/nio/ByteBuffer;Ljava/io/RandomAccessFile;)V
 	public synthetic fun <init> (Ljava/nio/ByteBuffer;Ljava/io/RandomAccessFile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/JvmBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/JvmBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
@@ -550,6 +572,9 @@ public final class com/ditchoom/buffer/NegativeByteCountException : com/ditchoom
 public abstract interface class com/ditchoom/buffer/PlatformBuffer : com/ditchoom/buffer/ReadWriteBuffer {
 	public static final field Companion Lcom/ditchoom/buffer/PlatformBuffer$Companion;
 	public fun freeNativeMemory ()V
+	public abstract fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
@@ -560,8 +585,10 @@ public final class com/ditchoom/buffer/PlatformBuffer$Companion {
 }
 
 public final class com/ditchoom/buffer/PlatformBuffer$DefaultImpls {
+	public static fun compact (Lcom/ditchoom/buffer/PlatformBuffer;)V
 	public static fun contentEquals (Lcom/ditchoom/buffer/PlatformBuffer;Lcom/ditchoom/buffer/ReadBuffer;)Z
 	public static fun fill (Lcom/ditchoom/buffer/PlatformBuffer;B)Lcom/ditchoom/buffer/WriteBuffer;
+	public static fun fill (Lcom/ditchoom/buffer/PlatformBuffer;IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun freeNativeMemory (Lcom/ditchoom/buffer/PlatformBuffer;)V
 	public static fun getDouble (Lcom/ditchoom/buffer/PlatformBuffer;I)D
 	public static fun getFloat (Lcom/ditchoom/buffer/PlatformBuffer;I)F
@@ -574,6 +601,7 @@ public final class com/ditchoom/buffer/PlatformBuffer$DefaultImpls {
 	public static fun hasRemaining (Lcom/ditchoom/buffer/PlatformBuffer;)Z
 	public static fun indexOf (Lcom/ditchoom/buffer/PlatformBuffer;B)I
 	public static fun mismatch (Lcom/ditchoom/buffer/PlatformBuffer;Lcom/ditchoom/buffer/ReadBuffer;)I
+	public static fun moveWithin (Lcom/ditchoom/buffer/PlatformBuffer;III)V
 	public static fun readDouble (Lcom/ditchoom/buffer/PlatformBuffer;)D
 	public static fun readFloat (Lcom/ditchoom/buffer/PlatformBuffer;)F
 	public static fun readInt (Lcom/ditchoom/buffer/PlatformBuffer;)I
@@ -648,7 +676,9 @@ public abstract interface class com/ditchoom/buffer/ReadBuffer : com/ditchoom/bu
 	public fun readLong ()J
 	public fun readShort ()S
 	public abstract fun resetForRead ()V
+	public abstract fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static synthetic fun slice$default (Lcom/ditchoom/buffer/ReadBuffer;IILcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 	public static synthetic fun slice$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 }
 
@@ -678,6 +708,7 @@ public final class com/ditchoom/buffer/ReadBuffer$DefaultImpls {
 	public static fun readLong (Lcom/ditchoom/buffer/ReadBuffer;)J
 	public static fun readShort (Lcom/ditchoom/buffer/ReadBuffer;)S
 	public static fun remaining (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public static synthetic fun slice$default (Lcom/ditchoom/buffer/ReadBuffer;IILcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 	public static synthetic fun slice$default (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 }
 
@@ -736,7 +767,11 @@ public final class com/ditchoom/buffer/ReadBufferScansKt {
 }
 
 public abstract interface class com/ditchoom/buffer/ReadWriteBuffer : com/ditchoom/buffer/ReadBuffer, com/ditchoom/buffer/WriteBuffer {
+	public fun compact ()V
 	public abstract fun getCapacity ()I
+	public fun moveWithin (III)V
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public abstract fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun xorMask (II)V
@@ -746,8 +781,10 @@ public abstract interface class com/ditchoom/buffer/ReadWriteBuffer : com/ditcho
 }
 
 public final class com/ditchoom/buffer/ReadWriteBuffer$DefaultImpls {
+	public static fun compact (Lcom/ditchoom/buffer/ReadWriteBuffer;)V
 	public static fun contentEquals (Lcom/ditchoom/buffer/ReadWriteBuffer;Lcom/ditchoom/buffer/ReadBuffer;)Z
 	public static fun fill (Lcom/ditchoom/buffer/ReadWriteBuffer;B)Lcom/ditchoom/buffer/WriteBuffer;
+	public static fun fill (Lcom/ditchoom/buffer/ReadWriteBuffer;IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun getDouble (Lcom/ditchoom/buffer/ReadWriteBuffer;I)D
 	public static fun getFloat (Lcom/ditchoom/buffer/ReadWriteBuffer;I)F
 	public static fun getGeneration (Lcom/ditchoom/buffer/ReadWriteBuffer;)I
@@ -759,6 +796,7 @@ public final class com/ditchoom/buffer/ReadWriteBuffer$DefaultImpls {
 	public static fun hasRemaining (Lcom/ditchoom/buffer/ReadWriteBuffer;)Z
 	public static fun indexOf (Lcom/ditchoom/buffer/ReadWriteBuffer;B)I
 	public static fun mismatch (Lcom/ditchoom/buffer/ReadWriteBuffer;Lcom/ditchoom/buffer/ReadBuffer;)I
+	public static fun moveWithin (Lcom/ditchoom/buffer/ReadWriteBuffer;III)V
 	public static fun readDouble (Lcom/ditchoom/buffer/ReadWriteBuffer;)D
 	public static fun readFloat (Lcom/ditchoom/buffer/ReadWriteBuffer;)F
 	public static fun readInt (Lcom/ditchoom/buffer/ReadWriteBuffer;)I
@@ -1003,6 +1041,7 @@ public final class com/ditchoom/buffer/VariableByteIntegerKt {
 
 public abstract interface class com/ditchoom/buffer/WriteBuffer : com/ditchoom/buffer/PositionBuffer {
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public abstract fun resetForWrite ()V
 	public abstract fun set (IB)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (ID)Lcom/ditchoom/buffer/WriteBuffer;
@@ -1024,6 +1063,7 @@ public abstract interface class com/ditchoom/buffer/WriteBuffer : com/ditchoom/b
 
 public final class com/ditchoom/buffer/WriteBuffer$DefaultImpls {
 	public static fun fill (Lcom/ditchoom/buffer/WriteBuffer;B)Lcom/ditchoom/buffer/WriteBuffer;
+	public static fun fill (Lcom/ditchoom/buffer/WriteBuffer;IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun hasRemaining (Lcom/ditchoom/buffer/WriteBuffer;)Z
 	public static fun remaining (Lcom/ditchoom/buffer/WriteBuffer;)I
 	public static fun set (Lcom/ditchoom/buffer/WriteBuffer;ID)Lcom/ditchoom/buffer/WriteBuffer;

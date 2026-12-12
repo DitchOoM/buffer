@@ -152,6 +152,15 @@ class NSDataBuffer(
         return NSDataBufferSlice(this, position, limit - position, byteOrder)
     }
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): ReadBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return NSDataBufferSlice(this, offset, length, byteOrder)
+    }
+
     override fun readByteArray(size: Int): ByteArray {
         if (size < 1) {
             return ByteArray(0)
@@ -375,6 +384,15 @@ internal class NSDataBufferSlice(
     // ktlint (no .editorconfig) collapses this expression body onto one line, so it cannot be wrapped.
     @Suppress("MaxLineLength")
     override fun slice(byteOrder: ByteOrder): ReadBuffer = NSDataBufferSlice(parent, sliceOffset + position, limit - position, byteOrder)
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): ReadBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return NSDataBufferSlice(parent, sliceOffset + offset, length, byteOrder)
+    }
 
     override fun readByteArray(size: Int): ByteArray {
         if (size < 1) {

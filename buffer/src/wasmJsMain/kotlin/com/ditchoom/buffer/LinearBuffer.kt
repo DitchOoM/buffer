@@ -477,6 +477,22 @@ class LinearBuffer(
         )
     }
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): LinearBuffer {
+        checkNotFreed()
+        checkAbsoluteReadRange(offset, length)
+        return LinearBuffer(
+            baseOffset + offset,
+            length,
+            byteOrder,
+            owned = false,
+            owner = if (owned) this else owner,
+        )
+    }
+
     override val isFreed: Boolean get() = freed
 
     /**

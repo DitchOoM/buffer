@@ -103,6 +103,24 @@ internal class TrackedSlice(
         return TrackedSlice(inner.slice(byteOrder), parent)
     }
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        checkNotReleased()
+        parent.addRef()
+        // The range is checked by the inner slice: a bad one must leave the reference count where it was.
+        val view =
+            try {
+                inner.slice(offset, length, byteOrder)
+            } catch (e: Throwable) {
+                parent.releaseRef()
+                throw e
+            }
+        return TrackedSlice(view, parent)
+    }
+
     @Suppress("DEPRECATION")
     override fun unwrap(): PlatformBuffer {
         checkNotReleased()

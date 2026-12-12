@@ -25,4 +25,13 @@ class HeapJvmBuffer(
     // ktlint (no .editorconfig) collapses this expression body onto one line, so it cannot be wrapped.
     @Suppress("MaxLineLength")
     override fun slice(byteOrder: ByteOrder): HeapJvmBuffer = HeapJvmBuffer(byteBuffer.slice().order(byteOrder.toJava()))
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): HeapJvmBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return HeapJvmBuffer(byteBuffer.sliceRange(offset, length).order(byteOrder.toJava()))
+    }
 }

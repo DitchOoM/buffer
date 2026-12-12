@@ -134,6 +134,7 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public final fun copyTo (Lcom/ditchoom/buffer/WriteBuffer;)V
 	public final fun endValue ()V
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public final fun forEachLink (Lkotlin/jvm/functions/Function1;)V
 	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
 	public final fun getMaxBytes-6dmygjs ()J

@@ -57,6 +57,12 @@ class SecureBuffer internal constructor(
     }
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer = inner.slice(byteOrder)
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer = inner.slice(offset, length, byteOrder)
 }
 
 /**
