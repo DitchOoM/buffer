@@ -962,6 +962,15 @@ final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/wra
 // Targets: [js]
 final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/wrap(org.khronos.webgl/Int8Array, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/wrap|wrap@com.ditchoom.buffer.PlatformBuffer.Companion(org.khronos.webgl.Int8Array;com.ditchoom.buffer.ByteOrder){}[0]
 
+// Targets: [js]
+final fun (com.ditchoom.buffer/PlatformBuffer.Companion).com.ditchoom.buffer/wrapNodeBuffer(kotlin/Any, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/wrapNodeBuffer|wrapNodeBuffer@com.ditchoom.buffer.PlatformBuffer.Companion(kotlin.Any;com.ditchoom.buffer.ByteOrder){}[0]
+
+// Targets: [js]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/asUint8Array(): org.khronos.webgl/Uint8Array // com.ditchoom.buffer/asUint8Array|asUint8Array@com.ditchoom.buffer.ReadBuffer(){}[0]
+
+// Targets: [js]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/asUint8Array(kotlin/Int, kotlin/Int): org.khronos.webgl/Uint8Array // com.ditchoom.buffer/asUint8Array|asUint8Array@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int){}[0]
+
 // Targets: [wasmJs]
 final class com.ditchoom.buffer/AllocationStats { // com.ditchoom.buffer/AllocationStats|null[0]
     constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.ditchoom.buffer/AllocationStats.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
