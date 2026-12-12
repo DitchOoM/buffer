@@ -110,6 +110,8 @@ class LockFreeBufferPoolLincheckTest {
     private class CountingFactory(
         private val delegate: BufferFactory,
     ) : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
+
         val made = AtomicInteger()
         val freed = AtomicInteger()
 

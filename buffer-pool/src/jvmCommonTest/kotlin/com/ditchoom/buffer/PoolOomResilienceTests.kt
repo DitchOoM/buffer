@@ -23,6 +23,8 @@ class PoolOomResilienceTests {
         var failuresRemaining: Int,
         private val delegate: BufferFactory = BufferFactory.managed(),
     ) : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
+
         var allocateCalls = 0
             private set
 

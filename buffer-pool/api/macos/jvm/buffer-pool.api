@@ -44,7 +44,6 @@ public final class com/ditchoom/buffer/pool/BufferPool$DefaultImpls {
 	public static synthetic fun acquire-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public static synthetic fun acquireRaw-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static fun decorate (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public static fun getAllocatesNativeMemory (Lcom/ditchoom/buffer/pool/BufferPool;)Z
 }
 
 public final class com/ditchoom/buffer/pool/BufferPoolKt {

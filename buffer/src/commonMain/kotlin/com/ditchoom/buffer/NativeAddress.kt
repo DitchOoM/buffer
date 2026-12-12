@@ -23,7 +23,8 @@ package com.ditchoom.buffer
  * the caller's to wait out before the block is left.
  *
  * Allocation-free for native memory and pinned arrays; one scratch allocation and one copy for the staged
- * case. [length] is `remaining()` and may be 0, in which case the address is that of an empty window.
+ * case. [length] is `remaining()` and may be 0; an empty window on a buffer with no native memory is handed
+ * address 0 (never dereferenced, nothing staged, no array element touched).
  *
  * On the JVM the address of a direct buffer is read reflectively and needs `--add-opens java.base/java.nio=ALL-UNNAMED`
  * (or the FFM tier on JDK 21+); without it the call throws, as `nativeMemoryAccess.nativeAddress` does.
@@ -39,6 +40,8 @@ inline fun <R> ReadBuffer.withNativeAddress(block: (address: Long, length: Int) 
     val length = remaining()
     val native = nativeMemoryAccess
     if (native != null) return block(native.nativeAddress + position(), length)
+    // An empty window owns no byte, and at the end of an array the element to pin does not exist.
+    if (length == 0) return block(0L, 0)
     val managed = managedMemoryAccess
     if (managed != null && arraysCanBePinned) {
         return usePinnedAddress(managed.backingArray, managed.arrayOffset + position()) { address -> block(address, length) }

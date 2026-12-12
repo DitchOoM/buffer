@@ -65,8 +65,8 @@ abstract interface com.ditchoom.buffer.pool/PoolReleasable { // com.ditchoom.buf
 }
 
 abstract interface com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/BufferFactory|null[0]
-    open val allocatesNativeMemory // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
-        open fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
+    abstract val allocatesNativeMemory // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
+        abstract fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
 
     abstract fun allocate(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.allocate|allocate(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteOrder){}[0]
     abstract fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]

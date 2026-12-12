@@ -71,6 +71,21 @@ class WithNativeAddressTests {
         }
 
     @Test
+    fun anEmptyWindowAtTheEndOfAnArrayTouchesNoElement() {
+        // Kotlin/Native pins array[offset]; at offset == size that element does not exist.
+        val factories = listOf("managed" to BufferFactory.managed(), "Default" to BufferFactory.Default)
+        for ((name, factory) in factories) {
+            val buffer = factory.wrap(ByteArray(SIZE))
+            buffer.position(SIZE)
+            val length = buffer.withNativeAddress { _, length -> length }
+            assertEquals(0, length, "$name: empty window at the end of the array")
+            assertEquals(SIZE, buffer.position(), "$name: position unchanged")
+        }
+        val empty = BufferFactory.managed().allocate(0.bytes)
+        assertEquals(0, empty.withNativeAddress { _, length -> length }, "zero-capacity buffer")
+    }
+
+    @Test
     fun anExceptionFromTheBlockPropagatesAndMovesNothing() =
         forEachWindow { name, buffer ->
             val position = buffer.position()

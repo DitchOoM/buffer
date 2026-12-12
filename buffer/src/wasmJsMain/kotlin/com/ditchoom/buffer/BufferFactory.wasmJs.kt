@@ -36,6 +36,8 @@ internal actual val defaultBufferFactory: BufferFactory =
 
 internal actual val managedBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = false
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,

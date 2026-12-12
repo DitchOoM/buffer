@@ -2,7 +2,6 @@ package com.ditchoom.buffer
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 /** `allocatesNativeMemory` is the capability a probe allocation would have reported: no factory says more or less. */
 class AllocatesNativeMemoryTests {
@@ -26,22 +25,5 @@ class AllocatesNativeMemoryTests {
                 probe.freeNativeMemory()
             }
         }
-    }
-
-    @Test
-    fun aFactoryThatSaysNothingIsNotClaimedToBeNative() {
-        val plain =
-            object : BufferFactory {
-                override fun allocate(
-                    size: ByteCount,
-                    byteOrder: ByteOrder,
-                ): PlatformBuffer = BufferFactory.Default.allocate(size, byteOrder)
-
-                override fun wrap(
-                    array: ByteArray,
-                    byteOrder: ByteOrder,
-                ): PlatformBuffer = BufferFactory.Default.wrap(array, byteOrder)
-            }
-        assertFalse(plain.allocatesNativeMemory)
     }
 }

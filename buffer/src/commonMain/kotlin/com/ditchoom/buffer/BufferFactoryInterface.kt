@@ -121,12 +121,14 @@ interface BufferFactory {
      * a caller that must have native memory (a socket, an FFI call) checks it once at setup instead of
      * allocating a probe buffer.
      *
-     * `false` means "not guaranteed", not "never": the default is `false`, a decorator reports its
-     * delegate's answer, and a factory that can return either kind (a [preferring] one) reports `false`.
+     * `false` means "not guaranteed", not "never": a decorator reports its delegate's answer, and a
+     * factory that can return either kind (a [preferring] one) reports `false`. There is no default: a
+     * factory states what it allocates, because a silent `false` would misreport a custom factory that
+     * does return native buffers.
      * On JavaScript an array-backed buffer's [NativeMemoryAccess.nativeAddress] is an `ArrayBuffer` byte
      * offset, which this counts as native access too, matching `nativeMemoryAccess != null`.
      */
-    val allocatesNativeMemory: Boolean get() = false
+    val allocatesNativeMemory: Boolean
 
     companion object
 }
@@ -329,6 +331,8 @@ internal class PreferringFactory(
     private val delegate: BufferFactory,
     private val capability: kotlin.reflect.KClass<*>,
 ) : BufferFactory {
+    override val allocatesNativeMemory: Boolean get() = false
+
     override fun allocate(
         size: ByteCount,
         byteOrder: ByteOrder,
