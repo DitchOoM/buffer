@@ -6,7 +6,7 @@
 // - Show declarations: true
 
 // Library unique name: <com.ditchoom:buffer-secure>
-final class com.ditchoom.buffer.crypto/SecureBuffer : com.ditchoom.buffer/PlatformBuffer { // com.ditchoom.buffer.crypto/SecureBuffer|null[0]
+final class com.ditchoom.buffer.crypto/SecureBuffer : com.ditchoom.buffer/BufferWrapper, com.ditchoom.buffer/PlatformBuffer { // com.ditchoom.buffer.crypto/SecureBuffer|null[0]
     final val byteOrder // com.ditchoom.buffer.crypto/SecureBuffer.byteOrder|{}byteOrder[0]
         final fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer.crypto/SecureBuffer.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
     final val capacity // com.ditchoom.buffer.crypto/SecureBuffer.capacity|{}capacity[0]
@@ -55,7 +55,7 @@ final class com.ditchoom.buffer.crypto/SecureBuffer : com.ditchoom.buffer/Platfo
     final fun setLimit(kotlin/Int) // com.ditchoom.buffer.crypto/SecureBuffer.setLimit|setLimit(kotlin.Int){}[0]
     final fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.crypto/SecureBuffer.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
     final fun slice(kotlin/Int, kotlin/Int, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.crypto/SecureBuffer.slice|slice(kotlin.Int;kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
-    final fun unwrap(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.crypto/SecureBuffer.unwrap|unwrap(){}[0]
+    final fun wrapped(): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.crypto/SecureBuffer.wrapped|wrapped(){}[0]
     final fun write(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer.crypto/SecureBuffer.write|write(com.ditchoom.buffer.ReadBuffer){}[0]
     final fun write(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.crypto/SecureBuffer.write|write(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
     final fun writeByte(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.crypto/SecureBuffer.writeByte|writeByte(kotlin.Byte){}[0]

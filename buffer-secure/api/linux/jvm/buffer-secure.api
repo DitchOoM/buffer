@@ -1,4 +1,4 @@
-public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer/PlatformBuffer {
+public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer/BufferWrapper, com/ditchoom/buffer/PlatformBuffer {
 	public fun compact ()V
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
@@ -47,7 +47,7 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public fun unwrap ()Lcom/ditchoom/buffer/PlatformBuffer;
+	public fun wrapped ()Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;

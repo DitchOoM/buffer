@@ -100,7 +100,6 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public fun toString ()Ljava/lang/String;
 	protected fun tryWriteUtf8LenientToNative (Ljava/lang/CharSequence;)Z
 	protected fun tryWriteUtf8ToNative (Ljava/lang/CharSequence;)Z
-	public fun unwrap ()Lcom/ditchoom/buffer/PlatformBuffer;
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;
@@ -202,6 +201,10 @@ public final class com/ditchoom/buffer/BufferUnderflowException : java/nio/Buffe
 public final class com/ditchoom/buffer/BufferUtilsKt {
 	public static final fun freeAll (Ljava/util/List;)V
 	public static final fun freeIfNeeded (Lcom/ditchoom/buffer/ReadBuffer;)V
+}
+
+public abstract interface class com/ditchoom/buffer/BufferWrapper {
+	public abstract fun wrapped ()Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
 public final class com/ditchoom/buffer/ByteCount : java/lang/Comparable {
@@ -650,7 +653,6 @@ public abstract interface class com/ditchoom/buffer/PlatformBuffer : com/ditchoo
 	public abstract fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
-	public fun unwrap ()Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
 public final class com/ditchoom/buffer/PlatformBuffer$Companion {
@@ -687,7 +689,6 @@ public final class com/ditchoom/buffer/PlatformBuffer$DefaultImpls {
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;IJ)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public static fun set (Lcom/ditchoom/buffer/PlatformBuffer;IS)Lcom/ditchoom/buffer/WriteBuffer;
-	public static fun unwrap (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static fun write (Lcom/ditchoom/buffer/PlatformBuffer;Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public static fun writeDouble (Lcom/ditchoom/buffer/PlatformBuffer;D)Lcom/ditchoom/buffer/WriteBuffer;
 	public static fun writeFloat (Lcom/ditchoom/buffer/PlatformBuffer;F)Lcom/ditchoom/buffer/WriteBuffer;
