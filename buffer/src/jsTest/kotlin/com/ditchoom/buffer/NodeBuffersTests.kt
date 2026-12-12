@@ -7,12 +7,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class NodeBuffersTests {
+    // The jsTest set also runs in a browser, which has no Node Buffer.
+    private val isNode: Boolean = js("typeof Buffer !== 'undefined'") as Boolean
+
     private fun pooled(text: String): dynamic = js("Buffer.from(text)")
 
     private fun owning(size: Int): dynamic = js("Buffer.from(new ArrayBuffer(size))")
 
     @Test
     fun pooledViewIsIsolatedFromThePool() {
+        if (!isNode) return
         val node = pooled("hello")
         assertTrue((node.buffer.byteLength as Int) > 5, "Buffer.from of a short string must be a pool slice")
         val wrapped = PlatformBuffer.wrapNodeBuffer(node)
@@ -23,6 +27,7 @@ class NodeBuffersTests {
 
     @Test
     fun heldPooledBuffersSurviveLaterPoolTraffic() {
+        if (!isNode) return
         val held = (0 until 200).map { PlatformBuffer.wrapNodeBuffer(pooled("msg-$it")) to "msg-$it" }
         repeat(200) {
             val other = pooled("zzzzzzzz")
@@ -33,6 +38,7 @@ class NodeBuffersTests {
 
     @Test
     fun ownedArrayBufferIsWrappedWithoutCopy() {
+        if (!isNode) return
         val node = owning(64)
         val wrapped = PlatformBuffer.wrapNodeBuffer(node) as JsBuffer
         assertEquals(64, wrapped.remaining())
@@ -42,6 +48,7 @@ class NodeBuffersTests {
 
     @Test
     fun uint8ArrayViewDoesNotConsumeAndSharesTheBacking() {
+        if (!isNode) return
         val buffer = BufferFactory.Default.allocate(8.bytes)
         repeat(8) { buffer.writeByte(it.toByte()) }
         buffer.resetForRead()
@@ -63,6 +70,7 @@ class NodeBuffersTests {
 
     @Test
     fun nonJsBufferIsCopiedOnceAndLeavesTheSourceUnmoved() {
+        if (!isNode) return
         val inner = BufferFactory.Default.allocate(6.bytes)
         repeat(6) { inner.writeByte((10 + it).toByte()) }
         inner.resetForRead()
