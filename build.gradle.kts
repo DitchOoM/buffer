@@ -170,16 +170,17 @@ tasks.register("connectedAndroidTestCompatible") {
 
     // Android library modules instrumented in CI, paired with the module's declared
     // minSdk (see each module's build.gradle.kts `android { defaultConfig { minSdk } }`).
-    // This mirrors exactly the set the previous CI command
-    // (`connectedAndroidTest -x connectedBenchmarkAndroidTest`) scheduled: the
-    // debug-variant connected tests. `:buffer` is intentionally absent — it pins
-    // testBuildType = "benchmark", so its only connected variant is
-    // connectedBenchmarkAndroidTest, which the previous command excluded with `-x`
-    // (emulator timings are not representative) and which therefore stays excluded here.
+    // `:buffer` pins testBuildType = "benchmark", so its only connected variant is
+    // connectedBenchmarkAndroidTest. It is scheduled here for CORRECTNESS only (pass/fail,
+    // ~860 tests incl. the large Parcel round trips): emulator timings are not representative,
+    // and the module's runner arguments suppress the androidx.benchmark EMULATOR/LOW-BATTERY
+    // errors that would otherwise fail every benchmark. Leaving it out once let an Android
+    // compile break and five OOMs go unnoticed.
     // When a new module is added (e.g. buffer-crypto, minSdk 28), add it here with its
     // minSdk so the API-21 leg cleanly skips it instead of failing.
     val androidConnectedTests =
         listOf(
+            Triple(":buffer", ":buffer:connectedBenchmarkAndroidTest", 21),
             Triple(":buffer-compression", ":buffer-compression:connectedDebugAndroidTest", 21),
             Triple(":buffer-flow", ":buffer-flow:connectedDebugAndroidTest", 21),
             Triple(":buffer-codec", ":buffer-codec:connectedDebugAndroidTest", 21),
