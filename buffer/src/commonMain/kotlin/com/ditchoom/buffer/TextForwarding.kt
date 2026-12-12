@@ -10,6 +10,15 @@ package com.ditchoom.buffer
 annotation class InternalBufferApi
 
 /**
+ * For a [PlatformBuffer] that wraps another one (a pooled buffer or slice): [wrapped] is the buffer it wraps, and it
+ * throws when the wrapper has been released. [unwrapFully] and the text extensions peel wrappers through it.
+ */
+@InternalBufferApi
+interface BufferWrapper {
+    fun wrapped(): PlatformBuffer
+}
+
+/**
  * For a [WriteBuffer] that keeps its bytes in another buffer: text written to it is encoded straight into that buffer by
  * the platform's own UTF-8 encoder, in one call. This is a speed-up only. Without it, a [WriteBuffer] that is not a
  * [PlatformBuffer] still takes text with no allocation and the same bytes, one [WriteBuffer.writeByte] at a time, so a

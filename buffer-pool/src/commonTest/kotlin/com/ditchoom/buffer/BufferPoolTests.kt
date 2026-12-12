@@ -1994,14 +1994,13 @@ class BufferPoolTests {
             }
         }
 
-    @Suppress("DEPRECATION")
     @Test
-    fun unwrapReturnsInnerPlatformBuffer() =
+    fun unwrapFullyReturnsInnerPlatformBuffer() =
         withPool(defaultBufferSize = 1024.bytes) { pool ->
             val buffer = pool.acquire(512.bytes)
             assertIs<PooledBuffer>(buffer, "Pool should return PooledBuffer")
-            val unwrapped = buffer.unwrap()
-            assertFalse(unwrapped is PooledBuffer, "unwrap() should not return a PooledBuffer")
+            val unwrapped = buffer.unwrapFully() as PlatformBuffer
+            assertFalse(unwrapped is PooledBuffer, "unwrapFully() should not return a PooledBuffer")
             assertTrue(unwrapped.capacity >= 512, "Unwrapped buffer should have correct capacity")
             pool.release(buffer)
         }

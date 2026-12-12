@@ -1,6 +1,8 @@
 package com.ditchoom.buffer.pool
 
+import com.ditchoom.buffer.BufferWrapper
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -21,12 +23,13 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * All read/write operations throw [IllegalStateException] after [freeNativeMemory] is called,
  * preventing use-after-free bugs where the inner buffer may have been reused by another caller.
  */
-@OptIn(ExperimentalAtomicApi::class)
+@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 internal class PooledBuffer(
     internal val inner: PlatformBuffer,
     internal val pool: BufferPool,
     override val generation: Int,
-) : PlatformBuffer by inner {
+) : PlatformBuffer by inner,
+    BufferWrapper {
     /**
      * Whether this chunk's references may be taken and dropped from more than one thread.
      *
@@ -136,10 +139,9 @@ internal class PooledBuffer(
         freeNativeMemory()
     }
 
-    @Suppress("DEPRECATION")
-    override fun unwrap(): PlatformBuffer {
+    override fun wrapped(): PlatformBuffer {
         checkNotFreed()
-        return inner.unwrap()
+        return inner
     }
 
     // ========================================================================

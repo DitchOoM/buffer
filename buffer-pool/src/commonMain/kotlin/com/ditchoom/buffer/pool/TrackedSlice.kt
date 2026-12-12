@@ -1,6 +1,8 @@
 package com.ditchoom.buffer.pool
 
+import com.ditchoom.buffer.BufferWrapper
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -42,11 +44,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * [remaining]) are intentionally left to delegation: they touch no backing bytes,
  * so reading them on a released slice cannot corrupt memory.
  */
-@OptIn(ExperimentalAtomicApi::class)
+@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 internal class TrackedSlice(
     internal val inner: PlatformBuffer,
     private val parent: PooledBuffer,
 ) : PlatformBuffer by inner,
+    BufferWrapper,
     PoolReleasable {
     // Mirrors [PooledBuffer]'s atomic-exactly-when-needed choice, and for the same reason: a
     // plain flag here is a lost update. Two threads releasing the SAME slice could both read
@@ -121,10 +124,9 @@ internal class TrackedSlice(
         return TrackedSlice(view, parent)
     }
 
-    @Suppress("DEPRECATION")
-    override fun unwrap(): PlatformBuffer {
+    override fun wrapped(): PlatformBuffer {
         checkNotReleased()
-        return inner.unwrap()
+        return inner
     }
 
     // ========================================================================

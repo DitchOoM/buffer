@@ -283,7 +283,7 @@ kotlin {
             macosX64()
         }
     } else if (HostManager.hostIsLinux) {
-        // Register BOTH linux targets locally (mirrors buffer-flow/buffer-codec) so the linuxArm64
+        // Register BOTH linux targets locally (mirrors buffer-codec) so the linuxArm64
         // klib publishes to mavenLocal even on an x64 host — socket-quic-quiche's linuxArm64 seam
         // swap (buffer-crypto.sha256) needs it to resolve. The non-host arch libcrypto.a comes from
         // the prebuilt linuxArm64 provision bundle (see boringssl { } above).

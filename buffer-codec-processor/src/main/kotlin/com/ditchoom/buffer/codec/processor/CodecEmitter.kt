@@ -1451,8 +1451,7 @@ internal class CodecEmitter(
      * Emit the nested `Partial` class. The `Partial`
      * captures the buffer and context so `complete(...)` can defer the
      * payload decode, and exposes the header fields as `val`s for
-     * pre-payload inspection (the topic-keyed dispatch case from
-     * `:buffer-flow` acceptance #4).
+     * pre-payload inspection (the topic-keyed dispatch case).
      *
      * The constructor is `internal` because consumers always reach
      * `Partial` through the `partial(...)` entry function — there's no

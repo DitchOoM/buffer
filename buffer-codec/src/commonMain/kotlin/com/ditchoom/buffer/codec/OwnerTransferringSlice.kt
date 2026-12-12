@@ -1,5 +1,7 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.BufferWrapper
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 
 /**
@@ -18,11 +20,15 @@ import com.ditchoom.buffer.PlatformBuffer
  * via [com.ditchoom.buffer.pool.PoolReleasable.releaseToPool] — those skip
  * this wrapper.
  */
+@OptIn(InternalBufferApi::class)
 internal class OwnerTransferringSlice(
     private val inner: PlatformBuffer,
     private val chunk: PlatformBuffer,
-) : PlatformBuffer by inner {
+) : PlatformBuffer by inner,
+    BufferWrapper {
     private var released = false
+
+    override fun wrapped(): PlatformBuffer = inner
 
     override fun freeNativeMemory() {
         if (released) return

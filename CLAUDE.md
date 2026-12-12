@@ -350,7 +350,7 @@ if (actual is JsBuffer) { /* fast path */ }
 
 **Anti-pattern — NEVER do this:**
 ```kotlin
-(buffer as? PlatformBuffer)?.unwrap() ?: buffer  // breaks on PooledBuffer/TrackedSlice
+// PlatformBuffer.unwrap() was removed in 7.0; unwrapFully() is the only way to peel wrappers
 ```
 
 All new buffer-consuming code must be tested with wrapper types (see `WrapperTransparencyTests`).

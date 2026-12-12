@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
  *     **without instantiating the surrounding generic codec class**
  *     (`MqttPublishV3Codec(...)`), then choose the payload codec
  *     at the call site by passing it to `complete(payloadCodec)`.
- *     This is the shape `:buffer-flow`'s acceptance #4 needs to
+ *     This is the shape a dispatcher needs to
  *     thread a topic-keyed payload decoder through the dispatcher
  *     without committing to a payload type at the type-erased
  *     `Connection<MqttControlPacket<…>>` boundary.
@@ -112,8 +112,7 @@ class MqttPublishV3PartialCodecTest {
     fun slice10bPartialAcceptsArbitraryPayloadCodecAtCompleteTime() {
         // The same Partial-decode shape works for any Codec<P> the
         // consumer plumbs in — this is exactly the per-call codec
-        // selection 's Partial unlocks for the:buffer-flow
-        // smoke test.
+        // selection Partial unlocks.
         val original =
             MqttPublishV3<TextPayload>(
                 header = MqttFixedHeader(0x30u),

@@ -12,13 +12,13 @@ Core buffer interfaces and implementations:
 
 ## Package com.ditchoom.buffer.pool
 
-High-performance buffer pooling:
+High-performance buffer pooling (module `buffer-pool`):
 - `BufferPool` - Pool interface with SingleThreaded and MultiThreaded modes
 - `PooledBuffer` - Buffer acquired from pool
 - `withBuffer` / `withPool` - Recommended usage patterns
 
 ## Package com.ditchoom.buffer.stream
 
-Stream processing for chunked data:
+Stream processing for chunked data (module `buffer-codec`):
 - `BufferStream` - Iterate over buffers in chunks
 - `StreamProcessor` - Handle fragmented data with peek/read operations

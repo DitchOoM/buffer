@@ -7,19 +7,22 @@ title: Getting Started
 
 ## Installation
 
-See [Maven Central](https://central.sonatype.com/artifact/com.ditchoom/buffer) for the latest version.
+See [Maven Central](https://central.sonatype.com/artifact/com.ditchoom/buffer) for the latest version. 7.0 is in alpha (`7.0.0-alphaNN`); the latest stable release is 6.x. Import `buffer-bom` to keep every module on one version.
 
 ### Gradle (Kotlin DSL)
 
 ```kotlin
 dependencies {
+    // One version for every module below
+    implementation(platform("com.ditchoom:buffer-bom:<latest-version>"))
+
     // Core buffer library
     implementation("com.ditchoom:buffer:<latest-version>")
 
-    // Optional: Buffer pools
+    // Optional: Buffer pools (com.ditchoom.buffer.pool)
     implementation("com.ditchoom:buffer-pool:<latest-version>")
 
-    // Optional: StreamProcessor and protocol codecs (Codec<T> for ReadBuffer/WriteBuffer)
+    // Optional: StreamProcessor (com.ditchoom.buffer.stream) and protocol codecs (Codec<T> for ReadBuffer/WriteBuffer)
     implementation("com.ditchoom:buffer-codec:<latest-version>")
 
     // Optional: Compression (gzip, deflate)
@@ -156,23 +159,6 @@ val decompressed = decompress(compressed, CompressionAlgorithm.Gzip).getOrThrow(
 ```
 
 See [Compression](./recipes/compression) for streaming compression, algorithms, and integration with `StreamProcessor`.
-
-## Flow Extensions
-
-Compose streaming transforms with Kotlin Flow:
-
-```kotlin
-import com.ditchoom.buffer.flow.*
-
-bufferFlow
-    .mapBuffer { decompress(it, CompressionAlgorithm.Gzip).getOrThrow() }
-    .asStringFlow()
-    .lines()
-    .collect { line -> process(line) }
-```
-
-See [Flow & Connections](./recipes/flow) for the full operator set and the
-`ByteStream` / `Connection<T>` / `StreamMux<T>` transport abstractions.
 
 ---
 

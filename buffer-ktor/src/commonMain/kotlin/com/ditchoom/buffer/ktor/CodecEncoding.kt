@@ -13,7 +13,7 @@ import com.ditchoom.buffer.codec.encodeToPlatformBuffer as codecEncodeToPlatform
  *
  * The sizing policy (one exact allocation, or one encode into pooled links then one copy for an
  * unknown size) lives in buffer-codec as [com.ditchoom.buffer.codec.encodeToPlatformBuffer], the
- * canonical home shared by every transport bridge (buffer-ktor, buffer-flow). This overload
+ * canonical home shared by every transport bridge (buffer-ktor). This overload
  * re-exports it into the ktor namespace so existing callers keep resolving it here; it forwards unchanged.
  *
  * @param value the value to encode.

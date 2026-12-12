@@ -1,8 +1,10 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.BufferWrapper
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.MiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
@@ -33,10 +35,14 @@ import com.ditchoom.buffer.bytes
  * on native/direct backings (direct `ByteBuffer`, FFM, malloc, WASM linear memory). This
  * is defense-in-depth, not a defense against a live-memory adversary.
  */
+@OptIn(InternalBufferApi::class)
 class SecureBuffer internal constructor(
     private val inner: PlatformBuffer,
-) : PlatformBuffer by inner {
+) : PlatformBuffer by inner,
+    BufferWrapper {
     private var wiped = false
+
+    override fun wrapped(): PlatformBuffer = inner
 
     override fun freeNativeMemory() {
         if (!wiped) {

@@ -26,7 +26,7 @@ allOpen {
 val isArm64 = System.getProperty("os.arch") == "aarch64"
 
 // Validate the JVM ABI only (host-independent, fully contains the common public surface);
-// klib validation diverges between partial-target dev hosts and CI. Mirrors :buffer-flow.
+// klib validation diverges between partial-target dev hosts and CI. Mirrors :buffer-compression.
 apiValidation {
     klib {
         enabled = false
@@ -115,7 +115,7 @@ kotlin {
         }
     }
     // The :buffer klib references simdutf symbols; the final Kotlin/Native test binary must relink
-    // against them (transitive klib deps don't carry linker flags). Mirrors :buffer-flow.
+    // against them (transitive klib deps don't carry linker flags). Mirrors :buffer-compression.
     if (HostManager.hostIsLinux || isRunningOnGithub) {
         targets.matching { it.name == "linuxX64" }.configureEach {
             val target = this as KotlinNativeTarget

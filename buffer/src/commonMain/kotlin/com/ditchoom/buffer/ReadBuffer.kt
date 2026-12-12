@@ -408,15 +408,13 @@ interface ReadBuffer : PositionBuffer {
 
 /**
  * Recursively unwraps all wrapper types (a pooled buffer or slice, a secure buffer) to reach the
- * underlying concrete buffer implementation. A released pooled wrapper throws from its own `unwrap()`.
+ * underlying concrete buffer implementation. A released pooled wrapper throws when unwrapped.
  */
-@Suppress("DEPRECATION")
+@OptIn(InternalBufferApi::class)
 fun ReadBuffer.unwrapFully(): ReadBuffer {
-    if (this is PlatformBuffer) {
-        val unwrapped = unwrap()
-        return if (unwrapped !== this) unwrapped.unwrapFully() else this
-    }
-    return this
+    var current: ReadBuffer = this
+    while (current is BufferWrapper) current = current.wrapped()
+    return current
 }
 
 /**

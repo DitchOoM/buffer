@@ -17,7 +17,6 @@ Buffer gives you one `ReadBuffer`/`WriteBuffer` API that delegates to platform-n
 - **Stream Processing**: Parse protocols that span chunk boundaries without manual accumulator code
 - **Protocol Codecs**: Pair encode/decode logic in a single `Codec<T>` with built-in round-trip testing
 - **Compression**: `compress()`/`decompress()` on any `ReadBuffer` across all platforms
-- **Flow & Connections**: Flow operators (`mapBuffer`, `lines`, `asStringFlow`) plus transport abstractions — `ByteStream`, `Connection<T>`, `StreamMux<T>` — for protocol layering
 - **SIMD-Accelerated Operations**: Bulk comparison, search (`indexOf`), fill, and XOR masking
 - **7 Platforms**: Same API on JVM, Android, iOS, macOS, Linux, JS, WASM
 
@@ -51,16 +50,6 @@ withPool(defaultBufferSize = 8192) { pool ->
 }
 ```
 
-**Streaming pipeline** — decompress, decode, split lines:
-
-```kotlin
-bufferFlow
-    .mapBuffer { decompress(it, CompressionAlgorithm.Gzip).getOrThrow() }
-    .asStringFlow()
-    .lines()
-    .collect { line -> process(line) }
-```
-
 ## Platform Implementations
 
 | Platform | Native Type | Notes |
@@ -86,8 +75,6 @@ Buffer is the foundation for the [Socket](https://github.com/DitchOoM/socket) li
 ├─────────────────────────────┤
 │  buffer-compression         │  ← com.ditchoom:buffer-compression
 ├─────────────────────────────┤
-│  buffer-flow                │  ← com.ditchoom:buffer-flow
-├─────────────────────────────┤
 │  buffer-kotlinx-io / -okio  │  ← I/O library interop bridges
 │  buffer-ktor                │  ← com.ditchoom:buffer-ktor
 ├─────────────────────────────┤
@@ -110,9 +97,6 @@ dependencies {
     // Optional: Compression (gzip, deflate)
     implementation("com.ditchoom:buffer-compression:<latest-version>")
 
-    // Optional: Flow operators + transport abstractions (Connection, ByteStream)
-    implementation("com.ditchoom:buffer-flow:<latest-version>")
-
     // Optional: I/O library interop (kotlinx-io, Okio, Ktor)
     implementation("com.ditchoom:buffer-kotlinx-io:<latest-version>")
     implementation("com.ditchoom:buffer-okio:<latest-version>")
@@ -126,5 +110,4 @@ dependencies {
 - [Buffer Pooling](./recipes/buffer-pooling) - Eliminate allocation overhead
 - [Stream Processing](./recipes/stream-processing) - Handle chunked network data
 - [Protocol Codecs](./recipes/protocol-codecs) - Type-safe encode/decode
-- [Flow & Connections](./recipes/flow) - Streaming transforms and transport abstractions
 - [Performance](./performance) - Optimization tips

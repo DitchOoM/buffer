@@ -82,7 +82,7 @@ mavenPublishing {
     }
 }
 
-// Every module of a release. buffer-flow is not one: it retired at 7.0.
+// Every module of a release.
 val multiplatformModules =
     listOf(
         "buffer",
@@ -116,7 +116,7 @@ tasks.register("verifyBom") {
     description = "Fails if a published module is missing from the BOM, or the BOM lists one that is not published."
     val published =
         rootProject.subprojects
-            .filter { it.name != "buffer-bom" && it.name != "buffer-flow" }
+            .filter { it.name != "buffer-bom" }
             .filter { "libs.plugins.maven.publish" in it.buildFile.readText() }
             .map { it.name }
             .toSet()

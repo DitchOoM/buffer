@@ -19,9 +19,9 @@ allOpen {
 
 group = "com.ditchoom"
 
-// Mirror :buffer-codec / :buffer-flow / :buffer-compression: on CI, expand
+// Mirror :buffer-codec: on CI, expand
 // the native target list so consumers can resolve this module's variants
-// for every target they declare. :buffer-flow's commonTest depends on this
+// for every target they declare. Any module whose commonTest depends on this
 // module, and its iOS / tvOS / watchOS test compilations otherwise fail
 // with `No matching variant of project :buffer-codec-test was found`.
 val isRunningOnGithub = System.getenv("GITHUB_REPOSITORY")?.isNotBlank() == true
@@ -56,7 +56,7 @@ kotlin {
     }
     if (isRunningOnGithub) {
         // CI: register the same Apple / Linux target list that downstream
-        // consumers (:buffer-flow, :buffer-compression) declare.
+        // consumers (the modules that depend on it) declare.
         if (HostManager.hostIsMac) {
             macosX64()
             macosArm64()
@@ -90,9 +90,9 @@ kotlin {
                 }
             }
             // Register linuxArm64 on local Linux dev too, matching every other module here.
-            // :buffer-flow's tests depend on this module, and it declares linuxArm64 locally — so
+            // A dependent module's tests depend on this module, and it declares linuxArm64 locally — so
             // without this, a local `./gradlew build` fails resolving :buffer-codec-test for
-            // :buffer-flow:compileTestKotlinLinuxArm64 while CI (where both declare it) passes.
+            // a dependent's compileTestKotlinLinuxArm64 while CI (where both declare it) passes.
             linuxArm64()
         }
     }
@@ -139,7 +139,7 @@ kotlin {
     }
 }
 
-// kotlinx-benchmark configuration (mirrors :buffer-flow)
+// kotlinx-benchmark configuration (mirrors the other modules)
 benchmark {
     targets {
         register("jvmBenchmark")
