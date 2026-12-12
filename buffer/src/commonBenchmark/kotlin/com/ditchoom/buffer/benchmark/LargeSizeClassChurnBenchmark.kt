@@ -35,8 +35,14 @@ open class LargeSizeClassChurnBenchmark {
     private lateinit var single: BufferPool
     private lateinit var multi: BufferPool
 
+    // A pool that caches nothing: every acquire of 1350 B misses after scanning every bucket above its class.
+    private lateinit var emptySingle: BufferPool
+    private lateinit var emptyMulti: BufferPool
+
     @Setup
     fun setup() {
+        emptySingle = BufferPool(threadingMode = ThreadingMode.SingleThreaded, maxPoolSize = 0, factory = BufferFactory.managed())
+        emptyMulti = BufferPool(threadingMode = ThreadingMode.MultiThreaded, maxPoolSize = 0, factory = BufferFactory.managed())
         single = BufferPool(threadingMode = ThreadingMode.SingleThreaded, maxPoolSize = 8, factory = BufferFactory.managed())
         multi = BufferPool(threadingMode = ThreadingMode.MultiThreaded, maxPoolSize = 8, factory = BufferFactory.managed())
     }
@@ -61,6 +67,22 @@ open class LargeSizeClassChurnBenchmark {
         val buffer = multi.acquire(size.bytes)
         val capacity = buffer.capacity
         multi.release(buffer)
+        return capacity
+    }
+
+    @Benchmark
+    fun smallMissSingleThreaded(): Int {
+        val buffer = emptySingle.acquire(1350.bytes)
+        val capacity = buffer.capacity
+        emptySingle.release(buffer)
+        return capacity
+    }
+
+    @Benchmark
+    fun smallMissMultiThreaded(): Int {
+        val buffer = emptyMulti.acquire(1350.bytes)
+        val capacity = buffer.capacity
+        emptyMulti.release(buffer)
         return capacity
     }
 }

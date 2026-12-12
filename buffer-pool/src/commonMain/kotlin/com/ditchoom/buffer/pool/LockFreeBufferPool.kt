@@ -103,7 +103,7 @@ internal class LockFreeBufferPool(
         val size = maxOf(minSize, defaultBufferSize)
 
         // Try to pop a fitting buffer from the size-class stacks (lock-free)
-        val buffer = popAtLeast(size)
+        val buffer = popAtLeast(size) ?: popFromFloorBucket(size)
 
         val raw =
             if (buffer != null && buffer.capacity >= size) {
@@ -179,6 +179,20 @@ internal class LockFreeBufferPool(
             val buffer = slots.take(bucket)
             if (buffer != null) return buffer
         }
+        return null
+    }
+
+    /**
+     * A class above 16 MiB is filed one bucket below the one its own request searches first, so a miss there
+     * tries that bucket too. Off the hit path: the common acquire never reaches it.
+     */
+    private fun popFromFloorBucket(size: Int): PlatformBuffer? {
+        val floor = BufferSizeClass.floorBucketForRequest(size)
+        if (floor < 0) return null
+        val candidate = slots.take(floor) ?: return null
+        if (candidate.capacity >= size) return candidate
+        // Smaller than this request: it stays cached for the requests it does fit.
+        if (!slots.offer(floor, candidate)) candidate.freeNativeMemory()
         return null
     }
 

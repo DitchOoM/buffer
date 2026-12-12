@@ -40,6 +40,40 @@ class BufferPoolSizeClassTests {
     }
 
     @Test
+    fun sameSizeChurnAboveSixteenMiBAllocatesOnce() {
+        for (mode in ThreadingMode.entries) {
+            for (size in listOf(17 * mib, 20 * mib, 33_000_000, 33 * mib, 48 * mib)) {
+                val counting = BufferFactory.managed().counting()
+                val pool = BufferPool(mode, maxPoolSize = 4, defaultBufferSize = 1024.bytes, factory = counting)
+                repeat(5) {
+                    val buffer = pool.acquire(size.bytes)
+                    assertTrue(buffer.capacity >= size, "$mode $size: capacity ${buffer.capacity}")
+                    pool.release(buffer)
+                }
+                assertEquals(1L, counting.allocationCount, "$mode $size: only the first acquire allocates")
+                assertEquals(4L, pool.stats().poolHits, "$mode $size: the rest are hits")
+                pool.clear()
+            }
+        }
+    }
+
+    @Test
+    fun aCachedBufferTooSmallForALargeRequestIsKeptForTheRequestsItFits() {
+        for (mode in ThreadingMode.entries) {
+            val counting = BufferFactory.managed().counting()
+            val pool = BufferPool(mode, maxPoolSize = 4, defaultBufferSize = 1024.bytes, factory = counting)
+            pool.release(pool.acquire((17 * mib).bytes))
+            val larger = pool.acquire((20 * mib).bytes)
+            assertTrue(larger.capacity >= 20 * mib, "$mode: capacity ${larger.capacity}")
+            assertEquals(2L, counting.allocationCount, "$mode: the 17 MiB buffer cannot serve 20 MiB")
+            pool.release(larger)
+            pool.release(pool.acquire((17 * mib).bytes))
+            assertEquals(2L, counting.allocationCount, "$mode: both sizes are served from the pool afterwards")
+            pool.clear()
+        }
+    }
+
+    @Test
     fun aLargerCachedBufferServesASmallerRequestOfALargerClass() {
         val pool =
             BufferPool(
