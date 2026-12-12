@@ -20,6 +20,12 @@ class Utf8WriteParityTest {
         byteBuffer: ByteBuffer,
     ) : BaseJvmBuffer(byteBuffer) {
         override fun slice(byteOrder: ByteOrder): PlatformBuffer = AddresslessDirectBuffer(byteBuffer.slice())
+
+        override fun slice(
+            offset: Int,
+            length: Int,
+            byteOrder: ByteOrder,
+        ): PlatformBuffer = AddresslessDirectBuffer(byteBuffer.sliceRange(offset, length))
     }
 
     private val kinds =

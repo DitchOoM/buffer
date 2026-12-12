@@ -1,6 +1,8 @@
 public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer/PlatformBuffer {
+	public fun compact ()V
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun freeNativeMemory ()V
 	public fun get (I)B
 	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
@@ -17,6 +19,7 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun indexOf (B)I
 	public fun limit ()I
 	public fun mismatch (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun moveWithin (III)V
 	public fun position ()I
 	public fun position (I)V
 	public fun readByte ()B
@@ -38,6 +41,9 @@ public final class com/ditchoom/buffer/crypto/SecureBuffer : com/ditchoom/buffer
 	public fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun setLimit (I)V
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public synthetic fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;

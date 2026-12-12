@@ -260,6 +260,16 @@ class NativeBuffer private constructor(
         return NativeBufferSlice(sliceAddress, remaining(), byteOrder, this)
     }
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        checkOpen()
+        checkAbsoluteReadRange(offset, length)
+        return NativeBufferSlice(nativeAddress + offset, length, byteOrder, this)
+    }
+
     // === Write operations ===
 
     override fun writeByte(byte: Byte): WriteBuffer {
@@ -828,6 +838,16 @@ internal class NativeBufferSlice(
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         checkOpen()
         return NativeBufferSlice(baseAddress + positionValue, remaining(), byteOrder, parent)
+    }
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        checkOpen()
+        checkAbsoluteReadRange(offset, length)
+        return NativeBufferSlice(baseAddress + offset, length, byteOrder, parent)
     }
 
     // === Write operations — slice writes propagate to parent's malloc'd memory

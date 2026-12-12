@@ -15,4 +15,13 @@ class AndroidDeterministicSliceBuffer : DeterministicSliceBuffer {
             byteBuffer.slice().order(byteOrder.toJava()),
             this,
         )
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return AndroidDeterministicSliceBuffer(byteBuffer.sliceRange(offset, length).order(byteOrder.toJava()), this)
+    }
 }

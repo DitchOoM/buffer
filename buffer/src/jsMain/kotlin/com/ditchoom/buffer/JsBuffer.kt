@@ -113,6 +113,19 @@ class JsBuffer(
             sharedArrayBuffer = sharedArrayBuffer,
         )
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): JsBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return JsBuffer(
+            buffer.subarray(offset, offset + length),
+            byteOrder,
+            sharedArrayBuffer = sharedArrayBuffer,
+        )
+    }
+
     override fun readByteArray(size: Int): ByteArray {
         if (size < 1) return ByteArray(0)
         requireReadable(size)

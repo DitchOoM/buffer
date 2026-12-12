@@ -26,6 +26,13 @@ interface PlatformBuffer : ReadWriteBuffer {
      */
     override fun slice(byteOrder: ByteOrder): PlatformBuffer
 
+    /** The absolute-range [ReadBuffer.slice], narrowed to a writable view: writes through it reach this buffer's memory. */
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer
+
     /**
      * Frees native memory resources.
      * No-op on platforms where GC handles cleanup (JVM, JS, Apple ARC).

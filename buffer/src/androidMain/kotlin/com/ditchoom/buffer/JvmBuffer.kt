@@ -16,6 +16,15 @@ open class JvmBuffer(
     Parcelable {
     override fun slice(byteOrder: ByteOrder): JvmBuffer = JvmBuffer(byteBuffer.slice().order(byteOrder.toJava()))
 
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): JvmBuffer {
+        checkAbsoluteReadRange(offset, length)
+        return JvmBuffer(byteBuffer.sliceRange(offset, length).order(byteOrder.toJava()))
+    }
+
     override fun describeContents(): Int = 0
 
     override fun writeToParcel(
