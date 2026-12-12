@@ -22,6 +22,8 @@ private fun ByteOrder.toJavaByteOrder(): java.nio.ByteOrder =
 
 internal val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -48,6 +50,8 @@ internal val managedBufferFactory: BufferFactory =
 
 internal val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -61,6 +65,8 @@ internal val sharedBufferFactory: BufferFactory =
 
 private val deterministicSharedFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,
@@ -74,6 +80,8 @@ private val deterministicSharedFactory: BufferFactory =
 
 private val deterministicConfinedFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         override fun allocate(
             size: ByteCount,
             byteOrder: ByteOrder,

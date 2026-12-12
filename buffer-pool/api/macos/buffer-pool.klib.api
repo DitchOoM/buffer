@@ -131,6 +131,8 @@ final class com.ditchoom.buffer.pool/PoolStats { // com.ditchoom.buffer.pool/Poo
 final class com.ditchoom.buffer/CountingBufferFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/CountingBufferFactory|null[0]
     final val allocatedBytes // com.ditchoom.buffer/CountingBufferFactory.allocatedBytes|{}allocatedBytes[0]
         final fun <get-allocatedBytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/CountingBufferFactory.allocatedBytes.<get-allocatedBytes>|<get-allocatedBytes>(){}[0]
+    final val allocatesNativeMemory // com.ditchoom.buffer/CountingBufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
+        final fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer/CountingBufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
     final val allocationCount // com.ditchoom.buffer/CountingBufferFactory.allocationCount|{}allocationCount[0]
         final fun <get-allocationCount>(): kotlin/Long // com.ditchoom.buffer/CountingBufferFactory.allocationCount.<get-allocationCount>|<get-allocationCount>(){}[0]
     final val largestAllocationSize // com.ditchoom.buffer/CountingBufferFactory.largestAllocationSize|{}largestAllocationSize[0]

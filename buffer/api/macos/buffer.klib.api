@@ -65,6 +65,9 @@ abstract interface com.ditchoom.buffer.pool/PoolReleasable { // com.ditchoom.buf
 }
 
 abstract interface com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/BufferFactory|null[0]
+    open val allocatesNativeMemory // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
+        open fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
+
     abstract fun allocate(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.allocate|allocate(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteOrder){}[0]
     abstract fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
     open fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/BufferFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
@@ -434,6 +437,9 @@ final class com.ditchoom.buffer/PreferringFactory : com.ditchoom.buffer/BufferFa
 final class com.ditchoom.buffer/RequiringFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/RequiringFactory|null[0]
     constructor <init>(com.ditchoom.buffer/BufferFactory, kotlin.reflect/KClass<*>) // com.ditchoom.buffer/RequiringFactory.<init>|<init>(com.ditchoom.buffer.BufferFactory;kotlin.reflect.KClass<*>){}[0]
 
+    final val allocatesNativeMemory // com.ditchoom.buffer/RequiringFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
+        final fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer/RequiringFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
+
     final fun allocate(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/RequiringFactory.allocate|allocate(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteOrder){}[0]
     final fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/RequiringFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
     final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/RequiringFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
@@ -615,6 +621,8 @@ final val com.ditchoom.buffer/MiB // com.ditchoom.buffer/MiB|@kotlin.Int{}MiB[0]
     final fun (kotlin/Int).<get-MiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/MiB.<get-MiB>|<get-MiB>@kotlin.Int(){}[0]
 final val com.ditchoom.buffer/MiB // com.ditchoom.buffer/MiB|@kotlin.Long{}MiB[0]
     final fun (kotlin/Long).<get-MiB>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/MiB.<get-MiB>|<get-MiB>@kotlin.Long(){}[0]
+final val com.ditchoom.buffer/arraysCanBePinned // com.ditchoom.buffer/arraysCanBePinned|{}arraysCanBePinned[0]
+    final fun <get-arraysCanBePinned>(): kotlin/Boolean // com.ditchoom.buffer/arraysCanBePinned.<get-arraysCanBePinned>|<get-arraysCanBePinned>(){}[0]
 final val com.ditchoom.buffer/bytes // com.ditchoom.buffer/bytes|@kotlin.Int{}bytes[0]
     final fun (kotlin/Int).<get-bytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/bytes.<get-bytes>|<get-bytes>@kotlin.Int(){}[0]
 final val com.ditchoom.buffer/bytes // com.ditchoom.buffer/bytes|@kotlin.Long{}bytes[0]
@@ -745,6 +753,9 @@ final inline fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/writeUInt
 final inline fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/writeULong(kotlin/ULong): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/writeULong|writeULong@com.ditchoom.buffer.WriteBuffer(kotlin.ULong){}[0]
 final inline fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/writeUShort(kotlin/UShort): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/writeUShort|writeUShort@com.ditchoom.buffer.WriteBuffer(kotlin.UShort){}[0]
 final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer/PlatformBuffer).com.ditchoom.buffer/use(kotlin/Function1<com.ditchoom.buffer/PlatformBuffer, #A>): #A // com.ditchoom.buffer/use|use@com.ditchoom.buffer.PlatformBuffer(kotlin.Function1<com.ditchoom.buffer.PlatformBuffer,0:0>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/withNativeAddress(kotlin/Function2<kotlin/Long, kotlin/Int, #A>): #A // com.ditchoom.buffer/withNativeAddress|withNativeAddress@com.ditchoom.buffer.ReadBuffer(kotlin.Function2<kotlin.Long,kotlin.Int,0:0>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/withStagedNativeCopy(kotlin/Int, kotlin/Function2<kotlin/Long, kotlin/Int, #A>): #A // com.ditchoom.buffer/withStagedNativeCopy|withStagedNativeCopy@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Function2<kotlin.Long,kotlin.Int,0:0>){0§<kotlin.Any?>}[0]
+final inline fun <#A: kotlin/Any?> com.ditchoom.buffer/usePinnedAddress(kotlin/ByteArray, kotlin/Int, kotlin/Function1<kotlin/Long, #A>): #A // com.ditchoom.buffer/usePinnedAddress|usePinnedAddress(kotlin.ByteArray;kotlin.Int;kotlin.Function1<kotlin.Long,0:0>){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/preferring(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/preferring|preferring@com.ditchoom.buffer.BufferFactory(){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/requiring(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/requiring|requiring@com.ditchoom.buffer.BufferFactory(){0§<kotlin.Any?>}[0]
 

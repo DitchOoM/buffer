@@ -83,4 +83,6 @@ class CountingBufferFactory internal constructor(
 
     // Transparent decorator: forward so an inner wrapping decorator (e.g. secure()) can wrap.
     override fun decorate(buffer: PlatformBuffer): PlatformBuffer = delegate.decorate(buffer)
+
+    override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
 }

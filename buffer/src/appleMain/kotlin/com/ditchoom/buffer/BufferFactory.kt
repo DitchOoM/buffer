@@ -17,6 +17,8 @@ import platform.Foundation.length
 
 internal actual val defaultBufferFactory: BufferFactory =
     object : BufferFactory {
+        override val allocatesNativeMemory: Boolean get() = true
+
         @OptIn(UnsafeNumber::class)
         override fun allocate(
             size: ByteCount,
