@@ -135,7 +135,7 @@ New published module `buffer-codec-gradle-plugin` (sibling of `buffer-codec` /
 mirror `buffer-codec`'s `build.gradle.kts`). Consumer applies:
 
 ```kotlin
-plugins { id("com.ditchoom.buffer.codec-schema") }
+plugins { id("com.ditchoom.buffer.codec") }
 
 codecSchema {
     baseline.set(file("src/codecSchema/codec-schema.txt"))
@@ -272,7 +272,7 @@ authoritative):**
   holds across the module boundary. `CodecSchemaDescriptor` stays in the processor (it needs IR);
   all four schema tests stay in the processor (the parser/descriptor tests drive the real emitter).
 - **`buffer-codec-gradle-plugin`** (published, `java-gradle-plugin` + `maven-publish` + signing;
-  plugin id `com.ditchoom.buffer.codec-schema`). `CodecSchemaExtension` (`baseline` defaulting to
+  plugin id `com.ditchoom.buffer.codec`). `CodecSchemaExtension` (`baseline` defaulting to
   `src/codecSchema/codec-schema.txt`, `failOnBreaking` defaulting to `false`). `checkCodecSchema`
   (wired into `check` via `LifecycleBasePlugin`; `dependsOn` all `ksp*` tasks; locates
   `codec-schema.txt` by scanning the `build/generated/ksp` root — no hardcoded source-set subpath —

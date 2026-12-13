@@ -1,13 +1,4 @@
-package com.ditchoom.buffer.crypto
-
-import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.BufferWrapper
-import com.ditchoom.buffer.ByteCount
-import com.ditchoom.buffer.ByteOrder
-import com.ditchoom.buffer.InternalBufferApi
-import com.ditchoom.buffer.MiB
-import com.ditchoom.buffer.PlatformBuffer
-import com.ditchoom.buffer.bytes
+package com.ditchoom.buffer
 
 /**
  * A [PlatformBuffer] decorator that zeroes its full backing storage when it is freed,

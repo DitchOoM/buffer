@@ -5,9 +5,12 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.SecureBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.secure
+import com.ditchoom.buffer.toSecureBuffer
 import com.ditchoom.buffer.withPooling
 import kotlin.test.Test
 import kotlin.test.assertEquals

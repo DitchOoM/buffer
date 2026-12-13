@@ -1,9 +1,5 @@
-package com.ditchoom.buffer.crypto
+package com.ditchoom.buffer
 
-import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.NegativeByteCountException
-import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.managed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

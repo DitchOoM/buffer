@@ -42,7 +42,7 @@ dependencies {
     implementation("com.ditchoom:buffer-codec:<latest-version>")
     ksp("com.ditchoom:buffer-codec-processor:<latest-version>")
     // Optional: codec wire-compat gate — apply the plugin in the plugins {} block:
-    //   id("com.ditchoom.buffer.codec-schema") version "<latest-version>"
+    //   id("com.ditchoom.buffer.codec") version "<latest-version>"
 
     // Optional: Compression (gzip, deflate)
     implementation("com.ditchoom:buffer-compression:<latest-version>")
@@ -58,14 +58,13 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 
 | Module | Description |
 |--------|-------------|
-| `buffer` | Core `ReadBuffer`/`WriteBuffer` interfaces and factories; depends on the Kotlin standard library only |
+| `buffer` | Core `ReadBuffer`/`WriteBuffer` interfaces and factories, `SecureBuffer` and `BufferFactory.secure()` (buffers wiped when freed); depends on the Kotlin standard library only |
 | `buffer-pool` | `BufferPool`, `withPooling()`, `ChainedWriteBuffer`, `BufferFactory.counting()` |
 | `buffer-text` | Text beyond UTF-8: other charsets (`readString(n, charset)`, `writeString(text, charset)`), `readLine()`, decimal parsing. UTF-8 `readString`/`writeString`/`readText`/`writeText` are in `buffer` |
-| `buffer-secure` | `SecureBuffer`, `BufferFactory.secure()`: buffers wiped when freed |
 | `buffer-codec` | `StreamProcessor`, `Codec<T>` interface (operates directly on `ReadBuffer`/`WriteBuffer`), annotations for code generation |
 | `buffer-codec-processor` | KSP processor — generates `Codec` implementations from `@ProtocolMessage` annotations |
 | `buffer-codec-schema` | Wire-format schema descriptor model, parser, and drift classifier (shared by the processor and the Gradle plugin) |
-| `buffer-codec-gradle-plugin` | Gradle plugin (`com.ditchoom.buffer.codec-schema`) — baselines the wire shape and fails the build on breaking drift |
+| `buffer-codec-gradle-plugin` | Gradle plugin (`com.ditchoom.buffer.codec`) — baselines the wire shape and fails the build on breaking drift |
 | `buffer-compression` | `compress()`/`decompress()` (gzip, deflate) on `ReadBuffer` |
 | `buffer-bom` | One version for all of the above and below |
 | `buffer-flow` | Retired at 7.0; 6.x and 7.0.0-alpha01/02 remain on Maven Central |
@@ -145,7 +144,7 @@ See the [full protocol codecs guide](docs/docs/recipes/protocol-codecs.md) for d
 
 Because codecs encode **positionally**, edits like reordering an enum, inserting a field, or
 changing a wire width silently break peers already on the wire — and round-trip tests can't catch
-them (the same new code encodes and decodes). The `com.ditchoom.buffer.codec-schema` Gradle plugin
+them (the same new code encodes and decodes). The `com.ditchoom.buffer.codec` Gradle plugin
 baselines your protocol's wire shape into a committed, diffable file and fails the build when a
 change is wire-breaking:
 
@@ -162,7 +161,7 @@ pluginManagement {
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("com.ditchoom.buffer.codec-schema") version "<latest-version>"
+    id("com.ditchoom.buffer.codec") version "<latest-version>"
 }
 
 codecSchema {
