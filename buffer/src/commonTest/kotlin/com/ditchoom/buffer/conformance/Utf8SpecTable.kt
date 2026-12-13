@@ -160,7 +160,13 @@ class Utf8SpecTable {
         dec("bom", "bom-utf16-bytes-are-not-utf8", "FF FE 41 00", fffd(2) + "A\u0000", 0)
 
         // Unicode 15 Tables 3-8 .. 3-11
-        dec("unicode-3-8", "unicode-table-3-8", "61 F1 80 80 E1 80 C2 62 80 63 80 BF 64", "a" + fffd(3) + "b" + fffd(1) + "c" + fffd(2) + "d", 1)
+        dec(
+            "unicode-3-8",
+            "unicode-table-3-8",
+            "61 F1 80 80 E1 80 C2 62 80 63 80 BF 64",
+            "a" + fffd(3) + "b" + fffd(1) + "c" + fffd(2) + "d",
+            1,
+        )
         dec("unicode-3-8", "unicode-table-3-9", "C0 AF E0 80 BF F0 81 82 41", fffd(8) + "A", 0)
         dec("unicode-3-8", "unicode-table-3-10", "ED A0 80 ED BF BF ED AF 41", fffd(8) + "A", 0)
         dec("unicode-3-8", "unicode-table-3-11", "E1 80 E2 F0 91 92 F1 BF 41", fffd(4) + "A", 0)
@@ -202,18 +208,38 @@ class Utf8SpecTable {
         enc("encode-lone-surrogates", "swapped-pair", lo + hi, "EF BF BD EF BF BD", 0)
         enc("encode-lone-surrogates", "high-high-low", hi + hi + lo, "EF BF BD F0 90 80 80", 0)
         enc("encode-lone-surrogates", "high-low-low", hi + lo + lo, "F0 90 80 80 EF BF BD", 2)
-        enc("encode-lone-surrogates", "all-surrogate-edges", unit(0xDBFF) + unit(0xDFFF) + unit(0xD7FF) + unit(0xE000), "F4 8F BF BF ED 9F BF EE 80 80")
+        enc(
+            "encode-lone-surrogates",
+            "all-surrogate-edges",
+            unit(0xDBFF) + unit(0xDFFF) + unit(0xD7FF) + unit(0xE000),
+            "F4 8F BF BF ED 9F BF EE 80 80",
+        )
         enc("encode-lone-surrogates", "lone-dbff", unit(0xDBFF), "EF BF BD", 0)
         enc("encode-lone-surrogates", "lone-dfff", unit(0xDFFF), "EF BF BD", 0)
         enc("encode-lone-surrogates", "lone-d7ff-is-not-a-surrogate", unit(0xD7FF), "ED 9F BF")
         enc("encode-lone-surrogates", "lone-e000-is-not-a-surrogate", unit(0xE000), "EE 80 80")
-        enc("encode-lone-surrogates", "mixed-valid-and-lone", "\u00E9${hi}\u20AC${codePoint(0x1F600)}$lo", "C3 A9 EF BF BD E2 82 AC F0 9F 98 80 EF BF BD", 1)
+        enc(
+            "encode-lone-surrogates",
+            "mixed-valid-and-lone",
+            "\u00E9${hi}\u20AC${codePoint(0x1F600)}$lo",
+            "C3 A9 EF BF BD E2 82 AC F0 9F 98 80 EF BF BD",
+            1,
+        )
 
         // sizes
         table.row("size-all-boundaries", "size", "size(text) is exact for each boundary code point and for the empty text", {
             for (cp in intArrayOf(0, 0x7F, 0x80, 0x7FF, 0x800, 0xD7FF, 0xE000, 0xFFFF, 0x10000, 0x10FFFF)) {
                 val text = codePoint(cp)
-                val expectedSize = if (cp < 0x80) 1 else if (cp < 0x800) 2 else if (cp < 0x10000) 3 else 4
+                val expectedSize =
+                    if (cp < 0x80) {
+                        1
+                    } else if (cp < 0x800) {
+                        2
+                    } else if (cp < 0x10000) {
+                        3
+                    } else {
+                        4
+                    }
                 assertEquals(expectedSize, Utf8.Lenient.size(text), "size of U+${cp.toString(16)}")
             }
             assertEquals(0, Utf8.Lenient.size(""))
@@ -221,7 +247,34 @@ class Utf8SpecTable {
 
         // exhaustive short sequences over a boundary alphabet against the oracle
         table.row("exhaustive-3", "exhaustive", "every sequence of up to 3 bytes over 25 boundary bytes", {
-            val alphabet = intArrayOf(0x00, 0x41, 0x7F, 0x80, 0x8F, 0x90, 0x9F, 0xA0, 0xBF, 0xC0, 0xC1, 0xC2, 0xDF, 0xE0, 0xE1, 0xEC, 0xED, 0xEE, 0xEF, 0xF0, 0xF1, 0xF3, 0xF4, 0xF5, 0xFF)
+            val alphabet =
+                intArrayOf(
+                    0x00,
+                    0x41,
+                    0x7F,
+                    0x80,
+                    0x8F,
+                    0x90,
+                    0x9F,
+                    0xA0,
+                    0xBF,
+                    0xC0,
+                    0xC1,
+                    0xC2,
+                    0xDF,
+                    0xE0,
+                    0xE1,
+                    0xEC,
+                    0xED,
+                    0xEE,
+                    0xEF,
+                    0xF0,
+                    0xF1,
+                    0xF3,
+                    0xF4,
+                    0xF5,
+                    0xFF,
+                )
             exhaustive(alphabet, 3)
         })
         table.row("exhaustive-4", "exhaustive", "every sequence of up to 4 bytes over 9 boundary bytes", {
@@ -262,11 +315,26 @@ class Utf8SpecTable {
             val o = Utf8Oracle.decode(data)
             val buffer = readBufferOf(data)
             val lenient = buffer.readText(len, Utf8.Lenient)
-            if (lenient != o.text) failures += "lenient ${data.joinToString(" ") { (it.toInt() and 0xFF).toString(16) }}: got ${lenient.map { it.code.toString(16) }} want ${o.text.map { it.code.toString(16) }}"
+            if (lenient !=
+                o.text
+            ) {
+                failures +=
+                    "lenient ${data.joinToString(
+                        " ",
+                    ) {
+                        (it.toInt() and 0xFF).toString(
+                            16,
+                        )
+                    }}: got ${lenient.map { it.code.toString(16) }} want ${o.text.map { it.code.toString(16) }}"
+            }
             buffer.position(0)
             val checked = buffer.readText(len, Utf8.Checked)
             val want = if (o.firstMalformed < 0) DecodedText.Text(o.text) else DecodedText.Malformed(o.firstMalformed)
-            if (checked != want) failures += "checked ${data.joinToString(" ") { (it.toInt() and 0xFF).toString(16) }}: got $checked want $want"
+            if (checked !=
+                want
+            ) {
+                failures += "checked ${data.joinToString(" ") { (it.toInt() and 0xFF).toString(16) }}: got $checked want $want"
+            }
         }
 
         fun recurse(depth: Int) {
@@ -278,7 +346,11 @@ class Utf8SpecTable {
             }
         }
         recurse(0)
-        if (failures.isNotEmpty()) throw AssertionError("${failures.size} disagreements with the oracle, first: " + failures.take(8).joinToString("; "))
+        if (failures.isNotEmpty()) {
+            throw AssertionError(
+                "${failures.size} disagreements with the oracle, first: " + failures.take(8).joinToString("; "),
+            )
+        }
     }
 
     private fun checkWindows(data: ByteArray) {
@@ -297,7 +369,11 @@ class Utf8SpecTable {
                 if (want2.firstMalformed < 0) {
                     assertEquals(want2.text, buffer.readText(n - k, Utf8.Strict), "strict window 2 split $k [$label]")
                 } else {
-                    assertEquals(DecodedText.Malformed(want2.firstMalformed), buffer.readText(n - k, Utf8.Checked), "checked window 2 split $k [$label]")
+                    assertEquals(
+                        DecodedText.Malformed(want2.firstMalformed),
+                        buffer.readText(n - k, Utf8.Checked),
+                        "checked window 2 split $k [$label]",
+                    )
                     assertEquals(k, buffer.position(), "rejection leaves window 2 unread, split $k [$label]")
                 }
             }
@@ -315,8 +391,9 @@ class Utf8SpecTable {
         val n = data.size
         for (a in 0..n) {
             for (b in a..n) {
-                val want = Utf8Oracle.decode(data.copyOfRange(0, a)).text + Utf8Oracle.decode(data.copyOfRange(a, b)).text +
-                    Utf8Oracle.decode(data.copyOfRange(b, n)).text
+                val want =
+                    Utf8Oracle.decode(data.copyOfRange(0, a)).text + Utf8Oracle.decode(data.copyOfRange(a, b)).text +
+                        Utf8Oracle.decode(data.copyOfRange(b, n)).text
                 val buffer = readBufferOf(data)
                 val got = buffer.readText(a, Utf8.Lenient) + buffer.readText(b - a, Utf8.Lenient) + buffer.readText(n - b, Utf8.Lenient)
                 assertEquals(want, got, "three-way split at $a, $b")

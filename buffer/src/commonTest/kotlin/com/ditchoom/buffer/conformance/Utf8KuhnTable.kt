@@ -29,6 +29,7 @@ class Utf8KuhnTable {
 
     private fun build(): ConformanceTable {
         val ledger = linkedMapOf<String, String>()
+
         fun clause(
             key: String,
             title: String,
@@ -193,7 +194,9 @@ class Utf8KuhnTable {
         val fdd = (0xFDD0..0xFDEF)
         row(
             "5.3.3",
-            fdd.joinToString(" ") { cp -> "EF " + (0x80 or ((cp shr 6) and 0x3F)).toString(16) + " " + (0x80 or (cp and 0x3F)).toString(16) },
+            fdd.joinToString(
+                " ",
+            ) { cp -> "EF " + (0x80 or ((cp shr 6) and 0x3F)).toString(16) + " " + (0x80 or (cp and 0x3F)).toString(16) },
             fdd.joinToString("") { it.toChar().toString() },
             -1,
         )

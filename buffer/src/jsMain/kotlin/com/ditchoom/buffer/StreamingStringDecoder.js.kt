@@ -27,7 +27,9 @@ private class JsStreamingStringDecoder(
             Charset.UTF8 -> "utf-8"
             // "utf-16" is UTF-16LE to WHATWG, with no BOM detection: FE FF 00 41 would decode to garbage. readString
             // does not offer this charset on JS either, so refuse it here instead of corrupting.
-            Charset.UTF16 -> throw UnsupportedOperationException("Charset UTF16 (BOM detecting) is not supported in JS; use UTF16BigEndian or UTF16LittleEndian")
+            Charset.UTF16 -> throw UnsupportedOperationException(
+                "Charset UTF16 (BOM detecting) is not supported in JS; use UTF16BigEndian or UTF16LittleEndian",
+            )
             Charset.UTF16BigEndian -> "utf-16be"
             Charset.UTF16LittleEndian -> "utf-16le"
             Charset.ASCII -> "ascii"

@@ -14,6 +14,8 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.get
 import kotlinx.cinterop.nativeHeap
+import kotlinx.cinterop.plus
+import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.readValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toCPointer
@@ -136,7 +138,7 @@ private class AppleStreamingStringDecoder(
         destination: Appendable,
     ): Int {
         // Find UTF-8 boundary
-        val boundary = findUtf8Boundary(ptr, dataRemaining)
+        val boundary = incompleteTailStart(ptr, dataRemaining)
 
         // Save incomplete trailing bytes into Long
         if (boundary < dataRemaining) {
@@ -174,51 +176,39 @@ private class AppleStreamingStringDecoder(
         }
     }
 
+    /**
+     * Feeds bytes of [buffer] to the held-back start of a sequence until it is complete, or until a byte proves it
+     * ill-formed. The held bytes are always a valid prefix (see [incompleteTailStart]), so the next byte either keeps
+     * it a prefix (continuation within the bounds of its position), completes it, or ends it: one U+FFFD for the
+     * maximal subpart, and the offending byte is left unconsumed to be read as a fresh start.
+     */
     private fun completePendingSequence(
         buffer: ReadBuffer,
         destination: Appendable,
     ): DecodeResult {
-        val leadByte = (pendingLong and Utf8Wire.BYTE_MASK.toLong()).toInt()
-        val expectedLen =
-            when {
-                leadByte < Utf8Wire.ASCII_LIMIT -> 1
-                leadByte and Utf8Wire.TWO_BYTE_LEAD_MASK == Utf8Wire.TWO_BYTE_LEAD -> 2
-                leadByte and Utf8Wire.THREE_BYTE_LEAD_MASK == Utf8Wire.THREE_BYTE_LEAD -> 3
-                leadByte and Utf8Wire.FOUR_BYTE_LEAD_MASK == Utf8Wire.FOUR_BYTE_LEAD -> 4
-                else -> {
-                    pendingCount = 0
-                    return handleMalformedInput(destination)
-                }
-            }
-
-        val needed = expectedLen - pendingCount
+        val lead = (pendingLong and Utf8Wire.BYTE_MASK.toLong()).toInt()
+        val total = sequenceLength(lead)
+        val base = buffer.position()
         val available = buffer.remaining()
-
-        if (available < needed) {
-            val basePos = buffer.position()
-            for (i in 0 until available) {
-                val b = buffer.get(basePos + i)
-                val maskedByte = b.toLong() and Utf8Wire.BYTE_MASK.toLong()
-                pendingLong = pendingLong or (maskedByte shl ((pendingCount + i) * Utf8Wire.BITS_PER_BYTE))
+        var consumed = 0
+        while (pendingCount < total && consumed < available) {
+            val b = buffer.get(base + consumed).toInt() and Utf8Wire.BYTE_MASK
+            val lower = if (pendingCount == 1) secondByteLower(lead) else Utf8Wire.CONTINUATION_MARKER
+            val upper = if (pendingCount == 1) secondByteUpper(lead) else CONTINUATION_UPPER
+            if (b < lower || b > upper) {
+                pendingCount = 0
+                pendingLong = 0L
+                return DecodeResult(handleMalformedInput(destination).charsWritten, consumed)
             }
-            pendingCount += available
-            return DecodeResult(0, available)
+            pendingLong = pendingLong or (b.toLong() shl (pendingCount * Utf8Wire.BITS_PER_BYTE))
+            pendingCount++
+            consumed++
         }
-
-        // Load remaining bytes from buffer into pendingLong
-        val basePos = buffer.position()
-        for (i in 0 until needed) {
-            val b = buffer.get(basePos + i)
-            pendingLong =
-                pendingLong or (
-                    (b.toLong() and Utf8Wire.BYTE_MASK.toLong()) shl ((pendingCount + i) * Utf8Wire.BITS_PER_BYTE)
-                )
-        }
+        if (pendingCount < total) return DecodeResult(0, consumed)
         pendingCount = 0
-
-        // Decode UTF-8 codepoint directly from Long — zero allocation
-        val chars = decodeUtf8CodePointToAppendable(expectedLen, destination)
-        return DecodeResult(chars, needed)
+        val chars = decodeUtf8CodePointToAppendable(total, destination)
+        pendingLong = 0L
+        return DecodeResult(chars, consumed)
     }
 
     private fun decodeUtf8CodePointToAppendable(
@@ -291,6 +281,17 @@ private class AppleStreamingStringDecoder(
     ): Int {
         if (length == 0) return 0
 
+        // CoreFoundation drops a leading BOM (EF BB BF) from the text it builds; a decoder that returns text keeps it
+        // as the character U+FEFF (RFC 3629 s6), so it is emitted here and the rest is decoded.
+        if (length >= BOM_LENGTH &&
+            (ptr[0].toInt() and Utf8Wire.BYTE_MASK) == BOM_0 &&
+            (ptr[1].toInt() and Utf8Wire.BYTE_MASK) == BOM_1 &&
+            (ptr[2].toInt() and Utf8Wire.BYTE_MASK) == BOM_2
+        ) {
+            destination.append('\uFEFF')
+            return 1 + convertUtf8PtrToAppendable((ptr + BOM_LENGTH)!!, length - BOM_LENGTH, destination)
+        }
+
         // Small strings: CFStringCreateWithBytes copies + pre-processes into an optimized
         // internal format, making the subsequent toString() fast. The copy cost is negligible
         // for small inputs, and this avoids the overhead of CFStringGetLength + pin + readValue.
@@ -304,10 +305,11 @@ private class AppleStreamingStringDecoder(
                     false,
                 )
             if (cfString == null) {
-                return handleMalformedInput(destination).charsWritten
+                return decodeChunkExactly(ptr, length, destination)
             }
             val nsString = CFBridgingRelease(cfString) as platform.Foundation.NSString
             val str = nsString.toString()
+            if (!str.isExactUtf8Decode(length)) return decodeChunkExactly(ptr, length, destination)
             destination.append(str)
             return str.length
         }
@@ -326,7 +328,7 @@ private class AppleStreamingStringDecoder(
             )
 
         if (cfString == null) {
-            return handleMalformedInput(destination).charsWritten
+            return decodeChunkExactly(ptr, length, destination)
         }
 
         val charCount = CFStringGetLength(cfString).toInt()
@@ -352,6 +354,8 @@ private class AppleStreamingStringDecoder(
         }
         CFRelease(cfString)
 
+        if (!charBuffer.isExactUtf8Decode(charCount, length)) return decodeChunkExactly(ptr, length, destination)
+
         // Append characters to destination
         if (destination is StringBuilder) {
             destination.appendRange(charBuffer, 0, charCount)
@@ -363,38 +367,81 @@ private class AppleStreamingStringDecoder(
         return charCount
     }
 
-    private fun findUtf8Boundary(
+    /**
+     * Where the trailing incomplete sequence starts, or [length] when there is none. Only a trailing run that is a
+     * still-valid proper prefix of a well-formed sequence is held back for the next chunk; anything ill-formed is
+     * decoded (and substituted) now, so the substitution does not depend on where the chunks were cut.
+     */
+    private fun incompleteTailStart(
         ptr: CPointer<ByteVar>,
         length: Int,
     ): Int {
-        if (length == 0) return 0
-
-        // Fast path: if last byte is ASCII
-        if ((ptr[length - 1].toInt() and Utf8Wire.BYTE_MASK) < Utf8Wire.ASCII_LIMIT) {
-            return length
-        }
-
-        // Scan backwards (max 4 bytes for UTF-8)
-        val checkStart = if (length > 4) length - 4 else 0
         var i = length - 1
-        while (i >= checkStart) {
+        val limit = if (length > MAX_TAIL) length - MAX_TAIL else 0
+        while (i >= limit) {
             val b = ptr[i].toInt() and Utf8Wire.BYTE_MASK
-            // Found a lead byte (not a continuation byte 10xxxxxx)
-            if ((b and Utf8Wire.CONTINUATION_MASK) != Utf8Wire.CONTINUATION_MARKER) {
-                val seqLen =
-                    when {
-                        b < Utf8Wire.ASCII_LIMIT -> 1
-                        (b and Utf8Wire.TWO_BYTE_LEAD_MASK) == Utf8Wire.TWO_BYTE_LEAD -> 2
-                        (b and Utf8Wire.THREE_BYTE_LEAD_MASK) == Utf8Wire.THREE_BYTE_LEAD -> 3
-                        (b and Utf8Wire.FOUR_BYTE_LEAD_MASK) == Utf8Wire.FOUR_BYTE_LEAD -> 4
-                        else -> return i
-                    }
-                val available = length - i
-                return if (seqLen <= available) length else i
+            if ((b and Utf8Wire.CONTINUATION_MASK) == Utf8Wire.CONTINUATION_MARKER) {
+                i--
+                continue
             }
-            i--
+            // b is not a continuation byte, so it is the only candidate for the lead of a trailing sequence.
+            val total = sequenceLength(b)
+            val have = length - i
+            if (total == 0 || have >= total) return length
+            for (k in 1 until have) {
+                val c = ptr[i + k].toInt() and Utf8Wire.BYTE_MASK
+                val lower = if (k == 1) secondByteLower(b) else Utf8Wire.CONTINUATION_MARKER
+                val upper = if (k == 1) secondByteUpper(b) else CONTINUATION_UPPER
+                if (c < lower || c > upper) return length
+            }
+            return i
         }
-        return checkStart
+        return length
+    }
+
+    /** Length of the well-formed sequence a lead byte starts (2..4), or 0 when it cannot start one. */
+    private fun sequenceLength(lead: Int): Int =
+        when (lead) {
+            in 0xC2..0xDF -> 2
+            in 0xE0..0xEF -> 3
+            in 0xF0..0xF4 -> 4
+            else -> 0
+        }
+
+    private fun secondByteLower(lead: Int): Int =
+        when (lead) {
+            0xE0 -> 0xA0
+            0xF0 -> 0x90
+            else -> Utf8Wire.CONTINUATION_MARKER
+        }
+
+    private fun secondByteUpper(lead: Int): Int =
+        when (lead) {
+            0xED -> 0x9F
+            0xF4 -> 0x8F
+            else -> CONTINUATION_UPPER
+        }
+
+    /**
+     * A chunk CoreFoundation's answer cannot be trusted for (it refused it, or its text is not provably the exact
+     * decode: CoreFoundation substitutes some ill-formed input itself). The common reference decoder is the authority:
+     * well-formed bytes decode as they are, ill-formed ones are one U+FFFD per ill-formed subsequence (REPLACE) or an
+     * error (REPORT).
+     */
+    private fun decodeChunkExactly(
+        ptr: CPointer<ByteVar>,
+        length: Int,
+        destination: Appendable,
+    ): Int {
+        val bytes = ptr.readBytes(length)
+        if (config.onMalformedInput == DecoderErrorAction.REPORT &&
+            Utf8TextDecoder.firstMalformedOffset(bytes, 0, length) != Utf8TextDecoder.WELL_FORMED
+        ) {
+            throw CharacterDecodingException("Malformed UTF-8 sequence")
+        }
+        val text = Utf8TextDecoder.decodeSubstituting(bytes, 0, length)
+        destination.append(text)
+        return text.length
     }
 
     override fun finish(destination: Appendable): Int {
@@ -432,6 +479,14 @@ private class AppleStreamingStringDecoder(
         // At 256B the CF extraction path's per-call overhead (CFStringGetLength, readValue,
         // usePinned) exceeds the cost of a small Kotlin String allocation.
         const val SMALL_STRING_BYTE_THRESHOLD = 512
+
+        /** A held-back prefix is at most 3 bytes (a 4-byte sequence missing its last). */
+        const val MAX_TAIL = 3
+        const val BOM_LENGTH = 3
+        const val BOM_0 = 0xEF
+        const val BOM_1 = 0xBB
+        const val BOM_2 = 0xBF
+        const val CONTINUATION_UPPER = 0xBF
     }
 }
 

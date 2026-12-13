@@ -173,7 +173,10 @@ internal inline fun base64DataLength(
     getByte: (Int) -> Byte,
 ): Int {
     var pads = 0
-    while (pads <= MAX_PAD && pads < length && (getByte(srcOffset + length - 1 - pads).toInt() and BufferConstants.BYTE_MASK) == BASE64_PAD) {
+    while (pads <= MAX_PAD &&
+        pads < length &&
+        (getByte(srcOffset + length - 1 - pads).toInt() and BufferConstants.BYTE_MASK) == BASE64_PAD
+    ) {
         pads++
     }
     if (pads > MAX_PAD) throw IllegalArgumentException("invalid base64 padding: more than $MAX_PAD '=' at the end")

@@ -74,23 +74,32 @@ class Utf8WptTable {
                 checkDecodeEverywhere(bytes, o.text, o.firstMalformed)
                 checkStreamingEverySplit(bytes, o.text, o.firstMalformed)
                 forEachReadBuffer(bytes) { label, b ->
-                    assertFailsWith<MalformedTextException.IllFormedBytes>("fatal must throw [$label]") { b.readText(bytes.size, Utf8.Strict) }
+                    assertFailsWith<MalformedTextException.IllFormedBytes>(
+                        "fatal must throw [$label]",
+                    ) { b.readText(bytes.size, Utf8.Strict) }
                 }
             })
         }
-        table.row("wpt-fatal-recovers", "fatal-recovers", "a rejected read leaves the buffer reusable: the next read of the same bytes succeeds", {
-            val whole = hexBytes("E2 99 A5")
-            val b = readBufferOf(whole)
-            assertEquals("\u2665", b.readText(3, Utf8.Strict))
-            b.position(0)
-            assertFailsWith<MalformedTextException.IllFormedBytes> { b.readText(2, Utf8.Strict) }
-            assertEquals(0, b.position())
-            assertEquals("\u2665", b.readText(3, Utf8.Strict))
-        })
-        table.gap("bom-stripped", "TextDecoder drops a leading EF BB BF; this library decodes bytes to text without BOM interpretation (RFC 3629 s6 allows either), pinned by the utf8-spec bom rows")
+        table
+            .row("wpt-fatal-recovers", "fatal-recovers", "a rejected read leaves the buffer reusable: the next read succeeds", {
+                val whole = hexBytes("E2 99 A5")
+                val b = readBufferOf(whole)
+                assertEquals("\u2665", b.readText(3, Utf8.Strict))
+                b.position(0)
+                assertFailsWith<MalformedTextException.IllFormedBytes> { b.readText(2, Utf8.Strict) }
+                assertEquals(0, b.position())
+                assertEquals("\u2665", b.readText(3, Utf8.Strict))
+            })
+        table.gap(
+            "bom-stripped",
+            "TextDecoder drops a leading EF BB BF; this library decodes bytes to text without BOM interpretation (RFC 3629 s6 allows either), pinned by the utf8-spec bom rows",
+        )
         table.gap("ignorebom", "no BOM stripping exists, so there is no ignoreBOM switch to test")
         table.gap("labels", "the library has an enum of charsets, not WHATWG encoding labels")
-        table.gap("streaming-api", "decode({stream}) is the TextDecoder call shape; the streaming behaviour itself is every-split rows in utf8-spec")
+        table.gap(
+            "streaming-api",
+            "decode({stream}) is the TextDecoder call shape; the streaming behaviour itself is every-split rows in utf8-spec",
+        )
         table.gap("legacy", "WHATWG legacy encodings (Shift_JIS, GBK, windows-125x...) are not charsets this library offers")
     }
 

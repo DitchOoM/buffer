@@ -29,7 +29,8 @@ class HexTable {
             "s3.3-invalid-chars" to "RFC 4648 s3.3: every byte (and every UTF-16 char) outside the alphabet is rejected in either nibble",
             "s3.3-prefix-whitespace" to "'0x' prefixes, whitespace, signs and separators are not part of base16 and are rejected",
             "round-trip" to "every byte value, and lengths 0..40, round trip through every buffer kind pair and through the String forms",
-            "position" to "relative forms advance the source and the destination by exactly the bytes consumed and produced; toHexString does not consume",
+            "position" to
+                "relative forms advance the source and the destination by exactly the bytes consumed and produced; toHexString does not consume",
             "split" to "an encoding cut at every even offset decodes piecewise to the whole, as windows and as slices",
             "streaming-state" to "a cut that falls between the two digits of one byte",
         )
@@ -105,7 +106,17 @@ class HexTable {
     ) {
         everyKind { label, sf, df ->
             val got = decode(text, sf, df)
-            if (got != null) fail("accepted ${text.map { (it.toInt() and 0xFF).toString(16) }} ($why) [$label], decoded to ${got.map { (it.toInt() and 0xFF).toString(16) }}")
+            if (got !=
+                null
+            ) {
+                fail(
+                    "accepted ${text.map {
+                        (it.toInt() and 0xFF).toString(
+                            16,
+                        )
+                    }} ($why) [$label], decoded to ${got.map { (it.toInt() and 0xFF).toString(16) }}",
+                )
+            }
         }
     }
 
@@ -130,7 +141,16 @@ class HexTable {
     ) = table.row(id, clause, summary, check)
 
     init {
-        val vectors = listOf("" to "", "f" to "66", "fo" to "666F", "foo" to "666F6F", "foob" to "666F6F62", "fooba" to "666F6F6261", "foobar" to "666F6F626172")
+        val vectors =
+            listOf(
+                "" to "",
+                "f" to "66",
+                "fo" to "666F",
+                "foo" to "666F6F",
+                "foob" to "666F6F62",
+                "fooba" to "666F6F6261",
+                "foobar" to "666F6F626172",
+            )
         for ((plain, hex) in vectors) {
             row("s10-vectors", "s10-\"$plain\"", "BASE16(\"$plain\") = \"$hex\"") {
                 val data = ascii(plain)
@@ -153,8 +173,16 @@ class HexTable {
                 val data = byteArrayOf(v.toByte())
                 assertEquals(refHex(data, false), encode(data, false, BufferFactory.Default, BufferFactory.Default), "lower $v")
                 assertEquals(refHex(data, true), encode(data, true, BufferFactory.managed(), BufferFactory.Default), "upper $v")
-                assertContentEquals(data, decode(ascii(refHex(data, false)), BufferFactory.Default, BufferFactory.managed()), "decode lower $v")
-                assertContentEquals(data, decode(ascii(refHex(data, true)), BufferFactory.managed(), BufferFactory.Default), "decode upper $v")
+                assertContentEquals(
+                    data,
+                    decode(ascii(refHex(data, false)), BufferFactory.Default, BufferFactory.managed()),
+                    "decode lower $v",
+                )
+                assertContentEquals(
+                    data,
+                    decode(ascii(refHex(data, true)), BufferFactory.managed(), BufferFactory.Default),
+                    "decode upper $v",
+                )
             }
         }
         row("s8-case", "case-mixed", "mixed-case input decodes, digit by digit") {
@@ -172,7 +200,11 @@ class HexTable {
             for (n in listOf(1, 3, 5, 7, 33)) rejects(ascii("a".repeat(n)), "odd length $n")
             for (n in listOf(1, 3, 5)) stringFormRejects("a".repeat(n), "odd length $n")
         }
-        row("s3.3-invalid-chars", "invalid-every-byte-every-nibble", "all 256 byte values in each of the two nibble positions, relative decode") {
+        row(
+            "s3.3-invalid-chars",
+            "invalid-every-byte-every-nibble",
+            "all 256 byte values in each of the two nibble positions, relative decode",
+        ) {
             val valid = "0123456789abcdefABCDEF".map { it.code }.toSet()
             for (pos in 0..1) {
                 for (b in 0..255) {
@@ -194,12 +226,20 @@ class HexTable {
                 rejects(ascii("${c}0"), "'$c' as high nibble")
             }
         }
-        row("s3.3-invalid-chars", "invalid-every-char-string-form", "every UTF-16 char 0..FFFF as either nibble of fromHexString") {
+        row(
+            "s3.3-invalid-chars",
+            "invalid-every-char-string-form",
+            "UTF-16 chars as either nibble of fromHexString: all below U+0300, all whose low byte is a hex digit, a sample of the rest",
+        ) {
             val valid = "0123456789abcdefABCDEF".toSet()
             val failures = mutableListOf<String>()
+            // Every char below U+0300, every char whose LOW BYTE is a hex digit (the ones a char-to-byte truncation
+            // would turn into a valid digit: U+0130 -> '0', U+0141 -> 'A'), and a stride-17 sample of the rest. Kept to
+            // ~12k allocations so the row stays inside the 2 s per-test limit of the Kotlin/JS runner.
             for (code in 0..0xFFFF) {
                 val c = code.toChar()
                 if (c in valid) continue
+                if (code >= 0x300 && (code and 0xFF).toChar() !in valid && code % 17 != 0) continue
                 for (text in listOf("0$c", "${c}0")) {
                     val got =
                         try {
@@ -221,11 +261,17 @@ class HexTable {
         row("round-trip", "round-trip-lengths", "lengths 0..40 through every buffer kind pair") {
             var seed = 777
             for (n in 0..40) {
-                val data = ByteArray(n) { seed = seed * 1103515245 + 12345; (seed ushr 16).toByte() }
-                for (upper in listOf(false, true)) everyKind { label, sf, df ->
-                    val enc = encode(data, upper, sf, df)
-                    assertEquals(refHex(data, upper), enc, "encode n=$n [$label]")
-                    assertContentEquals(data, decode(ascii(enc), sf, df), "decode n=$n [$label]")
+                val data =
+                    ByteArray(n) {
+                        seed = seed * 1103515245 + 12345
+                        (seed ushr 16).toByte()
+                    }
+                for (upper in listOf(false, true)) {
+                    everyKind { label, sf, df ->
+                        val enc = encode(data, upper, sf, df)
+                        assertEquals(refHex(data, upper), enc, "encode n=$n [$label]")
+                        assertContentEquals(data, decode(ascii(enc), sf, df), "decode n=$n [$label]")
+                    }
                 }
                 val b = BufferFactory.Default.fromHexString(refHex(data, false))
                 assertContentEquals(data, b.readByteArray(b.remaining()), "fromHexString n=$n")
@@ -244,30 +290,35 @@ class HexTable {
         row("split", "split-windows", "an encoding decoded as two absolute windows cut at every even offset, and as two slices") {
             val data = ByteArray(30) { (it * 41 + 11).toByte() }
             val text = ascii(refHex(data, false))
-            for ((sn, sf) in factories) for ((dn, df) in factories) {
-                val src = sf.allocate(text.size + 4)
-                src.writeBytes(text)
-                src.resetForRead()
-                for (k in 0..text.size step 2) {
-                    val dst = df.allocate(data.size + 1)
-                    src.decodeHexInto(dst, 0, k)
-                    src.decodeHexInto(dst, k, text.size - k)
-                    dst.resetForRead()
-                    assertContentEquals(data, dst.readByteArray(data.size), "window split $k [$sn->$dn]")
-                }
-                for (k in 0..text.size step 2) {
-                    src.position(0)
-                    val a = src.readBytes(k)
-                    val b = src.readBytes(text.size - k)
-                    val dst = df.allocate(data.size + 1)
-                    a.decodeHexInto(dst)
-                    b.decodeHexInto(dst)
-                    dst.resetForRead()
-                    assertContentEquals(data, dst.readByteArray(data.size), "slice split $k [$sn->$dn]")
+            for ((sn, sf) in factories) {
+                for ((dn, df) in factories) {
+                    val src = sf.allocate(text.size + 4)
+                    src.writeBytes(text)
+                    src.resetForRead()
+                    for (k in 0..text.size step 2) {
+                        val dst = df.allocate(data.size + 1)
+                        src.decodeHexInto(dst, 0, k)
+                        src.decodeHexInto(dst, k, text.size - k)
+                        dst.resetForRead()
+                        assertContentEquals(data, dst.readByteArray(data.size), "window split $k [$sn->$dn]")
+                    }
+                    for (k in 0..text.size step 2) {
+                        src.position(0)
+                        val a = src.readBytes(k)
+                        val b = src.readBytes(text.size - k)
+                        val dst = df.allocate(data.size + 1)
+                        a.decodeHexInto(dst)
+                        b.decodeHexInto(dst)
+                        dst.resetForRead()
+                        assertContentEquals(data, dst.readByteArray(data.size), "slice split $k [$sn->$dn]")
+                    }
                 }
             }
         }
-        table.gap("streaming-state", "the codec is one-shot over a buffer window with no carried state; a cut between the two digits of one byte leaves an odd window, which is rejected (odd-length rows)")
+        table.gap(
+            "streaming-state",
+            "the codec is one-shot over a buffer window with no carried state; a cut between the two digits of one byte leaves an odd window, which is rejected (odd-length rows)",
+        )
     }
 
     @Test

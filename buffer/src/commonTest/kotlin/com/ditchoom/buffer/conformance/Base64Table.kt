@@ -2,7 +2,6 @@ package com.ditchoom.buffer.conformance
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.base64DecodedMaxLength
 import com.ditchoom.buffer.base64EncodedLength
 import com.ditchoom.buffer.decodeBase64Into
@@ -66,8 +65,16 @@ class Base64Table {
             val n = minOf(3, data.size - i)
             sb.append(alphabet[b0 shr 2])
             sb.append(alphabet[((b0 and 3) shl 4) or (b1 shr 4)])
-            if (n > 1) sb.append(alphabet[((b1 and 15) shl 2) or (b2 shr 6)]) else if (padded) sb.append('=')
-            if (n > 2) sb.append(alphabet[b2 and 63]) else if (padded) sb.append('=')
+            if (n > 1) {
+                sb.append(alphabet[((b1 and 15) shl 2) or (b2 shr 6)])
+            } else if (padded) {
+                sb.append('=')
+            }
+            if (n > 2) {
+                sb.append(alphabet[b2 and 63])
+            } else if (padded) {
+                sb.append('=')
+            }
             i += 3
         }
         return sb.toString()
@@ -144,7 +151,13 @@ class Base64Table {
         everyKind { label, sf, df ->
             val got = decode(text, sf, df)
             if (got != null) {
-                fail("accepted invalid input \"${text.map { (it.toInt() and 0xFF).toString(16) }}\" $why [$label], decoded to ${got.map { (it.toInt() and 0xFF).toString(16) }}")
+                fail(
+                    "accepted invalid input \"${text.map {
+                        (it.toInt() and 0xFF).toString(
+                            16,
+                        )
+                    }}\" $why [$label], decoded to ${got.map { (it.toInt() and 0xFF).toString(16) }}",
+                )
             }
         }
     }
@@ -158,14 +171,26 @@ class Base64Table {
 
     init {
         val vectors =
-            listOf("" to "", "f" to "Zg==", "fo" to "Zm8=", "foo" to "Zm9v", "foob" to "Zm9vYg==", "fooba" to "Zm9vYmE=", "foobar" to "Zm9vYmFy")
+            listOf(
+                "" to "",
+                "f" to "Zg==",
+                "fo" to "Zm8=",
+                "foo" to "Zm9v",
+                "foob" to "Zm9vYg==",
+                "fooba" to "Zm9vYmE=",
+                "foobar" to "Zm9vYmFy",
+            )
         for ((plain, encoded) in vectors) {
             val data = ascii(plain)
             row("s10-vectors", "s10-encode-\"$plain\"", "BASE64(\"$plain\") = \"$encoded\"") {
                 everyKind { label, sf, df ->
                     assertEquals(encoded, encode(data, urlSafe = false, padded = true, srcF = sf, dstF = df), "padded std [$label]")
                     assertEquals(encoded, encode(data, urlSafe = true, padded = true, srcF = sf, dstF = df), "padded url [$label]")
-                    assertEquals(encoded.trimEnd('='), encode(data, urlSafe = false, padded = false, srcF = sf, dstF = df), "unpadded [$label]")
+                    assertEquals(
+                        encoded.trimEnd('='),
+                        encode(data, urlSafe = false, padded = false, srcF = sf, dstF = df),
+                        "unpadded [$label]",
+                    )
                 }
             }
             row("s10-vectors", "s10-decode-\"$plain\"", "decode \"$encoded\" = \"$plain\", padded and unpadded") {
@@ -180,17 +205,37 @@ class Base64Table {
         }
         row("s4-alphabet", "alphabet-std-encode", "encode emits each of the 64 characters") {
             for (v in 0 until 64) {
-                val got = encode(byteArrayOf((v shl 2).toByte()), urlSafe = false, padded = true, srcF = BufferFactory.Default, dstF = BufferFactory.Default)
+                val got =
+                    encode(
+                        byteArrayOf((v shl 2).toByte()),
+                        urlSafe = false,
+                        padded = true,
+                        srcF = BufferFactory.Default,
+                        dstF = BufferFactory.Default,
+                    )
                 assertEquals("${std[v]}A==", got, "value $v")
             }
         }
         row("s4-alphabet", "alphabet-std-plus-slash", "62 is '+' and 63 is '/' in the standard alphabet") {
-            assertEquals("+/+/", encode(byteArrayOf(0xFB.toByte(), 0xFF.toByte(), 0xBF.toByte()), false, true, BufferFactory.Default, BufferFactory.Default))
+            assertEquals(
+                "+/+/",
+                encode(byteArrayOf(0xFB.toByte(), 0xFF.toByte(), 0xBF.toByte()), false, true, BufferFactory.Default, BufferFactory.Default),
+            )
         }
         row("s5-alphabet", "alphabet-url-encode", "encode emits '-' and '_' for 62 and 63 in the URL alphabet") {
-            assertEquals("-_-_", encode(byteArrayOf(0xFB.toByte(), 0xFF.toByte(), 0xBF.toByte()), true, true, BufferFactory.Default, BufferFactory.Default))
+            assertEquals(
+                "-_-_",
+                encode(byteArrayOf(0xFB.toByte(), 0xFF.toByte(), 0xBF.toByte()), true, true, BufferFactory.Default, BufferFactory.Default),
+            )
             for (v in 0 until 64) {
-                val got = encode(byteArrayOf((v shl 2).toByte()), urlSafe = true, padded = true, srcF = BufferFactory.Default, dstF = BufferFactory.Default)
+                val got =
+                    encode(
+                        byteArrayOf((v shl 2).toByte()),
+                        urlSafe = true,
+                        padded = true,
+                        srcF = BufferFactory.Default,
+                        dstF = BufferFactory.Default,
+                    )
                 assertEquals("${url[v]}A==", got, "value $v")
             }
         }
@@ -206,14 +251,22 @@ class Base64Table {
         }
 
         // padding
-        row("s4-padding", "padding-encode-lengths", "padded output is a multiple of 4 with exactly the right '=' count, for 0..12 input bytes") {
+        row(
+            "s4-padding",
+            "padding-encode-lengths",
+            "padded output is a multiple of 4 with exactly the right '=' count, for 0..12 input bytes",
+        ) {
             for (n in 0..12) {
                 val data = ByteArray(n) { (it * 37 + 5).toByte() }
                 val got = encode(data, false, true, BufferFactory.Default, BufferFactory.Default)
                 assertEquals(0, got.length % 4, "multiple of 4 for $n")
                 assertEquals(ref(data, std, true), got, "padded encode of $n bytes")
                 assertEquals((3 - n % 3) % 3, got.count { it == '=' }, "pad count for $n")
-                assertEquals(ref(data, std, false), encode(data, false, false, BufferFactory.Default, BufferFactory.Default), "unpadded encode of $n bytes")
+                assertEquals(
+                    ref(data, std, false),
+                    encode(data, false, false, BufferFactory.Default, BufferFactory.Default),
+                    "unpadded encode of $n bytes",
+                )
             }
         }
         row("s3.2-padding-omitted", "unpadded-accepted", "every unpadded form of 0..12 bytes decodes") {
@@ -243,7 +296,9 @@ class Base64Table {
             row("s3.2-padding-malformed", "padding-reject-$text", "reject \"$text\": $why") { expectRejects(ascii(text), why) }
         }
         for (n in listOf(1, 5, 9)) {
-            row("s3.4-length", "length-1-mod-4-$n", "reject a data run of $n characters") { expectRejects(ascii("A".repeat(n)), "length $n is 1 mod 4") }
+            row("s3.4-length", "length-1-mod-4-$n", "reject a data run of $n characters") {
+                expectRejects(ascii("A".repeat(n)), "length $n is 1 mod 4")
+            }
         }
         row("s3.4-length", "length-1-mod-4-padded", "reject \"Zm9vZ=\", \"Zm9vZ===\"") {
             expectRejects(ascii("Zm9vZ="))
@@ -260,11 +315,21 @@ class Base64Table {
                     if (b == '='.code) continue // covered by the padding rows
                     if (b in valid) {
                         // valid alphabet character in a full 4-quantum: decodes (3 bytes)
-                        val got = decode(text, BufferFactory.Default, BufferFactory.Default) ?: fail("rejected alphabet byte 0x${b.toString(16)} at $pos")
+                        val got =
+                            decode(text, BufferFactory.Default, BufferFactory.Default)
+                                ?: fail("rejected alphabet byte 0x${b.toString(16)} at $pos")
                         assertEquals(3, got.size)
                     } else {
-                        if (decode(text, BufferFactory.Default, BufferFactory.Default) != null) fail("accepted byte 0x${b.toString(16)} at position $pos")
-                        if (decode(text, BufferFactory.managed(), BufferFactory.managed()) != null) fail("accepted byte 0x${b.toString(16)} at position $pos (managed)")
+                        if (decode(text, BufferFactory.Default, BufferFactory.Default) !=
+                            null
+                        ) {
+                            fail("accepted byte 0x${b.toString(16)} at position $pos")
+                        }
+                        if (decode(text, BufferFactory.managed(), BufferFactory.managed()) !=
+                            null
+                        ) {
+                            fail("accepted byte 0x${b.toString(16)} at position $pos (managed)")
+                        }
                     }
                 }
             }
@@ -279,7 +344,10 @@ class Base64Table {
         row("s3.3-whitespace", "whitespace-rejected", "space, tab, CR, LF, VT, FF, NBSP-byte inside, before and after") {
             for (ws in listOf(0x20, 0x09, 0x0D, 0x0A, 0x0B, 0x0C, 0xA0, 0x85)) {
                 val w = ws.toByte()
-                expectRejects(byteArrayOf('Z'.code.toByte(), 'm'.code.toByte(), w, '9'.code.toByte(), 'v'.code.toByte()), "whitespace 0x${ws.toString(16)} inside")
+                expectRejects(
+                    byteArrayOf('Z'.code.toByte(), 'm'.code.toByte(), w, '9'.code.toByte(), 'v'.code.toByte()),
+                    "whitespace 0x${ws.toString(16)} inside",
+                )
                 expectRejects(byteArrayOf(w) + ascii("Zm9v"), "whitespace 0x${ws.toString(16)} before")
                 expectRejects(ascii("Zm9v") + byteArrayOf(w), "whitespace 0x${ws.toString(16)} after")
             }
@@ -295,14 +363,20 @@ class Base64Table {
             expectDecodes(ascii("Zm+="), ascii("fo"))
             expectDecodes(ascii("Zm/"), ascii("fo"))
         }
-        row("s3.5-canonical", "encode-is-canonical", "the encoder never emits non-zero pad bits: every input of 1 and 2 bytes (0..255 x 0..255)") {
+        row(
+            "s3.5-canonical",
+            "encode-is-canonical",
+            "the encoder never emits non-zero pad bits: every input of 1 and 2 bytes (0..255 x 0..255)",
+        ) {
             for (a in 0..255) {
                 val one = encode(byteArrayOf(a.toByte()), false, true, BufferFactory.Default, BufferFactory.Default)
                 assertEquals(ref(byteArrayOf(a.toByte()), std, true), one, "1 byte $a")
             }
-            for (a in 0..255 step 17) for (b in 0..255) {
-                val two = encode(byteArrayOf(a.toByte(), b.toByte()), false, true, BufferFactory.Default, BufferFactory.Default)
-                assertEquals(ref(byteArrayOf(a.toByte(), b.toByte()), std, true), two, "2 bytes $a $b")
+            for (a in 0..255 step 17) {
+                for (b in 0..255) {
+                    val two = encode(byteArrayOf(a.toByte(), b.toByte()), false, true, BufferFactory.Default, BufferFactory.Default)
+                    assertEquals(ref(byteArrayOf(a.toByte(), b.toByte()), std, true), two, "2 bytes $a $b")
+                }
             }
         }
 
@@ -320,13 +394,23 @@ class Base64Table {
         row("round-trip", "round-trip-0-to-70", "lengths 0..70, std/url, padded/unpadded, every buffer kind pair") {
             var seed = 12345
             for (n in 0..70) {
-                val data = ByteArray(n) { seed = seed * 1103515245 + 12345; (seed ushr 16).toByte() }
-                for (urlSafe in listOf(false, true)) for (padded in listOf(false, true)) {
-                    everyKind { label, sf, df ->
-                        val enc = encode(data, urlSafe, padded, sf, df)
-                        assertEquals(ref(data, if (urlSafe) url else std, padded), enc, "encode n=$n url=$urlSafe padded=$padded [$label]")
-                        val dec = decode(ascii(enc), sf, df) ?: fail("rejected own encoding n=$n [$label]")
-                        assertContentEquals(data, dec, "round trip n=$n url=$urlSafe padded=$padded [$label]")
+                val data =
+                    ByteArray(n) {
+                        seed = seed * 1103515245 + 12345
+                        (seed ushr 16).toByte()
+                    }
+                for (urlSafe in listOf(false, true)) {
+                    for (padded in listOf(false, true)) {
+                        everyKind { label, sf, df ->
+                            val enc = encode(data, urlSafe, padded, sf, df)
+                            assertEquals(
+                                ref(data, if (urlSafe) url else std, padded),
+                                enc,
+                                "encode n=$n url=$urlSafe padded=$padded [$label]",
+                            )
+                            val dec = decode(ascii(enc), sf, df) ?: fail("rejected own encoding n=$n [$label]")
+                            assertContentEquals(data, dec, "round trip n=$n url=$urlSafe padded=$padded [$label]")
+                        }
                     }
                 }
             }
@@ -341,7 +425,11 @@ class Base64Table {
         }
 
         // splits
-        row("split", "split-segments-every-offset", "encode(a)+encode(b) decodes to a+b at every split offset of 0..40 bytes (each segment independently padded)") {
+        row(
+            "split",
+            "split-segments-every-offset",
+            "encode(a)+encode(b) decodes to a+b at every split offset of 0..40 bytes (each segment independently padded)",
+        ) {
             val data = ByteArray(40) { (it * 29 + 3).toByte() }
             for (k in 0..data.size) {
                 val a = data.copyOfRange(0, k)
@@ -361,21 +449,27 @@ class Base64Table {
                 assertEquals(whole, a + b, "split at $k")
             }
         }
-        row("split", "split-aligned-windows", "decode of every 4-aligned window of one encoding, absolute offset/length, concatenates to the whole") {
+        row(
+            "split",
+            "split-aligned-windows",
+            "decode of every 4-aligned window of one encoding, absolute offset/length, concatenates to the whole",
+        ) {
             val data = ByteArray(45) { (it * 31 + 7).toByte() }
             val text = ascii(encode(data, false, true, BufferFactory.Default, BufferFactory.Default))
-            for ((sn, sf) in factories) for ((dn, df) in factories) {
-                val src = sf.allocate(text.size + 8)
-                src.writeBytes(text)
-                src.resetForRead()
-                for (k in 0..text.size step 4) {
-                    val dst = df.allocate(base64DecodedMaxLength(text.size) + 1)
-                    src.decodeBase64Into(dst, 0, k)
-                    src.decodeBase64Into(dst, k, text.size - k)
-                    val n = dst.position()
-                    dst.resetForRead()
-                    assertContentEquals(data, dst.readByteArray(n), "window split at $k [$sn->$dn]")
-                    assertEquals(0, src.position(), "absolute decode leaves the source position")
+            for ((sn, sf) in factories) {
+                for ((dn, df) in factories) {
+                    val src = sf.allocate(text.size + 8)
+                    src.writeBytes(text)
+                    src.resetForRead()
+                    for (k in 0..text.size step 4) {
+                        val dst = df.allocate(base64DecodedMaxLength(text.size) + 1)
+                        src.decodeBase64Into(dst, 0, k)
+                        src.decodeBase64Into(dst, k, text.size - k)
+                        val n = dst.position()
+                        dst.resetForRead()
+                        assertContentEquals(data, dst.readByteArray(n), "window split at $k [$sn->$dn]")
+                        assertEquals(0, src.position(), "absolute decode leaves the source position")
+                    }
                 }
             }
         }
@@ -398,7 +492,10 @@ class Base64Table {
                 }
             }
         }
-        table.gap("streaming-state", "the codec is one-shot over a buffer window and keeps no state between calls; a cut inside a 4-character quantum is the caller's to avoid (the aligned-split rows above are the supported streaming shape)")
+        table.gap(
+            "streaming-state",
+            "the codec is one-shot over a buffer window and keeps no state between calls; a cut inside a 4-character quantum is the caller's to avoid (the aligned-split rows above are the supported streaming shape)",
+        )
         check(ledger.isNotEmpty())
     }
 
@@ -414,7 +511,16 @@ class Base64Table {
 
     @Test
     fun referenceEncoderMatchesTheRfcVectors() {
-        val vectors = listOf("" to "", "f" to "Zg==", "fo" to "Zm8=", "foo" to "Zm9v", "foob" to "Zm9vYg==", "fooba" to "Zm9vYmE=", "foobar" to "Zm9vYmFy")
+        val vectors =
+            listOf(
+                "" to "",
+                "f" to "Zg==",
+                "fo" to "Zm8=",
+                "foo" to "Zm9v",
+                "foob" to "Zm9vYg==",
+                "fooba" to "Zm9vYmE=",
+                "foobar" to "Zm9vYmFy",
+            )
         for ((p, e) in vectors) assertEquals(e, ref(ascii(p), std, true))
         assertFailsWith<IllegalArgumentException> { throw IllegalArgumentException() }
     }

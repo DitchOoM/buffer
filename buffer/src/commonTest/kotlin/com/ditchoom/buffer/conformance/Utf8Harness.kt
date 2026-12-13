@@ -1,18 +1,18 @@
 package com.ditchoom.buffer.conformance
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.deterministic
-import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.CharacterDecodingException
+import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.DecodedText
+import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.StreamingStringDecoderConfig
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.deterministic
+import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.use
 import kotlin.test.assertContentEquals
@@ -21,7 +21,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.fail
 
-/** Public-API harness shared by the UTF-8 tables. Nothing here reaches into library internals. */
+// Public-API harness shared by the UTF-8 tables. Nothing here reaches into library internals.
 
 /** `"EF BB BF"` to bytes. Hand-rolled so a hex-codec bug cannot hide a UTF-8 bug (or the reverse). */
 fun hexBytes(spec: String): ByteArray {
@@ -157,7 +157,11 @@ private fun streamStrict(
     } finally {
         decoder.close()
     }
-    if (illFormed && !threw) fail("streaming REPORT accepted ill-formed input ($label), produced \"${out.toString().map { it.code.toString(16) }}\"")
+    if (illFormed &&
+        !threw
+    ) {
+        fail("streaming REPORT accepted ill-formed input ($label), produced \"${out.toString().map { it.code.toString(16) }}\"")
+    }
     if (!illFormed && threw) fail("streaming REPORT rejected well-formed input ($label)")
 }
 
@@ -182,7 +186,10 @@ fun checkEncode(
                 buffer.resetForRead()
                 assertContentEquals(expected, buffer.readByteArray(expected.size), "strict bytes [$name]")
             } else {
-                val e = assertFailsWith<MalformedTextException.UnpairedSurrogate>("strict write [$name]") { buffer.writeText(text, Utf8.Strict) }
+                val e =
+                    assertFailsWith<MalformedTextException.UnpairedSurrogate>(
+                        "strict write [$name]",
+                    ) { buffer.writeText(text, Utf8.Strict) }
                 assertEquals(unpairedAt, e.charIndex, "strict write index [$name]")
                 assertEquals(0, buffer.position(), "strict write is atomic [$name]")
                 val s = assertFailsWith<MalformedTextException.UnpairedSurrogate>("strict size [$name]") { Utf8.Strict.size(text) }
