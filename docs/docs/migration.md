@@ -139,6 +139,10 @@ Use the non-deprecated replacements the 6.x messages named.
 not one. Call `ReadBuffer.unwrapFully()` (`com.ditchoom.buffer.unwrapFully`) for the concrete buffer, or the
 `nativeMemoryAccess` / `managedMemoryAccess` extensions for interface-based dispatch.
 
+Your own wrapper (`class X(inner: PlatformBuffer) : PlatformBuffer by inner`) used to forward `unwrap()` for free. Now it
+looks opaque to `unwrapFully()`, so native code copies or refuses it. Implement the public `BufferWrapper` interface
+on it and return the inner buffer from `wrapped()`; `unwrapFully()` then follows it, through chains of wrappers.
+
 #### `buffer-flow` retired
 
 `buffer-flow` (`Connection`, `ByteStream`, the flow operators) is not part of 7.0. Depend on 6.x if you still need it.
@@ -154,7 +158,7 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Replace `when (val peek = codec.peekFrameSize(stream))` loops with `readFrame` or `frameSize(stream).fold(...)`
 - [ ] Replace `VariableLengthCodec.peekValue` with `frameSize` + `peekInteger`
 - [ ] Add `buffer-pool`, `buffer-text` where you used pools or non-UTF-8 charsets; prefer `buffer-bom`
-- [ ] Replace `unwrap()` with `unwrapFully()`; drop the charset argument for UTF-8
+- [ ] Replace `unwrap()` with `unwrapFully()`, and implement `BufferWrapper` on your own `PlatformBuffer` wrappers; drop the charset argument for UTF-8
 - [ ] Remove use of `buffer-flow`
 - [ ] Change `import com.ditchoom.buffer.crypto.SecureBuffer` / `.secure` / `.toSecureBuffer` to `com.ditchoom.buffer.SecureBuffer` / `com.ditchoom.buffer.secure` / `com.ditchoom.buffer.toSecureBuffer`; `buffer-secure` no longer exists
 - [ ] Rename the codec Gradle plugin id `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec` (the `buffer-codec-schema` artifact keeps its name)

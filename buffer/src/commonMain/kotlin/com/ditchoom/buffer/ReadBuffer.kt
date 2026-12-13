@@ -407,13 +407,22 @@ interface ReadBuffer : PositionBuffer {
 }
 
 /**
- * Recursively unwraps all wrapper types (a pooled buffer or slice, a secure buffer) to reach the
- * underlying concrete buffer implementation. A released pooled wrapper throws when unwrapped.
+ * Follows [BufferWrapper.wrapped] from wrapper to wrapper (a pooled buffer or slice, a secure buffer, your own wrapper)
+ * to reach the concrete buffer that holds the bytes, which is this one when it wraps nothing. A released pooled wrapper
+ * throws when unwrapped. A wrapper that returns itself ends the walk at that wrapper. A chain longer than
+ * [MAX_UNWRAP_DEPTH], which only a cycle can be, throws [IllegalStateException].
  */
-@OptIn(InternalBufferApi::class)
 fun ReadBuffer.unwrapFully(): ReadBuffer {
     var current: ReadBuffer = this
-    while (current is BufferWrapper) current = current.wrapped()
+    var depth = 0
+    while (current is BufferWrapper) {
+        val next: ReadBuffer = current.wrapped()
+        if (next === current) return current
+        check(++depth <= MAX_UNWRAP_DEPTH) {
+            "BufferWrapper chain longer than $MAX_UNWRAP_DEPTH: wrapped() leads back to a wrapper already visited"
+        }
+        current = next
+    }
     return current
 }
 
