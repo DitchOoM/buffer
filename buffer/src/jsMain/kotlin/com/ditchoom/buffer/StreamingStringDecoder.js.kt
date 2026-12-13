@@ -16,6 +16,8 @@ import org.khronos.webgl.Uint8Array
  * which automatically handles incomplete multi-byte sequences across chunks.
  */
 private const val DECODE_CHUNK_SIZE = 32 * 1024
+private const val ASCII_MAX = 0x7F
+private const val HEX_RADIX = 16
 
 private class JsStreamingStringDecoder(
     private val config: StreamingStringDecoderConfig,
@@ -23,7 +25,9 @@ private class JsStreamingStringDecoder(
     private val encoding =
         when (config.charset) {
             Charset.UTF8 -> "utf-8"
-            Charset.UTF16 -> "utf-16"
+            // "utf-16" is UTF-16LE to WHATWG, with no BOM detection: FE FF 00 41 would decode to garbage. readString
+            // does not offer this charset on JS either, so refuse it here instead of corrupting.
+            Charset.UTF16 -> throw UnsupportedOperationException("Charset UTF16 (BOM detecting) is not supported in JS; use UTF16BigEndian or UTF16LittleEndian")
             Charset.UTF16BigEndian -> "utf-16be"
             Charset.UTF16LittleEndian -> "utf-16le"
             Charset.ASCII -> "ascii"
@@ -40,7 +44,11 @@ private class JsStreamingStringDecoder(
     private fun createTextDecoder(
         encoding: String,
         fatal: Boolean,
-    ): dynamic = js("new TextDecoder(encoding, { fatal: fatal })")
+    ): dynamic = js("new TextDecoder(encoding, { fatal: fatal, ignoreBOM: true })")
+
+    // WHATWG labels "ascii" and "iso-8859-1" are windows-1252 (bytes 0x80..0x9F become '€' and friends), so those two
+    // charsets are a byte-to-char map done here, not by TextDecoder.
+    private val singleByte = config.charset == Charset.ASCII || config.charset == Charset.ISOLatin1
 
     override fun decode(
         buffer: ReadBuffer,
@@ -48,6 +56,7 @@ private class JsStreamingStringDecoder(
     ): Int {
         val remaining = buffer.remaining()
         if (remaining == 0) return 0
+        if (singleByte) return decodeSingleByte(buffer, remaining, destination)
 
         val startPos = buffer.position()
         var totalChars = 0
@@ -70,6 +79,31 @@ private class JsStreamingStringDecoder(
             buffer.position(startPos + remaining)
         }
         return totalChars
+    }
+
+    private fun decodeSingleByte(
+        buffer: ReadBuffer,
+        remaining: Int,
+        destination: Appendable,
+    ): Int {
+        val ascii = config.charset == Charset.ASCII
+        val start = buffer.position()
+        var chars = 0
+        for (i in 0 until remaining) {
+            val b = buffer.get(start + i).toInt() and Utf8Wire.BYTE_MASK
+            if (ascii && b > ASCII_MAX) {
+                if (config.onMalformedInput == DecoderErrorAction.REPORT) {
+                    buffer.position(start + remaining)
+                    throw CharacterDecodingException("byte 0x${b.toString(HEX_RADIX)} is not US-ASCII", start + i)
+                }
+                destination.append('\uFFFD')
+            } else {
+                destination.append(b.toChar())
+            }
+            chars++
+        }
+        buffer.position(start + remaining)
+        return chars
     }
 
     private fun getUint8ArrayChunk(

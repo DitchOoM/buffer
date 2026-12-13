@@ -81,11 +81,11 @@ class Utf8WptTable {
         table.row("wpt-fatal-recovers", "fatal-recovers", "a rejected read leaves the buffer reusable: the next read of the same bytes succeeds", {
             val whole = hexBytes("E2 99 A5")
             val b = readBufferOf(whole)
-            assertEquals("♥", b.readText(3, Utf8.Strict))
+            assertEquals("\u2665", b.readText(3, Utf8.Strict))
             b.position(0)
             assertFailsWith<MalformedTextException.IllFormedBytes> { b.readText(2, Utf8.Strict) }
             assertEquals(0, b.position())
-            assertEquals("♥", b.readText(3, Utf8.Strict))
+            assertEquals("\u2665", b.readText(3, Utf8.Strict))
         })
         table.gap("bom-stripped", "TextDecoder drops a leading EF BB BF; this library decodes bytes to text without BOM interpretation (RFC 3629 s6 allows either), pinned by the utf8-spec bom rows")
         table.gap("ignorebom", "no BOM stripping exists, so there is no ignoreBOM switch to test")

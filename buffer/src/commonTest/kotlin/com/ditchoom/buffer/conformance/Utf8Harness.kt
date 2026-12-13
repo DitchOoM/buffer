@@ -30,7 +30,7 @@ fun hexBytes(spec: String): ByteArray {
 }
 
 /** [n] U+FFFD characters. */
-fun fffd(n: Int): String = "�".repeat(n)
+fun fffd(n: Int): String = "\uFFFD".repeat(n)
 
 /** A lone UTF-16 code unit as a String, built from its code so no source literal can be normalised. */
 fun unit(code: Int): String = code.toChar().toString()
@@ -209,7 +209,7 @@ fun checkEncode(
                     buffer.writeString(text, Charset.UTF8)
                     true
                 } catch (
-                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
                 ) {
                     if (unpairedAt < 0) fail("writeString(UTF8) rejected well-formed text [$name]: $e")
                     false
@@ -242,7 +242,7 @@ fun checkReadStringUtf8(
         try {
             buffer.readString(n, Charset.UTF8)
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
+            @Suppress("TooGenericExceptionCaught") e: Throwable, // a JS TypeError is not an Exception
         ) {
             if (malformedAt < 0) fail("readString(UTF8) rejected well-formed bytes [$label]: $e")
             return

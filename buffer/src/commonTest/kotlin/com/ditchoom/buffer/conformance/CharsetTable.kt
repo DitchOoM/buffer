@@ -24,7 +24,11 @@ import kotlin.test.fail
  * `StreamingStringDecoder` in REPLACE mode is exact everywhere.
  */
 class CharsetTable {
+    /** Decode offered on every platform. */
     private val required = setOf(Charset.UTF8, Charset.UTF16BigEndian, Charset.UTF16LittleEndian, Charset.ASCII, Charset.ISOLatin1)
+
+    /** Encode offered on every platform: the JS and WasmJs backends encode UTF-8 only (see StringCharsetParityTest). */
+    private val requiredWrite = setOf(Charset.UTF8)
 
     private val ledger =
         linkedMapOf(
@@ -59,7 +63,7 @@ class CharsetTable {
         try {
             b.writeString(text, charset)
         } catch (e: UnsupportedOperationException) {
-            if (charset in required) fail("$charset must be offered on every platform: $e")
+            if (charset in requiredWrite) fail("$charset must be encodable on every platform: $e")
             skipped += "write $charset"
             return null
         }
@@ -102,7 +106,7 @@ class CharsetTable {
                 } catch (e: UnsupportedOperationException) {
                     if (charset in required) fail("$charset must be offered everywhere: $e")
                     return
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     continue // the platform reports ill-formed bytes
                 }
             assertEquals(lenient, got, "$label readString($charset) [$fname]")
@@ -141,7 +145,7 @@ class CharsetTable {
                     i += 2
                 }
                 u in 0xD800..0xDFFF -> {
-                    sb.append('�')
+                    sb.append('\uFFFD')
                     i++
                 }
                 else -> {
@@ -150,7 +154,7 @@ class CharsetTable {
                 }
             }
         }
-        if (bytes.size % 2 == 1) sb.append('�')
+        if (bytes.size % 2 == 1) sb.append('\uFFFD')
         return sb.toString()
     }
 
@@ -206,15 +210,18 @@ class CharsetTable {
         }
         row("latin1-all-bytes", "latin1-encode-all-256", "every char U+0000..U+00FF encodes to the byte of the same number") {
             val text = CharArray(256) { it.toChar() }.concatToString()
-            for ((n, f) in factories) assertContentEquals(ByteArray(256) { it.toByte() }, write(text, Charset.ISOLatin1, f), "writeString [$n]")
+            for ((n, f) in factories) {
+                val got = write(text, Charset.ISOLatin1, f) ?: return@row
+                assertContentEquals(ByteArray(256) { it.toByte() }, got, "writeString [$n]")
+            }
         }
         row("latin1-unmappable", "latin1-encode-above-ff", "U+0100, U+20AC, U+FFFD and a supplementary char are not truncated to a low byte") {
-            for (text in listOf("Ā", "€", "�", codePoint(0x1F600), "AŁB")) {
+            for (text in listOf("\u0100", "\u20AC", "\uFFFD", codePoint(0x1F600), "A\u0141B")) {
                 for ((n, f) in factories) {
                     val bytes =
                         try {
                             write(text, Charset.ISOLatin1, f)
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
                             continue // raising is allowed
                         } ?: continue
                     // the substitution must be '?' per char/code point, never a truncated byte
@@ -230,25 +237,25 @@ class CharsetTable {
             val want = CharArray(128) { it.toChar() }.concatToString()
             for ((n, f) in factories) {
                 assertEquals(want, read(all, Charset.ASCII, f), "decode [$n]")
-                assertContentEquals(all, write(want, Charset.ASCII, f), "encode [$n]")
+                assertContentEquals(all, write(want, Charset.ASCII, f) ?: continue, "encode [$n]")
             }
             assertEquals(want, streamAll(all, Charset.ASCII, intArrayOf(0, 50, 128)))
         }
         row("ascii-high-bytes", "ascii-decode-80-ff", "every byte 0x80..0xFF is ill-formed ASCII: never a Latin-1 or windows-1252 character") {
             for (b in 0x80..0xFF) {
                 val bytes = byteArrayOf('A'.code.toByte(), b.toByte(), 'Z'.code.toByte())
-                readIllFormed(bytes, Charset.ASCII, "A�Z", "byte 0x${b.toString(16)}")
-                assertEquals("A�Z", streamAll(bytes, Charset.ASCII, intArrayOf(0, 3)), "streaming REPLACE of byte 0x${b.toString(16)}")
-                assertEquals("A�Z", streamAll(bytes, Charset.ASCII, intArrayOf(0, 1, 3)), "streaming REPLACE split of byte 0x${b.toString(16)}")
+                readIllFormed(bytes, Charset.ASCII, "A\uFFFDZ", "byte 0x${b.toString(16)}")
+                assertEquals("A\uFFFDZ", streamAll(bytes, Charset.ASCII, intArrayOf(0, 3)), "streaming REPLACE of byte 0x${b.toString(16)}")
+                assertEquals("A\uFFFDZ", streamAll(bytes, Charset.ASCII, intArrayOf(0, 1, 3)), "streaming REPLACE split of byte 0x${b.toString(16)}")
             }
         }
         row("ascii-unmappable", "ascii-encode-above-7f", "chars above U+007F are rejected or '?', never truncated") {
-            for (text in listOf("\u0080", "é", "€", "Ł", codePoint(0x1F600))) {
+            for (text in listOf("\u0080", "\u00E9", "\u20AC", "\u0141", codePoint(0x1F600))) {
                 for ((n, f) in factories) {
                     val bytes =
                         try {
                             write(text, Charset.ASCII, f)
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
                             continue
                         } ?: continue
                     for (b in bytes) if ((b.toInt() and 0xFF) != 0x3F) fail("ASCII encode of ${text.map { it.code.toString(16) }} produced byte 0x${(b.toInt() and 0xFF).toString(16)} [$n]")
@@ -256,34 +263,34 @@ class CharsetTable {
             }
         }
 
-        val sample = "Aé€￿퟿"
+        val sample = "A\u00E9\u20AC\uFFFF\uD7FF\uE000"
         val pair = codePoint(0x10000) + codePoint(0x10FFFF) + codePoint(0x1F600)
         for ((name, cs, be) in listOf(Triple("be", Charset.UTF16BigEndian, true), Triple("le", Charset.UTF16LittleEndian, false))) {
             row("rfc2781-2.1-encode", "utf16$name-encode-units", "BMP chars, the edges around the surrogate gap, and supplementary pairs encode to their units") {
                 val units = intArrayOf(0x41, 0xE9, 0x20AC, 0xFFFF, 0xD7FF, 0xE000, 0xD800, 0xDC00, 0xDBFF, 0xDFFF, 0xD83D, 0xDE00)
                 val want = unitsBE(*units).let { if (be) it else swap(it) }
-                for ((n, f) in factories) assertContentEquals(want, write(sample + pair, cs, f), "[$n]")
+                for ((n, f) in factories) assertContentEquals(want, write(sample + pair, cs, f) ?: continue, "[$n]")
             }
             row("rfc2781-2.2-decode", "utf16$name-decode-units", "units and pairs decode") {
                 val bytes = unitsBE(0x41, 0xE9, 0x20AC, 0xD800, 0xDC00, 0xDBFF, 0xDFFF).let { if (be) it else swap(it) }
-                for ((n, f) in factories) assertEquals("Aé€" + codePoint(0x10000) + codePoint(0x10FFFF), read(bytes, cs, f), "[$n]")
+                for ((n, f) in factories) assertEquals("A\u00E9\u20AC" + codePoint(0x10000) + codePoint(0x10FFFF), read(bytes, cs, f), "[$n]")
             }
             row("roundtrip-text", "utf16$name-roundtrip", "text with every width round trips") {
                 for ((n, f) in factories) {
-                    val bytes = write(sample + pair, cs, f)!!
+                    val bytes = write(sample + pair, cs, f) ?: continue
                     assertEquals(sample + pair, read(bytes, cs, f), "[$n]")
                 }
             }
             row("wpt-utf16-surrogates", "utf16$name-wpt-surrogates", "lone lead, lone trail, unmatched lead/trail with a following unit, swapped pair") {
                 val cases =
                     listOf(
-                        unitsBE(0xD800) to "�",
-                        unitsBE(0xDC00) to "�",
-                        unitsBE(0xD800, 0x0000) to "�\u0000",
-                        unitsBE(0xDC00, 0x0000) to "�\u0000",
-                        unitsBE(0xDC00, 0xD800) to "��",
-                        unitsBE(0xD800, 0xD800, 0xDC00) to "�" + codePoint(0x10000),
-                        unitsBE(0x41, 0xDBFF, 0x42) to "A�B",
+                        unitsBE(0xD800) to "\uFFFD",
+                        unitsBE(0xDC00) to "\uFFFD",
+                        unitsBE(0xD800, 0x0000) to "\uFFFD\u0000",
+                        unitsBE(0xDC00, 0x0000) to "\uFFFD\u0000",
+                        unitsBE(0xDC00, 0xD800) to "\uFFFD\uFFFD",
+                        unitsBE(0xD800, 0xD800, 0xDC00) to "\uFFFD" + codePoint(0x10000),
+                        unitsBE(0x41, 0xDBFF, 0x42) to "A\uFFFDB",
                     )
                 for ((bytesBE, want) in cases) {
                     val bytes = if (be) bytesBE else swap(bytesBE)
@@ -302,7 +309,9 @@ class CharsetTable {
                 }
             }
             row("streaming-split", "utf16$name-streaming-every-split", "text of every width at every split of every byte, inside units and pairs") {
-                val bytes = write(sample + pair, cs, BufferFactory.Default)!!
+                // the bytes are built by hand, so a platform that cannot encode this charset is still held to its decode
+                val units = intArrayOf(0x41, 0xE9, 0x20AC, 0xFFFF, 0xD7FF, 0xE000, 0xD800, 0xDC00, 0xDBFF, 0xDFFF, 0xD83D, 0xDE00)
+                val bytes = unitsBE(*units).let { if (be) it else swap(it) }
                 streamEverySplit(bytes, cs, sample + pair)
             }
         }
@@ -311,17 +320,17 @@ class CharsetTable {
             val le = hexBytes("FF FE 41 00 AC 20")
             val none = hexBytes("00 41 20 AC")
             for ((n, f) in factories) {
-                read(be, Charset.UTF16, f)?.let { assertEquals("A€", it, "BE BOM [$n]") }
-                read(le, Charset.UTF16, f)?.let { assertEquals("A€", it, "LE BOM [$n]") }
-                read(none, Charset.UTF16, f)?.let { assertEquals("A€", it, "no BOM [$n]") }
+                read(be, Charset.UTF16, f)?.let { assertEquals("A\u20AC", it, "BE BOM [$n]") }
+                read(le, Charset.UTF16, f)?.let { assertEquals("A\u20AC", it, "LE BOM [$n]") }
+                read(none, Charset.UTF16, f)?.let { assertEquals("A\u20AC", it, "no BOM [$n]") }
             }
-            streamAll(be, Charset.UTF16, intArrayOf(0, 3, 6))?.let { assertEquals("A€", it, "streaming BE BOM split in the unit") }
-            streamAll(le, Charset.UTF16, intArrayOf(0, 1, 6))?.let { assertEquals("A€", it, "streaming LE BOM split after 1 byte") }
+            streamAll(be, Charset.UTF16, intArrayOf(0, 3, 6))?.let { assertEquals("A\u20AC", it, "streaming BE BOM split in the unit") }
+            streamAll(le, Charset.UTF16, intArrayOf(0, 1, 6))?.let { assertEquals("A\u20AC", it, "streaming LE BOM split after 1 byte") }
         }
         row("rfc2781-4.3-bom", "utf16-be-le-keep-feff", "UTF-16BE/LE do not interpret a BOM: U+FEFF is text") {
             for ((n, f) in factories) {
-                assertEquals("﻿A", read(hexBytes("FE FF 00 41"), Charset.UTF16BigEndian, f), "BE [$n]")
-                assertEquals("﻿A", read(hexBytes("FF FE 41 00"), Charset.UTF16LittleEndian, f), "LE [$n]")
+                assertEquals("\uFEFFA", read(hexBytes("FE FF 00 41"), Charset.UTF16BigEndian, f), "BE [$n]")
+                assertEquals("\uFEFFA", read(hexBytes("FF FE 41 00"), Charset.UTF16LittleEndian, f), "LE [$n]")
             }
         }
         row("rfc2781-3.3-write-bom", "utf16-write-reads-back", "writeString(UTF16) is big-endian with an optional BOM and reads back") {
@@ -334,16 +343,16 @@ class CharsetTable {
         }
         row("roundtrip-text", "latin1-ascii-roundtrip", "Latin-1 text and ASCII text round trip") {
             for ((n, f) in factories) {
-                assertEquals("café ÿ", read(write("café ÿ", Charset.ISOLatin1, f)!!, Charset.ISOLatin1, f), "latin1 [$n]")
-                assertEquals("plain ascii ~", read(write("plain ascii ~", Charset.ASCII, f)!!, Charset.ASCII, f), "ascii [$n]")
+                write("caf\u00E9 \u00FF", Charset.ISOLatin1, f)?.let { assertEquals("caf\u00E9 \u00FF", read(it, Charset.ISOLatin1, f), "latin1 [$n]") }
+                write("plain ascii ~", Charset.ASCII, f)?.let { assertEquals("plain ascii ~", read(it, Charset.ASCII, f), "ascii [$n]") }
             }
         }
         row("utf32", "utf32-offered-or-explicitly-unsupported", "UTF-32 either round trips or says UnsupportedOperationException; never garbage") {
             for (cs in listOf(Charset.UTF32, Charset.UTF32BigEndian, Charset.UTF32LittleEndian)) {
                 for ((n, f) in factories) {
-                    val bytes = write("A€" + codePoint(0x1F600), cs, f) ?: continue
+                    val bytes = write("A\u20AC" + codePoint(0x1F600), cs, f) ?: continue
                     val back = read(bytes, cs, f) ?: continue
-                    assertEquals("A€" + codePoint(0x1F600), back, "$cs [$n]")
+                    assertEquals("A\u20AC" + codePoint(0x1F600), back, "$cs [$n]")
                 }
             }
         }

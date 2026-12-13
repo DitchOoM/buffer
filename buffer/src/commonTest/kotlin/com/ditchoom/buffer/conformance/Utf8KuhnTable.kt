@@ -84,29 +84,29 @@ class Utf8KuhnTable {
         }
 
         // 1. Kuhn's Greek "kosme"
-        row("1", "CE BA E1 BD B9 CF 83 CE BC CE B5", "κόσμε", -1)
+        row("1", "CE BA E1 BD B9 CF 83 CE BC CE B5", "\u03BA\u1F79\u03C3\u03BC\u03B5", -1)
 
         // 2.1 first possible sequence of each length. Lengths 5 and 6 are not UTF-8 any more (RFC 3629 removed them):
         // every byte of such a sequence is one replacement, F8..FD being invalid lead bytes.
         row("2.1.1", "00", "\u0000", -1)
         row("2.1.2", "C2 80", "\u0080", -1)
-        row("2.1.3", "E0 A0 80", "ࠀ", -1)
+        row("2.1.3", "E0 A0 80", "\u0800", -1)
         row("2.1.4", "F0 90 80 80", codePoint(0x10000), -1)
         row("2.1.5", "F8 88 80 80 80", fffd(5), 0)
         row("2.1.6", "FC 84 80 80 80 80", fffd(6), 0)
 
         // 2.2 last possible sequence of each length
         row("2.2.1", "7F", "\u007F", -1)
-        row("2.2.2", "DF BF", "߿", -1)
-        row("2.2.3", "EF BF BF", "￿", -1)
+        row("2.2.2", "DF BF", "\u07FF", -1)
+        row("2.2.3", "EF BF BF", "\uFFFF", -1)
         row("2.2.4", "F7 BF BF BF", fffd(4), 0)
         row("2.2.5", "FB BF BF BF BF", fffd(5), 0)
         row("2.2.6", "FD BF BF BF BF BF", fffd(6), 0)
 
         // 2.3 other boundaries
-        row("2.3.1", "ED 9F BF", "퟿", -1)
-        row("2.3.2", "EE 80 80", "", -1)
-        row("2.3.3", "EF BF BD", "�", -1) // a well-formed U+FFFD: strict accepts it
+        row("2.3.1", "ED 9F BF", "\uD7FF", -1)
+        row("2.3.2", "EE 80 80", "\uE000", -1)
+        row("2.3.3", "EF BF BD", "\uFFFD", -1) // a well-formed U+FFFD: strict accepts it
         row("2.3.4", "F4 8F BF BF", codePoint(0x10FFFF), -1)
         row("2.3.5", "F4 90 80 80", fffd(4), 0) // F4 caps its first continuation at 8F: all four bytes are replaced
 
@@ -188,8 +188,8 @@ class Utf8KuhnTable {
         for (h in highs) for (l in lows) row("5.2.${n++}", "$h $l", fffd(6), 0)
 
         // 5.3 noncharacters are well-formed UTF-8 and must decode as themselves
-        row("5.3.1", "EF BF BE", "￾", -1)
-        row("5.3.2", "EF BF BF", "￿", -1)
+        row("5.3.1", "EF BF BE", "\uFFFE", -1)
+        row("5.3.2", "EF BF BF", "\uFFFF", -1)
         val fdd = (0xFDD0..0xFDEF)
         row(
             "5.3.3",

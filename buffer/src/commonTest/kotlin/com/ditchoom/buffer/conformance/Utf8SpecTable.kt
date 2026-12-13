@@ -80,12 +80,12 @@ class Utf8SpecTable {
         both("enc-1", "u0000", "\u0000", "00")
         both("enc-1", "u007f", "\u007F", "7F")
         both("enc-2", "u0080", "\u0080", "C2 80")
-        both("enc-2", "u07ff", "߿", "DF BF")
-        both("enc-3", "u0800", "ࠀ", "E0 A0 80")
-        both("enc-3", "ud7ff", "퟿", "ED 9F BF")
-        both("enc-3", "ue000", "", "EE 80 80")
-        both("enc-3", "uffff", "￿", "EF BF BF")
-        both("enc-3", "ufffd", "�", "EF BF BD")
+        both("enc-2", "u07ff", "\u07FF", "DF BF")
+        both("enc-3", "u0800", "\u0800", "E0 A0 80")
+        both("enc-3", "ud7ff", "\uD7FF", "ED 9F BF")
+        both("enc-3", "ue000", "\uE000", "EE 80 80")
+        both("enc-3", "uffff", "\uFFFF", "EF BF BF")
+        both("enc-3", "ufffd", "\uFFFD", "EF BF BD")
         both("enc-4", "u10000", codePoint(0x10000), "F0 90 80 80")
         both("enc-4", "u10ffff", codePoint(0x10FFFF), "F4 8F BF BF")
         both("enc-4", "u1f600", codePoint(0x1F600), "F0 9F 98 80")
@@ -98,7 +98,7 @@ class Utf8SpecTable {
         dec("overlong-2", "overlong-after-text", "41 C0 80 42", "A" + fffd(2) + "B", 1)
         dec("overlong-3", "overlong-e0-80-80", "E0 80 80", fffd(3), 0)
         dec("overlong-3", "overlong-e0-9f-bf", "E0 9F BF", fffd(3), 0)
-        dec("overlong-3", "overlong-e0-a0-80-is-valid", "E0 A0 80", "ࠀ", -1)
+        dec("overlong-3", "overlong-e0-a0-80-is-valid", "E0 A0 80", "\u0800", -1)
         dec("overlong-4", "overlong-f0-80-80-80", "F0 80 80 80", fffd(4), 0)
         dec("overlong-4", "overlong-f0-8f-bf-bf", "F0 8F BF BF", fffd(4), 0)
         dec("overlong-4", "overlong-f0-90-80-80-is-valid", "F0 90 80 80", codePoint(0x10000), -1)
@@ -137,25 +137,25 @@ class Utf8SpecTable {
         dec("truncated-mid", "trunc-mid-e2-82-ascii", "E2 82 41", fffd(1) + "A", 0)
         dec("truncated-mid", "trunc-mid-f0-9f-ascii", "F0 9F 41", fffd(1) + "A", 0)
         dec("truncated-mid", "trunc-mid-f0-9f-98-ascii", "F0 9F 98 41", fffd(1) + "A", 0)
-        dec("truncated-mid", "trunc-mid-lead-lead", "E2 E2 82 AC", fffd(1) + "€", 0)
-        dec("truncated-mid", "trunc-mid-lead-valid-2byte", "E2 C3 A9", fffd(1) + "é", 0)
+        dec("truncated-mid", "trunc-mid-lead-lead", "E2 E2 82 AC", fffd(1) + "\u20AC", 0)
+        dec("truncated-mid", "trunc-mid-lead-valid-2byte", "E2 C3 A9", fffd(1) + "\u00E9", 0)
         dec("truncated-mid", "trunc-mid-f0-then-f0", "F0 9F F0 9F 98 80", fffd(1) + codePoint(0x1F600), 0)
-        dec("truncated-mid", "trunc-mid-after-valid", "C3 A9 E2 82 41", "é" + fffd(1) + "A", 2)
+        dec("truncated-mid", "trunc-mid-after-valid", "C3 A9 E2 82 41", "\u00E9" + fffd(1) + "A", 2)
 
         // stray continuation bytes
         dec("stray-continuation", "stray-first", "80 41", fffd(1) + "A", 0)
         dec("stray-continuation", "stray-after-ascii", "41 BF", "A" + fffd(1), 1)
-        dec("stray-continuation", "stray-after-complete", "C3 A9 A9", "é" + fffd(1), 2)
+        dec("stray-continuation", "stray-after-complete", "C3 A9 A9", "\u00E9" + fffd(1), 2)
         dec("stray-continuation", "stray-after-complete-4", "F0 9F 98 80 80", codePoint(0x1F600) + fffd(1), 4)
         dec("stray-continuation", "stray-run", "80 80 80 80", fffd(4), 0)
 
         // BOM: a decoder following RFC 3629 s6 leaves the BOM as U+FEFF (it may be ZWNBSP); strict accepts it
-        dec("bom", "bom-leading", "EF BB BF 41", "﻿A", -1)
-        dec("bom", "bom-alone", "EF BB BF", "﻿", -1)
-        dec("bom", "bom-mid-text", "41 EF BB BF 42", "A﻿B", -1)
+        dec("bom", "bom-leading", "EF BB BF 41", "\uFEFFA", -1)
+        dec("bom", "bom-alone", "EF BB BF", "\uFEFF", -1)
+        dec("bom", "bom-mid-text", "41 EF BB BF 42", "A\uFEFFB", -1)
         dec("bom", "bom-truncated", "EF BB", fffd(1), 0)
-        dec("bom", "bom-twice", "EF BB BF EF BB BF", "﻿﻿", -1)
-        both("bom", "bom-roundtrip", "﻿", "EF BB BF")
+        dec("bom", "bom-twice", "EF BB BF EF BB BF", "\uFEFF\uFEFF", -1)
+        both("bom", "bom-roundtrip", "\uFEFF", "EF BB BF")
         enc("bom", "bom-not-prepended", "A", "41")
         dec("bom", "bom-utf16-bytes-are-not-utf8", "FF FE 41 00", fffd(2) + "A\u0000", 0)
 
@@ -179,10 +179,10 @@ class Utf8SpecTable {
         dec("replacement-count", "count-truncated-then-c0", "E2 82 C0", fffd(2), 0)
 
         // strict vs lenient, offsets of the first ill-formed subsequence
-        dec("strict-vs-lenient", "offset-after-multibyte", "C3 A9 E2 82 AC FF", "é€" + fffd(1), 5)
+        dec("strict-vs-lenient", "offset-after-multibyte", "C3 A9 E2 82 AC FF", "\u00E9\u20AC" + fffd(1), 5)
         dec("strict-vs-lenient", "offset-of-truncated-lead", "41 42 E2 82", "AB" + fffd(1), 2)
         dec("strict-vs-lenient", "offset-first-of-two-errors", "41 80 42 FF", "A" + fffd(1) + "B" + fffd(1), 1)
-        dec("strict-vs-lenient", "offset-ed-a0", "C3 A9 ED A0 80", "é" + fffd(3), 2)
+        dec("strict-vs-lenient", "offset-ed-a0", "C3 A9 ED A0 80", "\u00E9" + fffd(3), 2)
         table.row("strict-checked-agree-on-empty", "strict-vs-lenient", "an empty window is well-formed", {
             forEachReadBuffer(ByteArray(0)) { label, b ->
                 assertEquals("", b.readText(0, Utf8.Strict), label)
@@ -207,7 +207,7 @@ class Utf8SpecTable {
         enc("encode-lone-surrogates", "lone-dfff", unit(0xDFFF), "EF BF BD", 0)
         enc("encode-lone-surrogates", "lone-d7ff-is-not-a-surrogate", unit(0xD7FF), "ED 9F BF")
         enc("encode-lone-surrogates", "lone-e000-is-not-a-surrogate", unit(0xE000), "EE 80 80")
-        enc("encode-lone-surrogates", "mixed-valid-and-lone", "é${hi}€${codePoint(0x1F600)}$lo", "C3 A9 EF BF BD E2 82 AC F0 9F 98 80 EF BF BD", 1)
+        enc("encode-lone-surrogates", "mixed-valid-and-lone", "\u00E9${hi}\u20AC${codePoint(0x1F600)}$lo", "C3 A9 EF BF BD E2 82 AC F0 9F 98 80 EF BF BD", 1)
 
         // sizes
         table.row("size-all-boundaries", "size", "size(text) is exact for each boundary code point and for the empty text", {

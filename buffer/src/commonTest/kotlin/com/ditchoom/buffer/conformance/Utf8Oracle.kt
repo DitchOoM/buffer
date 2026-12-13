@@ -27,7 +27,7 @@ object Utf8Oracle {
         var replacements = 0
 
         fun error(at: Int) {
-            sb.append('�')
+            sb.append('\uFFFD')
             replacements++
             if (first < 0) first = at
         }
