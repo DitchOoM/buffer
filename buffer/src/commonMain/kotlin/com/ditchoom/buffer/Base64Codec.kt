@@ -9,7 +9,9 @@ package com.ditchoom.buffer
 // run the whole transform in C (buf_base64_encode / buf_base64_decode), the same shape as hashRange/hex.
 //
 // Both the standard ('+' '/') and URL-safe ('-' '_') alphabets are supported. Decode is lenient: it
-// accepts either alphabet and tolerates missing padding, so it round-trips any encoder variant.
+// accepts either alphabet and tolerates missing padding, so it round-trips any encoder variant. It rejects what RFC 4648
+// s3.3 says MUST be rejected: a byte outside the alphabets, '=' anywhere but the end, padding that does not complete a
+// quantum, and a data run no input encodes to (length 1 mod 4).
 
 internal const val BASE64_STD_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 internal const val BASE64_URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -150,12 +152,48 @@ internal fun ReadBuffer.encodeBase64Common(
     }
 }
 
+/** The longest trailing run of '=' that can still be padding (RFC 4648 s4 allows one or two). */
+private const val MAX_PAD = 2
+
+/**
+ * Validates the shape of a Base64 string of [length] bytes read through [getByte] from [srcOffset] and returns the
+ * number of leading data characters (the length without its trailing '=' padding).
+ *
+ * RFC 4648 s3.3 requires a decoder to reject any character outside the alphabet, and '=' is outside the alphabet
+ * except as the trailing pad of the final quantum. So this rejects: three or more trailing '=', padding that does not
+ * complete a 4-character quantum (`Zg=`, `Zm9v=`), and a data run of length 1 mod 4 (no input encodes to it). A '='
+ * anywhere before the trailing run is left for the decode loop to reject as the non-alphabet character it is.
+ * Missing padding (`Zg`) stays accepted: RFC 4648 s3.2 lets an implementation omit it.
+ *
+ * @throws IllegalArgumentException if the shape is not that of a Base64 encoding.
+ */
+internal inline fun base64DataLength(
+    srcOffset: Int,
+    length: Int,
+    getByte: (Int) -> Byte,
+): Int {
+    var pads = 0
+    while (pads <= MAX_PAD && pads < length && (getByte(srcOffset + length - 1 - pads).toInt() and BufferConstants.BYTE_MASK) == BASE64_PAD) {
+        pads++
+    }
+    if (pads > MAX_PAD) throw IllegalArgumentException("invalid base64 padding: more than $MAX_PAD '=' at the end")
+    if (pads > 0 && length % CHARS_PER_GROUP != 0) {
+        throw IllegalArgumentException("invalid base64 padding: $length characters with trailing '=' is not a whole number of quanta")
+    }
+    val dataLength = length - pads
+    if (dataLength % CHARS_PER_GROUP == 1) {
+        throw IllegalArgumentException("invalid base64 length: $dataLength data characters cannot be the encoding of any input")
+    }
+    return dataLength
+}
+
 /**
  * Portable decode fallback: reads `length` Base64 ASCII source bytes via [getByte] and emits the decoded
- * bytes via [putByte]. Accepts both alphabets; stops at the first '=' padding. The caller has already
+ * bytes via [putByte]. Accepts both alphabets, and padding that is complete or absent. The caller has already
  * range-checked the source.
  *
- * @throws IllegalArgumentException if a source byte (before padding) is not a Base64 digit.
+ * @throws IllegalArgumentException if the shape is not a Base64 encoding (see [base64DataLength]) or a source byte is
+ *   not a Base64 digit.
  */
 internal inline fun decodeBase64Fallback(
     srcOffset: Int,
@@ -163,13 +201,13 @@ internal inline fun decodeBase64Fallback(
     getByte: (Int) -> Byte,
     putByte: (Byte) -> Unit,
 ) {
+    val dataLength = base64DataLength(srcOffset, length, getByte)
     var acc = 0
     var bits = 0
     var i = 0
-    while (i < length) {
+    while (i < dataLength) {
         val c = getByte(srcOffset + i).toInt() and BufferConstants.BYTE_MASK
         i++
-        if (c == BASE64_PAD) break
         val v = base64DecodeChar(c)
         if (v < 0) {
             throw IllegalArgumentException("invalid base64 character at index ${srcOffset + i - 1}")
@@ -216,7 +254,8 @@ fun ReadBuffer.encodeBase64Into(
  *
  * Accepts both alphabets and tolerates missing padding.
  *
- * @throws IllegalArgumentException if a byte (before padding) is not a Base64 digit.
+ * @throws IllegalArgumentException if a byte is not a Base64 digit, or the padding or length is malformed
+ *   (see [base64DataLength]): `Zg=`, `Zm9v=`, `Zg==Zg==`, `Z`.
  */
 fun ReadBuffer.decodeBase64Into(dest: WriteBuffer): WriteBuffer {
     val start = position()

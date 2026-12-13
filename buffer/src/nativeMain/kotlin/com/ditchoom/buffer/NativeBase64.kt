@@ -75,12 +75,18 @@ internal fun ReadBuffer.nativeDecodeBase64Into(
     length: Int,
 ) {
     val destNative = dest.nativeMemoryAccess
+    // The shape (trailing padding, length 1 mod 4) is validated in common code first, so C only ever sees the data run.
+    val dataLength = base64DataLength(offset, length) { getUnchecked(it) }
     // The exact decoded size is data-dependent (padding); the no-padding case is the upper bound.
-    if (destNative != null && base64DecodedMaxLength(length) <= dest.remaining()) {
+    if (destNative != null && base64DecodedMaxLength(dataLength) <= dest.remaining()) {
         val destPos = dest.position()
-        val produced = nativeBase64DecodeAddr(srcAddress + offset, destNative.nativeAddress + destPos, length)
+        val produced = nativeBase64DecodeAddr(srcAddress + offset, destNative.nativeAddress + destPos, dataLength)
         if (produced < 0) {
             throw IllegalArgumentException("invalid base64 character at index ${offset + (-produced - 1)}")
+        }
+        // C stops at a '=' (padding) it meets inside the data run: a short count means one sat before the end.
+        if (produced.toInt() != base64DecodedMaxLength(dataLength)) {
+            throw IllegalArgumentException("invalid base64 padding: '=' before the end of the data")
         }
         dest.position(destPos + produced.toInt())
     } else {

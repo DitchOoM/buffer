@@ -39,9 +39,23 @@ private class JvmStreamingStringDecoder(
             Charset.UTF32BigEndian -> Charsets.UTF_32BE
         }
 
+    // The JDK's UTF-8 decoder reports an encoded surrogate (ED A0..BF xx) and a few other ill-formed runs as ONE
+    // malformed region, and its UTF-16 decoders report a high surrogate together with the unit after it, so their own
+    // REPLACE emits one U+FFFD (and swallows a good unit) where the Unicode "maximal subpart" rule, the WHATWG decoders,
+    // readText and every other platform emit one per ill-formed subsequence. For those charsets + REPLACE the decoder
+    // therefore reports and this class substitutes, measuring each ill-formed subsequence itself.
+    private val substituteUtf8 =
+        config.charset == Charset.UTF8 && config.onMalformedInput == DecoderErrorAction.REPLACE
+
+    private val substituteUtf16 =
+        (config.charset == Charset.UTF16 || config.charset == Charset.UTF16BigEndian || config.charset == Charset.UTF16LittleEndian) &&
+            config.onMalformedInput == DecoderErrorAction.REPLACE
+
+    private val substituteMalformed = substituteUtf8 || substituteUtf16
+
     private val decoder: CharsetDecoder =
         javaCharset.newDecoder().apply {
-            onMalformedInput(config.onMalformedInput.toCodingErrorAction())
+            onMalformedInput(if (substituteMalformed) CodingErrorAction.REPORT else config.onMalformedInput.toCodingErrorAction())
             onUnmappableCharacter(config.onUnmappableCharacter.toCodingErrorAction())
         }
 
@@ -84,6 +98,10 @@ private class JvmStreamingStringDecoder(
                 val count = charBuffer.remaining()
                 destination.append(charBuffer)
                 totalChars += count
+            }
+            if (substituteMalformed && result.isMalformed) {
+                totalChars += substituteIllFormed(byteBuffer, result.length(), destination)
+                continue
             }
 
             when {
@@ -208,18 +226,25 @@ private class JvmStreamingStringDecoder(
             val byteBuffer = cb
             pendingCount = 0
 
-            charBuffer.clear()
-            val result = decoder.decode(byteBuffer, charBuffer, true)
+            while (true) {
+                charBuffer.clear()
+                val result = decoder.decode(byteBuffer, charBuffer, true)
 
-            charBuffer.flip()
-            if (charBuffer.hasRemaining()) {
-                val count = charBuffer.remaining()
-                destination.append(charBuffer)
-                totalChars += count
-            }
+                charBuffer.flip()
+                if (charBuffer.hasRemaining()) {
+                    val count = charBuffer.remaining()
+                    destination.append(charBuffer)
+                    totalChars += count
+                }
 
-            if (result.isMalformed || result.isUnmappable) {
-                handleCoderResult(result, -1)
+                if (substituteMalformed && result.isMalformed) {
+                    totalChars += substituteIllFormed(byteBuffer, result.length(), destination)
+                    continue
+                }
+                if (result.isMalformed || result.isUnmappable) {
+                    handleCoderResult(result, -1)
+                }
+                if (!result.isOverflow) break
             }
         } else {
             // Signal end of input with empty buffer
@@ -260,6 +285,59 @@ private class JvmStreamingStringDecoder(
 
     override fun close() {
         // Nothing to close - decoder and charBuffer are managed by GC
+    }
+
+    /**
+     * Writes one U+FFFD for the ill-formed subsequence at [bytes]'s position and steps past it. Returns 1.
+     * UTF-8: per the Unicode standard (3.9, "maximal subpart") the subsequence is the longest prefix that is the start
+     * of some well-formed sequence, and at least one byte. UTF-16: one code unit (the JDK's [reported] length of 2 for
+     * a high surrogate includes the unit after it, which is good); an odd trailing byte is one byte.
+     */
+    private fun substituteIllFormed(
+        bytes: ByteBuffer,
+        reported: Int,
+        destination: Appendable,
+    ): Int {
+        destination.append('\uFFFD')
+        val at = bytes.position()
+        val skip = if (substituteUtf8) illFormedSubpartLength(bytes, at) else minOf(reported, 2)
+        (bytes as java.nio.Buffer).position(at + skip)
+        return 1
+    }
+
+    /** Length of the maximal prefix of a well-formed sequence starting at [at]; 1 when the lead byte itself is invalid. */
+    @Suppress("MagicNumber", "ReturnCount")
+    private fun illFormedSubpartLength(
+        bytes: ByteBuffer,
+        at: Int,
+    ): Int {
+        val lead = bytes.get(at).toInt() and Utf8Wire.BYTE_MASK
+        val continuations: Int
+        var lower = Utf8Wire.CONTINUATION_MARKER
+        var upper = 0xBF
+        when (lead) {
+            in 0xC2..0xDF -> continuations = 1
+            in 0xE0..0xEF -> {
+                continuations = 2
+                if (lead == 0xE0) lower = 0xA0
+                if (lead == 0xED) upper = 0x9F
+            }
+            in 0xF0..0xF4 -> {
+                continuations = 3
+                if (lead == 0xF0) lower = 0x90
+                if (lead == 0xF4) upper = 0x8F
+            }
+            else -> return 1
+        }
+        var length = 1
+        while (length <= continuations && at + length < bytes.limit()) {
+            val b = bytes.get(at + length).toInt() and Utf8Wire.BYTE_MASK
+            if (b < lower || b > upper) break
+            lower = Utf8Wire.CONTINUATION_MARKER
+            upper = 0xBF
+            length++
+        }
+        return length
     }
 
     private fun handleCoderResult(

@@ -116,7 +116,8 @@ fun ReadBuffer.encodeBase64Into(
  * @param dest destination buffer that receives the decoded bytes
  * @param offset absolute index of the first source Base64 byte
  * @param length number of source Base64 bytes
- * @throws IllegalArgumentException if a source byte (before padding) is not a Base64 digit.
+ * @throws IllegalArgumentException if a source byte is not a Base64 digit, or the padding or length is malformed
+ *   (`Zg=`, `Zm9v=`, `Zg==Zg==`, `Z`): RFC 4648 s3.3 requires those to be rejected.
  */
 fun ReadBuffer.decodeBase64Into(
     dest: WriteBuffer,
