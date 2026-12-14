@@ -51,6 +51,14 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * A request of at most one run gets a run (capacity 64 KiB, which is above the 2 KiB floor by construction). A
  * larger request gets a standalone native buffer from the slab factory, which goes straight back to it on release
  * and is not pooled: the io pool is for reads and writes of one run.
+ *
+ * ## Small runs
+ *
+ * A value that is held (a message queued for a retransmit) and is far smaller than a run would pin 64 KiB. The pool
+ * keeps four small classes (256 B, 1 KiB, 4 KiB, 16 KiB), each its own set of slabs of 16 runs made by this same
+ * class: [takeSmall] hands out the smallest that fits, and [release] routes a small run home from any holder. They
+ * have no stripes, are not announced to a [SlabHook] (a transport sees their bytes as foreign memory), and are
+ * trimmed with the pool. [ChainedWriteBuffer] uses them to compact a held value at seal.
  */
 @OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 internal class IoBufferPool(

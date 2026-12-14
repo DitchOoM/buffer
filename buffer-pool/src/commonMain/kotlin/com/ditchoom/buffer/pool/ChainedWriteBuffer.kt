@@ -732,10 +732,26 @@ class ChainedWriteBuffer(
             openSegment(discardLink, 0)
             return
         }
-        val chunk = pool.acquireLink(MIN_LINK_BYTES)
+        val chunk =
+            (if (links.isEmpty() && firstLinkBytes > 0) (pool as? IoBufferPool)?.takeSmall(firstLinkBytes) else null)
+                ?: pool.acquireLink(MIN_LINK_BYTES)
         addLink(chunk, isBorrowed = false)
         useChunk(chunk, links.size - 1, 0)
         openSegment(links.size - 1, 0)
+    }
+
+    // The size the next value is expected to have, for its first link; cleared when the value ends.
+    private var firstLinkBytes = 0
+
+    /**
+     * Says the next value is expected to be [bytes] long (a codec's exact or maximum size). On `BufferPool.io` the first
+     * link is then the smallest small-class run that holds it (256 B to 16 KiB), so a held value of that size pins
+     * about its own size and not a 64 KiB run, with no copy. A value that turns out longer simply continues in full runs.
+     * The hint is for one value: sealing or releasing the chain clears it.
+     */
+    @InternalBufferApi
+    fun expectBytes(bytes: Int) {
+        firstLinkBytes = bytes
     }
 
     // Makes [chunk] (link [index]) the tail and points the cursor at [at] in it.
@@ -851,6 +867,7 @@ class ChainedWriteBuffer(
         segments = 0
         closedBytes = 0
         depth = 0
+        firstLinkBytes = 0
     }
 
     /**
