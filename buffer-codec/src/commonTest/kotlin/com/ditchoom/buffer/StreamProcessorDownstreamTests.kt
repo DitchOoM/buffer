@@ -4,6 +4,7 @@ import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.EndOfStreamException
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

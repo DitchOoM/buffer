@@ -12,6 +12,7 @@ import com.ditchoom.buffer.pool.openSegmentCount
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
 import com.ditchoom.buffer.toReadBuffer
 import com.ditchoom.buffer.writeBytes

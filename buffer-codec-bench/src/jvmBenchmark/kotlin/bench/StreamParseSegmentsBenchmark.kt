@@ -6,8 +6,12 @@ import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.handleOf
+import com.ditchoom.buffer.pool.segmentsRunBytes
+import com.ditchoom.buffer.pool.segmentsRunSlice
+import com.ditchoom.buffer.pool.segmentsRunTotal
 import com.ditchoom.buffer.stream.StreamProcessor
-import com.ditchoom.buffer.stream.appendRunsAsChunks
+import com.ditchoom.buffer.stream.append
 import org.openjdk.jmh.annotations.Benchmark
 import org.openjdk.jmh.annotations.BenchmarkMode
 import org.openjdk.jmh.annotations.Fork
@@ -64,6 +68,21 @@ open class StreamParseSegmentsBenchmark {
         return sum
     }
 
+    /** The old way in: each run handed in as a ReadBuffer that holds its run, one chunk per run. */
+    private fun appendRunsAsChunks(segments: ByteSegments) {
+        val handle = handleOf(segments.giveAway())
+        val runs = segmentsRunTotal(handle)
+        try {
+            var run = 0
+            while (run < runs) {
+                stream.append(segmentsRunSlice(handle, run, 0, segmentsRunBytes(handle, run)))
+                run++
+            }
+        } finally {
+            byteSegmentsOf(handle).close()
+        }
+    }
+
     @Benchmark
     fun segmentsOwned(): Int {
         stream.append(sealFrames())
@@ -72,7 +91,7 @@ open class StreamParseSegmentsBenchmark {
 
     @Benchmark
     fun runsAsChunks(): Int {
-        stream.appendRunsAsChunks(sealFrames())
+        appendRunsAsChunks(sealFrames())
         return parse()
     }
 }

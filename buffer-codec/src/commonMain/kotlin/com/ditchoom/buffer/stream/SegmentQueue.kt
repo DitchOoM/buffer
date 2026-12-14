@@ -9,24 +9,18 @@ import com.ditchoom.buffer.pool.segmentsRunTotal
 import com.ditchoom.buffer.pool.segmentsRunWindow
 
 /**
- * The [com.ditchoom.buffer.pool.ByteSegments] a [DefaultStreamProcessor] holds, next to its chunk deque, and where the
- * stream reads from each. Made of arrays that grow and are reused, so appending and reading allocate nothing.
+ * The [com.ditchoom.buffer.pool.ByteSegments] a [DefaultStreamProcessor] holds, and where the stream reads from each.
+ * Made of arrays that grow and are reused, so appending and reading allocate nothing. A plain chunk is a handle of one
+ * run, so every appended byte is held the same way.
  *
- * The stream is a list of groups in arrival order: a chunk (in the processor's deque) or a segments handle (in the
- * ring here). [order] says which, but only while a handle is held; with none, every group is a chunk and [order] is
- * empty, which is the case the processor reads exactly as it did before segments existed.
- *
- * The head group's cursor is the run being read ([runIdx]) and how far into it ([runOff]). A run is read through one
- * re-pointed window; the run goes back to its pool as the cursor passes it.
+ * The stream is a ring of handles in arrival order. The head handle's cursor is the run being read ([runIdx]) and how
+ * far into it ([runOff]). A run is read through one re-pointed window; the run goes back to its pool as the cursor
+ * passes it.
  *
  * Single-threaded, like the processor.
  */
 @OptIn(InternalBufferApi::class)
-internal class SegmentQueue(
-    private val chunks: ArrayDeque<ReadBuffer>,
-) {
-    // true = a segments handle, false = a chunk. Empty while no handle is held.
-    private val order = ArrayDeque<Boolean>()
+internal class SegmentQueue {
     private var handles = LongArray(INITIAL)
     private var first = 0
 
@@ -38,9 +32,6 @@ internal class SegmentQueue(
     private var runOff = 0
     private var headRuns = 0
     private var headRunLen = 0
-
-    /** Whether the stream's next byte is in a run of a held handle (not in a chunk). */
-    fun headIsRun(): Boolean = count != 0 && order.first()
 
     /** Bytes left in the head run. */
     fun headRunRemaining(): Int = headRunLen - runOff
@@ -55,26 +46,12 @@ internal class SegmentQueue(
 
     fun headRunOffset(): Int = runOff
 
-    /** A chunk was appended: it goes after everything held. */
-    fun chunkAppended() {
-        if (count != 0) order.addLast(false)
-    }
-
     /** [handle], which holds at least one run, goes after everything held. */
     fun append(handle: Long) {
-        if (count == 0) repeat(chunks.size) { order.addLast(false) }
         if (count == handles.size) grow()
         handles[(first + count) and (handles.size - 1)] = handle
         count++
-        order.addLast(true)
-        if (order.size == 1) arm()
-    }
-
-    /** The head chunk was taken out of the deque. */
-    fun chunkPopped() {
-        if (count == 0) return
-        order.removeFirst()
-        arm()
+        if (count == 1) arm()
     }
 
     /** [n] bytes of the head run were read; the run goes back when it is used up. */
@@ -91,8 +68,7 @@ internal class SegmentQueue(
         }
         first = (first + 1) and (handles.size - 1)
         count--
-        if (count == 0) order.clear() else order.removeFirst()
-        arm()
+        if (count != 0) arm()
     }
 
     /** Gives back every handle still held (a run partly read included). */
@@ -102,15 +78,12 @@ internal class SegmentQueue(
             first = (first + 1) and (handles.size - 1)
             count--
         }
-        order.clear()
         runIdx = 0
         runOff = 0
     }
 
     // ---- reading across groups, from the head, without consuming
 
-    private var wGroup = 0
-    private var wChunk = 0
     private var wHandle = 0
     private var wRun = 0
     private var wHead = true
@@ -119,37 +92,22 @@ internal class SegmentQueue(
     var walkIn = 0
         private set
 
-    /** Starts a walk at the head group. Needs [count] > 0. */
+    /** Starts a walk at the head handle's cursor. Needs [count] > 0. */
     fun walkStart() {
-        wGroup = 0
-        wChunk = 0
         wHandle = 0
-        wRun = if (order.first()) runIdx else 0
+        wRun = runIdx
         wHead = true
     }
 
-    /** The piece the walk is at: a chunk, or a run's unread bytes. */
-    fun walkView(): ReadBuffer =
-        if (order[wGroup]) {
-            segmentsRunWindow(handleAt(wHandle), wRun, if (wHead) runOff else 0)
-        } else {
-            chunks[wChunk]
-        }
-
-    fun walkIsRun(): Boolean = order[wGroup]
+    /** The run the walk is at: its unread bytes. */
+    fun walkView(): ReadBuffer = segmentsRunWindow(handleAt(wHandle), wRun, if (wHead) runOff else 0)
 
     fun walkNext() {
         wHead = false
-        if (order[wGroup]) {
-            wRun++
-            if (wRun == segmentsRunTotal(handleAt(wHandle))) {
-                wHandle++
-                wGroup++
-                wRun = 0
-            }
-        } else {
-            wChunk++
-            wGroup++
+        wRun++
+        if (wRun == segmentsRunTotal(handleAt(wHandle))) {
+            wHandle++
+            wRun = 0
         }
     }
 
@@ -160,7 +118,7 @@ internal class SegmentQueue(
 
     fun walkRunStart(): Int = if (wHead) runOff else 0
 
-    /** Walks to the piece holding the stream's byte [offset] (which must exist); [walkIn] is its place in the piece. */
+    /** Walks to the run holding the stream's byte [offset] (which must exist); [walkIn] is its place in the piece. */
     fun walkTo(offset: Int): ReadBuffer {
         walkStart()
         var left = offset
@@ -178,9 +136,8 @@ internal class SegmentQueue(
 
     private fun handleAt(i: Int): Long = handles[(first + i) and (handles.size - 1)]
 
-    /** The head group changed: when it is a handle, its cursor starts at its first run. */
+    /** The head handle changed: its cursor starts at its first run. */
     private fun arm() {
-        if (order.isEmpty() || !order.first()) return
         val handle = handleAt(0)
         runIdx = 0
         runOff = 0
