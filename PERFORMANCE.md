@@ -268,6 +268,26 @@ Rejected, with numbers:
 - Compaction into heap buffers: 4 KiB went 103 -> 444 ns and allocated per value, which broke the 0-alloc gates.
 - Compaction below 16 KiB: 16 KiB held rows 2.2x slower (316.8 vs 142.3 send-at-once) for a copy that saves 48 KiB; 4 KiB is the chosen threshold.
 
+## `StreamProcessor.append(ByteSegments)` (B3, 2026-12-14)
+
+`StreamParseChunksBenchmark` and `StreamParseSegmentsBenchmark` (`:buffer-codec-bench`): 16 frames of a 4-byte length and 100 body bytes appended, then parsed with `peekInt`, `skip` and `readBufferScoped`. alien (24 cores, shared with other runs), JDK 21, JMH `-f 3 -wi 3 -i 5 -prof gc`, pinned to cores 18-21, old and new interleaved in rounds (order swapped each round); the numbers are the median of the rounds.
+
+Chunks appended as `ReadBuffer`s (the path that exists before and after B3), old = `a3c76e18`, new = `a07/stream-segments`:
+
+| Frames | old ns/op | new ns/op | B/op old / new |
+|---|---|---|---|
+| inside one 4096-byte chunk (5 rounds) | 408 | 386 | 3360 / 3360 |
+| straddling 48-byte chunks (5 rounds) | 787 | 786 | 0 / 0 |
+
+Same bytes sealed into runs of a pool, appended as owned segments (new) against the old way, every run handed in as a `ReadBuffer` that holds its run (`appendRunsAsChunks`, the default body); the seal is in both sides (3 rounds):
+
+| Frames | as chunks ns/op | owned segments ns/op | B/op chunks / segments |
+|---|---|---|---|
+| inside one 4096-byte run | 1188 | 1063 (-11%) | 3624 / 0 |
+| straddling 48-byte runs | 5571 | 4361 (-22%) | 10320 / 0 |
+
+The 3360 B/op of the chunk rows is the slice `readBufferScoped` makes of a partly read chunk; a run is read through the processor's own window, so the segments rows allocate nothing. A frame that straddles runs is copied once into a raw pool buffer (no handle); that path also dropped from 384 B/op to 0 for chunks.
+
 ## Running Benchmarks
 
 ### kotlinx-benchmark (JVM, JS, WasmJS, Native)
