@@ -1,11 +1,14 @@
 package com.ditchoom.buffer.benchmark
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeString
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -27,7 +30,7 @@ import kotlinx.benchmark.State
 @OutputTimeUnit(BenchmarkTimeUnit.SECONDS)
 open class TextReadSizesBenchmark {
     @Param("16", "256", "4096", "65536")
-    var bytes: Int = 16
+    var size: Int = 16
 
     @Param("ascii", "mixed")
     var kind: String = "ascii"
@@ -41,7 +44,7 @@ open class TextReadSizesBenchmark {
     fun setup() {
         val text =
             if (kind == "ascii") {
-                CharArray(bytes) { (32 + it % 95).toChar() }.concatToString()
+                CharArray(size) { (32 + it % 95).toChar() }.concatToString()
             } else {
                 val sb = StringBuilder()
                 // 2, 3, 2 and 3 byte characters: 10 bytes per 4 chars, trimmed to the budget
@@ -51,14 +54,14 @@ open class TextReadSizesBenchmark {
                 while (true) {
                     val c = pattern[i++ % 4]
                     val n = if (c.code < 0x800) 2 else 3
-                    if (used + n > bytes) break
+                    if (used + n > size) break
                     sb.append(c)
                     used += n
                 }
                 sb.toString()
             }
-        source = BufferFactory.Default.allocate(bytes + 8)
-        source.writeString(text, Charset.UTF8)
+        source = BufferFactory.Default.allocate((size + 8).bytes)
+        source.writeString(text)
         length = source.position()
         source.resetForRead()
         decoder = StreamingStringDecoder()
@@ -73,7 +76,7 @@ open class TextReadSizesBenchmark {
     @Benchmark
     fun readStringUtf8(): String {
         source.position(0)
-        return source.readString(length, Charset.UTF8)
+        return source.readString(length)
     }
 
     @Benchmark

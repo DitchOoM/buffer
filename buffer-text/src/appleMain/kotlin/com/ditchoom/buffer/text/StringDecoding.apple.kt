@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.text
 
-import com.ditchoom.buffer.CharacterCodingException
 import com.ditchoom.buffer.Charset
 
 // Raw NSStringEncoding values (platform-agnostic, same numeric value everywhere)

@@ -1,11 +1,15 @@
 package com.ditchoom.buffer.benchmark
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -20,7 +24,7 @@ import kotlinx.benchmark.Warmup
 /**
  * Text decode/encode matrix measured with the JVM String.charAt profile POLLUTED: [pollute] runs a UTF-16 String
  * charAt loop before anything else, as every real application has (a lone Latin-1 profile flatters text loops).
- * Rows: readText Lenient and Strict, ISO-8859-1 / ASCII readString, streaming decode, writeText, each over
+ * Rows: readText Lenient and Strict, UTF-8 readString, streaming decode, writeText, each over
  * ASCII-only / mixed 2-3-byte / CJK / emoji at 16, 1024 and 65536 chars.
  *
  *   ./gradlew :buffer:jvmBenchmark -PbenchmarkConfig=conformance
@@ -32,7 +36,6 @@ import kotlinx.benchmark.Warmup
 @OutputTimeUnit(BenchmarkTimeUnit.SECONDS)
 open class ConformanceTextBenchmark {
     private lateinit var sources: Array<Source>
-    private lateinit var latin1: Array<Source>
     private lateinit var texts: Array<String>
     private lateinit var sink: PlatformBuffer
     private lateinit var decoder: StreamingStringDecoder
@@ -43,9 +46,8 @@ open class ConformanceTextBenchmark {
         sink0 = pollute()
         val kinds = arrayOf(ASCII, MIXED, CJK, EMOJI)
         texts = Array(kinds.size * SIZES.size) { build(kinds[it / SIZES.size], SIZES[it % SIZES.size]) }
-        sources = Array(texts.size) { source(texts[it], Charset.UTF8) }
-        latin1 = Array(SIZES.size) { source(build(ASCII, SIZES[it]), Charset.UTF8) }
-        sink = BufferFactory.Default.allocate(SIZES[2] * 4 + 16)
+        sources = Array(texts.size) { source(texts[it]) }
+        sink = BufferFactory.Default.allocate((SIZES[2] * 4 + 16).bytes)
         decoder = StreamingStringDecoder()
     }
 
@@ -73,14 +75,10 @@ open class ConformanceTextBenchmark {
         return sink.position()
     }
 
-    private fun rs(
-        a: Array<Source>,
-        i: Int,
-        cs: Charset,
-    ): String {
-        val s = a[i]
+    private fun readUtf8(i: Int): String {
+        val s = sources[i]
         s.buffer.position(0)
-        return s.buffer.readString(s.length, cs)
+        return s.buffer.readString(s.length)
     }
 
     // index = kind * 3 + size (0=16, 1=1K, 2=64K)
@@ -142,15 +140,11 @@ open class ConformanceTextBenchmark {
 
     @Benchmark fun streamEmoji64k(): Int = stream(11)
 
-    @Benchmark fun latin1Read16(): String = rs(latin1, 0, Charset.ISOLatin1)
+    @Benchmark fun strRead16(): String = readUtf8(3)
 
-    @Benchmark fun latin1Read1k(): String = rs(latin1, 1, Charset.ISOLatin1)
+    @Benchmark fun strRead1k(): String = readUtf8(4)
 
-    @Benchmark fun latin1Read64k(): String = rs(latin1, 2, Charset.ISOLatin1)
-
-    @Benchmark fun asciiRead1k(): String = rs(latin1, 1, Charset.ASCII)
-
-    @Benchmark fun asciiRead64k(): String = rs(latin1, 2, Charset.ASCII)
+    @Benchmark fun strRead64k(): String = readUtf8(5)
 
     @Benchmark fun encAscii16(): Int = write(0)
 
@@ -215,12 +209,9 @@ open class ConformanceTextBenchmark {
             }
         }
 
-        private fun source(
-            text: String,
-            charset: Charset,
-        ): Source {
-            val b = BufferFactory.Default.allocate(text.length * 4 + 8)
-            b.writeString(text, charset)
+        private fun source(text: String): Source {
+            val b = BufferFactory.Default.allocate((text.length * 4 + 8).bytes)
+            b.writeString(text)
             val n = b.position()
             b.resetForRead()
             return Source(b, n)
