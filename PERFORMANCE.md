@@ -449,6 +449,56 @@ Zero-allocation gates (`IoBufferPoolAllocationTest`, fewest bytes of 8 rounds, `
 is 0 B on a private pool and on `BufferPool.io`, 64 runs out and back is 0 B, and the handle path costs exactly what
 `LockFreeBufferPool`'s costs (the `PooledBuffer`).
 
+## `ByteSegments`, held-value memory and the seal cost (B2, 2026-12-14)
+
+alien, JDK 21 FFM tier, pinned with taskset, old and new interleaved, `-f 3 -wi 3 -i 5`, median ns/op (old/new, above 1.00x = new faster).
+Old = the B1 base (`EncodeLinks`, 8 KiB links, `seal()`); new = `ByteSegments`, `BufferPool.io`, no `EncodeLinks`.
+
+### EncodeGatherBenchmark
+
+| bytes | encodeAndGather old / new | ratio | encodeOwnedAndGather old / new | ratio |
+|---|---|---|---|---|
+| 64 | 88.2 / 97.1 | 0.91x | 84.3 / 134.4 | 0.63x |
+| 512 | 173.4 / 180.9 | 0.96x | 175.0 / 229.9 | 0.76x |
+| 1 KiB | 263.9 / 267.0 | 0.99x | 271.8 / 283.6 | 0.96x |
+| 4 KiB | 812.8 / 847.2 | 0.96x | 827.7 / 831.6 | 1.00x |
+| 16 KiB | 3315 / 3075 | 1.08x | 3182 / 3112 | 1.02x |
+| 64 KiB | 36150 / 13600 | 2.66x | 36230 / 13020 | 2.78x |
+| 1 MiB | 345400 / 197000 | 1.75x | 353100 / 197000 | 1.79x |
+
+B/op: encodeAndGather 344 -> 0 (64 B to 4 KiB), 568 -> 0 (16 KiB), 1913 -> 0 (64 KiB), 54864 -> 1 (1 MiB); encodeOwnedAndGather 0 -> 0, 24100 -> 1 at 1 MiB.
+
+Not held (hold or improve): 64 KiB and above are 1.7x to 2.8x faster, 16 KiB is faster, 1 KiB to 4 KiB is within noise.
+Not met: 64 B / 512 B `encodeAndGather` are 4 to 9 ns slower (segment table slot and link pops), and **`encodeOwnedAndGather` at 64 B / 512 B is 50 ns slower**: a held value of 4 KiB or less is copied once at seal into a small-class run, so it pins about its own size instead of a 64 KiB run. That cost is the price of the owner's memory bound; it is not free. Sizes the codec can state exactly start in the small run with no copy (`expectBytes`), but text sized only "at least" still pays the copy (measured 130 ns at 64 B with the hint, so the hint alone does not close it).
+
+### ChainMqttBenchmark / ChainPrefixSendBenchmark (seal cost)
+
+`ChainMqtt.chain` / `chainPrependedSegment` 47-51 -> 84-89 ns (0.56x): the benchmark now seals into a `ByteSegments` handle, reads its runs and closes it, where the old one read the chain's links in place. The 37 ns is one slot pop, one link pop per run and their pushes (stamped CAS on four free lists), 0 B/op. Unresolved: closing it needs a per-thread slot cache or a cheaper slot layout, left for B3/B4. `ChainMqtt.copy` / `exact` and `ChainPrefixSend` rows hold (0.86x-1.12x; the 20 B and 200 B `headroom` rows are 10-14% slower, the 2 KiB rows 8-12% faster).
+
+### Retained memory: 10,000 held messages
+
+| payload | 8 KiB links (old EncodeLinks) | io, no compaction | io, compact below 4 KiB (chosen) |
+|---|---|---|---|
+| 64 B | 8192 B each | 65536 B each | 256 B each |
+| 512 B | 8192 B each | 65536 B each | 1024 B each |
+| 4 KiB | 8192 B each | 65536 B each | 4096 B each |
+| 16 KiB | 16384 B | 65536 B each | 65536 B each (above the threshold, not copied) |
+
+Throughput of the mechanism alone (`ChainCompactBenchmark`, send-at-once / held-then-closed, ns/op):
+
+| bytes | 8 KiB links | io, none | io, compact < 4 KiB | io, compact < 16 KiB |
+|---|---|---|---|---|
+| 64 | 70.7 / 76.7 | 73.3 / 80.8 | 94.5 / 106.6 | 93.5 / 104.6 |
+| 512 | 74.0 / 83.3 | 75.4 / 81.3 | 108.5 / 126.1 | 101.5 / 111.1 |
+| 4096 | 110.7 / 127.5 | 87.5 / 114.4 | 130.7 / 161.2 | 128.7 / 159.9 |
+| 16384 | 253.5 / 504.4 | 143.8 / 404.2 | 142.3 / 408.9 | 316.8 / 521.4 |
+
+Rejected, with numbers:
+- 8 KiB links (`EncodeLinks`): bounds a held 64 B value at 8 KiB (32x its size) and is 1.7x to 2.8x slower at 64 KiB and above.
+- `BufferPool.io` with no compaction: fastest small path but a held 64 B value pins a 64 KiB run (1000x); 10,000 messages hold 640 MiB.
+- Compaction into heap buffers: 4 KiB went 103 -> 444 ns and allocated per value, which broke the 0-alloc gates.
+- Compaction below 16 KiB: 16 KiB held rows 2.2x slower (316.8 vs 142.3 send-at-once) for a copy that saves 48 KiB; 4 KiB is the chosen threshold.
+
 ## Running Benchmarks
 
 ### kotlinx-benchmark (JVM, JS, WasmJS, Native)

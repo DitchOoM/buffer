@@ -162,6 +162,16 @@ runs to their pool. A stale handle throws `SegmentsGone`. A fresh `ChainedWriteB
 | `sealed.copyTo(...)`, `runCount`, `endValue` | removed; copy with `forEachRun`, count with `ByteSegments.runCountOf()` |
 | `ChainStateException.SealedChain` / `NotSealed` / `SealedTooLarge`, `Phase.Sealed` | removed: the chain never stays sealed |
 | `encoder.encodeToChain(value)` : `EncodedChain` | `encoder.encodeToSegments(value)` : `ByteSegments` |
+| `BufferPool.clear()` (tests, bridges) | `BufferPool.trim()` |
+
+Every encode now draws its links from `BufferPool.io` (64 KiB native runs), not from a private pool of 8 KiB links, so
+a transport can hand the runs to the OS as they are. A value that is **held**, which is what `encodeOwned` and
+`prepare` return (a retransmit queue, for one), is copied once at seal when it is 4 KiB or less
+(`HELD_COMPACT_BELOW`): it moves into the smallest of four small classes of `BufferPool.io` (256 B, 1 KiB, 4 KiB,
+16 KiB; a `ChainedWriteBuffer` built with a larger `compactBelow` reaches the bigger ones) and the 64 KiB run goes back
+at once, so a held value costs at most four times its size instead of a whole run. `encodeToSegments` is for a value
+that is sent at once and does not compact. Code that counted 8 KiB links should count bytes or runs (`ByteSegments.retainedBytesOf()`,
+`runCountOf()`).
 
 ### Codec Gradle plugin id
 
