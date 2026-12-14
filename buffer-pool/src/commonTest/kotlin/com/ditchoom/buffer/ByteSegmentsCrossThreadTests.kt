@@ -102,6 +102,42 @@ class ByteSegmentsCrossThreadTests {
             assertEquals(baseline, openSegmentCount())
         }
 
+    /** A buffer that runs [onFirstTouch] when the segments first re-point it: the instant a close from elsewhere would land. */
+    private class TouchedBuffer(
+        private val inner: PlatformBuffer,
+        private val onFirstTouch: () -> Unit,
+    ) : PlatformBuffer by inner {
+        private var touched = false
+
+        override fun setLimit(limit: Int) {
+            if (!touched) {
+                touched = true
+                onFirstTouch()
+            }
+            inner.setLimit(limit)
+        }
+    }
+
+    @Test
+    fun aCloseThatLandsWhileARunIsBeingLentRefusesTheViewAndReleasesOnce() {
+        val releases = AtomicInt(0)
+        val inner = BufferFactory.managed().allocate(8.bytes)
+        repeat(8) { inner.writeByte(it.toByte()) }
+        inner.resetForRead()
+        var segments: ByteSegments? = null
+        val buffer = TouchedBuffer(inner) { segments!!.close() }
+        val handle = SegmentTable.begin()
+        val slot = SegmentTable.slotOf(handle)
+        slot.run(slot.link(buffer, RunKind.Foreign(ForeignRelease { releases.fetchAndAdd(1) })), 0, 8)
+        segments = byteSegmentsOf(handle)
+        // The close lands between the check that the handle is open and the write that re-points the run.
+        assertFailsWith<SegmentsGone> { segments.forEachRun { } }
+        assertEquals(1, releases.load())
+        assertFailsWith<SegmentsGone> { segments.forEachRun { } }
+        segments.close()
+        assertEquals(1, releases.load())
+    }
+
     @Test
     fun aValueSharedAcrossThreadsGoesBackOnceAfterTheLastClose() =
         runTest {
