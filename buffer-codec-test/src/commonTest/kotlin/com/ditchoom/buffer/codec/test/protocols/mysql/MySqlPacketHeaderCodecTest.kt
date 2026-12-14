@@ -99,7 +99,7 @@ class MySqlPacketHeaderCodecTest {
             assertEquals(PeekOutcome.Complete(4), MySqlPacketHeaderCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

@@ -145,7 +145,7 @@ class MqttV5ConnAckCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

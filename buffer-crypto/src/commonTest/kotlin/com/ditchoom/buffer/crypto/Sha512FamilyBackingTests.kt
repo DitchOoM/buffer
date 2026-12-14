@@ -31,7 +31,7 @@ class Sha512FamilyBackingTests {
                 assertEquals(abc512, out.toHex(), "sha512 input=$ik dest=$dk")
             }
         }
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -42,6 +42,6 @@ class Sha512FamilyBackingTests {
             val message = CryptoBackings.place(Backing.DIRECT, ascii("what do ya want for nothing?"), pool)
             assertEquals(jefe512, hmacSha512(key, message).toHex(), "hmac key=$keyKind")
         }
-        pool.clear()
+        pool.trim()
     }
 }

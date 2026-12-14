@@ -240,7 +240,7 @@ class Http3FcFrameCodecTest {
             assertEquals(PeekOutcome.Complete(wire.size), Http3FcFrameCodec.peekOutcome(stream), "fully buffered")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

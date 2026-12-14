@@ -81,8 +81,8 @@ class BufferPoolSafetyTests {
         }
 
         pool1.release(buffer)
-        pool1.clear()
-        pool2.clear()
+        pool1.trim()
+        pool2.trim()
     }
 
     /**
@@ -120,8 +120,8 @@ class BufferPoolSafetyTests {
         // A normal free of a buffer acquired from `outer` must not raise a cross-pool error.
         buffer.freeNativeMemory()
 
-        outer.clear()
-        inner.clear()
+        outer.trim()
+        inner.trim()
     }
 
     /**
@@ -146,8 +146,8 @@ class BufferPoolSafetyTests {
         // The buffer went back to the inner pool, so inner can hand it out again.
         assertTrue(inner.stats().currentPoolSize >= 1)
 
-        outer.clear()
-        inner.clear()
+        outer.trim()
+        inner.trim()
     }
 
     // ============================================================================
@@ -157,8 +157,8 @@ class BufferPoolSafetyTests {
     @Test
     fun clearPoolWithNoBuffersDoesNotCrash() {
         val pool = BufferPool(defaultBufferSize = 64.bytes)
-        pool.clear() // Should be safe on empty pool
-        pool.clear() // Double clear should also be safe
+        pool.trim() // Should be safe on empty pool
+        pool.trim() // Double clear should also be safe
     }
 
     @Test
@@ -175,7 +175,7 @@ class BufferPoolSafetyTests {
         assertTrue(pool.stats().currentPoolSize > 0)
 
         // Clear should drain all without corruption
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
     }
 
@@ -186,7 +186,7 @@ class BufferPoolSafetyTests {
         val buf1 = pool.acquire(8.bytes)
         buf1.writeInt(42)
         pool.release(buf1)
-        pool.clear()
+        pool.trim()
 
         // Pool should still work after clearing
         val buf2 = pool.acquire(8.bytes)
@@ -194,7 +194,7 @@ class BufferPoolSafetyTests {
         buf2.resetForRead()
         assertEquals(99, buf2.readInt())
         pool.release(buf2)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -223,7 +223,7 @@ class BufferPoolSafetyTests {
         assertEquals(1, pool.stats().poolMisses)
 
         pool.release(buf2)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -243,7 +243,7 @@ class BufferPoolSafetyTests {
         assertEquals(0.5, pool.stats().hitRate)
 
         pool.release(buf2)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -259,7 +259,7 @@ class BufferPoolSafetyTests {
         buffers.forEach { pool.release(it) }
         assertEquals(3, pool.stats().currentPoolSize)
 
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
     }
 
@@ -275,7 +275,7 @@ class BufferPoolSafetyTests {
         buffers.forEach { pool.release(it) }
         assertTrue(pool.stats().currentPoolSize <= maxSize)
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -287,7 +287,7 @@ class BufferPoolSafetyTests {
 
         assertTrue(pool.stats().peakPoolSize >= 4)
 
-        pool.clear()
+        pool.trim()
         // Peak should be preserved after clear
         assertTrue(pool.stats().peakPoolSize >= 4)
     }
@@ -306,7 +306,7 @@ class BufferPoolSafetyTests {
 
         // Buffer should have been returned to pool
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -322,7 +322,7 @@ class BufferPoolSafetyTests {
 
         // Buffer should still have been returned to pool
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================

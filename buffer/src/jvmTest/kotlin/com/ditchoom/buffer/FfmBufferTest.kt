@@ -435,7 +435,7 @@ class FfmBufferTest {
         val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
         val buffers = (1..4).map { pool.acquire(512.bytes) }
         buffers.forEach { pool.release(it) }
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -589,7 +589,7 @@ class FfmBufferTest {
         assertEquals(0x12345678, result.readInt())
         assertEquals(0x9ABCDEF0.toInt(), result.readInt())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -608,6 +608,6 @@ class FfmBufferTest {
         assertEquals(0x12345678, a)
         assertEquals(0x9ABCDEF0.toInt(), b)
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 }

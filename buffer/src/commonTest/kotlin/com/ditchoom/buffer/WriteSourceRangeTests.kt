@@ -98,7 +98,7 @@ class WriteSourceRangeTests {
                 }
             }
         } finally {
-            pool.clear()
+            pool.trim()
         }
         for ((name, factory) in factories) {
             val parent = factory.allocate(SOURCE_SIZE.bytes)

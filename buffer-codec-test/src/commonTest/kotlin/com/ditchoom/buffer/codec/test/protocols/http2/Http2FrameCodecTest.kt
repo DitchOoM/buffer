@@ -418,7 +418,7 @@ class Http2FrameCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, binaryDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -458,7 +458,7 @@ class Http2FrameCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), binaryDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

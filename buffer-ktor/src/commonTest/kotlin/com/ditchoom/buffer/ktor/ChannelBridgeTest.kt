@@ -75,6 +75,6 @@ class ChannelBridgeTest {
 
             assertContentEquals(payload, channel.readRemainingBuffer().remainingBytes())
             pool.release(pooled)
-            pool.clear()
+            pool.trim()
         }
 }

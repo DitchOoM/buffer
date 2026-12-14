@@ -40,6 +40,6 @@ class BufferAllocatorAssumptionTests {
             "Pool-backed BufferFactory should produce buffers with nativeMemoryAccess or managedMemoryAccess",
         )
         pool.release(buffer)
-        pool.clear()
+        pool.trim()
     }
 }

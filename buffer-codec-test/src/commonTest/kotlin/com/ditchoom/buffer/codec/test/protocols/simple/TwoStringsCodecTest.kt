@@ -71,7 +71,7 @@ class TwoStringsCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, TwoStringsCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -112,7 +112,7 @@ class TwoStringsCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

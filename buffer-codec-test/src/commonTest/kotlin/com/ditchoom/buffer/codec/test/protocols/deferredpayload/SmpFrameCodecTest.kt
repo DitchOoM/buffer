@@ -96,7 +96,7 @@ class SmpFrameCodecTest {
             assertEquals(0, stream.available(), "frame consumed exactly")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -127,7 +127,7 @@ class SmpFrameCodecTest {
             assertEquals(0, stream.available())
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -212,7 +212,7 @@ class SmpFrameCodecTest {
             assertEquals(0, stream.available(), "frame consumed exactly")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -230,7 +230,7 @@ class SmpFrameCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), codec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -262,7 +262,7 @@ class SmpFrameCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), detector.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -299,7 +299,7 @@ class SmpFrameCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, SmpGenericFrameCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -435,7 +435,7 @@ class SmpFrameCodecTest {
             assertEquals(original, decoded)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

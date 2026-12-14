@@ -112,7 +112,7 @@ class DnsHeaderCodecTest {
             assertEquals(sampleHeader, decoded)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -133,7 +133,7 @@ class DnsHeaderCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, DnsHeaderCodec.peekOutcome(stream, baseOffset = 13))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

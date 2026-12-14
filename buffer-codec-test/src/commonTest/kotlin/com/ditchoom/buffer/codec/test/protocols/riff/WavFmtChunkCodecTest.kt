@@ -257,7 +257,7 @@ class WavFmtChunkCodecTest {
             assertEquals(0, stream.available(), "stream drained after frame consumed")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -289,7 +289,7 @@ class WavFmtChunkCodecTest {
             )
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -325,7 +325,7 @@ class WavFmtChunkCodecTest {
             )
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -374,7 +374,7 @@ class WavFmtChunkCodecTest {
             }
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

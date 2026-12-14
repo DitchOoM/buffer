@@ -291,7 +291,7 @@ class Pbkdf2Test {
                     }
                 }
             }
-            pool.clear()
+            pool.trim()
         }
 
     @Test

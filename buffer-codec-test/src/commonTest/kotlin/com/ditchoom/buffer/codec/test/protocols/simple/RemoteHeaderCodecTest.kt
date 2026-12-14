@@ -116,7 +116,7 @@ class RemoteHeaderCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, RemoteHeaderCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -163,7 +163,7 @@ class RemoteHeaderCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -143,7 +143,7 @@ class FramedEncoderPoolLifecycleTests {
             pool.stats().currentPoolSize,
             "freeNativeMemory on the encoded slice must return the chunk to the pool",
         )
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -163,7 +163,7 @@ class FramedEncoderPoolLifecycleTests {
         val expected = expectedWire(bodyLen)
         assertContentEqualsHelper(expected, pooledBytes, "pooled factory wire bytes")
         assertContentEqualsHelper(expected, defaultBytes, "default factory wire bytes")
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -191,7 +191,7 @@ class FramedEncoderPoolLifecycleTests {
             stats.poolHits >= (iterations - 2).toLong(),
             "Steady-state hit rate must be ~100%; got hits=${stats.poolHits}/$iterations",
         )
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -213,7 +213,7 @@ class FramedEncoderPoolLifecycleTests {
             pool.stats().currentPoolSize >= 1,
             "Final chunk after growth must end up back in the pool; currentPoolSize=${pool.stats().currentPoolSize}",
         )
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -254,7 +254,7 @@ class FramedEncoderPoolLifecycleTests {
 
         (result as PlatformBuffer).freeNativeMemory()
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -277,7 +277,7 @@ class FramedEncoderPoolLifecycleTests {
 
         (r2 as PlatformBuffer).freeNativeMemory()
         assertEquals(2, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     // NOTE — pre-existing safety gap, NOT regression-related:
@@ -320,7 +320,7 @@ class FramedEncoderPoolLifecycleTests {
             stats.poolHits >= (iterations - 2).toLong(),
             "Steady-state encode/free should reuse the underlying chunk; hits=${stats.poolHits}",
         )
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -344,7 +344,7 @@ class FramedEncoderPoolLifecycleTests {
         assertContentEqualsHelper(expected, second, "second read after rewinding the slice")
 
         (result as PlatformBuffer).freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     private fun assertContentEqualsHelper(

@@ -119,7 +119,7 @@ class RiffChunkHeaderCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -142,7 +142,7 @@ class RiffChunkHeaderCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, RiffChunkHeaderCodec.peekOutcome(stream, baseOffset = 5))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -160,12 +160,14 @@ internal class LockFreeBufferPool(
         )
     }
 
-    override fun clear() {
-        // Pop all elements and free their native memory, restarting the bucket scan
-        // every iteration: freeNativeMemory() could re-enter release() and push onto
-        // any bucket, including one that was already drained.
-        while (true) {
-            val buffer = popAny() ?: break
+    override fun trim(keep: ByteCount) {
+        // Pop from the largest class down and free each buffer, restarting the scan every time:
+        // freeNativeMemory() could re-enter release() and push onto any bucket, including one already drained.
+        var idle = slots.cachedBytes()
+        val limit = keep.inWholeBytes
+        while (idle > limit) {
+            val buffer = popLargest() ?: break
+            idle -= buffer.capacity
             buffer.freeNativeMemory()
         }
     }
@@ -196,9 +198,9 @@ internal class LockFreeBufferPool(
         return null
     }
 
-    /** Pops from any non-empty bucket, smallest class first. Used by [clear]. */
-    private fun popAny(): PlatformBuffer? {
-        for (bucket in 0 until BufferSizeClass.BUCKET_COUNT) {
+    /** Pops from the largest non-empty bucket. Used by [trim]. */
+    private fun popLargest(): PlatformBuffer? {
+        for (bucket in BufferSizeClass.BUCKET_COUNT - 1 downTo 0) {
             val buffer = slots.take(bucket)
             if (buffer != null) return buffer
         }

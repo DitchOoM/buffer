@@ -239,7 +239,7 @@ class MqttV5FullPacketSetCodecTest {
             )
         } finally {
             fullStream.release()
-            pool.clear()
+            pool.trim()
         }
 
         // (3) Drip-fed peekFrameSize → NeedsMoreData until the final byte.
@@ -269,7 +269,7 @@ class MqttV5FullPacketSetCodecTest {
             )
         } finally {
             dripStream.release()
-            dripPool.clear()
+            dripPool.trim()
         }
     }
 

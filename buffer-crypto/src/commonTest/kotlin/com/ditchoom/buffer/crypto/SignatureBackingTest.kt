@@ -41,7 +41,7 @@ class SignatureBackingTest {
                     }
                 }
             }
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -64,6 +64,6 @@ class SignatureBackingTest {
                     }
                 }
             }
-            pool.clear()
+            pool.trim()
         }
 }

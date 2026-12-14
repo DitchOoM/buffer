@@ -21,7 +21,7 @@ class StreamProcessorPeekBufferTests {
             assertNull(processor.peekBuffer(offset = 0, maxBytes = 4))
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -42,7 +42,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(3, processor.available())
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -67,7 +67,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(1.toByte(), processor.peekByte(0))
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -90,7 +90,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(6, processor.available())
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -114,7 +114,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(3, processor.available())
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -153,7 +153,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(6.toByte(), processor.readByte())
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -181,7 +181,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(20.toByte(), processor.readByte())
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -218,7 +218,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(40.toByte(), processor.readByte())
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -246,7 +246,7 @@ class StreamProcessorPeekBufferTests {
             assertEquals(4.toByte(), view.readByte())
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -265,7 +265,7 @@ class StreamProcessorPeekBufferTests {
             }
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -284,7 +284,7 @@ class StreamProcessorPeekBufferTests {
             }
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

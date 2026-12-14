@@ -6,8 +6,8 @@ internal actual fun BufferPool.allocateOrReclaim(allocate: () -> PlatformBuffer)
     try {
         allocate()
     } catch (_: OutOfMemoryError) {
-        clear()
-        // Let the DirectByteBuffer cleaner reclaim the off-heap memory that clear() just
+        trim()
+        // Let the DirectByteBuffer cleaner reclaim the off-heap memory that trim() just
         // made unreachable — on ART there is no cleaner hook, so dropping the reference
         // alone frees nothing (see ANDROID_ART_ALLOCATOR.md). This deliberate GC hint is
         // the whole point of the recovery path, hence the suppression.

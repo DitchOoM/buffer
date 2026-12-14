@@ -182,6 +182,9 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.lincheck)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.startup.runtime)
+        }
 
         // AGP 9 no longer auto-provides the default instrumentation runner;
         // declare androidx.test.runner (AndroidJUnitRunner) explicitly so it is

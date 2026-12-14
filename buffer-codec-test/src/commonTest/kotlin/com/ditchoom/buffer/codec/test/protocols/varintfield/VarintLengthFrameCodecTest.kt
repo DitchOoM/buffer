@@ -109,7 +109,7 @@ class VarintLengthFrameCodecTest {
             )
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

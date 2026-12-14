@@ -161,7 +161,7 @@ class LengthPrefixedUseCodecListCodecTest {
             assertEquals(16, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -203,7 +203,7 @@ class LengthPrefixedUseCodecListCodecTest {
             assertEquals(totalBytes, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -228,7 +228,7 @@ class LengthPrefixedUseCodecListCodecTest {
             }
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -272,7 +272,7 @@ class LengthPrefixedUseCodecListCodecTest {
             assertEquals(7, peek.bytes) // 1 + 1 + 5
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -292,7 +292,7 @@ class LengthPrefixedUseCodecListCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, peek)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -85,7 +85,7 @@ class StyleCodecTest {
             assertEquals(PeekOutcome.Complete(total), TaggedCodec.peekOutcome(stream), "fully buffered")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

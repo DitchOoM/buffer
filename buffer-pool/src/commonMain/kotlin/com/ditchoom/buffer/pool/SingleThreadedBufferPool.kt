@@ -161,15 +161,19 @@ internal class SingleThreadedBufferPool(
             peakPoolSize = peakPoolSize,
         )
 
-    override fun clear() {
-        // Drain-and-free: remove each buffer before freeing it, restarting the bucket
-        // scan every iteration. freeNativeMemory() could re-enter release() (via
-        // PooledBuffer.releaseRef) and modify any deque, so neither an iterator (for-in)
-        // nor a cached per-bucket loop is safe. This pattern matches LockFreeBufferPool.
-        while (true) {
-            val deque = buckets.firstOrNull { it.isNotEmpty() } ?: break
+    override fun trim(keep: ByteCount) {
+        // Drain-and-free, largest class first: remove each buffer before freeing it, restarting the bucket
+        // scan every iteration. freeNativeMemory() could re-enter release() (via PooledBuffer.releaseRef)
+        // and modify any deque, so neither an iterator nor a cached per-bucket loop is safe.
+        var idle = 0L
+        for (deque in buckets) for (i in deque.indices) idle += deque[i].capacity
+        val limit = keep.inWholeBytes
+        while (idle > limit) {
+            val deque = buckets.lastOrNull { it.isNotEmpty() } ?: break
             pooledCount--
-            deque.removeFirst().freeNativeMemory()
+            val buffer = deque.removeFirst()
+            idle -= buffer.capacity
+            buffer.freeNativeMemory()
         }
     }
 

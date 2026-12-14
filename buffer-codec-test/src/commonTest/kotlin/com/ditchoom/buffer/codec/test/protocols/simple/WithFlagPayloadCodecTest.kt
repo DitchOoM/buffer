@@ -112,7 +112,7 @@ class WithFlagPayloadCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, WithFlagPayloadCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -128,7 +128,7 @@ class WithFlagPayloadCodecTest {
             assertEquals(PeekOutcome.Complete(1), WithFlagPayloadCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -169,7 +169,7 @@ class WithFlagPayloadCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

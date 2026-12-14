@@ -131,6 +131,21 @@ internal class BufferSlots(
         return count
     }
 
+    /** Bytes cached right now (capacities); a snapshot like [cachedCount]. */
+    fun cachedBytes(): Long {
+        var bytes = 0L
+        var count = 0
+        for (head in buckets) {
+            var slot = topOf(head.load())
+            while (slot != NO_SLOT && count < slots.size) {
+                count++
+                bytes += slots[slot].item?.capacity ?: 0
+                slot = slots[slot].next
+            }
+        }
+        return bytes
+    }
+
     /** The most buffers ever cached at once (counting one still being taken). */
     fun peakCount(): Int = highWater.load()
 

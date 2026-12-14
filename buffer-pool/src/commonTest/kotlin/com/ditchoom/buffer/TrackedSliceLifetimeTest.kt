@@ -48,7 +48,7 @@ class TrackedSliceLifetimeTest {
             slice.readInt()
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -65,7 +65,7 @@ class TrackedSliceLifetimeTest {
             slice.getInt(0)
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -85,7 +85,7 @@ class TrackedSliceLifetimeTest {
             slice.copyToByteArray(4)
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -105,7 +105,7 @@ class TrackedSliceLifetimeTest {
             slice.readBytes(2)
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     // ========================================================================
@@ -123,7 +123,7 @@ class TrackedSliceLifetimeTest {
             slice.writeInt(0xDEADBEEF.toInt())
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -137,7 +137,7 @@ class TrackedSliceLifetimeTest {
             slice.set(0, 0x42.toByte())
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -160,7 +160,7 @@ class TrackedSliceLifetimeTest {
             slice.write(src)
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     // ========================================================================
@@ -181,7 +181,7 @@ class TrackedSliceLifetimeTest {
             slice.managedMemoryAccess
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -198,7 +198,7 @@ class TrackedSliceLifetimeTest {
             slice.nativeMemoryAccess
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -215,7 +215,7 @@ class TrackedSliceLifetimeTest {
             slice.unwrapFully()
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -232,7 +232,7 @@ class TrackedSliceLifetimeTest {
             slice.toNativeData()
         }
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     // ========================================================================
@@ -264,7 +264,7 @@ class TrackedSliceLifetimeTest {
 
         (s2 as PoolReleasable).releaseToPool()
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     // ========================================================================
@@ -296,7 +296,7 @@ class TrackedSliceLifetimeTest {
         // Releasing the slice now drops refCount to 0 and recycles the chunk.
         (slice as PoolReleasable).releaseToPool()
         assertEquals(1, pool.stats().currentPoolSize, "chunk recycles once the last reference is released")
-        pool.clear()
+        pool.trim()
     }
 
     // ========================================================================
@@ -331,7 +331,7 @@ class TrackedSliceLifetimeTest {
         }
 
         reused.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 
     // ========================================================================
@@ -353,6 +353,6 @@ class TrackedSliceLifetimeTest {
 
         (slice as PoolReleasable).releaseToPool()
         chunk.freeNativeMemory()
-        pool.clear()
+        pool.trim()
     }
 }

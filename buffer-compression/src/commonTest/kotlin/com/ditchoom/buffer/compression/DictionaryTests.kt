@@ -211,7 +211,7 @@ class DictionaryTests {
             assertIs<CompressionResult.Success>(decompressed)
             assertEqualsText(message, decompressed.buffer)
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 
