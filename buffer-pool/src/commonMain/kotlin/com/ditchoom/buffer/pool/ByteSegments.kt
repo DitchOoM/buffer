@@ -10,6 +10,7 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicIntArray
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -258,6 +259,7 @@ internal class SegLink(
  */
 internal class SegSlot(
     override val index: Int,
+    private val table: SegTable,
 ) : FreeNode {
     override var next: Int = -1
     val state = AtomicLong(1L) // generation 0 is never made: a zero handle is never valid
@@ -266,6 +268,16 @@ internal class SegSlot(
     var linkCount = 0
     var runCount = 0
     var linkIds = IntArray(INITIAL)
+
+    /**
+     * Links this slot keeps for its next value: a link whose last reference dropped while this slot was closing goes here
+     * instead of to the shared free stack, and [link] takes from here first. Touched only by whoever holds the slot (its
+     * owner while it is open, the one closer while it is closing, the one opener after), so it needs no atomic: this is
+     * what makes a one-run value's open and close two stack operations and a state compare-and-set, not four stack
+     * operations more.
+     */
+    private val spares = arrayOfNulls<SegLink>(MAX_SPARES)
+    private var spareCount = 0
     var runLink = IntArray(INITIAL)
     var runStart = IntArray(INITIAL)
     var runEnd = IntArray(INITIAL)
@@ -275,7 +287,7 @@ internal class SegSlot(
         buffer: ReadBuffer,
         kind: RunKind,
     ): Int {
-        val link = SegmentTable.links.pop()
+        val link = if (spareCount > 0) spares[--spareCount]!! else table.links.pop()
         link.buffer = buffer
         link.kind = kind
         link.cap = buffer.limit()
@@ -304,6 +316,13 @@ internal class SegSlot(
         size += end - start
     }
 
+    /** Keeps the free [link] for this slot's next value, or says no (false) when this slot holds its share already. */
+    fun park(link: SegLink): Boolean {
+        if (spareCount == MAX_SPARES) return false
+        spares[spareCount++] = link
+        return true
+    }
+
     fun reset() {
         size = 0
         linkCount = 0
@@ -312,6 +331,7 @@ internal class SegSlot(
 
     private companion object {
         const val INITIAL = 4
+        const val MAX_SPARES = 4
     }
 }
 
@@ -329,20 +349,54 @@ private const val GENERATION_MASK = (1L shl GENERATION_BITS) - 1
 private val NoBuffer: ReadBuffer = BufferFactory.managed().allocate(0.bytes)
 
 /**
- * Every [ByteSegments] handle and every link, process-wide. A handle is `slot shl 36 or generation`: 27 bits of slot and
+ * Every [ByteSegments] handle and every link of one table. A handle is `slot shl 36 or generation`: 27 bits of slot and
  * 36 of generation, so it stays a non-negative Long. A handle is stale when the slot's state is no longer Open of its
  * generation; every use checks that before reading anything the slot holds.
+ *
+ * The library has one, [SegmentTable]. A test makes its own, so a model checker that rewinds the fields it saw written
+ * between runs (but not the atomics) never sees one run's slots and links in the next.
  */
-internal object SegmentTable {
-    val slots = FreeList(SLOT_CHUNK_BITS) { SegSlot(it) }
+internal open class SegTable {
+    val slots = FreeList(SLOT_CHUNK_BITS) { SegSlot(it, this) }
     val links = FreeList(LINK_CHUNK_BITS) { SegLink(it) }
 
-    /** Slots out right now: the table size less its free stack, walked. Only meaningful while nothing else touches it. */
-    fun openCount(): Int = slots.capacity() - slots.freeCount()
+    /**
+     * One free slot a stripe keeps in a cell (its index plus one; zero is empty), 128 B apart. A thread opens the slot its
+     * stripe's last close left: one exchange, where the free stack costs a load and a stamped compare-and-set each way. A
+     * cell holds a slot the stack does not, so a slot is in exactly one place.
+     */
+    private val cells = AtomicIntArray(STRIPES * STRIDE)
+
+    /** Slots out right now: the table size less the free stack and the cells. Only meaningful while nothing else touches it. */
+    fun openCount(): Int {
+        var cached = 0
+        for (i in 0 until STRIPES) if (cells.loadAt(i * STRIDE) != 0) cached++
+        return slots.capacity() - slots.freeCount() - cached
+    }
+
+    /** The thread's stripe hint; a test fixes it, so a replayed interleaving meets the same cell. */
+    internal open fun stripeHint(): Int = currentThreadHint()
+
+    private fun cellOf(): Int = (stripeHint() and (STRIPES - 1)) * STRIDE
+
+    private fun takeSlot(): SegSlot {
+        val cell = cellOf()
+        if (cells.loadAt(cell) != 0) {
+            val held = cells.exchangeAt(cell, 0)
+            if (held != 0) return slots.get(held - 1)
+        }
+        return slots.pop()
+    }
+
+    private fun freeSlot(slot: SegSlot) {
+        val cell = cellOf()
+        if (cells.loadAt(cell) == 0 && cells.compareAndSetAt(cell, 0, slot.index + 1)) return
+        slots.push(slot)
+    }
 
     /** Opens an empty handle for a builder to fill: [SegSlot.link] and [SegSlot.run], then it is a [ByteSegments]. */
     fun begin(): Long {
-        val slot = slots.pop()
+        val slot = takeSlot()
         slot.reset()
         val generation = slot.state.load()
         return (slot.index.toLong() shl GENERATION_BITS) or generation
@@ -453,11 +507,14 @@ internal object SegmentTable {
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
-        for (i in 0 until count) releaseLink(ids[i])
-        slots.push(slot)
+        for (i in 0 until count) releaseLink(slot, ids[i])
+        freeSlot(slot)
     }
 
-    private fun releaseLink(id: Int) {
+    private fun releaseLink(
+        closing: SegSlot,
+        id: Int,
+    ) {
         val link = links.get(id)
         // A link this handle alone holds (the usual one) has no other holder to race: no write, and it stays at one.
         if (link.refs.load() != 1) {
@@ -467,7 +524,7 @@ internal object SegmentTable {
         val buffer = link.buffer
         val kind = link.kind
         link.buffer = NoBuffer
-        links.push(link)
+        if (!closing.park(link)) links.push(link)
         when (kind) {
             is RunKind.Pooled -> kind.pool.release(buffer as PlatformBuffer)
             is RunKind.Foreign -> kind.release.release(buffer)
@@ -477,7 +534,12 @@ internal object SegmentTable {
             }
         }
     }
-
-    private const val SLOT_CHUNK_BITS = 6
-    private const val LINK_CHUNK_BITS = 7
 }
+
+private const val STRIPES = 4
+private const val STRIDE = 32 // Ints: 128 B between cells
+private const val SLOT_CHUNK_BITS = 6
+private const val LINK_CHUNK_BITS = 7
+
+/** The process-wide table every [ByteSegments] handle lives in. */
+internal object SegmentTable : SegTable()
