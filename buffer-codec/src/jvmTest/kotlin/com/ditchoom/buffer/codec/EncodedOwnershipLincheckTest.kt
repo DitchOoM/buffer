@@ -1,6 +1,9 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.pool.ByteSegments
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.ThreadingMode
@@ -8,7 +11,6 @@ import org.jetbrains.lincheck.datastructures.ModelCheckingOptions
 import org.jetbrains.lincheck.datastructures.Operation
 import org.jetbrains.lincheck.datastructures.Validate
 import org.jetbrains.lincheck.datastructures.forClasses
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 
 /**
@@ -17,15 +19,18 @@ import kotlin.test.Test
  *
  * Each run builds its own pool and its own message, whose give-back counts the calls, so no message outlives a run.
  */
+@OptIn(InternalBufferApi::class)
 class EncodedOwnershipLincheckTest {
-    private val givenBack = AtomicInteger(0)
+    private val pool = BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes)
+
+    // A link given back to the pool is one more idle buffer in it: the pool's own count is the give-back count.
+    private fun givenBack(): Int = pool.stats().currentPoolSize
 
     private val encoded: Encoded =
         run {
-            val chain = ChainedWriteBuffer(BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes))
+            val chain = ChainedWriteBuffer(pool)
             chain.writeLong(7L)
-            chain.seal()
-            Encoded.issue(chain, 8, 1) { givenBack.incrementAndGet() }
+            Encoded.issue(byteSegmentsOf(chain.sealHandle()))
         }
 
     @Volatile
@@ -57,7 +62,7 @@ class EncodedOwnershipLincheckTest {
 
     @Validate
     fun theLinksAreGivenBackExactlyOnceIfAnyCloseRan() {
-        val calls = givenBack.get()
+        val calls = givenBack()
         check(if (closes > 0) calls == 1 else calls == 0) { "$closes close(s) gave the links back $calls time(s)" }
         encoded.close() // the slot table is global: free this run's slot so thousands of runs do not grow it
     }
@@ -71,7 +76,7 @@ class EncodedOwnershipLincheckTest {
             .actorsAfter(1)
             .iterations(200)
             .invocationsPerIteration(2_000)
-            .addGuarantee(forClasses(LeaseTable::class.java.name).allMethods().treatAsAtomic())
+            .addGuarantee(forClasses(LeaseTable::class.java.name, "com.ditchoom.buffer.pool.FreeList").allMethods().treatAsAtomic())
             .addCustomScenario {
                 parallel {
                     thread {
@@ -95,7 +100,7 @@ class EncodedOwnershipLincheckTest {
             .actorsAfter(0)
             .iterations(50)
             .invocationsPerIteration(2_000)
-            .addGuarantee(forClasses(LeaseTable::class.java.name).allMethods().treatAsAtomic())
+            .addGuarantee(forClasses(LeaseTable::class.java.name, "com.ditchoom.buffer.pool.FreeList").allMethods().treatAsAtomic())
             .addCustomScenario {
                 parallel {
                     thread { actor(::close) }
@@ -110,20 +115,20 @@ class EncodedOwnershipLincheckTest {
  * Model checks the generation stamp: a stale handle, closed late by another thread after its slot was released and
  * given to a new message, must never release or disturb the new message.
  */
+@OptIn(InternalBufferApi::class)
 class EncodedStaleHandleLincheckTest {
-    private val firstGivenBack = AtomicInteger(0)
-    private val secondGivenBack = AtomicInteger(0)
+    private val firstPool = BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes)
+    private val secondPool = BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes)
 
-    private fun sealedChain(): ChainedWriteBuffer {
-        val chain = ChainedWriteBuffer(BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes))
+    private fun sealed(pool: BufferPool): ByteSegments {
+        val chain = ChainedWriteBuffer(pool)
         chain.writeLong(7L)
-        chain.seal()
-        return chain
+        return byteSegmentsOf(chain.sealHandle())
     }
 
     // Built before the threads start: the chain's memory writes are not the model under check.
-    private val spare = sealedChain()
-    private val first = Encoded.issue(sealedChain(), 8, 1) { firstGivenBack.incrementAndGet() }
+    private val spare = sealed(secondPool)
+    private val first = Encoded.issue(sealed(firstPool))
 
     @Volatile
     private var second: Encoded? = null
@@ -132,7 +137,7 @@ class EncodedStaleHandleLincheckTest {
     @Operation
     fun releaseAndReuse() {
         first.close()
-        second = Encoded.issue(spare, 8, 1) { secondGivenBack.incrementAndGet() }
+        second = Encoded.issue(spare)
     }
 
     /** Another thread, still holding a copy of the first handle, closes it. */
@@ -152,10 +157,10 @@ class EncodedStaleHandleLincheckTest {
 
     @Validate
     fun theNewMessageIsUntouchedAndTheFirstWasGivenBackOnce() {
-        check(firstGivenBack.get() <= 1) { "the first message was given back ${firstGivenBack.get()} times" }
+        check(firstPool.stats().currentPoolSize <= 1) { "the first message was given back ${firstPool.stats().currentPoolSize} times" }
         val reused = second
         if (reused != null) {
-            check(secondGivenBack.get() == 0) { "a stale close released the new message" }
+            check(secondPool.stats().currentPoolSize == 0) { "a stale close released the new message" }
             check(reused.ownership == Encoded.Ownership.Encoder) { "the new message is ${reused.ownership}" }
             reused.close()
         }
@@ -171,7 +176,7 @@ class EncodedStaleHandleLincheckTest {
             .actorsAfter(0)
             .iterations(1)
             .invocationsPerIteration(3_000)
-            .addGuarantee(forClasses(LeaseTable::class.java.name).allMethods().treatAsAtomic())
+            .addGuarantee(forClasses(LeaseTable::class.java.name, "com.ditchoom.buffer.pool.FreeList").allMethods().treatAsAtomic())
             .addCustomScenario {
                 parallel {
                     thread { actor(::releaseAndReuse) }

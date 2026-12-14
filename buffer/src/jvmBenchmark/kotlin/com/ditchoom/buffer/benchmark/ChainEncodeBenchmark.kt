@@ -1,7 +1,11 @@
+@file:OptIn(InternalBufferApi::class)
 @file:Suppress("MagicNumber", "TooManyFunctions")
 
 package com.ditchoom.buffer.benchmark
 
+import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.runCountOf
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
@@ -83,15 +87,16 @@ internal class GrowingScratch(
 
 internal fun ChainSeal.links(): Int =
     when (this) {
-        is ChainSeal.Fits -> linkCount
+        is ChainSeal.Fits -> segments.runCountOf().also { segments.close() }
         is ChainSeal.TooLarge -> error("too large")
     }
 
 /** Consumes a sealed chain as a gather write would: one look at each link. */
 internal fun ChainedWriteBuffer.drain(): Int {
-    var sum = seal().links()
-    forEachLink { sum += it.remaining() }
-    resetForWrite()
+    val segments = byteSegmentsOf(sealHandle())
+    var sum = segments.runCountOf()
+    segments.forEachRun { sum += it.remaining() }
+    segments.close()
     return sum
 }
 

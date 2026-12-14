@@ -15,7 +15,7 @@ private const val MAX_ENCODE_CAPACITY = 1 shl 30 // 1 GiB safety ceiling
  *
  * - An encoder reporting an exact [WireSize.exact] size gets one allocation of that size and one
  *   encode; one that then writes past it misdeclared, and the capacity doubles and it encodes again.
- * - An encoder whose size is a range, not exact, is encoded once into pooled links ([encodeToChain]), then those
+ * - An encoder whose size is a range, not exact, is encoded once into pooled links ([encodeToSegments]), then those
  *   are copied once into a buffer of the exact size: one encode, one copy, no guessed capacity and
  *   no re-encode. A value over 1 GiB is a [BufferOverflowException].
  *

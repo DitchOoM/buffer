@@ -5,6 +5,7 @@ import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainStateException
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.NativeLinkWrites
+import com.ditchoom.buffer.pool.runCountOf
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -15,6 +16,7 @@ import kotlin.test.assertTrue
  * [ChainedWriteBuffer]: every hand-out is compared byte-for-byte with the same operations
  * written into one contiguous buffer. Chunks are 16 bytes so every boundary is crossed.
  */
+@OptIn(InternalBufferApi::class)
 class ChainedWriteBufferTests {
     private fun smallPool(maxPoolSize: Int = 4096) = BufferPool(maxPoolSize = maxPoolSize, defaultBufferSize = 16.bytes)
 
@@ -28,10 +30,16 @@ class ChainedWriteBufferTests {
         return buffer.readByteArray(buffer.remaining())
     }
 
+    // The runs the last hand-out held: sealing empties the chain, so it cannot be asked afterwards.
+    private var lastRuns = 0
+
     private fun ChainedWriteBuffer.handOutBytes(): ByteArray {
-        seal()
-        val out = BufferFactory.managed().allocate(position().bytes)
-        forEachLink { segment -> out.write(segment) }
+        val size = position()
+        val segments = (seal() as ChainSeal.Fits).segments
+        lastRuns = segments.runCountOf()
+        val out = BufferFactory.managed().allocate(size.bytes)
+        segments.forEachRun { segment -> out.write(segment) }
+        segments.close()
         out.resetForRead()
         return out.readByteArray(out.remaining())
     }
@@ -76,7 +84,6 @@ class ChainedWriteBufferTests {
                     it.writeText(text)
                 }
             assertContentEquals(expected, chain.handOutBytes(), "lead=$lead")
-            assertEquals(lead + text.utf8Size(), chain.position())
             chain.release()
         }
     }
@@ -126,9 +133,8 @@ class ChainedWriteBufferTests {
                 val chain = ChainedWriteBuffer(BufferPool(maxPoolSize = 64, defaultBufferSize = 4096.bytes))
                 chain.nativeWrites = writes
                 chain.writeText(long, Utf8.Lenient)
-                val seal = chain.seal()
-                chain.release()
-                (seal as ChainSeal.Fits).linkCount
+                val segments = (chain.seal() as ChainSeal.Fits).segments
+                segments.runCountOf().also { segments.close() }
             }
         assertEquals(1, links.distinct().size, "links per strategy $links")
     }
@@ -192,7 +198,6 @@ class ChainedWriteBufferTests {
                     mqttPublish(it, "a/b", payload)
                 }
             assertContentEquals(expected, chain.handOutBytes(), "payload=$payload")
-            assertEquals(expected.size, chain.position())
             chain.release()
         }
     }
@@ -338,7 +343,7 @@ class ChainedWriteBufferTests {
                 for (i in 3 until 1000) it.writeByte((i * 7).toByte())
             }
         assertContentEquals(expected, chain.handOutBytes())
-        assertEquals(63, chain.links()) // 998 bytes over 16-byte chunks
+        assertEquals(63, lastRuns) // 998 bytes over 16-byte chunks
         chain.release()
     }
 
@@ -391,27 +396,43 @@ class ChainedWriteBufferTests {
         val chain = ChainedWriteBuffer(pool)
         repeat(40) { chain.writeByte(it.toByte()) }
         val read = BufferFactory.managed().allocate(40.bytes)
-        chain.seal()
-        chain.forEachLink { read.write(it) }
-        chain.release()
+        val segments = (chain.seal() as ChainSeal.Fits).segments
+        segments.forEachRun { read.write(it) }
+        segments.close()
         assertEquals(3, pool.stats().currentPoolSize)
         read.resetForRead()
         assertContentEquals(ByteArray(40) { it.toByte() }, read.readByteArray(40))
     }
 
     @Test
-    fun aSealedChainRefusesWritesUntilReleased() {
-        val chain = ChainedWriteBuffer(smallPool())
-        assertFailsWith<ChainStateException.NotSealed> { chain.forEachLink { } }
+    fun aSealedChainIsEmptyAndWritableAgain() {
+        val pool = smallPool()
+        val chain = ChainedWriteBuffer(pool)
         repeat(20) { chain.writeByte(1) }
         assertEquals(2, chain.links())
-        assertFailsWith<ChainStateException.SealedChain> { chain.writeByte(2) }
-        assertFailsWith<ChainStateException.SealedChain> { chain.writeText("x") }
-        assertContentEquals(ByteArray(20) { 1 }, chain.handOutBytes())
-        chain.resetForWrite()
+        assertEquals(0, chain.position(), "the runs moved out with the seal")
         repeat(20) { chain.writeByte(2) }
         assertContentEquals(ByteArray(20) { 2 }, chain.handOutBytes())
+        chain.resetForWrite()
+        repeat(20) { chain.writeByte(3) }
+        assertContentEquals(ByteArray(20) { 3 }, chain.handOutBytes())
         chain.release()
+        assertEquals(pool.stats().poolMisses.toInt(), pool.stats().currentPoolSize, "every link is back")
+    }
+
+    @Test
+    fun sealedSegmentsOutliveTheChainsNextValue() {
+        val chain = ChainedWriteBuffer(smallPool())
+        repeat(40) { chain.writeByte(7) }
+        val first = (chain.seal() as ChainSeal.Fits).segments
+        repeat(40) { chain.writeByte(9) }
+        val second = (chain.seal() as ChainSeal.Fits).segments
+        val bytes = ArrayList<Byte>()
+        first.forEachRun { run -> while (run.hasRemaining()) bytes += run.readByte() }
+        second.forEachRun { run -> while (run.hasRemaining()) bytes += run.readByte() }
+        assertEquals(List(40) { 7.toByte() } + List(40) { 9.toByte() }, bytes)
+        first.close()
+        second.close()
     }
 
     @Test
@@ -425,8 +446,7 @@ class ChainedWriteBufferTests {
         assertEquals(1200, seal.needed)
         assertEquals(40, seal.max)
         assertTrue(pool.stats().poolMisses <= 4, "past the bound one link is reused, not one per 16 bytes")
-        assertFailsWith<ChainStateException.SealedTooLarge> { chain.forEachLink { } }
-        chain.release()
+        assertEquals(0, chain.position(), "nothing is kept: the chain is empty again")
         assertEquals(pool.stats().poolMisses.toInt(), pool.stats().currentPoolSize)
     }
 
@@ -436,10 +456,10 @@ class ChainedWriteBufferTests {
         repeat(13) { chain.writeByte(0) }
         chain.writeLong(0x0102030405060708L) // 3 bytes left: the link ends short
         val sizes = mutableListOf<Int>()
-        chain.seal()
-        chain.forEachLink { sizes += it.remaining() }
+        val segments = (chain.seal() as ChainSeal.Fits).segments
+        segments.forEachRun { sizes += it.remaining() }
         assertEquals(listOf(13, 8), sizes)
-        chain.release()
+        segments.close()
     }
 
     @Test
@@ -458,7 +478,7 @@ class ChainedWriteBufferTests {
         }
         val expected = byteArrayOf(0x0A, 102, 0x00, 100) + ByteArray(100) { it.toByte() }
         assertContentEquals(expected, chain.handOutBytes())
-        assertEquals(1, chain.links())
+        assertEquals(1, lastRuns)
         chain.release()
     }
 
@@ -472,7 +492,7 @@ class ChainedWriteBufferTests {
         chain.settle(inner, 1) { it.writeByte(100) }
         val expected = ByteArray(60) { 7 } + byteArrayOf(100) + ByteArray(100) { it.toByte() }
         assertContentEquals(expected, chain.handOutBytes())
-        assertEquals(2, chain.links())
+        assertEquals(2, lastRuns)
         chain.release()
     }
 
@@ -485,7 +505,7 @@ class ChainedWriteBufferTests {
         repeat(100) { chain.writeByte(it.toByte()) }
         chain.settle(inner, 1) { it.writeByte(100) }
         assertContentEquals(byteArrayOf(7, 100) + ByteArray(100) { it.toByte() }, chain.handOutBytes())
-        assertEquals(1, chain.links())
+        assertEquals(1, lastRuns)
         chain.release()
     }
 
@@ -502,7 +522,7 @@ class ChainedWriteBufferTests {
         assertEquals(0, source.remaining())
         assertEquals(102, chain.position())
         assertContentEquals(byteArrayOf(-1) + ByteArray(100) { it.toByte() } + byteArrayOf(-2), chain.handOutBytes())
-        assertEquals(3, chain.links())
+        assertEquals(3, lastRuns)
         chain.release()
         assertEquals(1, pool.stats().currentPoolSize)
     }
@@ -553,8 +573,9 @@ class ChainedWriteBufferTests {
     }
 }
 
+@OptIn(InternalBufferApi::class)
 private fun ChainedWriteBuffer.links(): Int =
     when (val seal = seal()) {
-        is ChainSeal.Fits -> seal.linkCount
+        is ChainSeal.Fits -> seal.segments.runCountOf().also { seal.segments.close() }
         is ChainSeal.TooLarge -> error("too large")
     }

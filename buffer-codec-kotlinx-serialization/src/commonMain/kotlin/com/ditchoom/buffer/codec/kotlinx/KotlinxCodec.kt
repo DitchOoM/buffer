@@ -78,7 +78,7 @@ import kotlinx.serialization.serializer
  *   contract is synchronous, so a body arriving in pieces is assembled by the caller first.
  * - The size is an open-ended [com.ditchoom.buffer.codec.WireSize]: [com.ditchoom.buffer.codec.encodeToPlatformBuffer]
  *   encodes once into pooled links and copies once into a buffer of exactly the document's size;
- *   [com.ditchoom.buffer.codec.encodeToChain] hands the links over without that copy.
+ *   [com.ditchoom.buffer.codec.encodeToSegments] hands the runs over without that copy.
  * - A malformed document, a value the format cannot represent or a serializer's own rejection is
  *   reported as [KotlinxDecodeException] / [KotlinxEncodeException], never as the library's
  *   exception.

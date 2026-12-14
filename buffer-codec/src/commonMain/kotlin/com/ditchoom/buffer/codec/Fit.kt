@@ -1,8 +1,12 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import kotlin.jvm.JvmInline
 
 /**
@@ -107,13 +111,19 @@ private fun <T> Codec<T>.encodeAmbiguous(
     val scratch = acquireChain(DEFAULT_MESSAGE_BUDGET_BYTES)
     try {
         encode(scratch, value, context)
-        scratch.endValue()
-        val needed = scratch.position()
-        if (needed > room) return Fit.tooLarge(min, room)
-        if (needed.bytes <= scratch.maxBytes) {
-            scratch.copyTo(buffer)
-            return Fit.written(needed)
+        val handle = scratch.sealHandle()
+        if (handle >= 0L) {
+            val segments = byteSegmentsOf(handle)
+            try {
+                val needed = segments.size.toIntOrThrow()
+                if (needed > room) return Fit.tooLarge(min, room)
+                segments.forEachRun { buffer.write(it) }
+                return Fit.written(needed)
+            } finally {
+                segments.close()
+            }
         }
+        if (-handle > room) return Fit.tooLarge(min, room)
         // Past the scratch bound the bytes were counted, not kept: the count is exact and fits the room (a room beyond
         // the bound), so the value is encoded again, directly, where it cannot overflow.
         val start = buffer.position()
