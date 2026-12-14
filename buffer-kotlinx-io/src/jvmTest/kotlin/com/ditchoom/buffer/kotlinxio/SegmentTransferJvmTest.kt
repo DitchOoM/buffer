@@ -88,7 +88,7 @@ class SegmentTransferJvmTest {
         pooled.resetForRead()
         assertContentEquals(expected, ByteArray(48) { pooled.readByte() }, "pooled content")
         p.release(pooled)
-        p.clear()
+        p.trim()
     }
 
     @Test

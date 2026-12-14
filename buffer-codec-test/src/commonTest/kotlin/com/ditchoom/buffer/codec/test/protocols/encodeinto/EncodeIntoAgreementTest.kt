@@ -175,9 +175,13 @@ class EncodeIntoAgreementTest {
         val chain = ChainedWriteBuffer(pool)
         try {
             write(chain)
-            chain.seal()
+            val sealed = (chain.seal() as ChainSeal.Fits).segments
             val out = heap.allocate(expected.size.bytes)
-            chain.copyTo(out)
+            try {
+                sealed.forEachRun { out.write(it) }
+            } finally {
+                sealed.close()
+            }
             out.resetForRead()
             assertContentEquals(expected, out.bytes(), "$label: chained destination")
         } finally {

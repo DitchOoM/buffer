@@ -121,57 +121,60 @@ class ByteSegmentsSlotLincheckTest {
 
     @Test
     fun aStaleCloseNeverEndsTheValueThatReusedTheSlot() {
-        slotOptions().addCustomScenario {
-            parallel {
-                thread {
-                    actor(::closeA)
-                    actor(::closeA)
-                    actor(::sizeA)
+        slotOptions()
+            .addCustomScenario {
+                parallel {
+                    thread {
+                        actor(::closeA)
+                        actor(::closeA)
+                        actor(::sizeA)
+                    }
+                    thread {
+                        actor(::openTwo)
+                        actor(::sizeOther)
+                        actor(::openThree)
+                        actor(::sizeOther)
+                    }
                 }
-                thread {
-                    actor(::openTwo)
-                    actor(::sizeOther)
-                    actor(::openThree)
-                    actor(::sizeOther)
-                }
-            }
-        }.check(this::class)
+            }.check(this::class)
     }
 
     @Test
     fun aGiveAwayRacingAClose() {
-        slotOptions().addCustomScenario {
-            parallel {
-                thread {
-                    actor(::giveAwayA)
-                    actor(::sizeMoved)
-                    actor(::closeMoved)
-                    actor(::sizeA)
+        slotOptions()
+            .addCustomScenario {
+                parallel {
+                    thread {
+                        actor(::giveAwayA)
+                        actor(::sizeMoved)
+                        actor(::closeMoved)
+                        actor(::sizeA)
+                    }
+                    thread {
+                        actor(::closeA)
+                        actor(::openTwo)
+                        actor(::sizeOther)
+                        actor(::sizeA)
+                    }
                 }
-                thread {
-                    actor(::closeA)
-                    actor(::openTwo)
-                    actor(::sizeOther)
-                    actor(::sizeA)
-                }
-            }
-        }.check(this::class)
+            }.check(this::class)
     }
 
     @Test
     fun twoGiveAwaysOfOneHandleMoveItOnce() {
-        slotOptions().addCustomScenario {
-            parallel {
-                thread {
-                    actor(::giveAwayA)
-                    actor(::sizeA)
+        slotOptions()
+            .addCustomScenario {
+                parallel {
+                    thread {
+                        actor(::giveAwayA)
+                        actor(::sizeA)
+                    }
+                    thread {
+                        actor(::giveAwayA)
+                        actor(::sizeA)
+                    }
                 }
-                thread {
-                    actor(::giveAwayA)
-                    actor(::sizeA)
-                }
-            }
-        }.check(this::class)
+            }.check(this::class)
     }
 }
 
@@ -253,38 +256,40 @@ class ByteSegmentsShareLincheckTest {
 
     @Test
     fun sharingReadingAndClosingFromTwoOwners() {
-        shareOptions().addCustomScenario {
-            parallel {
-                thread {
-                    actor(::shareA)
-                    actor(::readC)
-                    actor(::closeA)
-                    actor(::readA)
-                    actor(::closeC)
+        shareOptions()
+            .addCustomScenario {
+                parallel {
+                    thread {
+                        actor(::shareA)
+                        actor(::readC)
+                        actor(::closeA)
+                        actor(::readA)
+                        actor(::closeC)
+                    }
+                    thread {
+                        actor(::readB)
+                        actor(::releasedSoFar)
+                        actor(::closeB)
+                        actor(::readB)
+                    }
                 }
-                thread {
-                    actor(::readB)
-                    actor(::releasedSoFar)
-                    actor(::closeB)
-                    actor(::readB)
-                }
-            }
-        }.check(this::class)
+            }.check(this::class)
     }
 
     @Test
     fun theTwoLastClosesRaceForTheRelease() {
-        shareOptions().addCustomScenario {
-            parallel {
-                thread {
-                    actor(::closeA)
-                    actor(::readA)
+        shareOptions()
+            .addCustomScenario {
+                parallel {
+                    thread {
+                        actor(::closeA)
+                        actor(::readA)
+                    }
+                    thread {
+                        actor(::closeB)
+                        actor(::readB)
+                    }
                 }
-                thread {
-                    actor(::closeB)
-                    actor(::readB)
-                }
-            }
-        }.check(this::class)
+            }.check(this::class)
     }
 }

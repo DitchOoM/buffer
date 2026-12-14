@@ -1,5 +1,6 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.WriteBuffer
@@ -59,9 +60,9 @@ class StagedParts private constructor() {
     internal fun nextChain(byteOrder: ByteOrder): ChainedWriteBuffer {
         val i = staged++
         if (i == chains.size) {
-            chains.add(ChainedWriteBuffer(LINKS, byteOrder))
+            chains.add(ChainedWriteBuffer(LINKS, byteOrder, compactBelow = ByteCount.ZERO))
         } else if (chains[i].byteOrder != byteOrder) {
-            chains[i] = ChainedWriteBuffer(LINKS, byteOrder)
+            chains[i] = ChainedWriteBuffer(LINKS, byteOrder, compactBelow = ByteCount.ZERO)
         }
         return chains[i]
     }
@@ -74,5 +75,5 @@ class StagedParts private constructor() {
     }
 }
 
-// Staged chains draw their links from the pool every encode shares.
-private val LINKS: BufferPool get() = EncodeLinks
+// Staged chains draw their links from the pool every encode shares; their parts are stitched, so they never compact.
+private val LINKS: BufferPool get() = BufferPool.io

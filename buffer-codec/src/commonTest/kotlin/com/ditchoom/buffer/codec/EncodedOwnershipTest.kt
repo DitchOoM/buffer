@@ -6,6 +6,7 @@ import com.ditchoom.buffer.MiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.pool.BufferPool
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
@@ -26,7 +27,7 @@ class EncodedOwnershipTest {
             repeat(links) { warm += LongRunCodec.encodeOwned(2_000) }
             warm.forEach { it.close() }
         }
-        return EncodeLinks.stats().currentPoolSize
+        return BufferPool.io.stats().currentPoolSize
     }
 
     @Test
@@ -35,9 +36,9 @@ class EncodedOwnershipTest {
             assertEquals(25.bytes, single.size)
             single.fold(single = { }, chain = { fail("one run was reported as $it links") })
         }
-        LongRunCodec.encodeOwned(5_000).use { chain ->
-            assertEquals((1 + 8 * 5_000).bytes, chain.size)
-            val links = chain.fold(single = { fail("five links were reported as one run") }, chain = { it })
+        LongRunCodec.encodeOwned(20_000).use { chain ->
+            assertEquals((1 + 8 * 20_000).bytes, chain.size)
+            val links = chain.fold(single = { fail("several links were reported as one run") }, chain = { it })
             assertTrue(links > 1)
             var runs = 0
             chain.forEachLink { runs++ }
@@ -47,7 +48,7 @@ class EncodedOwnershipTest {
 
     @Test
     fun theBytesAreTheValueWhereverTheLinksSplit() {
-        val count = 5_000 // 40_001 bytes: five links of 8 KB, the longs falling at every alignment against a link end
+        val count = 20_000 // 160_001 bytes: three 64 KiB runs, the longs falling at every alignment against a link end
         LongRunCodec.encodeOwned(count).use { encoded ->
             val copy: PlatformBuffer = BufferFactory.managed().allocate(encoded.size.toIntOrThrow().bytes)
             encoded.copyTo(copy)
@@ -63,9 +64,9 @@ class EncodedOwnershipTest {
 
     @Test
     fun aLengthPrefixIsBackfilledIntoItsEarlierLinkAfterTheBodyFilledLaterOnes() {
-        val body = 30_000
+        val body = 150_000
         BackfilledPrefixCodec.encodeOwned(body).use { encoded ->
-            encoded.fold(single = { fail("a 30 KB body is several links") }, chain = { })
+            encoded.fold(single = { fail("a 150 KB body is several links") }, chain = { })
             val copy = BufferFactory.managed().allocate(encoded.size.toIntOrThrow().bytes)
             encoded.copyTo(copy)
             copy.resetForRead()
@@ -83,7 +84,7 @@ class EncodedOwnershipTest {
         val over = assertFailsWith<EncodeTooLargeException> { LongRunCodec.encodeOwned(20_000, budget = 64.KiB) }
         assertEquals(64.KiB, over.limit)
         assertEquals((1 + 8 * 20_000).bytes, over.needed)
-        assertEquals(idle, EncodeLinks.stats().currentPoolSize)
+        assertEquals(idle, BufferPool.io.stats().currentPoolSize)
     }
 
     @Test
@@ -109,18 +110,18 @@ class EncodedOwnershipTest {
         val codec = FailingCodec(failAfter = 20_000)
         assertFailsWith<IllegalStateException> { codec.encodeOwned(0) }
         assertEquals(1, codec.encodes)
-        assertEquals(idle, EncodeLinks.stats().currentPoolSize)
+        assertEquals(idle, BufferPool.io.stats().currentPoolSize)
     }
 
     @Test
     fun closeReturnsTheLinksOnceHoweverOftenItIsCalled() {
         val idle = idleLinks()
-        val encoded = LongRunCodec.encodeOwned(5_000)
-        assertTrue(EncodeLinks.stats().currentPoolSize < idle)
+        val encoded = LongRunCodec.encodeOwned(20_000)
+        assertTrue(BufferPool.io.stats().currentPoolSize < idle)
         encoded.close()
         encoded.close()
         assertEquals(Encoded.Ownership.Released, encoded.ownership)
-        assertEquals(idle, EncodeLinks.stats().currentPoolSize)
+        assertEquals(idle, BufferPool.io.stats().currentPoolSize)
     }
 
     @Test
@@ -151,7 +152,7 @@ class EncodedOwnershipTest {
         assertEquals(Encoded.Ownership.Encoder, reused.ownership)
         assertEquals(161.bytes, reused.size)
         reused.close()
-        assertEquals(idle, EncodeLinks.stats().currentPoolSize)
+        assertEquals(idle, BufferPool.io.stats().currentPoolSize)
     }
 
     @Test
@@ -178,7 +179,7 @@ class EncodedOwnershipTest {
     private fun runStopped(point: StopPoint) =
         runTest {
             val idle = idleLinks()
-            val encoded = LongRunCodec.encodeOwned(5_000)
+            val encoded = LongRunCodec.encodeOwned(20_000)
             val queue = Channel<Encoded>(Channel.RENDEZVOUS, onUndeliveredElement = { it.close() })
             val atStop = CompletableDeferred<Unit>()
             val never = CompletableDeferred<Unit>()
@@ -221,7 +222,7 @@ class EncodedOwnershipTest {
             // The element a rendezvous send was parked on is undelivered: its callback closed it.
             encoded.close()
             assertEquals(Encoded.Ownership.Released, encoded.ownership)
-            assertEquals(idle, EncodeLinks.stats().currentPoolSize, "released once at $point")
+            assertEquals(idle, BufferPool.io.stats().currentPoolSize, "released once at $point")
         }
 
     @Test
@@ -238,21 +239,21 @@ class EncodedOwnershipTest {
         runTest {
             val idle = idleLinks()
             val queue = Channel<Encoded>(1)
-            val encoded = LongRunCodec.encodeOwned(5_000)
+            val encoded = LongRunCodec.encodeOwned(20_000)
             encoded.handOff()
             queue.send(encoded)
             val got = queue.receive()
             assertEquals(encoded, got)
             got.close()
             encoded.close()
-            assertEquals(idle, EncodeLinks.stats().currentPoolSize)
+            assertEquals(idle, BufferPool.io.stats().currentPoolSize)
         }
 
     @Test
     fun aPreparedMessageIsHeldUntilClosedAndWritesIdenticalBytesEveryTime() {
         val idle = idleLinks()
-        val prepared = LongRunCodec.prepare(5_000)
-        assertEquals((1 + 8 * 5_000).bytes, prepared.size)
+        val prepared = LongRunCodec.prepare(20_000)
+        assertEquals((1 + 8 * 20_000).bytes, prepared.size)
         val first = BufferFactory.managed().allocate(prepared.size.toIntOrThrow().bytes)
         val second = BufferFactory.managed().allocate(prepared.size.toIntOrThrow().bytes)
         prepared.writeTo(first)
@@ -263,10 +264,10 @@ class EncodedOwnershipTest {
         var viaLinks = 0
         prepared.forEachLink { viaLinks += it.remaining() }
         assertEquals(prepared.size.toIntOrThrow(), viaLinks)
-        assertTrue(EncodeLinks.stats().currentPoolSize < idle)
+        assertTrue(BufferPool.io.stats().currentPoolSize < idle)
         prepared.close()
         prepared.close()
-        assertEquals(idle, EncodeLinks.stats().currentPoolSize)
+        assertEquals(idle, BufferPool.io.stats().currentPoolSize)
         assertFailsWith<EncodedReleasedException> { prepared.writeTo(first) }
         assertFailsWith<EncodedReleasedException> { prepared.forEachLink { } }
     }

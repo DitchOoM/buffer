@@ -2,10 +2,13 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.SegmentsGone
+import com.ditchoom.buffer.pool.ThreadingMode
 import com.ditchoom.buffer.pool.openSegmentCount
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -141,7 +144,7 @@ class EncodeToPlatformBufferFailureTest {
                 }
             }
         val open = openSegmentCount()
-        val segments = writing.encodeToSegments(30_000, pool = EncodeLinks)
+        val segments = writing.encodeToSegments(30_000, pool = BufferPool(ThreadingMode.MultiThreaded, defaultBufferSize = 8.KiB))
         assertEquals(30_000, segments.size.inWholeBytes.toInt())
         var runs = 0
         val flat = BufferFactory.managed().allocate(30_000.bytes)
@@ -149,7 +152,7 @@ class EncodeToPlatformBufferFailureTest {
             runs++
             flat.write(it)
         }
-        assertEquals(true, runs > 1, "an 8 KiB-link pool holds 30 000 bytes in several runs")
+        assertEquals(true, runs > 1, "a pool of 8 KiB links holds 30 000 bytes in several runs")
         flat.resetForRead()
         assertEquals((29_999 % 251).toByte(), flat[29_999])
         segments.close()

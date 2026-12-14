@@ -61,13 +61,41 @@ public final class com/ditchoom/buffer/pool/BufferPoolKt {
 	public static synthetic fun withPool-0iRKGT8$default (Lcom/ditchoom/buffer/pool/ThreadingMode;IJLcom/ditchoom/buffer/BufferFactory;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class com/ditchoom/buffer/pool/ByteSegments {
+	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/pool/ByteSegments;
+	public static final fun close-impl (J)V
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun forEachRun-impl (JLkotlin/jvm/functions/Function1;)V
+	public static final fun getSize-6dmygjs (J)J
+	public static final fun giveAway-ttxrByg (J)J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun share-ttxrByg (J)J
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/ditchoom/buffer/pool/ByteSegmentsKt {
+	public static final fun byteSegmentsOf (J)J
+	public static final fun handleOf-XKxGLLw (J)J
+	public static final fun openSegmentCount ()I
+	public static final fun retainedBytesOf-XKxGLLw (J)J
+	public static final fun runCountOf-XKxGLLw (J)I
+	public static final fun segmentsRunCount (J)I
+	public static final fun segmentsRunView (JI)Lcom/ditchoom/buffer/ReadBuffer;
+	public static final fun segmentsSize (J)I
+}
+
 public abstract interface class com/ditchoom/buffer/pool/ChainSeal {
 }
 
 public final class com/ditchoom/buffer/pool/ChainSeal$Fits : com/ditchoom/buffer/pool/ChainSeal {
-	public fun <init> (II)V
-	public final fun getByteCount ()I
-	public final fun getLinkCount ()I
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getSegments-ttxrByg ()J
 }
 
 public final class com/ditchoom/buffer/pool/ChainSeal$TooLarge : com/ditchoom/buffer/pool/ChainSeal {
@@ -84,10 +112,6 @@ public final class com/ditchoom/buffer/pool/ChainStateException$NotAtEnd : com/d
 	public fun <init> (II)V
 	public final fun getEnd ()I
 	public final fun getPosition ()I
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$NotSealed : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> ()V
 }
 
 public final class com/ditchoom/buffer/pool/ChainStateException$PrefixLengthMismatch : com/ditchoom/buffer/pool/ChainStateException {
@@ -118,34 +142,19 @@ public final class com/ditchoom/buffer/pool/ChainStateException$PrefixTooLarge :
 	public final fun getRequested ()I
 }
 
-public final class com/ditchoom/buffer/pool/ChainStateException$SealedChain : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> ()V
-}
-
-public final class com/ditchoom/buffer/pool/ChainStateException$SealedTooLarge : com/ditchoom/buffer/pool/ChainStateException {
-	public fun <init> (II)V
-	public final fun getMax ()I
-	public final fun getNeeded ()I
-}
-
 public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/buffer/WriteBuffer {
-	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun beginHandOut ()I
+	public fun <init> ()V
+	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun bytesAfter-4p0EVQ0 (I)I
 	public final fun closePrefix ()V
 	public final fun commitPrefix-n4bUn_o (II)V
-	public final fun copyTo (Lcom/ditchoom/buffer/WriteBuffer;)V
-	public final fun endValue ()V
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
-	public final fun forEachLink (Lkotlin/jvm/functions/Function1;)V
 	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
 	public final fun getMaxBytes-6dmygjs ()J
-	public final fun getSegments ()I
 	public fun hasRemaining ()Z
 	public fun limit ()I
-	public final fun nextRun ()I
 	public final fun openPrefix-n4bUn_o (II)V
 	public fun position ()I
 	public fun position (I)V
@@ -153,9 +162,8 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public fun remaining ()I
 	public final fun reserve-mpNLCDs (I)I
 	public fun resetForWrite ()V
-	public final fun runCount ()I
-	public final fun runView (I)Lcom/ditchoom/buffer/ReadBuffer;
 	public final fun seal ()Lcom/ditchoom/buffer/pool/ChainSeal;
+	public final fun sealHandle ()J
 	public fun set (IB)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (ID)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
@@ -174,6 +182,10 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
+}
+
+public final class com/ditchoom/buffer/pool/ChainedWriteBufferKt {
+	public static final fun getHELD_COMPACT_BELOW ()J
 }
 
 public final class com/ditchoom/buffer/pool/PoolStats {
@@ -227,6 +239,9 @@ public final class com/ditchoom/buffer/pool/RawReleaseException$PooledHandle : c
 	public fun <init> ()V
 }
 
+public final class com/ditchoom/buffer/pool/SegmentsGone : java/lang/IllegalStateException {
+}
+
 public final class com/ditchoom/buffer/pool/Slab {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAddress ()J
@@ -246,6 +261,11 @@ public abstract interface annotation class com/ditchoom/buffer/pool/SlabHookApi 
 
 public final class com/ditchoom/buffer/pool/SlabHookKt {
 	public static final fun attach (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/pool/SlabHook;)Ljava/lang/AutoCloseable;
+	public static final fun forEachRunAt-j5UrEfQ (JLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
+	public static final fun segmentsRunInSlab (JI)Z
+	public static final fun segmentsRunLength (JI)I
+	public static final fun segmentsRunSlab (JI)Lcom/ditchoom/buffer/pool/Slab;
+	public static final fun segmentsRunSlabOffset (JI)I
 }
 
 public abstract interface class com/ditchoom/buffer/pool/SlabRetired {

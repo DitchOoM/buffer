@@ -32,7 +32,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name freed pooled asRawSource must fail fast") {
                 source.readAtMostTo(Buffer(), 64L)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -48,7 +48,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name freed pooled asRawSink must fail fast") {
                 sink.write(src, src.size)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -104,7 +104,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name released slice asRawSource must fail fast") {
                 source.readAtMostTo(Buffer(), 64L)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -123,7 +123,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name released slice asRawSink must fail fast") {
                 sink.write(src, src.size)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -161,7 +161,7 @@ class LifetimeNegativeTest {
             assertEquals(0L, sink.size, "$name: no bytes may cross the bridge before the fail-fast check fires")
 
             reused.freeNativeMemory()
-            p.clear()
+            p.trim()
         }
     }
 }

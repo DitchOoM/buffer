@@ -1,6 +1,5 @@
 package com.ditchoom.buffer
 
-import com.ditchoom.buffer.pool.byteSegmentsOf
 import android.util.Log
 import androidx.benchmark.BlackHole
 import androidx.benchmark.ExperimentalBlackHoleApi
@@ -10,6 +9,7 @@ import androidx.test.filters.LargeTest
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.NativeLinkWrites
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

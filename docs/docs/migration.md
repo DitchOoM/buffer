@@ -147,6 +147,22 @@ on it and return the inner buffer from `wrapped()`; `unwrapFully()` then follows
 
 `buffer-flow` (`Connection`, `ByteStream`, the flow operators) is not part of 7.0. Depend on 6.x if you still need it.
 
+### `ChainedWriteBuffer.seal()` and `encodeToChain` give `ByteSegments`
+
+A sealed chain is now a `ByteSegments` (`com.ditchoom.buffer.pool`): a value class over a handle, not an object per
+seal. `seal()` returns `ChainSeal.Fits(segments)`, the chain is empty and writable again afterwards, and the caller
+owns the segments: `forEachRun { }` lends each contiguous run, `share()` takes another reference, `close()` returns the
+runs to their pool. A stale handle throws `SegmentsGone`. A fresh `ChainedWriteBuffer` draws from `BufferPool.io`.
+`encodeToChain` / `EncodedChain` are replaced by `encodeToSegments`; `Encoded` holds a `ByteSegments`.
+
+| v6 | v7 |
+|----|----|
+| `chain.seal()` : `ChainSeal.Fits(chain)` or `SealedTooLarge` | `chain.seal()` : `ChainSeal.Fits(segments)` |
+| `sealed.forEachLink { }`, `buffers()` | `segments.forEachRun { }` |
+| `sealed.copyTo(...)`, `runCount`, `endValue` | removed; copy with `forEachRun`, count with `ByteSegments.runCountOf()` |
+| `ChainStateException.SealedChain` / `NotSealed` / `SealedTooLarge`, `Phase.Sealed` | removed: the chain never stays sealed |
+| `encoder.encodeToChain(value)` : `EncodedChain` | `encoder.encodeToSegments(value)` : `ByteSegments` |
+
 ### Codec Gradle plugin id
 
 The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec`. The `buffer-codec-schema` artifact keeps its name.
@@ -162,6 +178,7 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Remove use of `buffer-flow`
 - [ ] Change `import com.ditchoom.buffer.crypto.SecureBuffer` / `.secure` / `.toSecureBuffer` to `com.ditchoom.buffer.SecureBuffer` / `com.ditchoom.buffer.secure` / `com.ditchoom.buffer.toSecureBuffer`; `buffer-secure` no longer exists
 - [ ] Rename the codec Gradle plugin id `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec` (the `buffer-codec-schema` artifact keeps its name)
+- [ ] Replace `encodeToChain` / `ChainedWriteBuffer` sealed-chain reads (`forEachLink`, `buffers()`, `copyTo`) with `encodeToSegments` / `ByteSegments.forEachRun`, and `close()` the segments
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---

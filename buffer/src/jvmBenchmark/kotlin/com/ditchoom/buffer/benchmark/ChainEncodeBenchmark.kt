@@ -3,11 +3,9 @@
 
 package com.ditchoom.buffer.benchmark
 
-import com.ditchoom.buffer.InternalBufferApi
-import com.ditchoom.buffer.pool.byteSegmentsOf
-import com.ditchoom.buffer.pool.runCountOf
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -15,6 +13,8 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.runCountOf
 import com.ditchoom.buffer.utf8Size
 import com.ditchoom.buffer.variableByteSizeInt
 import com.ditchoom.buffer.writeText

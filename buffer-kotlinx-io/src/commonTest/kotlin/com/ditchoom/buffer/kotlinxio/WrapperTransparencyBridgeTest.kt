@@ -36,7 +36,7 @@ class WrapperTransparencyBridgeTest {
             assertContentEquals(expected, actual, "$name pooled asRawSource")
 
             p.release(pooled)
-            p.clear()
+            p.trim()
         }
     }
 
@@ -55,7 +55,7 @@ class WrapperTransparencyBridgeTest {
 
             (slice as? PoolReleasable)?.releaseToPool()
             p.release(pooled)
-            p.clear()
+            p.trim()
         }
     }
 
@@ -73,7 +73,7 @@ class WrapperTransparencyBridgeTest {
             assertContentEquals(expected, actual, "$name pooled asRawSink")
 
             p.release(pooled)
-            p.clear()
+            p.trim()
         }
     }
 
@@ -92,7 +92,7 @@ class WrapperTransparencyBridgeTest {
 
         (slice as? PoolReleasable)?.releaseToPool()
         p.release(pooled)
-        p.clear()
+        p.trim()
     }
 
     @Test
@@ -110,7 +110,7 @@ class WrapperTransparencyBridgeTest {
 
         (slice as? PoolReleasable)?.releaseToPool()
         p.release(pooled)
-        p.clear()
+        p.trim()
     }
 
     @Test
@@ -125,6 +125,6 @@ class WrapperTransparencyBridgeTest {
         assertContentEquals(expected, ByteArray(moved.toInt()) { pooled.readByte() }, "readInto pooled dst")
 
         p.release(pooled)
-        p.clear()
+        p.trim()
     }
 }

@@ -2,6 +2,7 @@ package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
 import com.ditchoom.buffer.pool.byteSegmentsOf
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
@@ -47,10 +48,18 @@ class ByteSegmentsAllocationTest {
 
     @Test
     fun sealingReadingAndClosingOneRunOnTheIoPoolAllocateNothing() {
-        val chain = ChainedWriteBuffer() // BufferPool.io by default
+        val chain = ChainedWriteBuffer() // BufferPool.io, every value kept in its run
         val cycle = sealAndRead(chain, longs = 8, calls = 2_000)
         repeat(200) { cycle() }
         assertEquals(0L, fewestBytesOver8Rounds(cycle), "2,000 seal/read/close cycles allocated")
+    }
+
+    @Test
+    fun compactingASmallValueAllocatesNothingEither() {
+        val chain = ChainedWriteBuffer(compactBelow = HELD_COMPACT_BELOW)
+        val cycle = sealAndRead(chain, longs = 8, calls = 2_000) // 64 B a value
+        repeat(200) { cycle() }
+        assertEquals(0L, fewestBytesOver8Rounds(cycle), "2,000 compacting seal/read/close cycles allocated")
     }
 
     @Test
