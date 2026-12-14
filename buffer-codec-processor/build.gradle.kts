@@ -1,3 +1,5 @@
+import org.gradle.api.attributes.java.TargetJvmVersion
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     kotlin("jvm")
@@ -52,17 +54,23 @@ dependencies {
     testImplementation(kotlin("reflect"))
     testImplementation(libs.kctfork.ksp)
 
-    // kctfork 0.12.0-alpha01 transitively requests 2.3.0-RC; force the
-    // embedded test compiler to the same 2.3.0 final the rest of the
-    // project is built with.
+    // kctfork embeds its own Kotlin compiler (0.16.0 ships 2.5.0). That compiler reads Kotlin metadata at most one minor
+    // version newer than itself, so it has to be the project's compiler: the processor, the stdlib and every module the
+    // test sources compile against are built by it.
     constraints {
         testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable") {
-            version { strictly("2.3.0") }
+            version { strictly(libs.versions.kotlin.get()) }
         }
         testImplementation("org.jetbrains.kotlin:kotlin-annotation-processing-embeddable") {
-            version { strictly("2.3.0") }
+            version { strictly(libs.versions.kotlin.get()) }
         }
     }
+}
+
+// kctfork 0.14.0 and later are built for JVM 17. This module's own bytecode stays at 11 (the published processor); only
+// the test classpaths, which no consumer sees, ask for 17.
+configurations.matching { it.name == "testCompileClasspath" || it.name == "testRuntimeClasspath" }.configureEach {
+    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
 }
 
 val javadocJar: TaskProvider<Jar> by tasks.registering(Jar::class) {

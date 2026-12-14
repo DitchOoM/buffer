@@ -170,6 +170,7 @@ class WriteTextAllocationTest {
     ) : WriteBuffer by inner
 
     @Test
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     fun aPlainWrapperWritesTextWithoutAllocating() {
         val failures = mutableListOf<String>()
         val texts = texts.flatMap { (script, unit) -> listOf(1, 12, 400).map { "$script x$it" to unit.repeat(it) } }
@@ -187,12 +188,12 @@ class WriteTextAllocationTest {
                             else -> wrapper.writeText(text, Utf8.Lenient)
                         }
                     }
-                    write()
+                    val _ = write()
                     inner.resetForRead()
                     assertContentEquals(expected, inner.readByteArray(expected.size), "$label/$kind/$case")
                     inner.resetForWrite()
-                    repeat(20_000) { write() }
-                    val bytes = bytesPerCall { write() }
+                    repeat(20_000) { val _ = write() }
+                    val bytes = bytesPerCall { val _ = write() }
                     if (bytes != 0L) failures += "$bytes B/call [$label/$kind/$case through a plain wrapper]"
                 }
             }

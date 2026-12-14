@@ -106,9 +106,6 @@ jobs:
           - name: macos
             tasks: >-
               macosArm64Test checkKotlinAbi
-              :buffer:linkDebugTestMacosX64 :buffer-codec:linkDebugTestMacosX64 :buffer-compression:linkDebugTestMacosX64
-              :buffer-text:linkDebugTestMacosX64 :buffer-pool:linkDebugTestMacosX64 :buffer-codec-test:linkDebugTestMacosX64
-              :buffer-crypto:linkDebugTestMacosX64
           - name: ios
             tasks: >-
               iosSimulatorArm64Test
@@ -132,18 +129,12 @@ jobs:
               :buffer-text:linkDebugTestWatchosDeviceArm64 :buffer-pool:linkDebugTestWatchosDeviceArm64 :buffer-codec-test:linkDebugTestWatchosDeviceArm64
               :buffer-crypto:linkDebugTestWatchosDeviceArm64
               watchosSimulatorArm64Test
-              :buffer:linkDebugTestWatchosX64 :buffer-codec:linkDebugTestWatchosX64 :buffer-compression:linkDebugTestWatchosX64
-              :buffer-text:linkDebugTestWatchosX64 :buffer-pool:linkDebugTestWatchosX64 :buffer-codec-test:linkDebugTestWatchosX64
-              :buffer-crypto:linkDebugTestWatchosX64
           - name: tvos
             tasks: >-
               :buffer:linkDebugTestTvosArm64 :buffer-codec:linkDebugTestTvosArm64 :buffer-compression:linkDebugTestTvosArm64
               :buffer-text:linkDebugTestTvosArm64 :buffer-pool:linkDebugTestTvosArm64 :buffer-codec-test:linkDebugTestTvosArm64
               :buffer-crypto:linkDebugTestTvosArm64
               tvosSimulatorArm64Test
-              :buffer:linkDebugTestTvosX64 :buffer-codec:linkDebugTestTvosX64 :buffer-compression:linkDebugTestTvosX64
-              :buffer-text:linkDebugTestTvosX64 :buffer-pool:linkDebugTestTvosX64 :buffer-codec-test:linkDebugTestTvosX64
-              :buffer-crypto:linkDebugTestTvosX64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -278,13 +269,12 @@ jobs:
         run: >-
           ./gradlew
           publishKotlinMultiplatformPublicationToMavenLocal
-          publishMacosArm64PublicationToMavenLocal publishMacosX64PublicationToMavenLocal
+          publishMacosArm64PublicationToMavenLocal
           publishIosArm64PublicationToMavenLocal publishIosSimulatorArm64PublicationToMavenLocal
           publishIosX64PublicationToMavenLocal
           publishTvosArm64PublicationToMavenLocal publishTvosSimulatorArm64PublicationToMavenLocal
-          publishTvosX64PublicationToMavenLocal
           publishWatchosArm64PublicationToMavenLocal publishWatchosDeviceArm64PublicationToMavenLocal
-          publishWatchosSimulatorArm64PublicationToMavenLocal publishWatchosX64PublicationToMavenLocal
+          publishWatchosSimulatorArm64PublicationToMavenLocal
           ${{ inputs.clean-publish && '--no-build-cache' || '' }} ${{ inputs.gradle-args }}
 
       - name: Upload Maven local artifacts

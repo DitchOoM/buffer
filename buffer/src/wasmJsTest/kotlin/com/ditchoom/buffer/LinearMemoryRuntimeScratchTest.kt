@@ -1,7 +1,7 @@
 // Sizes and offsets here are deliberately literal, matching LinearMemoryReclamationTest: each test
 // picks its own byte count so the exact-fit free list keeps them independent of execution order.
 @file:Suppress("MagicNumber")
-@file:OptIn(UnsafeWasmMemoryApi::class)
+@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmInterop::class)
 
 package com.ditchoom.buffer
 
@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.wasm.ExperimentalWasmInterop
 import kotlin.wasm.unsafe.Pointer
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
 import kotlin.wasm.unsafe.withScopedMemoryAllocator
@@ -33,6 +34,11 @@ import kotlin.wasm.unsafe.withScopedMemoryAllocator
  * runtime's scratch and every scoped allocation corrupted it.
  */
 class LinearMemoryRuntimeScratchTest {
+    private companion object {
+        /** The lowest address the stdlib's scoped allocator hands out is 0 (Kotlin 2.4) or 8 (Kotlin 2.5). */
+        const val MAX_SCOPE_START = 8
+    }
+
     /**
      * The premise, taken from the stdlib rather than assumed: every top-level scope starts at 0, and
      * it stays 0 no matter how much memory the buffer pool has already grown.
@@ -42,8 +48,9 @@ class LinearMemoryRuntimeScratchTest {
         BufferFactory.Default.allocate(1024.bytes).freeNativeMemory()
         val first = withScopedMemoryAllocator { it.allocate(64).address.toInt() }
         val second = withScopedMemoryAllocator { it.allocate(64).address.toInt() }
-        assertEquals(0, first, "the stdlib's top-level scope is documented to start at address 0")
-        assertEquals(0, second, "and it resets to 0 for every scope, so the region is reused forever")
+        // Kotlin 2.4 starts a scope at address 0; Kotlin 2.5 reserves address 0 as the null address and starts at 8.
+        assertTrue(first in 0..MAX_SCOPE_START, "the stdlib's top-level scope starts at the bottom of memory, not at $first")
+        assertEquals(first, second, "and it resets to the same address for every scope, so the region is reused forever")
     }
 
     @Test

@@ -55,11 +55,13 @@ internal object LeaseTable {
     }
 
     // A new slot is published free; the caller's next scan takes it (or another taker does, and the caller grows again).
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     private fun publishNewSlot(seen: Array<LeaseSlot?>) {
         var at = seen.indexOfFirst { it == null }
         val table = if (at < 0) seen.copyOf(seen.size * 2).also { at = seen.size } else seen.copyOf()
         table[at] = LeaseSlot(at)
-        slots.compareAndSet(seen, table)
+        // A lost race is fine: the caller rescans and grows again if it still finds no free slot.
+        val _ = slots.compareAndSet(seen, table)
     }
 
     fun slot(handle: Long): LeaseSlot = slots.load()[(handle ushr GENERATION_BITS).toInt()]!!
