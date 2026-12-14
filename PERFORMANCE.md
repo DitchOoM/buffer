@@ -519,6 +519,29 @@ Same bytes sealed into runs of a pool, appended as owned segments (new) against 
 
 The 3360 B/op of the chunk rows is the slice `readBufferScoped` makes of a partly read chunk; a run is read through the processor's own window, so the segments rows allocate nothing. A frame that straddles runs is copied once into a raw pool buffer (no handle); that path also dropped from 384 B/op to 0 for chunks.
 
+## `StreamProcessor`: one ingress and transforms (B4, 2026-12-14)
+
+`append(ReadBuffer)` is now the `SegmentSink.append(chunk)` extension over the one member `append(ByteSegments)`; the decompression wrapper is a `StreamTransform`. Same rig as B3: alien (24 cores, shared), JDK 21, JMH `-f 3 -wi 3 -i 5 -prof gc`, pinned to cores 18-21, old and new interleaved in 3 rounds (order swapped each round), median of the rounds. old = `a07/stream-segments` (96df71e6), new = `a07/stream-ingress`.
+
+| Benchmark | old ns/op | new ns/op | B/op old / new |
+|---|---|---|---|
+| chunks, frames inside one 4096-byte chunk | 404 | 396 | 3360 / 3360 |
+| chunks, frames straddling 48-byte chunks | 811 | 804 | 384 / 0 |
+| owned segments, 4096-byte runs | 1054 | 1047 | 0 / 0 |
+| owned segments, 48-byte runs | 4375 | 4392 | 0 / 0 |
+| run-by-run chunks (the old default body, now a local helper), 4096 | 1260 | 1212 | 3624 / 3624 |
+| run-by-run chunks, 48 | 5311 | 5703 (rounds overlap) | 10320 / 10320 |
+| decompression (`StreamDecompressBenchmark`, 16 KiB raw deflate in 1024-byte chunks) | 32330 | 31497 | 36.3 / 36.2 |
+| decompression, 256-byte chunks | 31723 | 33370 (rounds overlap) | 36.3 / 36.2 |
+
+What it cost on the way, and the root:
+
+- The first cut made every chunk a one-run handle all the way down (the chunk deque deleted). 4096-byte chunks were 14% faster and 0 B, but 48-byte chunks went 866 -> 3165 ns (3.7x): a handle per chunk is about nine atomic operations in the shared segment table (slot and link pop and push, the open counter, the state word), 70 ns a chunk on alien, and JFR put the time in `FreeList.get`, `SegmentTable.close` and `releasePassed`. Caching the head window cut it to 2670 ns (Studio), not enough.
+- So the processor keeps its chunk deque for a chunk that arrives with no transform in front (`ChunkLane`, internal): the same bytes, no handle, B3's numbers. A class that wraps a processor, or a processor with a transform, is not a `ChunkLane`: the extension hands it the one-run `ByteSegments` (`byteSegmentsOfChunk`, 16 ns a chunk on an M-series Mac, 0 B once warm), so it sees every byte.
+- The decompression stage built a lambda per append; when the JIT did not inline it away a fork showed 356 B/op against 36 (2 of 3 forks of the first run). It is made once now (`emit`), and all 12 forks read 36.2.
+
+Zero-allocation gates (`StreamProcessorChunkAllocationTest`, fewest bytes of 8 rounds after warm-up settles, `-ea`): 50 appends of a wrapped 4096-byte chunk, of 48-byte chunks whose frames straddle, and through an observing transform are 0 B, and the `StreamProcessorSegmentsAllocationTest` gates from B3 are unchanged.
+
 ## Running Benchmarks
 
 ### kotlinx-benchmark (JVM, JS, WasmJS, Native)
