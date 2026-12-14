@@ -249,6 +249,15 @@ public final class com/ditchoom/buffer/pool/RawReleaseException$PooledHandle : c
 	public fun <init> ()V
 }
 
+public final class com/ditchoom/buffer/pool/SegmentRunsKt {
+	public static final fun foreignByteSegments (Ljava/util/List;Lkotlin/jvm/functions/Function1;)J
+	public static final fun releaseSegmentsRun (JI)V
+	public static final fun segmentsRunBytes (JI)I
+	public static final fun segmentsRunSlice (JIII)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static final fun segmentsRunTotal (J)I
+	public static final fun segmentsRunWindow (JII)Lcom/ditchoom/buffer/ReadBuffer;
+}
+
 public final class com/ditchoom/buffer/pool/SegmentsGone : java/lang/IllegalStateException {
 }
 
