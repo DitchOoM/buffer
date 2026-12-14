@@ -1,11 +1,14 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.MiB
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.ByteSegments
+import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.runCountOf
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.jvm.JvmInline
 
@@ -13,9 +16,6 @@ import kotlin.jvm.JvmInline
 val DEFAULT_MESSAGE_BUDGET: ByteCount = 1.MiB
 
 internal const val DEFAULT_MESSAGE_BUDGET_BYTES: Int = 1 shl 20
-
-// The one place a released message's links go: back to the pool every encode draws from. A test names its own.
-internal val ReturnToSharedLinks: (ChainedWriteBuffer) -> Unit = ::returnChain
 
 /**
  * One encoded message, held as pooled links until it is released.
@@ -37,7 +37,7 @@ internal val ReturnToSharedLinks: (ChainedWriteBuffer) -> Unit = ::returnChain
  * Reading is for the current owner, one thread at a time.
  */
 @JvmInline
-@OptIn(ExperimentalAtomicApi::class)
+@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 value class Encoded internal constructor(
     private val handle: Long,
 ) {
@@ -81,11 +81,11 @@ value class Encoded internal constructor(
     }
 
     /** Lends each contiguous run, in order, to [action] for a gather write; a view is valid only during the call. */
-    inline fun forEachLink(action: (ReadBuffer) -> Unit) = held().forEachLink(action)
+    inline fun forEachLink(action: (ReadBuffer) -> Unit) = held().forEachRun(action)
 
     /** Copies the encoded bytes into [destination] at its position, advancing it by [size]. */
     fun copyTo(destination: WriteBuffer) {
-        held().copyTo(destination)
+        held().forEachRun { destination.write(it) }
     }
 
     /** Runs [block] and releases the message after it, whatever it does. */
@@ -104,18 +104,17 @@ value class Encoded internal constructor(
             val state = slot.state.load()
             if (!LeaseTable.isCurrent(state, handle)) return
             // Read before the release: once the slot is free another encoder may refill it.
-            val chain = slot.chain!!
-            val giveBack = slot.giveBack
+            val segments = slot.segments
             if (slot.state.compareAndSet(state, LeaseTable.withPhase(state, LeaseTable.RELEASED))) {
                 LeaseTable.hintFree(slot.index)
-                giveBack(chain)
+                segments.close()
                 return
             }
         }
     }
 
     @PublishedApi
-    internal fun held(): ChainedWriteBuffer = live().chain!!
+    internal fun held(): ByteSegments = live().segments
 
     private fun live(): LeaseSlot {
         val slot = LeaseTable.slot(handle)
@@ -127,19 +126,13 @@ value class Encoded internal constructor(
     enum class Ownership { Encoder, Consumer, Released }
 
     internal companion object {
-        /** Takes a slot for [chain], already sealed at [size] bytes in [linkCount] runs, owned by the encoder. */
-        fun issue(
-            chain: ChainedWriteBuffer,
-            size: Int,
-            linkCount: Int,
-            giveBack: (ChainedWriteBuffer) -> Unit,
-        ): Encoded {
+        /** Takes a slot for [segments], owned by the encoder; closing the message closes them. */
+        fun issue(segments: ByteSegments): Encoded {
             val handle = LeaseTable.take()
             val slot = LeaseTable.slot(handle)
-            slot.chain = chain
-            slot.giveBack = giveBack
-            slot.size = size
-            slot.linkCount = linkCount
+            slot.segments = segments
+            slot.size = segments.size.toIntOrThrow()
+            slot.linkCount = segments.runCountOf()
             return Encoded(handle)
         }
     }
@@ -177,32 +170,22 @@ class EncodeTooLargeException(
  * encoder returns the links before it escapes. This runs on the caller's thread: see [Codec] for where to call it.
  * A [budget] other than [DEFAULT_MESSAGE_BUDGET] makes one chain object per call rather than reusing a pooled one.
  */
+@OptIn(InternalBufferApi::class)
 fun <T> Codec<T>.encodeOwned(
     value: T,
     context: EncodeContext = EncodeContext.Empty,
     budget: ByteCount = DEFAULT_MESSAGE_BUDGET,
-): Encoded = encodeOwnedInto(value, context, budget, ReturnToSharedLinks)
-
-internal fun <T> Codec<T>.encodeOwnedInto(
-    value: T,
-    context: EncodeContext,
-    budget: ByteCount,
-    giveBack: (ChainedWriteBuffer) -> Unit,
 ): Encoded {
     val min = wireSize(value).min
     if (min > budget) throw EncodeTooLargeException(min, budget)
     val chain = acquireChain(budget.toIntClamped())
     try {
         encode(chain, value, context)
-        chain.endValue()
-        val written = chain.position()
-        if (written.bytes > chain.maxBytes) throw EncodeTooLargeException(written.bytes, budget)
-        return Encoded.issue(chain, written, chain.runCount(), giveBack)
-    } catch (
-        @Suppress("TooGenericExceptionCaught") failure: Throwable,
-    ) {
-        returnChain(chain)
-        throw failure
+        val handle = chain.sealHandle()
+        if (handle < 0L) throw EncodeTooLargeException((-handle).bytes, budget)
+        return Encoded.issue(byteSegmentsOf(handle))
+    } finally {
+        returnChain(chain) // empty once sealed; a failed encode gets its links back here
     }
 }
 

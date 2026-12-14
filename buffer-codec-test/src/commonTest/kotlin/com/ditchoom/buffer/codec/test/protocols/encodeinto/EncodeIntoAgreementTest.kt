@@ -43,6 +43,7 @@ import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cTinyHeader
 import com.ditchoom.buffer.copyToByteArray
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.writeText

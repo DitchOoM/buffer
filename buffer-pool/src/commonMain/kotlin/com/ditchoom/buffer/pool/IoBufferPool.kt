@@ -261,7 +261,7 @@ internal class IoBufferPool(
             Array(runsPerSlab) { k ->
                 backing.position(offset + k * runSize)
                 backing.setLimit(offset + (k + 1) * runSize)
-                IoRun(backing.slice(), slab, this, k)
+                IoRun(backing.slice(), slab, this, k, runSize)
             }
         register(slab)
         liveRuns.fetchAndAdd(runsPerSlab).let { raisePeak(it + runsPerSlab) }
@@ -530,10 +530,14 @@ internal class IoRun(
     val slab: IoSlab,
     val pool: IoBufferPool,
     private val k: Int,
+    runSize: Int,
 ) : PlatformBuffer by view,
     BufferWrapper {
     /** The run's id in the free stack: its slab's table index and its place in the slab. */
     val id: Int get() = (slab.index shl 4) or k
+
+    /** Where the run starts in its slab. */
+    val slabOffset: Int = k * runSize
 
     /** The link to the run below this one on the free stack. Written before the CAS that publishes the run. */
     var next: Int = -1
@@ -560,6 +564,10 @@ internal class IoSlab(
     lateinit var runs: Array<IoRun>
 
     val state = AtomicInt(LIVE)
+
+    /** What a hook sees of this slab; made once, so walking a run's slab allocates nothing. */
+    @OptIn(SlabHookApi::class)
+    val view: Slab = Slab(this)
 
     /** The hook that has been told this slab exists. */
     val announcedTo = AtomicReference<SlabHook?>(null)

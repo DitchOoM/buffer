@@ -1,7 +1,12 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.pool.SegmentsGone
+import com.ditchoom.buffer.pool.openSegmentCount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -13,6 +18,7 @@ import kotlin.test.assertFailsWith
  * on every platform, so an exact-sized encoder that does it grows. An unknown-size encoder is
  * never re-encoded: it writes into pooled links once.
  */
+@OptIn(InternalBufferApi::class)
 class EncodeToPlatformBufferFailureTest {
     @Test
     fun anEncodersOwnIllegalArgumentExceptionEscapesOnTheFirstAttempt() {
@@ -118,12 +124,12 @@ class EncodeToPlatformBufferFailureTest {
                 }
             }
         assertFailsWith<IllegalStateException> { failing.encodeToPlatformBuffer(1) }
-        assertFailsWith<IllegalStateException> { failing.encodeToChain(1) }
+        assertFailsWith<IllegalStateException> { failing.encodeToSegments(1) }
         assertEquals(2, attempts)
     }
 
     @Test
-    fun anEncodedChainHoldsTheValueAcrossLinksAndRefusesUseAfterClose() {
+    fun encodedSegmentsHoldTheValueAcrossRunsAndRefuseUseAfterClose() {
         val writing =
             object : Encoder<Int> {
                 override fun encode(
@@ -134,17 +140,22 @@ class EncodeToPlatformBufferFailureTest {
                     repeat(value) { buffer.writeByte((it % 251).toByte()) }
                 }
             }
-        val chain = writing.encodeToChain(30_000)
-        assertEquals(30_000, chain.byteCount)
-        val links = chain.buffers()
-        assertEquals(30_000, links.sumOf { it.remaining() })
-        assertEquals(true, links.size > 1)
-        val flat = chain.toPlatformBuffer()
-        assertEquals(30_000, flat.remaining())
+        val open = openSegmentCount()
+        val segments = writing.encodeToSegments(30_000, pool = EncodeLinks)
+        assertEquals(30_000, segments.size.inWholeBytes.toInt())
+        var runs = 0
+        val flat = BufferFactory.managed().allocate(30_000.bytes)
+        segments.forEachRun {
+            runs++
+            flat.write(it)
+        }
+        assertEquals(true, runs > 1, "an 8 KiB-link pool holds 30 000 bytes in several runs")
+        flat.resetForRead()
         assertEquals((29_999 % 251).toByte(), flat[29_999])
-        flat.freeNativeMemory()
-        chain.close()
-        chain.close()
-        assertFailsWith<IllegalStateException> { chain.buffers() }
+        segments.close()
+        segments.close()
+        assertEquals(open, openSegmentCount())
+        assertFailsWith<SegmentsGone> { segments.forEachRun { } }
+        assertFailsWith<SegmentsGone> { segments.size }
     }
 }

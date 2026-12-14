@@ -1,8 +1,10 @@
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import java.lang.management.ManagementFactory
@@ -14,6 +16,7 @@ import kotlin.test.assertTrue
  * What the range-driven paths allocate beyond the pooled links they borrow: the fit check, continuing into the next link,
  * and the owned and prepared handles.
  */
+@OptIn(InternalBufferApi::class)
 class CodecRangeAllocationTest {
     private val threadBean = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
     private var sink = 0L
@@ -92,7 +95,7 @@ class CodecRangeAllocationTest {
                 val c = acquireChain(DEFAULT_MESSAGE_BUDGET_BYTES)
                 for (i in 0 until 5_000) c.writeLong(i.toLong())
                 val written = c.position().toLong()
-                c.seal()
+                byteSegmentsOf(c.sealHandle()).close()
                 returnChain(c)
                 written
             }

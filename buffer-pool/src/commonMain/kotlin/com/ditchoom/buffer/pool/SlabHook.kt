@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 
 /**
@@ -80,3 +81,51 @@ fun BufferPool.attach(hook: SlabHook): AutoCloseable {
     require(this is IoBufferPool) { "only BufferPool.io has slabs to hook" }
     return attachHook(hook)
 }
+
+/**
+ * Where each run of [this] lives, for fixed-buffer ops and `dispatch_data`: in a slab of [BufferPool.io] ([inSlab] with the
+ * run's offset in the slab and its length), or foreign memory (an NW region, a Node buffer, a slice, another pool) lent to
+ * [foreign]. Two lambdas rather than a result type, so walking the runs allocates nothing. A lent view is valid only
+ * inside its call.
+ */
+@SlabHookApi
+inline fun ByteSegments.forEachRunAt(
+    inSlab: (slab: Slab, offset: Int, length: Int) -> Unit,
+    foreign: (ReadBuffer) -> Unit,
+) {
+    val runs = segmentsRunCount(handle)
+    var i = 0
+    while (i < runs) {
+        if (segmentsRunInSlab(handle, i)) {
+            inSlab(segmentsRunSlab(handle, i), segmentsRunSlabOffset(handle, i), segmentsRunLength(handle, i))
+        } else {
+            foreign(segmentsRunView(handle, i))
+        }
+        i++
+    }
+}
+
+@PublishedApi
+internal fun segmentsRunInSlab(
+    handle: Long,
+    run: Int,
+): Boolean = SegmentTable.ioRun(handle, run) != null
+
+@SlabHookApi
+@PublishedApi
+internal fun segmentsRunSlab(
+    handle: Long,
+    run: Int,
+): Slab = SegmentTable.ioRun(handle, run)!!.slab.view
+
+@PublishedApi
+internal fun segmentsRunSlabOffset(
+    handle: Long,
+    run: Int,
+): Int = SegmentTable.ioRun(handle, run)!!.let { it.slabOffset + SegmentTable.runStartOf(handle, run) }
+
+@PublishedApi
+internal fun segmentsRunLength(
+    handle: Long,
+    run: Int,
+): Int = SegmentTable.runLengthOf(handle, run)
