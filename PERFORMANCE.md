@@ -174,6 +174,50 @@ Takeaways:
   buffer to protect a 32-byte key is 211× (JVM) / 7× (Native) slower. `BufferPool.withSecureBuffer`
   is for convenience/correctness on an existing pool, not a hot path; reach for `secureFixedPool`.
 
+## `BufferPool.io` against `LockFreeBufferPool` (B1, 2026-12-14)
+
+`BufferPool.io` (native 64 KiB runs from 1 MiB slabs, one lock-free stack) against the multi-threaded pool over
+`BufferFactory.Default` (`LockFreeBufferPool`, size-class stacks), `PoolChurnBenchmark` and `RawPoolBenchmark`
+(`./gradlew :buffer:jmh`, JDK 21 FFM tier, `-f 1 -wi 3 -i 5 -prof gc`), Mac Studio (M-series, load average 5 to 14 from
+other work). **Four rounds per cell, the two sides interleaved and the order alternating each round**; ops/s, medians
+of the four rounds (individual rounds in the commit message).
+
+One thread:
+
+| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free | B/op (both) |
+|---|---|---|---|---|
+| `sameSizeHotLoop` (8 KiB acquire + release) | 86.7M | 101.7M | 1.17x | 0 |
+| `mixedSizeChurn` (4 sizes held, odd offsets) | 9.5M | 12.2M | 1.29x | 344 |
+| `interleavedChopAndLarge` | 11.0M | 14.6M | 1.33x | 344 |
+| `RawPool.handle` (acquire handle + free) | 91.3M | 92.3M | 1.01x | 32 |
+| `RawPool.raw` (acquireRaw + releaseRaw) | 98.1M | 115.6M | 1.18x | 0 |
+
+Four threads on one shared pool (`-t 4`, every thread hammering the same stack head):
+
+| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free |
+|---|---|---|---|
+| `sameSizeHotLoop` | 4.7M | 3.3M | 0.69x |
+| `mixedSizeChurn` | 1.7M | 0.8M | 0.47x |
+| `interleavedChopAndLarge` | 0.9M | 0.7M | 0.83x |
+| `RawPool.handle` | 3.6M | 3.9M | 1.10x |
+| `RawPool.raw` | 4.4M | 4.2M | 0.95x |
+
+Reading: single-threaded the io pool is faster everywhere the pool is the cost (a take is a stack pop and a view that
+was made at slab birth) and equal where the 32 B `PooledBuffer` handle dominates. The four-thread rows are
+cache-line ping-pong on one stack head and **swing 30 to 70 percent between rounds on both sides** (lock-free
+`RawPool.raw` ranged 2.3M to 14.2M across rounds), so they show no reliable winner; the low `mixedSizeChurn` result is
+the one cell that held across all four rounds. A second three-round check with the idle and hit counters taken out of
+the hot path moved io to 3.4M / 0.8M / 4.6M against lock-free 2.5M / 1.1M / 3.9M (`sameSizeHotLoop` / `mixedSizeChurn` /
+`raw`), inside the same noise, so the counters are not the cause. Per the design (old Q11) there is **no per-loop
+striping until a JFR of a real loop shows pool-head contention**; socket's S1 step carries that check.
+
+Zero-allocation gates (`IoBufferPoolAllocationTest`, fewest bytes of 8 rounds, `-ea`): a warm `acquireRaw` + `releaseRaw`
+is 0 B on a private pool and on `BufferPool.io`, 64 runs out and back is 0 B, and the handle path costs exactly what
+`LockFreeBufferPool`'s costs (the `PooledBuffer`).
+
+Rejected: dropping the `idle` and `hits` atomics from the hot path (above): no measurable gain, and the idle count is what
+enforces the 16 MiB cap.
+
 ## Running Benchmarks
 
 ### kotlinx-benchmark (JVM, JS, WasmJS, Native)
