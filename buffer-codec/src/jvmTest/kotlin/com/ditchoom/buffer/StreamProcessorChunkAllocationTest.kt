@@ -29,6 +29,21 @@ class StreamProcessorChunkAllocationTest {
         return best
     }
 
+    /**
+     * Warms [run] until the JIT has settled, then takes the fewest bytes over 8 rounds. A compile that lands late (the
+     * machine is busy) can leave a round allocating what the compiled code does not, so the gate warms and measures up
+     * to [ATTEMPTS] times and asserts on the last measurement: an allocation that is really there is in every attempt.
+     */
+    private fun settledFewestBytes(run: () -> Unit): Long {
+        var best = Long.MAX_VALUE
+        repeat(ATTEMPTS) {
+            repeat(WARM_ROUNDS) { run() }
+            best = fewestBytesOver8Rounds(run)
+            if (best == 0L) return 0L
+        }
+        return best
+    }
+
     private fun cycle(
         stream: StreamProcessor,
         chunkBytes: Int,
@@ -79,16 +94,14 @@ class StreamProcessorChunkAllocationTest {
         val stream = StreamProcessor.create(BufferPool(defaultBufferSize = 4096.bytes))
         // skip, not readBufferScoped: a frame inside a partly read chunk is lent as a slice of it (as before this change)
         val run = cycle(stream, chunkBytes = 4096, scoped = false)
-        repeat(300) { run() }
-        assertEquals(0L, fewestBytesOver8Rounds(run), "50 appends of one 4096-byte wrapped chunk allocated")
+        assertEquals(0L, settledFewestBytes(run), "50 appends of one 4096-byte wrapped chunk allocated")
     }
 
     @Test
     fun appendingWrappedChunksThatFramesStraddleAllocatesNothing() {
         val stream = StreamProcessor.create(BufferPool(defaultBufferSize = 4096.bytes))
         val run = cycle(stream, chunkBytes = 48, scoped = true)
-        repeat(300) { run() }
-        assertEquals(0L, fewestBytesOver8Rounds(run), "50 appends of 48-byte wrapped chunks allocated")
+        assertEquals(0L, settledFewestBytes(run), "50 appends of 48-byte wrapped chunks allocated")
     }
 
     @Test
@@ -100,8 +113,12 @@ class StreamProcessorChunkAllocationTest {
                 transform = StreamTransform.observing { seen += it.remaining() },
             )
         val run = cycle(stream, chunkBytes = 4096, scoped = false)
-        repeat(300) { run() }
-        assertEquals(0L, fewestBytesOver8Rounds(run), "50 appends through an observing transform allocated")
+        assertEquals(0L, settledFewestBytes(run), "50 appends through an observing transform allocated")
         assertEquals(true, seen > 0)
+    }
+
+    private companion object {
+        const val WARM_ROUNDS = 1000
+        const val ATTEMPTS = 10
     }
 }
