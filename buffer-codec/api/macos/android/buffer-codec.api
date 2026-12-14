@@ -1371,6 +1371,7 @@ public abstract interface class com/ditchoom/buffer/stream/BufferStream {
 public final class com/ditchoom/buffer/stream/BufferStreamKt {
 	public static final fun BufferStream-IKPSbEI (Lcom/ditchoom/buffer/ReadBuffer;J)Lcom/ditchoom/buffer/stream/BufferStream;
 	public static synthetic fun BufferStream-IKPSbEI$default (Lcom/ditchoom/buffer/ReadBuffer;JILjava/lang/Object;)Lcom/ditchoom/buffer/stream/BufferStream;
+	public static final fun appendRunsAsChunks-R-BStYM (Lcom/ditchoom/buffer/stream/StreamProcessor;J)V
 	public static final fun collectToBuffer (Lcom/ditchoom/buffer/stream/BufferStream;Lcom/ditchoom/buffer/pool/BufferPool;)Lcom/ditchoom/buffer/ReadBuffer;
 }
 
@@ -1383,6 +1384,7 @@ public final class com/ditchoom/buffer/stream/EndOfStreamException : java/lang/E
 public abstract interface class com/ditchoom/buffer/stream/StreamProcessor {
 	public static final field Companion Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;
 	public abstract fun append (Lcom/ditchoom/buffer/ReadBuffer;)V
+	public fun append-XKxGLLw (J)V
 	public abstract fun available ()I
 	public fun finish ()V
 	public abstract fun peekBuffer (II)Lcom/ditchoom/buffer/ReadBuffer;
@@ -1413,6 +1415,7 @@ public final class com/ditchoom/buffer/stream/StreamProcessor$Companion {
 }
 
 public final class com/ditchoom/buffer/stream/StreamProcessor$DefaultImpls {
+	public static fun append-XKxGLLw (Lcom/ditchoom/buffer/stream/StreamProcessor;J)V
 	public static fun finish (Lcom/ditchoom/buffer/stream/StreamProcessor;)V
 	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)B
 	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)I
