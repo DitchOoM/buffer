@@ -147,8 +147,9 @@ sealed interface BufferPool : BufferFactory {
     companion object {
         /**
          * The process's OS-I/O memory: native, page-aligned runs of 64 KiB carved from 1 MiB slabs, MultiThreaded.
-         * [allocate] and [acquire] never answer less than 2 KiB (a run is 64 KiB; a request above that is served
-         * by a standalone native buffer). Idle memory is capped at 16 MiB, and slabs whose runs are all idle above
+         * [allocate] and [acquire] never answer less than 2 KiB: a request up to 16 KiB gets the smallest of the 4 KiB
+         * and 16 KiB classes that holds it, up to 64 KiB a run, up to 128 KiB a 128 KiB run, and only a larger request
+         * a standalone native buffer. Idle memory is capped at 16 MiB, and slabs whose runs are all idle above
          * that are freed. Trimmed automatically on Android (androidx.startup) and Apple (memory pressure).
          *
          * One value, because there is exactly one. Code that takes a [BufferFactory] accepts it unchanged.
@@ -319,7 +320,7 @@ internal fun BufferPool.acquireLink(minSize: Int): PlatformBuffer =
     when (this) {
         is SingleThreadedBufferPool -> takeUnwrapped(minSize)
         is LockFreeBufferPool -> takeUnwrapped(minSize)
-        is IoBufferPool -> takeUnwrapped(minSize)
+        is IoBufferPool -> takeRun(minSize)
     }
 
 /** Whether this is a chunk handed out by [BufferPool.acquire] itself: its slices keep it alive, so it may be released first. */

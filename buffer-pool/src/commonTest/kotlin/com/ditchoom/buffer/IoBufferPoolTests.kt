@@ -16,6 +16,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
+private const val LARGE: Int = 128 * 1024
+
 @OptIn(RawPoolApi::class, SlabHookApi::class)
 class IoBufferPoolTests {
     /** Small runs (4 KiB), 4 to a slab, 8 idle at most: the same logic as the 64 KiB / 16 / 256 of BufferPool.io. */
@@ -29,8 +31,41 @@ class IoBufferPoolTests {
         assertTrue(io === BufferPool.io)
         io.withBuffer(100.bytes) { buffer ->
             assertTrue(buffer.capacity >= 2048, "never answers less than 2 KiB, got ${buffer.capacity}")
-            assertEquals(64 * 1024, buffer.capacity)
+            assertEquals(4096, buffer.capacity, "the 2 KiB floor lands a small request in the 4 KiB class")
         }
+    }
+
+    @Test
+    fun aSmallRequestGetsASmallClassAndNotAWholeRun() {
+        val pool = IoBufferPool()
+        val held = List(5) { pool.acquire(2048.bytes) }
+        assertEquals(List(5) { 4096 }, held.map { it.capacity }, "five 2 KiB buffers are 20 KiB, not 320 KiB")
+        assertEquals(0, pool.liveSlabCount(), "no 64 KiB run was born for them")
+        val mid = pool.acquire(10_000.bytes)
+        assertEquals(16 * 1024, mid.capacity)
+        val run = pool.acquire(20_000.bytes)
+        assertEquals(64 * 1024, run.capacity)
+        assertEquals(1, pool.liveSlabCount())
+        held.forEach { pool.release(it) }
+        pool.release(mid)
+        pool.release(run)
+    }
+
+    @Test
+    fun aReadAboveARunIsPooledAndTakenAgainNotReallocated() {
+        val pool = IoBufferPool()
+        val first = pool.acquireRaw(100_000.bytes)
+        assertEquals(LARGE, first.capacity)
+        val address = first.nativeMemoryAccess?.nativeAddress
+        pool.releaseRaw(first)
+        val again = pool.acquireRaw((128 * 1024).bytes)
+        assertEquals(LARGE, again.capacity)
+        assertEquals(address, again.nativeMemoryAccess?.nativeAddress, "the same 128 KiB run came back, nothing was allocated")
+        pool.releaseRaw(again)
+        val past = pool.acquireRaw(200_000.bytes)
+        assertEquals(200_000, past.capacity, "past the class it is a standalone buffer")
+        pool.releaseRaw(past)
+        pool.trim(0.bytes)
     }
 
     @Test
