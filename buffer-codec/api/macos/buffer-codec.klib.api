@@ -1235,6 +1235,7 @@ final value class com.ditchoom.buffer.codec/Encoded { // com.ditchoom.buffer.cod
     final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/Encoded.hashCode|hashCode(){}[0]
     final fun held(): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.codec/Encoded.held|held(){}[0]
     final fun linkCount(): kotlin/Int // com.ditchoom.buffer.codec/Encoded.linkCount|linkCount(){}[0]
+    final fun refusal(com.ditchoom.buffer.pool/SegmentsGone): kotlin/Throwable // com.ditchoom.buffer.codec/Encoded.refusal|refusal(com.ditchoom.buffer.pool.SegmentsGone){}[0]
     final fun toString(): kotlin/String // com.ditchoom.buffer.codec/Encoded.toString|toString(){}[0]
     final inline fun <#A1: kotlin/Any?> fold(kotlin/Function0<#A1>, kotlin/Function1<kotlin/Int, #A1>): #A1 // com.ditchoom.buffer.codec/Encoded.fold|fold(kotlin.Function0<0:0>;kotlin.Function1<kotlin.Int,0:0>){0§<kotlin.Any?>}[0]
     final inline fun <#A1: kotlin/Any?> use(kotlin/Function1<com.ditchoom.buffer.codec/Encoded, #A1>): #A1 // com.ditchoom.buffer.codec/Encoded.use|use(kotlin.Function1<com.ditchoom.buffer.codec.Encoded,0:0>){0§<kotlin.Any?>}[0]

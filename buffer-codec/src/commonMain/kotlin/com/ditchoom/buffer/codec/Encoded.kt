@@ -8,6 +8,7 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
+import com.ditchoom.buffer.pool.SegmentsGone
 import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.runCountOf
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -82,11 +83,23 @@ value class Encoded internal constructor(
     }
 
     /** Lends each contiguous run, in order, to [action] for a gather write; a view is valid only during the call. */
-    inline fun forEachLink(action: (ReadBuffer) -> Unit) = held().forEachRun(action)
+    inline fun forEachLink(action: (ReadBuffer) -> Unit) {
+        val segments = held()
+        try {
+            segments.forEachRun(action)
+        } catch (gone: SegmentsGone) {
+            throw refusal(gone)
+        }
+    }
+
+    /** A close from another thread landed while the runs were lent: the typed refusal, not the segments' own. */
+    @PublishedApi
+    internal fun refusal(gone: SegmentsGone): Throwable =
+        if (LeaseTable.isCurrent(LeaseTable.slot(handle).state.load(), handle)) gone else EncodedReleasedException()
 
     /** Copies the encoded bytes into [destination] at its position, advancing it by [size]. */
     fun copyTo(destination: WriteBuffer) {
-        held().forEachRun { destination.write(it) }
+        forEachLink { destination.write(it) }
     }
 
     /** Runs [block] and releases the message after it, whatever it does. */
