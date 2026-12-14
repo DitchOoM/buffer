@@ -390,19 +390,18 @@ abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/Codec : com.ditch
     abstract val wireSize // com.ditchoom.buffer.codec/Codec.wireSize|{}wireSize[0]
         abstract fun <get-wireSize>(): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/Codec.wireSize.<get-wireSize>|<get-wireSize>(){}[0]
 
-    open fun wireSize(#A): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/Codec.wireSize|wireSize(1:0){}[0]
     open fun wireSize(#A, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/Codec.wireSize|wireSize(1:0;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
 abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/ScalarCodec : com.ditchoom.buffer.codec/BoundedCodec<#A> { // com.ditchoom.buffer.codec/ScalarCodec|null[0]
     abstract fun sizeOf(#A): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/ScalarCodec.sizeOf|sizeOf(1:0){}[0]
-    open fun wireSize(#A): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/ScalarCodec.wireSize|wireSize(1:0){}[0]
+    open fun wireSize(#A, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/ScalarCodec.wireSize|wireSize(1:0;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
 abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/VariableLengthCodec : com.ditchoom.buffer.codec/Codec<#A>, com.ditchoom.buffer.codec/FrameDetector { // com.ditchoom.buffer.codec/VariableLengthCodec|null[0]
     abstract fun encodedLength(#A): kotlin/Int // com.ditchoom.buffer.codec/VariableLengthCodec.encodedLength|encodedLength(1:0){}[0]
     abstract fun peekInteger(com.ditchoom.buffer.stream/StreamProcessor, kotlin/Int = ...): com.ditchoom.buffer.codec/PeekedInteger // com.ditchoom.buffer.codec/VariableLengthCodec.peekInteger|peekInteger(com.ditchoom.buffer.stream.StreamProcessor;kotlin.Int){}[0]
-    open fun wireSize(#A): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/VariableLengthCodec.wireSize|wireSize(1:0){}[0]
+    open fun wireSize(#A, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/VariableLengthCodec.wireSize|wireSize(1:0;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
 abstract interface <#A: kotlin/Any?> com.ditchoom.buffer.codec/ViewCodec : com.ditchoom.buffer.codec/Codec<#A> // com.ditchoom.buffer.codec/ViewCodec|null[0]
@@ -452,7 +451,7 @@ abstract interface com.ditchoom.buffer.codec/IntScalarCodec : com.ditchoom.buffe
     open fun decode(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.codec/DecodeContext): kotlin/Int // com.ditchoom.buffer.codec/IntScalarCodec.decode|decode(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.codec.DecodeContext){}[0]
     open fun encode(com.ditchoom.buffer/WriteBuffer, kotlin/Int, com.ditchoom.buffer.codec/EncodeContext) // com.ditchoom.buffer.codec/IntScalarCodec.encode|encode(com.ditchoom.buffer.WriteBuffer;kotlin.Int;com.ditchoom.buffer.codec.EncodeContext){}[0]
     open fun sizeOf(kotlin/Int): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/IntScalarCodec.sizeOf|sizeOf(kotlin.Int){}[0]
-    open fun wireSize(kotlin/Int): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/IntScalarCodec.wireSize|wireSize(kotlin.Int){}[0]
+    open fun wireSize(kotlin/Int, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/IntScalarCodec.wireSize|wireSize(kotlin.Int;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
 abstract interface com.ditchoom.buffer.codec/LongScalarCodec : com.ditchoom.buffer.codec/ScalarCodec<kotlin/Long> { // com.ditchoom.buffer.codec/LongScalarCodec|null[0]
@@ -462,7 +461,7 @@ abstract interface com.ditchoom.buffer.codec/LongScalarCodec : com.ditchoom.buff
     open fun decode(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.codec/DecodeContext): kotlin/Long // com.ditchoom.buffer.codec/LongScalarCodec.decode|decode(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.codec.DecodeContext){}[0]
     open fun encode(com.ditchoom.buffer/WriteBuffer, kotlin/Long, com.ditchoom.buffer.codec/EncodeContext) // com.ditchoom.buffer.codec/LongScalarCodec.encode|encode(com.ditchoom.buffer.WriteBuffer;kotlin.Long;com.ditchoom.buffer.codec.EncodeContext){}[0]
     open fun sizeOf(kotlin/Long): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/LongScalarCodec.sizeOf|sizeOf(kotlin.Long){}[0]
-    open fun wireSize(kotlin/Long): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/LongScalarCodec.wireSize|wireSize(kotlin.Long){}[0]
+    open fun wireSize(kotlin/Long, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/LongScalarCodec.wireSize|wireSize(kotlin.Long;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
 abstract interface com.ditchoom.buffer.codec/Payload // com.ditchoom.buffer.codec/Payload|null[0]
@@ -1443,7 +1442,7 @@ final object com.ditchoom.buffer.codec/AsciiStringCodec : com.ditchoom.buffer.co
 
     final fun decode(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.codec/DecodeContext): kotlin/String // com.ditchoom.buffer.codec/AsciiStringCodec.decode|decode(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.codec.DecodeContext){}[0]
     final fun encode(com.ditchoom.buffer/WriteBuffer, kotlin/String, com.ditchoom.buffer.codec/EncodeContext) // com.ditchoom.buffer.codec/AsciiStringCodec.encode|encode(com.ditchoom.buffer.WriteBuffer;kotlin.String;com.ditchoom.buffer.codec.EncodeContext){}[0]
-    final fun wireSize(kotlin/String): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/AsciiStringCodec.wireSize|wireSize(kotlin.String){}[0]
+    final fun wireSize(kotlin/String, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/AsciiStringCodec.wireSize|wireSize(kotlin.String;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
 final object com.ditchoom.buffer.codec/BufferFactoryKey : com.ditchoom.buffer.codec/CodecKey<com.ditchoom.buffer/BufferFactory> // com.ditchoom.buffer.codec/BufferFactoryKey|null[0]
@@ -1466,7 +1465,7 @@ final object com.ditchoom.buffer.codec/OwnedBytesHandleCodec : com.ditchoom.buff
 
     final fun decode(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.codec/DecodeContext): com.ditchoom.buffer.codec/OwnedBytesHandle // com.ditchoom.buffer.codec/OwnedBytesHandleCodec.decode|decode(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.codec.DecodeContext){}[0]
     final fun encode(com.ditchoom.buffer/WriteBuffer, com.ditchoom.buffer.codec/OwnedBytesHandle, com.ditchoom.buffer.codec/EncodeContext) // com.ditchoom.buffer.codec/OwnedBytesHandleCodec.encode|encode(com.ditchoom.buffer.WriteBuffer;com.ditchoom.buffer.codec.OwnedBytesHandle;com.ditchoom.buffer.codec.EncodeContext){}[0]
-    final fun wireSize(com.ditchoom.buffer.codec/OwnedBytesHandle): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/OwnedBytesHandleCodec.wireSize|wireSize(com.ditchoom.buffer.codec.OwnedBytesHandle){}[0]
+    final fun wireSize(com.ditchoom.buffer.codec/OwnedBytesHandle, com.ditchoom.buffer.codec/EncodeContext): com.ditchoom.buffer.codec/WireSize // com.ditchoom.buffer.codec/OwnedBytesHandleCodec.wireSize|wireSize(com.ditchoom.buffer.codec.OwnedBytesHandle;com.ditchoom.buffer.codec.EncodeContext){}[0]
 }
 
 final object com.ditchoom.buffer.codec/UnsignedVarIntCodec : com.ditchoom.buffer.codec/BoundedCodec<kotlin/UInt>, com.ditchoom.buffer.codec/VariableLengthCodec<kotlin/UInt> { // com.ditchoom.buffer.codec/UnsignedVarIntCodec|null[0]

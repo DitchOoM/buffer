@@ -12,7 +12,10 @@ import com.ditchoom.buffer.writeText
 internal object LongRunCodec : Codec<Int> {
     override val wireSize: WireSize = WireSize.atLeast(0.bytes)
 
-    override fun wireSize(value: Int): WireSize = WireSize.exact((1 + 8 * value).bytes)
+    override fun wireSize(
+        value: Int,
+        context: EncodeContext,
+    ): WireSize = WireSize.exact((1 + 8 * value).bytes)
 
     override fun encode(
         buffer: WriteBuffer,
@@ -60,7 +63,10 @@ internal object BackfilledPrefixCodec : Codec<Int> {
 internal object Utf8TextCodec : Codec<String> {
     override val wireSize: WireSize = WireSize.atLeast(0.bytes)
 
-    override fun wireSize(value: String): WireSize = WireSize.utf8(value.length)
+    override fun wireSize(
+        value: String,
+        context: EncodeContext,
+    ): WireSize = WireSize.utf8(value.length)
 
     override fun encode(
         buffer: WriteBuffer,
@@ -109,7 +115,10 @@ internal class FillerCodec(
     var encodes = 0
         private set
 
-    override fun wireSize(value: Int): WireSize = perValue(value)
+    override fun wireSize(
+        value: Int,
+        context: EncodeContext,
+    ): WireSize = perValue(value)
 
     override fun encode(
         buffer: WriteBuffer,
@@ -131,7 +140,10 @@ internal class LengthPrefixedStringCodec(
     override val wireSize: WireSize,
 ) : Codec<String>,
     FrameDetector {
-    override fun wireSize(value: String): WireSize = WireSize.exact((2 + value.utf8Size()).bytes)
+    override fun wireSize(
+        value: String,
+        context: EncodeContext,
+    ): WireSize = WireSize.exact((2 + value.utf8Size()).bytes)
 
     override fun encode(
         buffer: WriteBuffer,

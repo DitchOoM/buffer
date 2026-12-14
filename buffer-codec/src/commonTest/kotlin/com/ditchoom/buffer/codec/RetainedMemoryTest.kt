@@ -29,7 +29,10 @@ class RetainedMemoryTest {
     ) : Codec<Unit> {
         override val wireSize: WireSize = WireSize.exact(size.bytes)
 
-        override fun wireSize(value: Unit): WireSize = wireSize
+        override fun wireSize(
+            value: Unit,
+            context: EncodeContext,
+        ): WireSize = wireSize
 
         override fun encode(
             buffer: WriteBuffer,
