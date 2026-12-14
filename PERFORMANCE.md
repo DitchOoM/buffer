@@ -295,6 +295,13 @@ exact-size messages appended into one chain, one seal per flush.
 | reserve + settle, seal each (a send today) | 91.4 / 96.4 | 0 |
 | reserve + settle x100, one seal | 263 / 322 | 0 (a run per hole: not the shape to use) |
 
+**A/B against f09b3264** (3 interleaved rounds, medians; new/old ns): ChainMqtt.chain 64 B 88.2/85.0 (1.04x), 512 B 91.3/88.7 (1.03x) and
+chainPrependedSegment 88.4/90.5, 93.5/92.1: the handle cost is NOT reduced (the 3 locked operations are the floor; the goal of getting back to
+B1's 47-51 ns was not met). ChainMqtt.copy / exact 0.94x-0.98x. EncodeGather.encodeAndGather 0.96x-0.99x, encodeOwnedAndGather 0.94x-1.02x
+(64 B: 129.7 vs 138.3, the owned copy costs 36 ns over encodeAndGather's 93.8). ChainPrefixSend: headroom 0.74x-0.91x (faster),
+prependedGathered 0.91x-1.09x, prependedTwoWrites 0.91x-1.16x and sizeFirst 1.08x-1.16x (slower at the large-body rows, wide ranges: the 2 KiB and 64 KiB
+rows are dominated by copying and by outliers of one fork). 0 B/op unchanged on every 0 B row.
+
 **Rejected: a packed single-run handle** (the run's link, offset and length in the handle's own bits, no slot). Link pop, a
 generation CAS for stale-use detection and the link push are the same 3 locked operations, about 16.5 ns, so the best case is
 41 (floor) + 9 (chain) + 16.5 = about 67 ns against about 84 now, at most 17 ns, and every table operation (`size`, `runView`,
