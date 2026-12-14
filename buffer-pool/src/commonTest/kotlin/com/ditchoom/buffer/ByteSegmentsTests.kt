@@ -278,6 +278,40 @@ class ByteSegmentsTests {
     }
 
     @Test
+    fun anExpectedSizeStartsTheValueInASmallRunWithNoCopyAndNoBigRun() {
+        val pool = IoBufferPool()
+        val chain = ChainedWriteBuffer(pool)
+        chain.expectBytes(300)
+        repeat(300) { chain.writeByte(it.toByte()) }
+        val segments = byteSegmentsOf(chain.sealHandle())
+        assertEquals(1024L, segments.retainedBytesOf())
+        assertEquals(0, pool.stats().currentPoolSize + pool.stats().totalAllocations.toInt(), "the 64 KiB class was never touched")
+        var at = 0
+        segments.forEachRun { while (it.hasRemaining()) assertEquals((at++).toByte(), it.readByte()) }
+        assertEquals(300, at)
+        segments.close()
+    }
+
+    @Test
+    fun aValueLongerThanItsExpectedSizeContinuesInFullRunsAndIsIntact() {
+        val chain = ChainedWriteBuffer(IoBufferPool())
+        chain.expectBytes(100)
+        repeat(70_000) { chain.writeByte((it % 251).toByte()) }
+        val segments = byteSegmentsOf(chain.sealHandle())
+        assertEquals(70_000L, segments.size.inWholeBytes)
+        var at = 0
+        segments.forEachRun { while (it.hasRemaining()) assertEquals(((at++) % 251).toByte(), it.readByte()) }
+        assertEquals(70_000, at)
+        segments.close()
+        val again = ChainedWriteBuffer(IoBufferPool())
+        repeat(10) { again.writeByte(1) } // the hint was for one value: the next starts in a full run
+        byteSegmentsOf(again.sealHandle()).also {
+            assertEquals(64L * 1024, it.retainedBytesOf())
+            it.close()
+        }
+    }
+
+    @Test
     fun aValueSplitIntoSeveralRunsIsCompactedIntoOneInOrder() {
         val chain = ChainedWriteBuffer(IoBufferPool(), compactBelow = HELD_COMPACT_BELOW)
         chain.gapCloseLimit = 50 // a gap with more than 50 bytes on each side splits the link into two runs
