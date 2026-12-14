@@ -154,7 +154,7 @@ class JsBuffer(
         requireReadable(length)
         val encoding = "utf-8"
 
-        val textDecoder = JsTextDecoder(encoding, js("{fatal: true}").unsafeCast<JsTextDecoderOptions>())
+        val textDecoder = JsTextDecoder(encoding, js("{fatal: true, ignoreBOM: true}").unsafeCast<JsTextDecoderOptions>())
         val sourceView = buffer.subarray(positionValue, positionValue + length)
         val decodeView =
             if (isShared) {

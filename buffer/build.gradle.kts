@@ -622,6 +622,22 @@ benchmark {
             iterationTimeUnit = "ms"
             include("BulkOperations")
         }
+        // Text conformance A/B: charAt profile polluted, decode/stream/encode matrix (ConformanceTextBenchmark).
+        register("conformance") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("ConformanceTextBenchmark")
+        }
+        // UTF-8 decode at 16 B / 256 B / 4 KiB / 64 KiB, ASCII and non-ASCII (TextReadSizesBenchmark).
+        register("textsizes") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("TextReadSizesBenchmark")
+        }
         register("streaming") {
             warmups = 3
             iterations = 5

@@ -84,3 +84,13 @@ size_t buf_simdutf_convert_utf16le_to_utf8(
     size_t length,
     int8_t* output
 );
+
+/**
+ * 1 when the UTF-16LE input has no unpaired surrogate, else 0.
+ */
+int buf_simdutf_validate_utf16le(const uint16_t* input, size_t length);
+
+/**
+ * Copies UTF-16LE input to output (same length), replacing each unpaired surrogate with U+FFFD.
+ */
+void buf_simdutf_to_well_formed_utf16le(const uint16_t* input, size_t length, uint16_t* output);

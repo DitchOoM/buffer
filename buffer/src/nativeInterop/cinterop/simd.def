@@ -410,3 +410,65 @@ long buf_indexof_long_aligned(const uint8_t* buffer, size_t length, uint64_t val
     }
     return -1L;
 }
+
+/**
+ * Decodes UTF-8 to UTF-16 (host byte order) in one pass that also validates it, so an exact decode costs no second
+ * check. Returns the number of UTF-16 code units written to [out] (which must hold [n] units), or -1 when the input
+ * is ill-formed under RFC 3629 (overlong form, surrogate, above U+10FFFF, truncated or stray byte). Nothing about the
+ * input is repaired: the caller sends ill-formed bytes to its reference decoder for U+FFFD placement and offsets.
+ * ASCII runs are widened eight bytes at a time (clang vectorizes the widening to NEON / SSE2).
+ */
+int64_t buf_utf8_decode_utf16(const uint8_t* s, size_t n, uint16_t* out) {
+    size_t i = 0, o = 0;
+    while (i < n) {
+        uint8_t b = s[i];
+        if (b < 0x80) {
+            while (i + 8 <= n) {
+                uint64_t w;
+                memcpy(&w, s + i, 8);
+                if (w & 0x8080808080808080ULL) break;
+                for (int k = 0; k < 8; k++) out[o + k] = s[i + k];
+                i += 8;
+                o += 8;
+            }
+            if (i >= n) break;
+            b = s[i];
+            if (b < 0x80) {
+                out[o++] = b;
+                i++;
+                continue;
+            }
+        }
+        if (b < 0xC2) return -1;
+        if (b < 0xE0) {
+            if (i + 1 >= n) return -1;
+            uint8_t c1 = s[i + 1];
+            if ((c1 & 0xC0) != 0x80) return -1;
+            out[o++] = (uint16_t)(((b & 0x1F) << 6) | (c1 & 0x3F));
+            i += 2;
+        } else if (b < 0xF0) {
+            if (i + 2 >= n) return -1;
+            uint8_t c1 = s[i + 1], c2 = s[i + 2];
+            if (((c1 & 0xC0) != 0x80) | ((c2 & 0xC0) != 0x80)) return -1;
+            uint32_t cp = ((uint32_t)(b & 0x0F) << 12) | ((uint32_t)(c1 & 0x3F) << 6) | (c2 & 0x3F);
+            if (cp < 0x800 || (cp >= 0xD800 && cp <= 0xDFFF)) return -1;
+            out[o++] = (uint16_t)cp;
+            i += 3;
+        } else if (b < 0xF5) {
+            if (i + 3 >= n) return -1;
+            uint8_t c1 = s[i + 1], c2 = s[i + 2], c3 = s[i + 3];
+            if (((c1 & 0xC0) != 0x80) | ((c2 & 0xC0) != 0x80) | ((c3 & 0xC0) != 0x80)) return -1;
+            uint32_t cp = ((uint32_t)(b & 0x07) << 18) | ((uint32_t)(c1 & 0x3F) << 12) |
+                          ((uint32_t)(c2 & 0x3F) << 6) | (c3 & 0x3F);
+            if (cp < 0x10000 || cp > 0x10FFFF) return -1;
+            cp -= 0x10000;
+            out[o++] = (uint16_t)(0xD800 + (cp >> 10));
+            out[o++] = (uint16_t)(0xDC00 + (cp & 0x3FF));
+            i += 4;
+        } else {
+            return -1;
+        }
+    }
+    return (int64_t)o;
+}
+

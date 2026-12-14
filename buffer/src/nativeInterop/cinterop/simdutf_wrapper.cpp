@@ -91,4 +91,13 @@ size_t buf_simdutf_convert_utf16le_to_utf8(
     return simdutf::convert_utf16le_to_utf8(reinterpret_cast<const char16_t*>(input), length, output);
 }
 
+int buf_simdutf_validate_utf16le(const uint16_t* input, size_t length) {
+    return simdutf::validate_utf16le(reinterpret_cast<const char16_t*>(input), length) ? 1 : 0;
+}
+
+void buf_simdutf_to_well_formed_utf16le(const uint16_t* input, size_t length, uint16_t* output) {
+    simdutf::to_well_formed_utf16le(
+        reinterpret_cast<const char16_t*>(input), length, reinterpret_cast<char16_t*>(output));
+}
+
 } // extern "C"

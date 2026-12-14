@@ -17,7 +17,7 @@ import kotlin.wasm.unsafe.wasmMemory
 @JsFun(
     """
 (encoding, fatal) => {
-    return new TextDecoder(encoding, { fatal: fatal });
+    return new TextDecoder(encoding, { fatal: fatal, ignoreBOM: true });
 }
 """,
 )
@@ -66,13 +66,17 @@ private class WasmJsStreamingStringDecoder(
     private val encoding =
         when (config.charset) {
             Charset.UTF8 -> "utf-8"
-            Charset.UTF16 -> "utf-16"
+            // "utf-16" is UTF-16LE to WHATWG with no BOM detection, so a BOM-led stream would decode to garbage.
+            Charset.UTF16 -> throw UnsupportedOperationException(UTF16_BOM_UNSUPPORTED)
             Charset.UTF16BigEndian -> "utf-16be"
             Charset.UTF16LittleEndian -> "utf-16le"
             Charset.ASCII -> "ascii"
             Charset.ISOLatin1 -> "iso-8859-1"
             else -> throw UnsupportedOperationException("Charset ${config.charset} not supported in WasmJS")
         }
+
+    // WHATWG labels "ascii" and "iso-8859-1" are windows-1252, so those two are a byte-to-char map done here.
+    private val singleByte = config.charset == Charset.ASCII || config.charset == Charset.ISOLatin1
 
     private val fatal = config.onMalformedInput == DecoderErrorAction.REPORT
     private val decoder = createDecoder(encoding.toJsString(), fatal.toJsBoolean())
@@ -93,6 +97,7 @@ private class WasmJsStreamingStringDecoder(
     ): Int {
         val remaining = buffer.remaining()
         if (remaining == 0) return 0
+        if (singleByte) return decodeSingleByte(buffer, remaining, destination)
 
         val startPos = buffer.position()
         var totalChars = 0
@@ -114,6 +119,29 @@ private class WasmJsStreamingStringDecoder(
             buffer.position(startPos + remaining)
         }
         return totalChars
+    }
+
+    private fun decodeSingleByte(
+        buffer: ReadBuffer,
+        remaining: Int,
+        destination: Appendable,
+    ): Int {
+        val ascii = config.charset == Charset.ASCII
+        val start = buffer.position()
+        for (i in 0 until remaining) {
+            val b = buffer.get(start + i).toInt() and BufferConstants.BYTE_MASK
+            if (ascii && b > ASCII_MAX) {
+                if (config.onMalformedInput == DecoderErrorAction.REPORT) {
+                    buffer.position(start + remaining)
+                    throw CharacterDecodingException("byte 0x${b.toString(HEX_RADIX)} is not US-ASCII", start + i)
+                }
+                destination.append('\uFFFD')
+            } else {
+                destination.append(b.toChar())
+            }
+        }
+        buffer.position(start + remaining)
+        return remaining
     }
 
     private fun decodeChunk(
@@ -200,3 +228,31 @@ private class WasmJsStreamingStringDecoder(
 // ktlint (no .editorconfig) collapses this expression body onto one line, so it cannot be wrapped.
 @Suppress("MaxLineLength")
 actual fun StreamingStringDecoder(config: StreamingStringDecoderConfig): StreamingStringDecoder = WasmJsStreamingStringDecoder(config)
+
+internal const val ASCII_MAX = 0x7F
+internal const val HEX_RADIX = 16
+
+internal const val UTF16_BOM_UNSUPPORTED =
+    "Charset UTF16 (BOM detecting) is not supported in WasmJS; use UTF16BigEndian or UTF16LittleEndian"
+
+/**
+ * ISO-8859-1 (every byte is the code point of the same number) or US-ASCII (a byte above 0x7F is an error).
+ * WHATWG maps the labels "ascii" and "iso-8859-1" to windows-1252, which turns bytes 0x80..0x9F into characters
+ * ('\u20AC', ...) instead of U+0080..U+009F or an error, so these two are a byte-to-char map done here and
+ * TextDecoder is used only for the encodings it implements as named.
+ */
+internal inline fun singleByteToString(
+    length: Int,
+    latin1: Boolean,
+    byteAt: (Int) -> Int,
+): String {
+    val chars = CharArray(length)
+    for (i in 0 until length) {
+        val b = byteAt(i)
+        if (!latin1 && b > ASCII_MAX) {
+            throw CharacterDecodingException("byte 0x${b.toString(HEX_RADIX)} at offset $i is not US-ASCII", i)
+        }
+        chars[i] = b.toChar()
+    }
+    return chars.concatToString()
+}

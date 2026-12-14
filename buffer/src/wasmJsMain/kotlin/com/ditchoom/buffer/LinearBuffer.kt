@@ -31,7 +31,7 @@ import kotlin.wasm.unsafe.wasmMemory
     """
 (memory, offset, length, encoding) => {
     const bytes = new Uint8Array(memory.buffer, offset, length);
-    const decoder = new TextDecoder(encoding, { fatal: true });
+    const decoder = new TextDecoder(encoding, { fatal: true, ignoreBOM: true });
     return decoder.decode(bytes);
 }
 """,

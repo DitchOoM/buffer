@@ -5,7 +5,9 @@ import com.ditchoom.buffer.Charset
 // Raw NSStringEncoding values (platform-agnostic, same numeric value everywhere)
 // Using Long to avoid platform-specific type inference issues in metadata compilation
 internal const val ENCODING_ASCII: Long = 1
-internal const val ENCODING_ISO_LATIN1: Long = 2
+
+// NSISOLatin1StringEncoding. (2 is NSNEXTSTEPStringEncoding, which maps 0x80..0xFF to other characters and rejects some bytes.)
+internal const val ENCODING_ISO_LATIN1: Long = 5
 internal const val ENCODING_UTF8: Long = 4
 internal const val ENCODING_UTF16: Long = 10
 internal const val ENCODING_UTF16_BE: Long = 0x90000100
@@ -45,6 +47,7 @@ internal actual fun decodeBytes(
 
     // Delegate to platform-specific implementation for Foundation API calls
     return decodeWithFoundation(bytes, offset, length, encodingValue)
+        .afterFoundationDecode(charset, length)
 }
 
 /**
@@ -71,3 +74,52 @@ internal expect fun decodeWithFoundation(
     length: Int,
     encoding: Long,
 ): String
+
+/**
+ * Foundation is lenient where the other platforms are not: it silently drops a byte above 0x7F when decoding US-ASCII
+ * and keeps an unpaired surrogate when decoding UTF-16/32. This restores the contract every platform shares:
+ * ill-formed ASCII is reported, and an unpaired surrogate is U+FFFD (the WHATWG decoders' result).
+ *
+ * @param byteLength the number of bytes that were decoded
+ */
+internal fun String.afterFoundationDecode(
+    charset: Charset,
+    byteLength: Int,
+): String =
+    when (charset) {
+        Charset.ASCII -> {
+            if (length != byteLength || any { it.code > ASCII_MAX }) throw CharacterCodingException("Malformed ASCII bytes")
+            this
+        }
+        Charset.UTF16, Charset.UTF16BigEndian, Charset.UTF16LittleEndian ->
+            // Foundation drops a trailing odd byte; it is one ill-formed unit, U+FFFD, in every other decoder.
+            withUnpairedSurrogatesReplaced().let { if (byteLength % 2 == 1) it + "\uFFFD" else it }
+        Charset.UTF32, Charset.UTF32BigEndian, Charset.UTF32LittleEndian ->
+            withUnpairedSurrogatesReplaced().let { if (byteLength % 4 != 0) it + "\uFFFD" else it }
+        else -> this
+    }
+
+private const val ASCII_MAX = 0x7F
+
+private fun String.withUnpairedSurrogatesReplaced(): String {
+    var i = 0
+    var out: StringBuilder? = null
+    while (i < length) {
+        val c = this[i]
+        val paired = c.isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()
+        when {
+            paired -> {
+                out?.append(c)?.append(this[i + 1])
+                i += 2
+                continue
+            }
+            c.isSurrogate() -> {
+                if (out == null) out = StringBuilder(length).append(this, 0, i)
+                out.append('\uFFFD')
+            }
+            else -> out?.append(c)
+        }
+        i++
+    }
+    return out?.toString() ?: this
+}

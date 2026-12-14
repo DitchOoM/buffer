@@ -28,8 +28,8 @@ import kotlin.math.roundToInt
  * |---------|-----|---------|-------|----|----|----|
  * | UTF8 | yes | yes | yes | yes | yes | yes |
  * | UTF16 | yes | yes | yes | no | yes | no |
- * | UTF16BigEndian, UTF16LittleEndian | yes | yes | yes | yes | yes | no |
- * | ASCII, ISOLatin1 | yes | yes | yes | yes | yes | no |
+ * | UTF16BigEndian, UTF16LittleEndian | yes | yes | yes | yes | yes | read only |
+ * | ASCII, ISOLatin1 | yes | yes | yes | yes | yes | read only |
  * | UTF32, UTF32BigEndian, UTF32LittleEndian | yes | yes | no | no | no | no |
  *
  * @throws UnsupportedOperationException if the platform does not support [charset]

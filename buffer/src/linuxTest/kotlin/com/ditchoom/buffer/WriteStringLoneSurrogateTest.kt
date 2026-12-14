@@ -6,60 +6,73 @@ package com.ditchoom.buffer
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
- * Pins the invalid-UTF-16 behavior of the native `writeString` fast path (PR #281).
+ * Pins the invalid-UTF-16 contract of the native `writeString` path: an unpaired surrogate is written as U+FFFD
+ * (EF BF BD), exactly the bytes the common substituting encoder and the JS, WASM and Apple buffers write.
  *
- * The bounds check is sized by simdutf `utf8_length_from_utf16le`, whose result for
- * invalid input (lone surrogates) is implementation-defined — but always an
- * over-estimate of what the validating converter writes, because
- * `convert_utf16le_to_utf8` stops at the first invalid code unit and returns 0.
- * The observable contract on Linux is therefore: a string containing a lone
- * surrogate is a bounds-safe no-op (position does not advance), and valid
- * surrogate pairs still transcode. These tests hold both `NativeBuffer` and
- * `NativeBufferSlice` overloads to that contract.
+ * This replaces the contract PR #281 pinned (a string with a lone surrogate was a bounds-safe no-op: nothing written,
+ * position unchanged), which was only a side effect of simdutf's validating transcoder giving up. Well-formed text
+ * still takes the one-pass simdutf path; only a string with an unpaired surrogate is repaired first
+ * (`to_well_formed_utf16le`), so the bounds check is made on the exact repaired length, never on simdutf's estimate.
  *
- * Kept in linuxTest because the lone-surrogate outcome is platform-specific:
- * JVM charset encoders throw MalformedInputException, while JS, WASM, and the
- * ByteArrayBuffer/MutableDataBuffer paths substitute U+FFFD.
+ * Kept in linuxTest because the outcome is platform-specific: JVM charset encoders throw MalformedInputException.
  */
 class WriteStringLoneSurrogateTest {
     private val loneHigh = "\uD800"
     private val loneLow = "\uDC00"
-    private val emojiPair = "😀" // 😀 — 4 UTF-8 bytes
+    private val emojiPair = "\uD83D\uDE00" // 4 UTF-8 bytes
+    private val replacement = "\uFFFD"
+
+    private fun encoded(
+        text: String,
+        capacity: Int = 512,
+    ): String =
+        NativeBuffer.allocate(capacity).use { buffer ->
+            buffer.writeString(text)
+            val written = buffer.position()
+            buffer.resetForRead()
+            buffer.readString(written)
+        }
 
     @Test
-    fun loneHighSurrogateIsBoundsSafeNoOp() {
+    fun loneHighSurrogateBecomesReplacement() {
         NativeBuffer.allocate(8).use { buffer ->
             buffer.writeString(loneHigh)
-            assertEquals(0, buffer.position(), "lone high surrogate must not advance position")
+            assertEquals(3, buffer.position(), "lone high surrogate encodes as U+FFFD (3 bytes)")
         }
+        assertEquals(replacement, encoded(loneHigh))
     }
 
     @Test
-    fun loneLowSurrogateIsBoundsSafeNoOp() {
-        NativeBuffer.allocate(8).use { buffer ->
-            buffer.writeString(loneLow)
-            assertEquals(0, buffer.position(), "lone low surrogate must not advance position")
-        }
+    fun loneLowSurrogateBecomesReplacement() {
+        assertEquals(replacement, encoded(loneLow))
     }
 
     @Test
-    fun loneSurrogateAfterValidPrefixDoesNotAdvancePosition() {
-        NativeBuffer.allocate(16).use { buffer ->
-            buffer.writeString("AB$loneHigh")
-            assertEquals(0, buffer.position(), "invalid tail must reject the whole write")
-        }
+    fun loneSurrogateAfterValidPrefixKeepsThePrefix() {
+        assertEquals("AB$replacement", encoded("AB$loneHigh"))
     }
 
     @Test
-    fun loneSurrogateInLongStringDoesNotAdvancePosition() {
-        // Long enough to leave the scalar tail and exercise the SIMD block path
-        // of both the length estimate and the converter.
+    fun loneSurrogateInLongStringIsReplacedInPlace() {
+        // Long enough to leave the scalar tail and exercise the SIMD block path of both the length and the converter.
         val text = "a".repeat(64) + loneHigh + "b".repeat(64)
-        NativeBuffer.allocate(256).use { buffer ->
-            buffer.writeString(text)
-            assertEquals(0, buffer.position(), "invalid middle must reject the whole write")
+        assertEquals("a".repeat(64) + replacement + "b".repeat(64), encoded(text))
+    }
+
+    @Test
+    fun reversedPairIsTwoReplacements() {
+        assertEquals(replacement + replacement, encoded("\uDE00\uD83D"))
+    }
+
+    @Test
+    fun repairedLengthIsBoundsChecked() {
+        // One lone surrogate repairs to 3 bytes, which do not fit in 2: a typed overflow, nothing written.
+        NativeBuffer.allocate(2).use { buffer ->
+            assertFailsWith<BufferOverflowException> { buffer.writeString(loneHigh) }
+            assertEquals(0, buffer.position(), "a write that does not fit must not advance position")
         }
     }
 
@@ -74,11 +87,22 @@ class WriteStringLoneSurrogateTest {
     }
 
     @Test
-    fun sliceLoneSurrogateIsBoundsSafeNoOp() {
+    fun sliceLoneSurrogateBecomesReplacement() {
         NativeBuffer.allocate(8).use { buffer ->
             val slice = buffer.slice()
             slice.writeString(loneHigh)
-            assertEquals(0, slice.position(), "slice: lone surrogate must not advance position")
+            assertEquals(3, slice.position(), "slice: lone surrogate encodes as U+FFFD (3 bytes)")
+            slice.resetForRead()
+            assertEquals(replacement, slice.readString(3))
+        }
+    }
+
+    @Test
+    fun sliceRepairedLengthIsBoundsChecked() {
+        NativeBuffer.allocate(2).use { buffer ->
+            val slice = buffer.slice()
+            assertFailsWith<BufferOverflowException> { slice.writeString(loneHigh) }
+            assertEquals(0, slice.position())
         }
     }
 
