@@ -44,6 +44,7 @@ kotlin {
             dependencies {
                 implementation(project(":buffer"))
                 implementation(project(":buffer-codec"))
+                implementation(project(":buffer-compression"))
                 implementation(project(":buffer-codec-test"))
                 implementation(project(":buffer-kotlinx-io"))
                 implementation(project(":buffer-codec-kotlinx-serialization"))

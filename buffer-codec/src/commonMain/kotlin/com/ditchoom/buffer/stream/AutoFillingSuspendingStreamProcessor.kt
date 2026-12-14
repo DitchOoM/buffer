@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.stream
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.pool.ByteSegments
 
 /**
  * A decorator that automatically fills the underlying stream processor when data is needed.
@@ -29,7 +30,7 @@ class AutoFillingSuspendingStreamProcessor(
     private val delegate: SuspendingStreamProcessor,
     private val refill: suspend (AutoFillingSuspendingStreamProcessor) -> Unit,
 ) : SuspendingStreamProcessor {
-    override suspend fun append(chunk: ReadBuffer) = delegate.append(chunk)
+    override suspend fun append(segments: ByteSegments) = delegate.append(segments)
 
     override fun available(): Int = delegate.available()
 

@@ -11,7 +11,7 @@ import com.ditchoom.buffer.pool.BufferPool
  * // In buffer-compression module
  * fun StreamProcessorBuilder.decompress(
  *     algorithm: CompressionAlgorithm = CompressionAlgorithm.Gzip
- * ): StreamProcessorBuilder = addTransform(DecompressionSpec(algorithm))
+ * ): StreamProcessorBuilder = transform(StreamTransform.decompression(algorithm))
  * ```
  *
  * Usage:
@@ -31,16 +31,16 @@ class StreamProcessorBuilder(
     val pool: BufferPool,
     val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
 ) {
-    private val transforms = mutableListOf<TransformSpec>()
+    private var transform: StreamTransform = StreamTransform.None
 
     /**
-     * Adds a transform to the processing pipeline.
-     * Transforms are applied in order: first added = outermost wrapper.
+     * Adds a transform to the pipeline. What is appended goes through the transforms in the order they were added
+     * (`transform(a).transform(b)` is `a then b`), and the processor holds what the last one emits.
      *
      * @return this builder for chaining
      */
-    fun addTransform(spec: TransformSpec): StreamProcessorBuilder {
-        transforms.add(spec)
+    fun transform(next: StreamTransform): StreamProcessorBuilder {
+        transform = transform then next
         return this
     }
 
@@ -49,31 +49,13 @@ class StreamProcessorBuilder(
      *
      * @throws UnsupportedOperationException if any transform is async-only
      */
-    fun build(): StreamProcessor {
-        var processor = StreamProcessor.create(pool, byteOrder)
-
-        // Apply transforms in order (first added = outermost)
-        for (spec in transforms) {
-            processor = spec.wrapSync(processor)
-        }
-
-        return processor
-    }
+    fun build(): StreamProcessor = StreamProcessor.create(pool, byteOrder, transform)
 
     /**
      * Builds a suspending StreamProcessor with all transforms applied.
      * This always works, even with async-only transforms like JS CompressionStream.
      */
-    fun buildSuspending(): SuspendingStreamProcessor {
-        var processor: SuspendingStreamProcessor = SyncToSuspendingProcessor(StreamProcessor.create(pool, byteOrder))
-
-        // Apply transforms in order (first added = outermost)
-        for (spec in transforms) {
-            processor = spec.wrapSuspending(processor)
-        }
-
-        return processor
-    }
+    fun buildSuspending(): SuspendingStreamProcessor = SyncToSuspendingProcessor(StreamProcessor.create(pool, byteOrder), transform)
 
     /**
      * Builds a suspending StreamProcessor that auto-fills from the given callback.

@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.stream
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.pool.ByteSegments
 
 /**
  * Async variant of StreamProcessor for platforms where transforms are async-only (e.g., JS).
@@ -22,12 +23,12 @@ import com.ditchoom.buffer.ReadBuffer
  * val header = processor.peekInt()
  * ```
  */
-interface SuspendingStreamProcessor {
+interface SuspendingStreamProcessor : SuspendingSegmentSink {
     /**
-     * Appends a chunk to the processor.
-     * The processor takes ownership and will free PlatformBuffers when consumed.
+     * The one way in: appends [segments] and takes them over (see [StreamProcessor.append]). A plain chunk goes in
+     * through the `append(chunk)` extension of [SuspendingSegmentSink].
      */
-    suspend fun append(chunk: ReadBuffer)
+    override suspend fun append(segments: ByteSegments)
 
     /**
      * Returns total bytes available for reading across all chunks.
@@ -125,23 +126,36 @@ interface SuspendingStreamProcessor {
      * This is important for transforms that buffer data (e.g., decompression).
      * The default implementation does nothing.
      */
-    suspend fun finish() {}
+    override suspend fun finish() {}
 
     /**
      * Releases all resources. Call when done processing.
      * Implicitly calls [finish] if not already called.
      */
-    fun release()
+    override fun release()
 }
 
 /**
- * Default implementation that wraps a synchronous StreamProcessor.
- * Used on platforms where all operations can be sync (JVM, Native).
+ * A synchronous [StreamProcessor] seen from suspending code, with [transform] applied to what is appended (the
+ * suspending form of the transform, so an async-only stage works). Used on every platform. It adds no behaviour of its
+ * own: each read is the delegate's, and the single ingress is the transform's stage in front of the delegate.
  */
 internal class SyncToSuspendingProcessor(
     private val delegate: StreamProcessor,
+    transform: StreamTransform = StreamTransform.None,
 ) : SuspendingStreamProcessor {
-    override suspend fun append(chunk: ReadBuffer) = delegate.append(chunk)
+    private val ingress: SuspendingSegmentSink =
+        transform.applyTo(
+            object : SuspendingSegmentSink {
+                override suspend fun append(segments: ByteSegments) = delegate.append(segments)
+
+                override suspend fun finish() = delegate.finish()
+
+                override fun release() = delegate.release()
+            },
+        )
+
+    override suspend fun append(segments: ByteSegments) = ingress.append(segments)
 
     override fun available(): Int = delegate.available()
 
@@ -176,7 +190,7 @@ internal class SyncToSuspendingProcessor(
 
     override suspend fun skip(count: Int) = delegate.skip(count)
 
-    override suspend fun finish() = delegate.finish()
+    override suspend fun finish() = ingress.finish()
 
-    override fun release() = delegate.release()
+    override fun release() = ingress.release()
 }
