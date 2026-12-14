@@ -149,8 +149,8 @@ object LinearMemoryAllocator {
      * new address space is exclusively ours. It is not. The stdlib's own allocator — the one
      * behind `kotlin.wasm.unsafe.withScopedMemoryAllocator`, which every piece of interop that
      * exchanges bytes with the host goes through — opens each top-level scope as
-     * `ScopedMemoryAllocator(startAddress = 0)`. It bump-allocates upward **from address 0** every
-     * time, and grows memory only when its bump pointer would run past the current size. It never
+     * `ScopedMemoryAllocator(startAddress = 0)`. It bump-allocates upward **from the bottom of memory** every
+     * time (address 0 until Kotlin 2.4, address 8 from 2.5, which keeps 0 as the null address), and grows memory only when its bump pointer would run past the current size. It never
      * consults, and cannot be told about, memory somebody else grew.
      *
      * So the low end of linear memory is the runtime's, permanently and repeatedly. A pool based
