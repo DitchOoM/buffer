@@ -132,7 +132,14 @@ fun downloadAmalgamatedSource(downloadDir: File, version: String, sha256: String
 fun createBuildSimdutfTask(arch: String): TaskProvider<Task> {
     val taskName = "buildSimdutf${arch.replaceFirstChar { it.uppercase() }}"
     val outputDir = simdutfLibsDir.resolve("linux-$arch")
-    val markerFile = outputDir.resolve("lib/.built-$simdutfVersion")
+    // The marker names the wrapper's content too: a changed simdutf_wrapper.cpp must relink an existing build
+    // directory, not be skipped because the simdutf version alone still matches.
+    val wrapperDigest =
+        MessageDigest.getInstance("SHA-256")
+            .digest(projectDir.resolve("src/nativeInterop/cinterop/simdutf_wrapper.cpp").readBytes())
+            .joinToString("") { "%02x".format(it) }
+            .take(12)
+    val markerFile = outputDir.resolve("lib/.built-$simdutfVersion-$wrapperDigest")
 
     return tasks.register(taskName) {
         group = "build"
