@@ -14,6 +14,7 @@ import kotlin.concurrent.atomics.AtomicIntArray
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.jvm.JvmField
 import kotlin.jvm.JvmInline
 
 /**
@@ -288,6 +289,7 @@ internal class SegSlot(
         kind: RunKind,
     ): Int {
         val link = if (spareCount > 0) spares[--spareCount]!! else table.links.pop()
+        check(link.buffer === NoBuffer) { "DBG link ${link.index} taken while holding a buffer; spareCount=$spareCount slot=$index" }
         link.buffer = buffer
         link.kind = kind
         link.cap = buffer.limit()
@@ -353,7 +355,7 @@ private val NoBuffer: ReadBuffer = BufferFactory.managed().allocate(0.bytes)
  * 36 of generation, so it stays a non-negative Long. A handle is stale when the slot's state is no longer Open of its
  * generation; every use checks that before reading anything the slot holds.
  *
- * The library has one, [SegmentTable]. A test makes its own, so a model checker that rewinds the fields it saw written
+ * The library has one, [SharedSegmentTable]. A test makes its own, so a model checker that rewinds the fields it saw written
  * between runs (but not the atomics) never sees one run's slots and links in the next.
  */
 internal open class SegTable {
@@ -534,6 +536,7 @@ internal open class SegTable {
             }
         }
     }
+
 }
 
 private const val STRIPES = 4
@@ -542,4 +545,30 @@ private const val SLOT_CHUNK_BITS = 6
 private const val LINK_CHUNK_BITS = 7
 
 /** The process-wide table every [ByteSegments] handle lives in. */
-internal object SegmentTable : SegTable()
+internal object SharedSegmentTable : SegTable()
+
+/**
+ * The table [ByteSegments] handles are made in and read from: [SharedSegmentTable], except while a model-checked test has
+ * swapped in a table of its own ([isolateSegmentTable]). A model checker rewinds the plain fields a run wrote (a slot's
+ * spare links, a link's buffer) but not the atomics (the free stacks' heads), so a table that outlives a run is handed to
+ * the next one half rewound. A test that makes a table per run never meets that; the field is a plain static, which the
+ * checker rewinds to the shared table at the end of each run.
+ */
+@Suppress("ktlint:standard:property-naming")
+@JvmField
+internal var SegmentTable: SegTable = SharedSegmentTable
+
+/** For a model-checked test: handles made from here on live in a table of their own, with every thread on one stripe. */
+@InternalBufferApi
+fun isolateSegmentTable() {
+    SegmentTable =
+        object : SegTable() {
+            override fun stripeHint(): Int = 0
+        }
+}
+
+/** Puts the shared table back after [isolateSegmentTable]. */
+@InternalBufferApi
+fun restoreSharedSegmentTable() {
+    SegmentTable = SharedSegmentTable
+}
