@@ -227,6 +227,8 @@ val jvmTestNoEscapeAnalysis by tasks.registering(Test::class) {
     filter { includeTestsMatching("com.ditchoom.buffer.codec.test.alloc.FrameSizeAllocationTest") }
 }
 tasks.named<Test>("jvmTest") { finalizedBy(jvmTestNoEscapeAnalysis) }
+// check waits for the lane itself, so a gate that passes only where C2 scalar-replaced a box cannot go green.
+tasks.named("check") { dependsOn(jvmTestNoEscapeAnalysis) }
 
 // JVM tests use JFR allocation tracking (see SimpleHeaderAllocationTest) to
 // enforce Locked Decision row 16: zero `[B` allocations attributable to the

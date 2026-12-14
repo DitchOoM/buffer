@@ -308,6 +308,9 @@ afterEvaluate {
         filter { includeTestsMatching("com.ditchoom.buffer.StreamProcessorChunkAllocationTest") }
     }
     jvmTestTask.finalizedBy("jvmTestNoEscapeAnalysis")
+    // A lane `check` waits for, not only a finalizer of jvmTest: the gates above pass when ANY of 8 rounds allocates 0 B, so a
+    // fork whose JIT left the allocation in place can pass them; with escape analysis off the zero holds in every fork.
+    tasks.named("check") { dependsOn("jvmTestNoEscapeAnalysis") }
     tasks.named<Test>("jvmJava8Test") {
         testClassesDirs = jvmTestTask.testClassesDirs
         classpath = jvmTestTask.classpath

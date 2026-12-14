@@ -33,6 +33,10 @@ class StreamProcessorChunkAllocationTest {
      * Warms [run] until the JIT has settled, then takes the fewest bytes over 8 rounds. A compile that lands late (the
      * machine is busy) can leave a round allocating what the compiled code does not, so the gate warms and measures up
      * to [ATTEMPTS] times and asserts on the last measurement: an allocation that is really there is in every attempt.
+     *
+     * It returns 0 at the first attempt whose minimum is 0, so a fork that allocates in most rounds still passes. The
+     * `jvmTestNoEscapeAnalysis` lane (a dependency of `check`) closes that: with escape analysis off an allocation that
+     * is in the code is in every round of every fork.
      */
     private fun settledFewestBytes(run: () -> Unit): Long {
         var best = Long.MAX_VALUE
