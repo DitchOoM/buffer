@@ -82,10 +82,11 @@ fun foreignByteSegments(
 internal class RunSlice(
     private val inner: PlatformBuffer,
     private val linkId: Int,
+    private val table: SegTable,
 ) : PlatformBuffer by inner {
     private val freed = AtomicInt(0)
 
     override fun freeNativeMemory() {
-        if (freed.compareAndSet(0, 1)) SegmentTable.dropRetained(linkId)
+        if (freed.compareAndSet(0, 1)) table.dropRetained(linkId)
     }
 }
