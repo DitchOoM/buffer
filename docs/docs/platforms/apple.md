@@ -7,7 +7,9 @@ title: Apple (iOS/macOS)
 
 Buffer on iOS, macOS, watchOS, and tvOS wraps Foundation's `NSData`.
 
-watchOS targets are the 64-bit ones: `watchosDeviceArm64` (Apple Watch Series 9 and Ultra 2 and later), `watchosSimulatorArm64` and `watchosX64`. The 32-bit `watchosArm64` (arm64_32) target is not published: Apple Watch Series 4 to 8 and SE are not supported.
+watchOS targets are the 64-bit ones: `watchosDeviceArm64` (Apple Watch Series 9 and Ultra 2 and later) and `watchosSimulatorArm64`. The 32-bit `watchosArm64` (arm64_32) target is not published: Apple Watch Series 4 to 8 and SE are not supported.
+
+The Intel Apple targets `macosX64`, `tvosX64` and `watchosX64` are not published either: Kotlin 2.5 no longer builds them. On an Intel Mac use the JVM artifacts; `iosX64` (the Intel iOS simulator) is still published.
 
 ## Implementation
 

@@ -770,9 +770,15 @@ val nma = buffer.nativeMemoryAccess   // NativeMemoryAccess?
 val mma = buffer.managedMemoryAccess  // ManagedMemoryAccess?
 ```
 
-## watchOS: the 32-bit device target is gone
+## Apple: the 32-bit watchOS device target and the Intel targets are gone
 
-The `watchosArm64` target (arm64_32 ABI) is no longer built or published. Apple Watch Series 4 to 8 and SE devices are not supported; Series 9 and later and Ultra 2 (`watchosDeviceArm64`), and the `watchosSimulatorArm64` and `watchosX64` simulators, are. An app that still builds for `watchosArm64` must drop that target or stay on the previous release.
+**`watchosArm64` (arm64_32).** It is no longer built or published. Apple Watch Series 4 to 8 and SE devices are not supported; Series 9 and later and Ultra 2 (`watchosDeviceArm64`) and the `watchosSimulatorArm64` simulator are. An app that still builds for `watchosArm64` must drop that target or stay on the previous release.
+
+**`macosX64`, `tvosX64`, `watchosX64`.** Kotlin 2.5.0 drops these Intel Apple targets, so this release does not publish them. A Kotlin Multiplatform build that still declares one of them fails to resolve `com.ditchoom:buffer` for it: remove the target (an Intel Mac runs the JVM artifacts) or stay on the previous release. `iosX64`, the Intel iOS simulator, is still built.
+
+## `BufferPool.io`: size classes
+
+`BufferPool.io.acquire(size)` no longer returns a whole 64 KiB run for every request up to 64 KiB. It takes the smallest class that holds the request: 4 KiB or 16 KiB (never below a 2 KiB floor, so a 2 KiB connection buffer is a 4 KiB slice, not 64 KiB), a 64 KiB run, or a new class of 128 KiB runs for a request up to 128 KiB (a read adapted past one run used to be a standalone native allocation freed after every read). Nothing to change in code that only acquires and releases: `capacity` is at least the request, as it always was, but do not rely on it being 64 KiB. Code that needs to ask "is this buffer a run of the shared io pool" (a test, a transport deciding whether to copy) uses `ReadBuffer.isPooledIoRun()`; `unwrapFully() !== buffer` mislabels a run, which is itself a wrapper.
 
 ## Checklist
 
