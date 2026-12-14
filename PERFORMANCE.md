@@ -176,47 +176,47 @@ Takeaways:
 
 ## `BufferPool.io` against `LockFreeBufferPool` (B1, 2026-12-14)
 
-`BufferPool.io` (native 64 KiB runs from 1 MiB slabs, one lock-free stack) against the multi-threaded pool over
-`BufferFactory.Default` (`LockFreeBufferPool`, size-class stacks), `PoolChurnBenchmark` and `RawPoolBenchmark`
-(`./gradlew :buffer:jmh`, JDK 21 FFM tier, `-f 1 -wi 3 -i 5 -prof gc`), Mac Studio (M-series, load average 5 to 14 from
-other work). **Four rounds per cell, the two sides interleaved and the order alternating each round**; ops/s, medians
-of the four rounds (individual rounds in the commit message).
+`BufferPool.io` (native 64 KiB runs from 1 MiB slabs, four lock-free free stacks chosen by thread) against the
+multi-threaded pool over `BufferFactory.Default` (`LockFreeBufferPool`, one stack per size class),
+`PoolChurnBenchmark` and `RawPoolBenchmark` (`./gradlew :buffer:jmh`, JDK 21 FFM tier).
+
+**Rig: alien (Linux, 24 cores, mostly idle), JVM pinned to 4 cores (`taskset -c 4-7`), `-f 3 -wi 3 -i 5 -prof gc`,
+three rounds, the two sides interleaved and the order alternating per round.** Each cell is the median of the 45
+iteration scores (3 rounds x 3 forks x 5) with the min and max in brackets, ops/s.
+
+Four threads on one shared pool (`-t 4`):
+
+| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free | B/op lf / io |
+|---|---|---|---|---|
+| `sameSizeHotLoop` | 3.69M (3.08-4.17) | 7.27M (6.78-9.04) | 1.97x | 0 / 0 |
+| `mixedSizeChurn` | 1.37M (1.17-1.55) | 1.67M (1.56-2.03) | 1.22x | 344 / 344 |
+| `interleavedChopAndLarge` | 0.87M (0.70-0.98) | 1.33M (1.26-1.75) | 1.53x | 367 / 344 |
+| `RawPool.handle` | 3.07M (2.54-3.87) | 7.10M (6.50-9.82) | 2.32x | 32 / 32 |
+| `RawPool.raw` | 4.28M (3.43-4.68) | 7.13M (6.72-9.48) | 1.67x | 0 / 0 |
 
 One thread:
 
-| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free | B/op (both) |
+| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free | B/op lf / io |
 |---|---|---|---|---|
-| `sameSizeHotLoop` (8 KiB acquire + release) | 86.7M | 101.7M | 1.17x | 0 |
-| `mixedSizeChurn` (4 sizes held, odd offsets) | 9.5M | 12.2M | 1.29x | 344 |
-| `interleavedChopAndLarge` | 11.0M | 14.6M | 1.33x | 344 |
-| `RawPool.handle` (acquire handle + free) | 91.3M | 92.3M | 1.01x | 32 |
-| `RawPool.raw` (acquireRaw + releaseRaw) | 98.1M | 115.6M | 1.18x | 0 |
+| `sameSizeHotLoop` | 34.15M (33.4-34.9) | 36.62M (36.1-37.5) | 1.07x | 0 / 0 |
+| `mixedSizeChurn` | 6.00M (5.70-6.10) | 5.90M (5.76-6.01) | 0.98x | 344 / 344 |
+| `interleavedChopAndLarge` | 5.10M (4.70-5.18) | 5.38M (5.25-5.48) | 1.06x | 344 / 344 |
+| `RawPool.handle` | 21.46M (20.3-21.9) | 22.36M (21.4-22.9) | 1.04x | 32 / 32 |
+| `RawPool.raw` | 38.83M (37.0-39.8) | 44.61M (43.6-45.3) | 1.15x | 0 / 0 |
 
-Four threads on one shared pool (`-t 4`, every thread hammering the same stack head):
-
-| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free |
-|---|---|---|---|
-| `sameSizeHotLoop` | 4.7M | 3.3M | 0.69x |
-| `mixedSizeChurn` | 1.7M | 0.8M | 0.47x |
-| `interleavedChopAndLarge` | 0.9M | 0.7M | 0.83x |
-| `RawPool.handle` | 3.6M | 3.9M | 1.10x |
-| `RawPool.raw` | 4.4M | 4.2M | 0.95x |
-
-Reading: single-threaded the io pool is faster everywhere the pool is the cost (a take is a stack pop and a view that
-was made at slab birth) and equal where the 32 B `PooledBuffer` handle dominates. The four-thread rows are
-cache-line ping-pong on one stack head and **swing 30 to 70 percent between rounds on both sides** (lock-free
-`RawPool.raw` ranged 2.3M to 14.2M across rounds), so they show no reliable winner; the low `mixedSizeChurn` result is
-the one cell that held across all four rounds. A second three-round check with the idle and hit counters taken out of
-the hot path moved io to 3.4M / 0.8M / 4.6M against lock-free 2.5M / 1.1M / 3.9M (`sameSizeHotLoop` / `mixedSizeChurn` /
-`raw`), inside the same noise, so the counters are not the cause. Per the design (old Q11) there is **no per-loop
-striping until a JFR of a real loop shows pool-head contention**; socket's S1 step carries that check.
+How the four-thread rows got here. The first version had **one** free stack. On the Mac Studio (loaded, 4 interleaved
+rounds, `-f 1`) one thread was 1.01x to 1.33x faster than lock-free, but four threads on one pool measured 0.47x
+(`mixedSizeChurn`, held in all four rounds), 0.69x (`sameSizeHotLoop`) and 0.83x (`interleavedChopAndLarge`). The
+same shape reproduced on alien (`mixedSizeChurn` 0.75x). A JFR run of 4-thread `mixedSizeChurnIo` on alien put the
+pool's own samples in `popRun`, the head `compareAndSet` and the head load: head contention on the one stack, where
+lock-free spreads the same load over a stack per size class. The fix is the smallest that spreads it: four stripes,
+each thread hashing to its own and stealing from the others when empty, with each stripe's head, idle count and hit
+count 128 B apart; `trim` drains every stripe. Rejected on the way: taking the idle and hit counters off the hot path
+(no measurable change on the one-stack version, so they were not the cause).
 
 Zero-allocation gates (`IoBufferPoolAllocationTest`, fewest bytes of 8 rounds, `-ea`): a warm `acquireRaw` + `releaseRaw`
 is 0 B on a private pool and on `BufferPool.io`, 64 runs out and back is 0 B, and the handle path costs exactly what
 `LockFreeBufferPool`'s costs (the `PooledBuffer`).
-
-Rejected: dropping the `idle` and `hits` atomics from the hot path (above): no measurable gain, and the idle count is what
-enforces the 16 MiB cap.
 
 ## Running Benchmarks
 

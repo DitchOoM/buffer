@@ -4,6 +4,7 @@ package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.MiB
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.toLong
 import platform.darwin.DISPATCH_MEMORYPRESSURE_CRITICAL
 import platform.darwin.DISPATCH_MEMORYPRESSURE_WARN
 import platform.darwin.DISPATCH_SOURCE_TYPE_MEMORYPRESSURE
@@ -44,3 +45,10 @@ internal actual fun startMemoryPressureTrimming() {
     source = created
     dispatch_resume(created)
 }
+
+// pthread_t is a pointer on Apple platforms.
+internal actual fun currentThreadHint(): Int =
+    platform.posix
+        .pthread_self()
+        .toLong()
+        .let { (it xor (it ushr 32)).toInt() }
