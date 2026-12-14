@@ -7,6 +7,8 @@ import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.ThreadingMode
 import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.isolateSegmentTable
+import com.ditchoom.buffer.pool.restoreSharedSegmentTable
 import org.jetbrains.lincheck.datastructures.ModelCheckingOptions
 import org.jetbrains.lincheck.datastructures.Operation
 import org.jetbrains.lincheck.datastructures.Validate
@@ -21,6 +23,12 @@ import kotlin.test.Test
  */
 @OptIn(InternalBufferApi::class)
 class EncodedOwnershipLincheckTest {
+    // Handles are made in a table of this run's own: a model checker rewinds plain fields but not atomics, so a table that
+    // outlived a run (its slots' spare links, its stacks) would reach the next one half rewound.
+    init {
+        isolateSegmentTable()
+    }
+
     private val pool = BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes)
 
     // A link given back to the pool is one more idle buffer in it: the pool's own count is the give-back count.
@@ -64,7 +72,8 @@ class EncodedOwnershipLincheckTest {
     fun theLinksAreGivenBackExactlyOnceIfAnyCloseRan() {
         val calls = givenBack()
         check(if (closes > 0) calls == 1 else calls == 0) { "$closes close(s) gave the links back $calls time(s)" }
-        encoded.close() // the slot table is global: free this run's slot so thousands of runs do not grow it
+        encoded.close()
+        restoreSharedSegmentTable()
     }
 
     @Test
@@ -117,6 +126,10 @@ class EncodedOwnershipLincheckTest {
  */
 @OptIn(InternalBufferApi::class)
 class EncodedStaleHandleLincheckTest {
+    init {
+        isolateSegmentTable()
+    }
+
     private val firstPool = BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes)
     private val secondPool = BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = 64.bytes)
 
@@ -164,7 +177,8 @@ class EncodedStaleHandleLincheckTest {
             check(reused.ownership == Encoded.Ownership.Encoder) { "the new message is ${reused.ownership}" }
             reused.close()
         }
-        first.close() // the slot table is global: free this run's slots so thousands of runs do not grow it
+        first.close()
+        restoreSharedSegmentTable()
     }
 
     @Test
