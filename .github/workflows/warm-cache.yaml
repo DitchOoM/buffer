@@ -124,7 +124,7 @@ jobs:
           publishIosX64PublicationToMavenLocal
           publishTvosArm64PublicationToMavenLocal publishTvosSimulatorArm64PublicationToMavenLocal
           publishTvosX64PublicationToMavenLocal
-          publishWatchosArm64PublicationToMavenLocal publishWatchosDeviceArm64PublicationToMavenLocal
+          publishWatchosDeviceArm64PublicationToMavenLocal
           publishWatchosSimulatorArm64PublicationToMavenLocal publishWatchosX64PublicationToMavenLocal
 
       # Test-source compilation for the four shards. Link tasks themselves are not
@@ -146,9 +146,6 @@ jobs:
           :buffer:linkDebugTestTvosArm64 :buffer-codec:linkDebugTestTvosArm64
           :buffer-compression:linkDebugTestTvosArm64 :buffer-text:linkDebugTestTvosArm64 :buffer-pool:linkDebugTestTvosArm64
           :buffer-codec-test:linkDebugTestTvosArm64 :buffer-crypto:linkDebugTestTvosArm64
-          :buffer:linkDebugTestWatchosArm64 :buffer-codec:linkDebugTestWatchosArm64
-          :buffer-compression:linkDebugTestWatchosArm64 :buffer-text:linkDebugTestWatchosArm64 :buffer-pool:linkDebugTestWatchosArm64
-          :buffer-codec-test:linkDebugTestWatchosArm64
           :buffer:linkDebugTestWatchosDeviceArm64 :buffer-codec:linkDebugTestWatchosDeviceArm64
           :buffer-compression:linkDebugTestWatchosDeviceArm64 :buffer-text:linkDebugTestWatchosDeviceArm64 :buffer-pool:linkDebugTestWatchosDeviceArm64
           :buffer-codec-test:linkDebugTestWatchosDeviceArm64 :buffer-crypto:linkDebugTestWatchosDeviceArm64

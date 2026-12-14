@@ -42,7 +42,6 @@ kotlin {
     tvosX64()
 
     // Apple – watchOS
-    watchosArm64()
     watchosDeviceArm64()
     watchosSimulatorArm64()
     watchosX64()

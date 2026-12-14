@@ -748,6 +748,10 @@ val nma = buffer.nativeMemoryAccess   // NativeMemoryAccess?
 val mma = buffer.managedMemoryAccess  // ManagedMemoryAccess?
 ```
 
+## watchOS: the 32-bit device target is gone
+
+The `watchosArm64` target (arm64_32 ABI) is no longer built or published. Apple Watch Series 4 to 8 and SE devices are not supported; Series 9 and later and Ultra 2 (`watchosDeviceArm64`), and the `watchosSimulatorArm64` and `watchosX64` simulators, are. An app that still builds for `watchosArm64` must drop that target or stay on the previous release.
+
 ## Checklist
 
 - [ ] Replace `AllocationZone.Direct` → `BufferFactory.Default`

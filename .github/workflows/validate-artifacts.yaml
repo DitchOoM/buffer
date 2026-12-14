@@ -75,7 +75,7 @@ jobs:
           # disabled on macOS + hand-injected .module variants) — exactly the failure that
           # silently shipped Apple-less PSMs before. Detection alone can't catch it because
           # such a module never appears in APPLE_MODULES; this cross-check makes it loud.
-          APPLE_TARGET_SUFFIXES="iosarm64 iossimulatorarm64 iosx64 macosarm64 macosx64 tvosarm64 tvossimulatorarm64 tvosx64 watchosarm64 watchossimulatorarm64 watchosx64 watchosdevicearm64"
+          APPLE_TARGET_SUFFIXES="iosarm64 iossimulatorarm64 iosx64 macosarm64 macosx64 tvosarm64 tvossimulatorarm64 tvosx64 watchossimulatorarm64 watchosx64 watchosdevicearm64"
           EXPECTED_APPLE_MODULES=""
           for dir in "$APPLE_BASE"/*/; do
             [ -d "$dir" ] || continue
