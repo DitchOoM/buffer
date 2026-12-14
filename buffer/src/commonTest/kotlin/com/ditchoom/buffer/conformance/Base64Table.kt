@@ -4,10 +4,13 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.base64DecodedMaxLength
 import com.ditchoom.buffer.base64EncodedLength
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.decodeBase64Into
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.encodeBase64Into
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readBytes
+import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -96,11 +99,11 @@ class Base64Table {
         srcF: BufferFactory,
         dstF: BufferFactory,
     ): String {
-        val src = srcF.allocate(data.size + 1)
+        val src = srcF.allocate((data.size + 1).bytes)
         src.writeBytes(data)
         src.resetForRead()
         val n = base64EncodedLength(data.size, padded)
-        val dst = dstF.allocate(n + 1)
+        val dst = dstF.allocate((n + 1).bytes)
         src.encodeBase64Into(dst, urlSafe = urlSafe, padded = padded)
         assertEquals(n, dst.position(), "encoded length")
         assertEquals(data.size, src.position(), "relative encode consumes the source")
@@ -115,10 +118,10 @@ class Base64Table {
         srcF: BufferFactory,
         dstF: BufferFactory,
     ): ByteArray? {
-        val src = srcF.allocate(text.size + 1)
+        val src = srcF.allocate((text.size + 1).bytes)
         src.writeBytes(text)
         src.resetForRead()
-        val dst = dstF.allocate(base64DecodedMaxLength(text.size) + 1)
+        val dst = dstF.allocate((base64DecodedMaxLength(text.size) + 1).bytes)
         try {
             src.decodeBase64Into(dst)
         } catch (e: IllegalArgumentException) {
@@ -458,11 +461,11 @@ class Base64Table {
             val text = ascii(encode(data, false, true, BufferFactory.Default, BufferFactory.Default))
             for ((sn, sf) in factories) {
                 for ((dn, df) in factories) {
-                    val src = sf.allocate(text.size + 8)
+                    val src = sf.allocate((text.size + 8).bytes)
                     src.writeBytes(text)
                     src.resetForRead()
                     for (k in 0..text.size step 4) {
-                        val dst = df.allocate(base64DecodedMaxLength(text.size) + 1)
+                        val dst = df.allocate((base64DecodedMaxLength(text.size) + 1).bytes)
                         src.decodeBase64Into(dst, 0, k)
                         src.decodeBase64Into(dst, k, text.size - k)
                         val n = dst.position()
@@ -478,12 +481,12 @@ class Base64Table {
             val text = ascii(encode(data, false, true, BufferFactory.Default, BufferFactory.Default))
             for ((sn, sf) in factories) {
                 for (k in 0..text.size step 4) {
-                    val src = sf.allocate(text.size)
+                    val src = sf.allocate((text.size).bytes)
                     src.writeBytes(text)
                     src.resetForRead()
                     val first = src.readBytes(k)
                     val rest = src.readBytes(text.size - k)
-                    val dst = BufferFactory.Default.allocate(base64DecodedMaxLength(text.size) + 1)
+                    val dst = BufferFactory.Default.allocate((base64DecodedMaxLength(text.size) + 1).bytes)
                     first.decodeBase64Into(dst)
                     rest.decodeBase64Into(dst)
                     val n = dst.position()

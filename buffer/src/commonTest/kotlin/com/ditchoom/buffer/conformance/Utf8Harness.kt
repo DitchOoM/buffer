@@ -2,7 +2,6 @@ package com.ditchoom.buffer.conformance
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.CharacterDecodingException
-import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.DecodedText
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.MalformedTextException
@@ -11,10 +10,15 @@ import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.StreamingStringDecoderConfig
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.use
+import com.ditchoom.buffer.writeBytes
+import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -57,12 +61,12 @@ fun forEachReadBuffer(
     block: (label: String, buffer: ReadBuffer) -> Unit,
 ) {
     for ((name, factory) in factories) {
-        factory.allocate(data.size + 8).use { buffer ->
+        factory.allocate((data.size + 8).bytes).use { buffer ->
             buffer.writeBytes(data)
             buffer.resetForRead()
             block(name, buffer)
         }
-        factory.allocate(data.size + 11).use { buffer ->
+        factory.allocate((data.size + 11).bytes).use { buffer ->
             buffer.writeBytes(byteArrayOf(0x7F, -1, -128))
             buffer.writeBytes(data)
             buffer.resetForRead()
@@ -73,7 +77,7 @@ fun forEachReadBuffer(
 }
 
 fun readBufferOf(data: ByteArray): ReadBuffer {
-    val b = BufferFactory.Default.allocate(data.size + 1)
+    val b = BufferFactory.Default.allocate((data.size + 1).bytes)
     b.writeBytes(data)
     b.resetForRead()
     return b
@@ -173,13 +177,13 @@ fun checkEncode(
 ) {
     assertEquals(expected.size, Utf8.Lenient.size(text), "Lenient.size")
     for ((name, factory) in factories) {
-        factory.allocate(expected.size + 6).use { buffer ->
+        factory.allocate((expected.size + 6).bytes).use { buffer ->
             buffer.writeText(text, Utf8.Lenient)
             assertEquals(expected.size, buffer.position(), "lenient wrote size() bytes [$name]")
             buffer.resetForRead()
             assertContentEquals(expected, buffer.readByteArray(expected.size), "lenient bytes [$name]")
         }
-        factory.allocate(expected.size + 6).use { buffer ->
+        factory.allocate((expected.size + 6).bytes).use { buffer ->
             if (unpairedAt < 0) {
                 buffer.writeText(text, Utf8.Strict)
                 assertEquals(expected.size, buffer.position(), "strict wrote size() bytes [$name]")
@@ -196,7 +200,7 @@ fun checkEncode(
                 assertEquals(unpairedAt, s.charIndex, "strict size index [$name]")
             }
         }
-        factory.allocate(expected.size + 6).use { buffer ->
+        factory.allocate((expected.size + 6).bytes).use { buffer ->
             val outcome = buffer.writeText(text, Utf8.Checked)
             if (unpairedAt < 0) {
                 assertEquals(TextOutcome.Bytes(expected.size), outcome, "checked write [$name]")
@@ -207,13 +211,13 @@ fun checkEncode(
                 assertEquals(TextOutcome.Malformed(unpairedAt), Utf8.Checked.size(text), "checked size [$name]")
             }
         }
-        factory.allocate(expected.size + 6).use { buffer ->
-            // writeString(UTF8) is the older charset-parametrised member; its handling of an unpaired surrogate is
-            // platform-defined (the JVM reports, the others substitute). Well-formed text is exact; an unpaired
-            // surrogate either raises or is the same substitution writeText emits.
+        factory.allocate((expected.size + 6).bytes).use { buffer ->
+            // writeString(text) is the older member; its handling of an unpaired surrogate is platform-defined
+            // (the JVM reports, the others substitute). Well-formed text is exact; an unpaired surrogate either
+            // raises or is the same substitution writeText emits.
             val wrote =
                 try {
-                    buffer.writeString(text, Charset.UTF8)
+                    buffer.writeString(text)
                     true
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Throwable,
@@ -232,7 +236,7 @@ fun checkEncode(
 }
 
 /**
- * readString(UTF8) is the older, charset-parametrised member. Its handling of ill-formed bytes is platform-defined (the
+ * readString(length) is the older member. Its handling of ill-formed bytes is platform-defined (the
  * JVM reports, the others substitute), so the contract held here is the weakest that still catches a wrong
  * substitution: well-formed input decodes exactly; ill-formed input either raises or equals the maximal-subpart text.
  * readText is the member with a cross-platform contract for ill-formed bytes.
@@ -247,7 +251,7 @@ fun checkReadStringUtf8(
     buffer.position(0)
     val got =
         try {
-            buffer.readString(n, Charset.UTF8)
+            buffer.readString(n)
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Throwable, // a JS TypeError is not an Exception
         ) {

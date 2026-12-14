@@ -1,11 +1,15 @@
-package com.ditchoom.buffer.conformance
+package com.ditchoom.buffer.text.conformance
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.StreamingStringDecoderConfig
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.text.readString
+import com.ditchoom.buffer.text.writeString
+import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -59,7 +63,7 @@ class CharsetTable {
         charset: Charset,
         factory: BufferFactory,
     ): ByteArray? {
-        val b = factory.allocate((charset.maxBytesPerChar * text.length).toInt() + 8)
+        val b = factory.allocate(((charset.maxBytesPerChar * text.length).toInt() + 8).bytes)
         try {
             b.writeString(text, charset)
         } catch (e: UnsupportedOperationException) {
@@ -77,7 +81,7 @@ class CharsetTable {
         charset: Charset,
         factory: BufferFactory,
     ): String? {
-        val b = factory.allocate(bytes.size + 1)
+        val b = factory.allocate((bytes.size + 1).bytes)
         b.writeBytes(bytes)
         b.resetForRead()
         return try {
@@ -97,7 +101,7 @@ class CharsetTable {
         label: String,
     ) {
         for ((fname, factory) in factories) {
-            val b = factory.allocate(bytes.size + 1)
+            val b = factory.allocate((bytes.size + 1).bytes)
             b.writeBytes(bytes)
             b.resetForRead()
             val got =

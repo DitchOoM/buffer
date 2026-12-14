@@ -21,11 +21,8 @@ import kotlinx.cinterop.toLong
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSMakeRange
 import platform.Foundation.NSMutableData
-import platform.Foundation.NSString
-import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.replaceBytesInRange
-import platform.Foundation.subdataWithRange
 import platform.posix.memchr
 import platform.posix.memcmp
 import platform.posix.memcpy

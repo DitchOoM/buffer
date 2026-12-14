@@ -2,6 +2,7 @@ package com.ditchoom.buffer.conformance
 
 import com.ditchoom.buffer.DecodedText
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -114,7 +114,8 @@ private fun byteMap(
 }
 
 /** Node's Buffer over the same memory as [view]; null on a runtime without Buffer. */
-private fun nodeBufferOver(view: Int8Array): dynamic = js("typeof Buffer === 'undefined' ? null : Buffer.from(view.buffer, view.byteOffset, view.length)")
+private fun nodeBufferOver(view: Int8Array): dynamic =
+    js("typeof Buffer === 'undefined' ? null : Buffer.from(view.buffer, view.byteOffset, view.length)")
 
 internal actual fun encodeText(
     text: CharSequence,

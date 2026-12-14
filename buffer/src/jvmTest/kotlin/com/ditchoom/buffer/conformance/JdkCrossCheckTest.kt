@@ -7,11 +7,14 @@ import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.base64DecodedMaxLength
 import com.ditchoom.buffer.base64EncodedLength
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.decodeBase64Into
 import com.ditchoom.buffer.decodeHexInto
 import com.ditchoom.buffer.encodeBase64Into
 import com.ditchoom.buffer.encodeHexInto
 import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeBytes
+import com.ditchoom.buffer.writeText
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
@@ -147,7 +150,7 @@ class JdkCrossCheckTest {
         for (iter in 0 until total) {
             val data = fuzzBytes(rnd, 14)
             val oracle = Utf8Oracle.decode(data)
-            val buf = BufferFactory.Default.allocate(data.size + 1)
+            val buf = BufferFactory.Default.allocate((data.size + 1).bytes)
             buf.writeBytes(data)
             buf.resetForRead()
             val lenient = buf.readText(data.size, Utf8.Lenient)
@@ -227,7 +230,7 @@ class JdkCrossCheckTest {
                 }
             val bb = enc.encode(CharBuffer.wrap(text))
             val jdk = ByteArray(bb.remaining()).also { bb.get(it) }
-            val buf = BufferFactory.Default.allocate(text.length * 3 + 4)
+            val buf = BufferFactory.Default.allocate((text.length * 3 + 4).bytes)
             buf.writeText(text, Utf8.Lenient)
             val n = buf.position()
             buf.resetForRead()
@@ -257,10 +260,10 @@ class JdkCrossCheckTest {
                     var enc = if (url) Base64.getUrlEncoder() else Base64.getEncoder()
                     if (!padded) enc = enc.withoutPadding()
                     val want = enc.encodeToString(data)
-                    val src = BufferFactory.Default.allocate(data.size + 1)
+                    val src = BufferFactory.Default.allocate((data.size + 1).bytes)
                     src.writeBytes(data)
                     src.resetForRead()
-                    val dst = BufferFactory.Default.allocate(base64EncodedLength(data.size, padded) + 1)
+                    val dst = BufferFactory.Default.allocate((base64EncodedLength(data.size, padded) + 1).bytes)
                     src.encodeBase64Into(dst, urlSafe = url, padded = padded)
                     dst.resetForRead()
                     val got = String(dst.readByteArray(dst.limit()), StandardCharsets.ISO_8859_1).trimEnd('\u0000')
@@ -307,10 +310,10 @@ class JdkCrossCheckTest {
                     ).let { if (text.any { it.code > 255 }) return@let ByteArray(0) else it }
             val lib: ByteArray? =
                 try {
-                    val src = BufferFactory.Default.allocate(bytes.size + 1)
+                    val src = BufferFactory.Default.allocate((bytes.size + 1).bytes)
                     src.writeBytes(bytes)
                     src.resetForRead()
-                    val dst = BufferFactory.Default.allocate(base64DecodedMaxLength(bytes.size) + 1)
+                    val dst = BufferFactory.Default.allocate((base64DecodedMaxLength(bytes.size) + 1).bytes)
                     src.decodeBase64Into(dst)
                     val m = dst.position()
                     dst.resetForRead()
@@ -381,10 +384,10 @@ class JdkCrossCheckTest {
                 }
             val lib: ByteArray? =
                 try {
-                    val src = BufferFactory.Default.allocate(bytes.size + 1)
+                    val src = BufferFactory.Default.allocate((bytes.size + 1).bytes)
                     src.writeBytes(bytes)
                     src.resetForRead()
-                    val dst = BufferFactory.Default.allocate(bytes.size / 2 + 1)
+                    val dst = BufferFactory.Default.allocate((bytes.size / 2 + 1).bytes)
                     src.decodeHexInto(dst)
                     val m = dst.position()
                     dst.resetForRead()
@@ -399,10 +402,10 @@ class JdkCrossCheckTest {
             val data = ByteArray(rnd.nextInt(10)).also { rnd.nextBytes(it) }
             for (upper in listOf(false, true)) {
                 val want = (if (upper) HexFormat.of().withUpperCase() else HexFormat.of()).formatHex(data)
-                val src = BufferFactory.Default.allocate(data.size + 1)
+                val src = BufferFactory.Default.allocate((data.size + 1).bytes)
                 src.writeBytes(data)
                 src.resetForRead()
-                val dst = BufferFactory.Default.allocate(data.size * 2 + 1)
+                val dst = BufferFactory.Default.allocate((data.size * 2 + 1).bytes)
                 src.encodeHexInto(dst, upper)
                 dst.resetForRead()
                 val got = String(dst.readByteArray(data.size * 2), StandardCharsets.ISO_8859_1)

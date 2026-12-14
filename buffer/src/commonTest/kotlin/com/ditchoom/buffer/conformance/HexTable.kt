@@ -2,12 +2,15 @@ package com.ditchoom.buffer.conformance
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.decodeHexInto
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.encodeHexInto
 import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.toHexString
+import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -64,10 +67,10 @@ class HexTable {
         sf: BufferFactory,
         df: BufferFactory,
     ): String {
-        val src = sf.allocate(data.size + 1)
+        val src = sf.allocate((data.size + 1).bytes)
         src.writeBytes(data)
         src.resetForRead()
-        val dst = df.allocate(data.size * 2 + 1)
+        val dst = df.allocate((data.size * 2 + 1).bytes)
         src.encodeHexInto(dst, upper)
         assertEquals(data.size * 2, dst.position())
         assertEquals(data.size, src.position())
@@ -81,10 +84,10 @@ class HexTable {
         sf: BufferFactory,
         df: BufferFactory,
     ): ByteArray? {
-        val src = sf.allocate(text.size + 1)
+        val src = sf.allocate((text.size + 1).bytes)
         src.writeBytes(text)
         src.resetForRead()
-        val dst = df.allocate(text.size / 2 + 1)
+        val dst = df.allocate((text.size / 2 + 1).bytes)
         try {
             src.decodeHexInto(dst)
         } catch (e: IllegalArgumentException) {
@@ -161,7 +164,7 @@ class HexTable {
                     assertContentEquals(data, decode(ascii(hex.lowercase()), sf, df), "decode lower [$label]")
                 }
                 assertContentEquals(data, BufferFactory.Default.fromHexString(hex).let { it.readByteArray(it.remaining()) })
-                val b = BufferFactory.Default.allocate(data.size + 1)
+                val b = BufferFactory.Default.allocate((data.size + 1).bytes)
                 b.writeBytes(data)
                 b.resetForRead()
                 assertEquals(hex.lowercase(), b.toHexString())
@@ -278,7 +281,7 @@ class HexTable {
             }
         }
         row("position", "position-semantics", "relative encode/decode advance both buffers; toHexString leaves the source where it was") {
-            val src = BufferFactory.Default.allocate(8)
+            val src = BufferFactory.Default.allocate(8.bytes)
             src.writeBytes(hexBytes("01 02 03 04"))
             src.resetForRead()
             src.readByte()
@@ -292,11 +295,11 @@ class HexTable {
             val text = ascii(refHex(data, false))
             for ((sn, sf) in factories) {
                 for ((dn, df) in factories) {
-                    val src = sf.allocate(text.size + 4)
+                    val src = sf.allocate((text.size + 4).bytes)
                     src.writeBytes(text)
                     src.resetForRead()
                     for (k in 0..text.size step 2) {
-                        val dst = df.allocate(data.size + 1)
+                        val dst = df.allocate((data.size + 1).bytes)
                         src.decodeHexInto(dst, 0, k)
                         src.decodeHexInto(dst, k, text.size - k)
                         dst.resetForRead()
@@ -306,7 +309,7 @@ class HexTable {
                         src.position(0)
                         val a = src.readBytes(k)
                         val b = src.readBytes(text.size - k)
-                        val dst = df.allocate(data.size + 1)
+                        val dst = df.allocate((data.size + 1).bytes)
                         a.decodeHexInto(dst)
                         b.decodeHexInto(dst)
                         dst.resetForRead()
