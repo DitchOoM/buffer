@@ -87,13 +87,13 @@ class CodecRangeAllocationTest {
 
     @Test
     fun continuingIntoTheNextLinkAllocatesNothingInSteadyState() {
-        // 40 KB of longs through five 8 KB links of a reused chain: every link is a pooled one.
+        // 160 KB of longs through three 64 KiB io runs of a reused chain: every link is a pooled one.
         val chain = acquireChain(DEFAULT_MESSAGE_BUDGET_BYTES)
         returnChain(chain)
         val perCall =
             bytesPerCall {
                 val c = acquireChain(DEFAULT_MESSAGE_BUDGET_BYTES)
-                for (i in 0 until 5_000) c.writeLong(i.toLong())
+                for (i in 0 until 20_000) c.writeLong(i.toLong())
                 val written = c.position().toLong()
                 byteSegmentsOf(c.sealHandle()).close()
                 returnChain(c)
@@ -103,9 +103,9 @@ class CodecRangeAllocationTest {
     }
 
     @Test
-    fun anOwnedMessageAllocatesNothingWhateverItsLinkCount() {
+    fun anOwnedMessageAllocatesNothingWhateverItsRunCount() {
         val one = Run(100, WireSize.exact(100.bytes))
-        val five = Run(40_000, WireSize.exact(40_000.bytes))
+        val five = Run(150_000, WireSize.exact(150_000.bytes))
         val small =
             bytesPerCall {
                 one.encodeOwned(Unit).use { it.size.inWholeBytes }
@@ -114,15 +114,15 @@ class CodecRangeAllocationTest {
             bytesPerCall {
                 five.encodeOwned(Unit).use { it.size.inWholeBytes }
             }
-        assertEquals(0L, small, "one link")
-        assertEquals(0L, large, "five links")
+        assertEquals(0L, small, "one run")
+        assertEquals(0L, large, "three runs")
     }
 
     @Test
     fun aPreparedMessageAllocatesNothingAndCopiesWithoutAllocating() {
         val one = Run(100, WireSize.exact(100.bytes))
-        val five = Run(40_000, WireSize.exact(40_000.bytes))
-        val target = BufferFactory.managed().allocate(40_000.bytes)
+        val five = Run(150_000, WireSize.exact(150_000.bytes))
+        val target = BufferFactory.managed().allocate(150_000.bytes)
         val small =
             bytesPerCall {
                 one.prepare(Unit).use {
@@ -139,8 +139,8 @@ class CodecRangeAllocationTest {
                     it.size.inWholeBytes
                 }
             }
-        assertEquals(0L, small, "one link")
-        assertEquals(0L, large, "five links")
+        assertEquals(0L, small, "one run")
+        assertEquals(0L, large, "three runs")
     }
 
     @Test
