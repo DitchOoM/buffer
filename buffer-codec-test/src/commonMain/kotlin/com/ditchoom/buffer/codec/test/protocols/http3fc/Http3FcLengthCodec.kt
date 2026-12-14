@@ -29,7 +29,8 @@ import com.ditchoom.buffer.stream.StreamProcessor
  * bounded buffer anyway).
  */
 object Http3FcLengthCodec : BoundingLengthCodec<UInt> {
-    override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4
+    /** A QUIC varint is one to eight bytes: a UInt value needs at most five, but the prefix class is the type's range. */
+    override val wireSize: WireSize = WireSize.between(1.bytes, 8.bytes)
 
     /** A QUIC varint is at most 8 bytes (the 62-bit length class). */
     override val maxWireSize: ByteCount = 8.bytes
