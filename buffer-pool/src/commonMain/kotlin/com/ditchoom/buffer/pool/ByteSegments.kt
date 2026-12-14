@@ -289,7 +289,6 @@ internal class SegSlot(
         kind: RunKind,
     ): Int {
         val link = if (spareCount > 0) spares[--spareCount]!! else table.links.pop()
-        check(link.buffer === NoBuffer) { "DBG link ${link.index} taken while holding a buffer; spareCount=$spareCount slot=$index" }
         link.buffer = buffer
         link.kind = kind
         link.cap = buffer.limit()
@@ -445,20 +444,29 @@ internal open class SegTable {
         run: Int,
     ): ReadBuffer {
         val slot = live(handle)
+        val open = openState(handle)
         val link = links.get(slot.runLink[run])
         val start = slot.runStart[run]
         val end = slot.runEnd[run]
         val buffer = link.buffer
-        return if (link.refs.load() == 1) {
+        val refs = link.refs.load()
+        // A second look before anything is written: a close from another thread that got in after the first check has
+        // already put the link back (its buffer is gone), and the view would be of memory that may be someone else's.
+        if (slot.state.load() != open) throw SegmentsGone()
+        val view: ReadBuffer
+        if (refs == 1) {
             // Held by this handle alone: re-point the link itself, as the chain's own hand-out did. Nothing allocated.
             buffer.setLimit(link.cap)
             buffer.position(start)
             buffer.setLimit(end)
-            buffer
+            view = buffer
         } else {
             // Another handle holds it, possibly reading it now: leave its cursor alone and lend a slice.
-            buffer.slice(start, end - start)
+            view = buffer.slice(start, end - start)
         }
+        // A third, after: a close that raced the write above is refused rather than handed a view of a returned buffer.
+        if (slot.state.load() != open) throw SegmentsGone()
+        return view
     }
 
     /** Whether run [run] of [handle] is a pooled run of the io pool. */
