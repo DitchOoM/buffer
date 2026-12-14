@@ -1,11 +1,8 @@
 package com.ditchoom.buffer
 
-import com.ditchoom.buffer.pool.ByteSegments
-import com.ditchoom.buffer.pool.foreignByteSegments
-import com.ditchoom.buffer.pool.handleOf
-import com.ditchoom.buffer.pool.openSegmentCount
-import com.ditchoom.buffer.pool.releaseSegmentsRun
-import com.ditchoom.buffer.pool.segmentsRunSlice
+import com.ditchoom.buffer.pool.ForeignRelease
+import com.ditchoom.buffer.pool.RunKind
+import com.ditchoom.buffer.pool.SegTable
 import org.jetbrains.lincheck.datastructures.ModelCheckingOptions
 import org.jetbrains.lincheck.datastructures.Operation
 import org.jetbrains.lincheck.datastructures.Validate
@@ -22,9 +19,13 @@ import kotlin.test.Test
  * The stream side is one thread (a processor is single-threaded), so the passing steps are one actor sequence's
  * operations in program order; the slice is made before the threads start.
  */
-@OptIn(InternalBufferApi::class)
 class SegmentRunsLincheckTest {
-    private val baseline = openSegmentCount()
+    // Its own table: a model checker rewinds the plain fields it saw written between runs but not the atomics, so a
+    // table that outlived one run would hand the next a link another run still holds.
+    private val table =
+        object : SegTable() {
+            override fun stripeHint(): Int = 0
+        }
     private val released = AtomicIntegerArray(2)
     private val runs: List<ReadBuffer> =
         List(2) {
@@ -33,26 +34,47 @@ class SegmentRunsLincheckTest {
             buffer.resetForRead()
             buffer
         }
-    private val segments: ByteSegments = foreignByteSegments(runs) { released.incrementAndGet(runs.indexOfFirst { r -> r === it }) }
-    private val handle = handleOf(segments.giveAway())
-    private val slice = segmentsRunSlice(handle, 0, 1, 2)
+    private val handle: Long =
+        table.begin().also { made ->
+            val slot = table.slotOf(made)
+            val kind = RunKind.Foreign(ForeignRelease { released.incrementAndGet(runs.indexOfFirst { r -> r === it }) })
+            for (buffer in runs) slot.run(slot.link(buffer, kind), buffer.position(), buffer.limit())
+        }
+    private val slice = table.retainedSlice(handle, 0, 1, 2)
 
     @Volatile private var passed = 0
 
     @Operation
     fun passNextRun() {
-        if (passed < 2) releaseSegmentsRun(handle, passed++)
+        if (passed < 2) table.releasePassed(handle, passed++)
     }
 
     @Operation
     fun freeSlice() = slice.freeNativeMemory()
 
+    private fun opened(length: Int): Long {
+        val buffer = BufferFactory.managed().allocate(length.bytes)
+        repeat(length) { buffer.writeByte(it.toByte()) }
+        buffer.resetForRead()
+        return table.begin().also {
+            val slot = table.slotOf(it)
+            slot.run(slot.link(buffer, RunKind.Foreign(ForeignRelease { })), 0, length)
+        }
+    }
+
     @Validate
     fun eachLinkWentBackExactlyOnce() {
-        while (passed < 2) releaseSegmentsRun(handle, passed++)
+        while (passed < 2) table.releasePassed(handle, passed++)
         slice.freeNativeMemory()
         check(released.get(0) == 1 && released.get(1) == 1) { "releases ${released.get(0)}, ${released.get(1)}" }
-        check(openSegmentCount() == baseline) { "open handles ${openSegmentCount()}, were $baseline" }
+        check(table.openCount() == 0) { "open handles ${table.openCount()}" }
+        // The links that went back (to the slot that passed them or to the stack) serve the next values, each its own.
+        val again = List(3) { n -> opened(n + 1) }
+        again.forEachIndexed { n, h ->
+            check(table.sizeOf(h) == n + 1) { "value $n reads ${table.sizeOf(h)} bytes" }
+            table.close(h)
+        }
+        check(table.openCount() == 0) { "open handles ${table.openCount()} after reuse" }
     }
 
     @Test

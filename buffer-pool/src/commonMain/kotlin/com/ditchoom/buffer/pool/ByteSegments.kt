@@ -564,7 +564,7 @@ internal open class SegTable {
         if (link.refs.load() == 1) buffer.setLimit(link.cap)
         val inner = buffer.slice(slot.runStart[run] + from, length) as PlatformBuffer
         link.refs.fetchAndAdd(1)
-        return RunSlice(inner, id)
+        return RunSlice(inner, id, this)
     }
 
     /** Drops one reference of link [id], which a [RunSlice] held. */
