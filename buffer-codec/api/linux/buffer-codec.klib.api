@@ -498,6 +498,7 @@ abstract interface com.ditchoom.buffer.stream/StreamProcessor { // com.ditchoom.
     abstract fun readUnsignedByte(): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.readUnsignedByte|readUnsignedByte(){}[0]
     abstract fun release() // com.ditchoom.buffer.stream/StreamProcessor.release|release(){}[0]
     abstract fun skip(kotlin/Int) // com.ditchoom.buffer.stream/StreamProcessor.skip|skip(kotlin.Int){}[0]
+    open fun append(com.ditchoom.buffer.pool/ByteSegments) // com.ditchoom.buffer.stream/StreamProcessor.append|append(com.ditchoom.buffer.pool.ByteSegments){}[0]
     open fun finish() // com.ditchoom.buffer.stream/StreamProcessor.finish|finish(){}[0]
 
     final object Companion { // com.ditchoom.buffer.stream/StreamProcessor.Companion|null[0]
@@ -816,16 +817,6 @@ final class com.ditchoom.buffer.codec/EncodeTooLargeException : kotlin/IllegalSt
         final fun <get-limit>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/EncodeTooLargeException.limit.<get-limit>|<get-limit>(){}[0]
     final val needed // com.ditchoom.buffer.codec/EncodeTooLargeException.needed|{}needed[0]
         final fun <get-needed>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.codec/EncodeTooLargeException.needed.<get-needed>|<get-needed>(){}[0]
-}
-
-final class com.ditchoom.buffer.codec/EncodedChain : kotlin/AutoCloseable { // com.ditchoom.buffer.codec/EncodedChain|null[0]
-    final val byteCount // com.ditchoom.buffer.codec/EncodedChain.byteCount|{}byteCount[0]
-        final fun <get-byteCount>(): kotlin/Int // com.ditchoom.buffer.codec/EncodedChain.byteCount.<get-byteCount>|<get-byteCount>(){}[0]
-
-    final fun buffers(): kotlin.collections/List<com.ditchoom.buffer/ReadBuffer> // com.ditchoom.buffer.codec/EncodedChain.buffers|buffers(){}[0]
-    final fun close() // com.ditchoom.buffer.codec/EncodedChain.close|close(){}[0]
-    final fun copyTo(com.ditchoom.buffer/WriteBuffer) // com.ditchoom.buffer.codec/EncodedChain.copyTo|copyTo(com.ditchoom.buffer.WriteBuffer){}[0]
-    final fun toPlatformBuffer(com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.codec/EncodedChain.toPlatformBuffer|toPlatformBuffer(com.ditchoom.buffer.BufferFactory){}[0]
 }
 
 final class com.ditchoom.buffer.codec/EncodedOwnershipException : kotlin/IllegalStateException { // com.ditchoom.buffer.codec/EncodedOwnershipException|null[0]
@@ -1243,7 +1234,7 @@ final value class com.ditchoom.buffer.codec/Encoded { // com.ditchoom.buffer.cod
     final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.codec/Encoded.equals|equals(kotlin.Any?){}[0]
     final fun handOff() // com.ditchoom.buffer.codec/Encoded.handOff|handOff(){}[0]
     final fun hashCode(): kotlin/Int // com.ditchoom.buffer.codec/Encoded.hashCode|hashCode(){}[0]
-    final fun held(): com.ditchoom.buffer.pool/ChainedWriteBuffer // com.ditchoom.buffer.codec/Encoded.held|held(){}[0]
+    final fun held(): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.codec/Encoded.held|held(){}[0]
     final fun linkCount(): kotlin/Int // com.ditchoom.buffer.codec/Encoded.linkCount|linkCount(){}[0]
     final fun toString(): kotlin/String // com.ditchoom.buffer.codec/Encoded.toString|toString(){}[0]
     final inline fun <#A1: kotlin/Any?> fold(kotlin/Function0<#A1>, kotlin/Function1<kotlin/Int, #A1>): #A1 // com.ditchoom.buffer.codec/Encoded.fold|fold(kotlin.Function0<0:0>;kotlin.Function1<kotlin.Int,0:0>){0§<kotlin.Any?>}[0]
@@ -1505,6 +1496,7 @@ final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec
 final fun (com.ditchoom.buffer.codec/OwnedBytesHandle).com.ditchoom.buffer.codec/handleHashCode(): kotlin/Int // com.ditchoom.buffer.codec/handleHashCode|handleHashCode@com.ditchoom.buffer.codec.OwnedBytesHandle(){}[0]
 final fun (com.ditchoom.buffer.codec/WireSize).com.ditchoom.buffer.codec/shouldEncodeOffThread(): kotlin/Boolean // com.ditchoom.buffer.codec/shouldEncodeOffThread|shouldEncodeOffThread@com.ditchoom.buffer.codec.WireSize(){}[0]
 final fun (com.ditchoom.buffer.stream/BufferStream).com.ditchoom.buffer.stream/collectToBuffer(com.ditchoom.buffer.pool/BufferPool): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.stream/collectToBuffer|collectToBuffer@com.ditchoom.buffer.stream.BufferStream(com.ditchoom.buffer.pool.BufferPool){}[0]
+final fun (com.ditchoom.buffer.stream/StreamProcessor).com.ditchoom.buffer.stream/appendRunsAsChunks(com.ditchoom.buffer.pool/ByteSegments) // com.ditchoom.buffer.stream/appendRunsAsChunks|appendRunsAsChunks@com.ditchoom.buffer.stream.StreamProcessor(com.ditchoom.buffer.pool.ByteSegments){}[0]
 final fun (com.ditchoom.buffer.stream/StreamProcessor.Companion).com.ditchoom.buffer.stream/builder(com.ditchoom.buffer.pool/BufferPool, com.ditchoom.buffer/ByteOrder = ...): com.ditchoom.buffer.stream/StreamProcessorBuilder // com.ditchoom.buffer.stream/builder|builder@com.ditchoom.buffer.stream.StreamProcessor.Companion(com.ditchoom.buffer.pool.BufferPool;com.ditchoom.buffer.ByteOrder){}[0]
 final fun <#A: kotlin/Any?, #B: com.ditchoom.buffer.codec/Codec<#A> & com.ditchoom.buffer.codec/FrameDetector> (#B).com.ditchoom.buffer.codec/readFrameWithinRange(com.ditchoom.buffer.stream/StreamProcessor, com.ditchoom.buffer.codec/DecodeContext = ...): #A? // com.ditchoom.buffer.codec/readFrameWithinRange|readFrameWithinRange@0:1(com.ditchoom.buffer.stream.StreamProcessor;com.ditchoom.buffer.codec.DecodeContext){0§<kotlin.Any?>;1§<com.ditchoom.buffer.codec.Codec<0:0>&com.ditchoom.buffer.codec.FrameDetector>}[0]
 final fun <#A: kotlin/Any?, #B: com.ditchoom.buffer.codec/Decoder<#A> & com.ditchoom.buffer.codec/FrameDetector> (#B).com.ditchoom.buffer.codec/readFrame(com.ditchoom.buffer.stream/StreamProcessor, com.ditchoom.buffer.codec/DecodeContext = ...): #A? // com.ditchoom.buffer.codec/readFrame|readFrame@0:1(com.ditchoom.buffer.stream.StreamProcessor;com.ditchoom.buffer.codec.DecodeContext){0§<kotlin.Any?>;1§<com.ditchoom.buffer.codec.Decoder<0:0>&com.ditchoom.buffer.codec.FrameDetector>}[0]
@@ -1512,8 +1504,8 @@ final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Codec<#A>).com.ditchoom.b
 final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Codec<#A>).com.ditchoom.buffer.codec/encodeIfFits(com.ditchoom.buffer/WriteBuffer, #A, com.ditchoom.buffer.codec/EncodeContext = ...): com.ditchoom.buffer.codec/Fit // com.ditchoom.buffer.codec/encodeIfFits|encodeIfFits@com.ditchoom.buffer.codec.Codec<0:0>(com.ditchoom.buffer.WriteBuffer;0:0;com.ditchoom.buffer.codec.EncodeContext){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Codec<#A>).com.ditchoom.buffer.codec/encodeOwned(#A, com.ditchoom.buffer.codec/EncodeContext = ..., com.ditchoom.buffer/ByteCount = ...): com.ditchoom.buffer.codec/Encoded // com.ditchoom.buffer.codec/encodeOwned|encodeOwned@com.ditchoom.buffer.codec.Codec<0:0>(0:0;com.ditchoom.buffer.codec.EncodeContext;com.ditchoom.buffer.ByteCount){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Codec<#A>).com.ditchoom.buffer.codec/prepare(#A, com.ditchoom.buffer.codec/EncodeContext = ..., com.ditchoom.buffer/ByteCount = ...): com.ditchoom.buffer.codec/Prepared // com.ditchoom.buffer.codec/prepare|prepare@com.ditchoom.buffer.codec.Codec<0:0>(0:0;com.ditchoom.buffer.codec.EncodeContext;com.ditchoom.buffer.ByteCount){0§<kotlin.Any?>}[0]
-final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Encoder<#A>).com.ditchoom.buffer.codec/encodeToChain(#A, com.ditchoom.buffer.codec/EncodeContext = ...): com.ditchoom.buffer.codec/EncodedChain // com.ditchoom.buffer.codec/encodeToChain|encodeToChain@com.ditchoom.buffer.codec.Encoder<0:0>(0:0;com.ditchoom.buffer.codec.EncodeContext){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Encoder<#A>).com.ditchoom.buffer.codec/encodeToPlatformBuffer(#A, com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer.codec/EncodeContext = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.codec/encodeToPlatformBuffer|encodeToPlatformBuffer@com.ditchoom.buffer.codec.Encoder<0:0>(0:0;com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.codec.EncodeContext){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (com.ditchoom.buffer.codec/Encoder<#A>).com.ditchoom.buffer.codec/encodeToSegments(#A, com.ditchoom.buffer.codec/EncodeContext = ..., com.ditchoom.buffer.pool/BufferPool = ...): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.codec/encodeToSegments|encodeToSegments@com.ditchoom.buffer.codec.Encoder<0:0>(0:0;com.ditchoom.buffer.codec.EncodeContext;com.ditchoom.buffer.pool.BufferPool){0§<kotlin.Any?>}[0]
 final fun com.ditchoom.buffer.codec/declaredFrameBytes(com.ditchoom.buffer/ByteCount, kotlin/Long): kotlin/Int // com.ditchoom.buffer.codec/declaredFrameBytes|declaredFrameBytes(com.ditchoom.buffer.ByteCount;kotlin.Long){}[0]
 final fun com.ditchoom.buffer.codec/declaredFrameBytes(com.ditchoom.buffer/ByteCount, kotlin/ULong): kotlin/Int // com.ditchoom.buffer.codec/declaredFrameBytes|declaredFrameBytes(com.ditchoom.buffer.ByteCount;kotlin.ULong){}[0]
 final fun com.ditchoom.buffer.codec/ownedBytesFallbackFactory(): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.codec/ownedBytesFallbackFactory|ownedBytesFallbackFactory(){}[0]
