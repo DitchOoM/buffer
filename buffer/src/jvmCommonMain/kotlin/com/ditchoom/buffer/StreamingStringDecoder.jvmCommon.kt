@@ -43,12 +43,15 @@ private class JvmStreamingStringDecoder(
     // malformed region, and its UTF-16 decoders report a high surrogate together with the unit after it, so their own
     // REPLACE emits one U+FFFD (and swallows a good unit) where the Unicode "maximal subpart" rule, the WHATWG decoders,
     // readText and every other platform emit one per ill-formed subsequence. For those charsets + REPLACE the decoder
-    // therefore reports and this class substitutes, measuring each ill-formed subsequence itself.
+    // therefore reports and this class substitutes, measuring each ill-formed subsequence itself. That needs a decoder that
+    // reports a malformed region at its start; Android's (ICU) decoders already consume it and keep a partial sequence in
+    // their own state, and their own REPLACE is the maximal-subpart one, so there it is left to them.
     private val substituteUtf8 =
-        config.charset == Charset.UTF8 && config.onMalformedInput == DecoderErrorAction.REPLACE
+        decoderReportsMalformedAtItsStart && config.charset == Charset.UTF8 && config.onMalformedInput == DecoderErrorAction.REPLACE
 
     private val substituteUtf16 =
-        (config.charset == Charset.UTF16 || config.charset == Charset.UTF16BigEndian || config.charset == Charset.UTF16LittleEndian) &&
+        decoderReportsMalformedAtItsStart &&
+            (config.charset == Charset.UTF16 || config.charset == Charset.UTF16BigEndian || config.charset == Charset.UTF16LittleEndian) &&
             config.onMalformedInput == DecoderErrorAction.REPLACE
 
     private val substituteMalformed = substituteUtf8 || substituteUtf16
@@ -300,7 +303,8 @@ private class JvmStreamingStringDecoder(
     ): Int {
         destination.append('\uFFFD')
         val at = bytes.position()
-        val skip = if (substituteUtf8) illFormedSubpartLength(bytes, at) else minOf(reported, 2)
+        // Always past at least one byte: a decoder that reported a zero length must not loop on the same input.
+        val skip = if (substituteUtf8) illFormedSubpartLength(bytes, at) else minOf(maxOf(reported, 1), 2)
         (bytes as java.nio.Buffer).position(at + skip)
         return 1
     }
