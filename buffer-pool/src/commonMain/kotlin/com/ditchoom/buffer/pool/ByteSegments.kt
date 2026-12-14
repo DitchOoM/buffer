@@ -88,7 +88,7 @@ class SegmentsGone internal constructor() : IllegalStateException("the byte segm
  * open-lease count: a leaked handle keeps its runs out of the pool.
  */
 @InternalBufferApi
-fun openSegmentCount(): Int = SegmentTable.open.load()
+fun openSegmentCount(): Int = SegmentTable.openCount()
 
 @PublishedApi
 internal fun segmentsSize(handle: Long): Int = SegmentTable.sizeOf(handle)
@@ -101,6 +101,13 @@ internal fun segmentsRunView(
     handle: Long,
     run: Int,
 ): ReadBuffer = SegmentTable.runView(handle, run)
+
+/**
+ * The bytes of memory the handle keeps alive: the capacity of every link it holds, not the bytes it carries. A value
+ * in a 64 KiB run costs 64 KiB; a compacted one costs its size. For tests and memory accounting.
+ */
+@InternalBufferApi
+fun ByteSegments.retainedBytesOf(): Long = SegmentTable.retainedBytes(handle)
 
 /** How many runs the handle holds (a merged span is one run). For callers that size an iovec array. */
 @InternalBufferApi
@@ -199,6 +206,19 @@ internal class FreeList<T : FreeNode>(
         for (k in size - 1 downTo 0) push(chunk[k] as T)
     }
 
+    fun capacity(): Int = chunks.load().size shl chunkBits
+
+    /** Nodes in the free stack, walked from the head. */
+    fun freeCount(): Int {
+        var n = 0
+        var at = (head.load() and LOW).toInt()
+        while (at != NIL) {
+            n++
+            at = get(at).next
+        }
+        return n
+    }
+
     private fun stamp(word: Long): Int = (word ushr Int.SIZE_BITS).toInt()
 
     private fun pack(
@@ -219,7 +239,9 @@ internal class SegLink(
     override val index: Int,
 ) : FreeNode {
     override var next: Int = -1
-    val refs = AtomicInt(0)
+
+    // One reference while free or held by one handle: a free link keeps it, so taking one stores nothing.
+    val refs = AtomicInt(1)
     var buffer: ReadBuffer = NoBuffer
     var kind: RunKind = DropReference
 
@@ -257,7 +279,6 @@ internal class SegSlot(
         link.buffer = buffer
         link.kind = kind
         link.cap = buffer.limit()
-        link.refs.store(1)
         if (linkCount == linkIds.size) linkIds = linkIds.copyOf(linkCount * 2)
         linkIds[linkCount++] = link.index
         return link.index
@@ -312,14 +333,15 @@ private val NoBuffer: ReadBuffer = BufferFactory.managed().allocate(0.bytes)
 internal object SegmentTable {
     val slots = FreeList(SLOT_CHUNK_BITS) { SegSlot(it) }
     val links = FreeList(LINK_CHUNK_BITS) { SegLink(it) }
-    val open = AtomicInt(0)
+
+    /** Slots out right now: the table size less its free stack, walked. Only meaningful while nothing else touches it. */
+    fun openCount(): Int = slots.capacity() - slots.freeCount()
 
     /** Opens an empty handle for a builder to fill: [SegSlot.link] and [SegSlot.run], then it is a [ByteSegments]. */
     fun begin(): Long {
         val slot = slots.pop()
         slot.reset()
         val generation = slot.state.load() ushr 1
-        open.fetchAndAdd(1)
         // Publish last: the state store is the release that makes the fields above visible to a reader of the handle.
         slot.state.store(openState(generation))
         return (slot.index.toLong() shl GENERATION_BITS) or generation
@@ -343,6 +365,13 @@ internal object SegmentTable {
     }
 
     fun runCount(handle: Long): Int = live(handle).runCount
+
+    fun retainedBytes(handle: Long): Long {
+        val slot = live(handle)
+        var total = 0L
+        for (i in 0 until slot.linkCount) total += links.get(slot.linkIds[i]).cap
+        return total
+    }
 
     fun runStartOf(
         handle: Long,
@@ -382,7 +411,7 @@ internal object SegmentTable {
     ): IoRun? {
         val slot = live(handle)
         val link = links.get(slot.runLink[run])
-        return if (link.kind is RunKind.Pooled) link.buffer as? IoRun else null
+        return if (link.kind is RunKind.Pooled) (link.buffer as? IoRun)?.takeIf { it.pool.hooked } else null
     }
 
     fun share(handle: Long): Long {
@@ -420,7 +449,6 @@ internal object SegmentTable {
         val slot = slotOf(handle)
         val generation = handle and GENERATION_MASK
         if (!slot.state.compareAndSet(openState(generation), freeState(generation + 1))) return
-        open.fetchAndAdd(-1)
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
@@ -430,7 +458,11 @@ internal object SegmentTable {
 
     private fun releaseLink(id: Int) {
         val link = links.get(id)
-        if (link.refs.fetchAndAdd(-1) != 1) return
+        // A link this handle alone holds (the usual one) has no other holder to race: no write, and it stays at one.
+        if (link.refs.load() != 1) {
+            if (link.refs.fetchAndAdd(-1) != 1) return // another handle still holds it
+            link.refs.store(1) // the others dropped first: this is the last, and a free link is at one
+        }
         val buffer = link.buffer
         val kind = link.kind
         link.buffer = NoBuffer

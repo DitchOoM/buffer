@@ -2,11 +2,11 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.pool.ByteSegments
-import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.ThreadingMode
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import org.jetbrains.lincheck.datastructures.ModelCheckingOptions
 import org.jetbrains.lincheck.datastructures.Operation
 import org.jetbrains.lincheck.datastructures.Validate

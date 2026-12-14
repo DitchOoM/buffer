@@ -3,15 +3,15 @@
 
 package com.ditchoom.buffer.benchmark
 
-import com.ditchoom.buffer.InternalBufferApi
-import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.toNativeData
 import com.ditchoom.buffer.variableByteSizeInt
 import com.ditchoom.buffer.writeVariableByteInteger

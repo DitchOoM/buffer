@@ -61,12 +61,37 @@ internal class IoBufferPool(
     private val watchMemoryPressure: Boolean = false,
     stripes: Int = STRIPES,
     private val stripeHint: () -> Int = ::currentThreadHint,
+    smallRunSizes: IntArray = SMALL_RUN_SIZES,
+    private val slabAlign: Long = PAGE,
+    /** False for a small-run class: its slabs are not announced to a [SlabHook] and its runs are not slab runs. */
+    internal val hooked: Boolean = true,
 ) : BufferPool {
     init {
         require(stripes > 0 && stripes and (stripes - 1) == 0) { "stripes must be a power of two, was $stripes" }
     }
 
     private val slabSize = runSize * runsPerSlab
+
+    /**
+     * Small-run classes, smallest first: slabs of [SMALL_RUNS_PER_SLAB] runs of 256 B up to 16 KiB, for a value that is
+     * held and is far smaller than a run ([takeSmall]). Their runs return here through [giveBack], so a holder needs
+     * no knowledge of the class. They are not announced to a [SlabHook]: a transport sees them as foreign memory.
+     */
+    private val smalls: Array<IoBufferPool> =
+        Array(smallRunSizes.size) { i ->
+            val size = smallRunSizes[i]
+            IoBufferPool(
+                runSize = size,
+                runsPerSlab = SMALL_RUNS_PER_SLAB,
+                idleCapRuns = maxOf(SMALL_IDLE_CAP_BYTES / size, SMALL_RUNS_PER_SLAB),
+                slabFactory = slabFactory,
+                stripes = 1,
+                stripeHint = stripeHint,
+                smallRunSizes = IntArray(0),
+                slabAlign = SMALL_ALIGN,
+                hooked = false,
+            )
+        }
 
     override val threadingMode: ThreadingMode get() = ThreadingMode.MultiThreaded
 
@@ -138,6 +163,15 @@ internal class IoBufferPool(
         if (rawPoolChecks) check(taken.out.compareAndSet(0, 1)) { "io run handed out while still out" }
         taken.resetForWrite()
         return taken
+    }
+
+    /**
+     * A run of the smallest class that holds [size] bytes (capacity at most four times [size] above 256 B), or null when
+     * [size] is past the largest class. Returned with [release], like any run of this pool.
+     */
+    internal fun takeSmall(size: Int): PlatformBuffer? {
+        for (small in smalls) if (size <= small.runSize) return small.takeUnwrapped(size)
+        return null
     }
 
     override fun allocate(
@@ -225,6 +259,13 @@ internal class IoBufferPool(
     }
 
     private fun giveBack(buffer: PlatformBuffer) {
+        if (buffer is IoRun && buffer.pool !== this) {
+            val owner = buffer.pool
+            if (smalls.any { it === owner }) {
+                owner.giveBack(buffer)
+                return
+            }
+        }
         if (buffer !is IoRun || buffer.pool !== this) {
             // A standalone native buffer (above one run), or foreign memory: it was never pooled here.
             buffer.freeNativeMemory()
@@ -253,9 +294,9 @@ internal class IoBufferPool(
     // ---------------------------------------------------------------- slabs
 
     private fun birthSlab(home: Int): IoRun {
-        val backing = allocateOrReclaim { slabFactory.allocate((slabSize + PAGE).bytes) }
+        val backing = allocateOrReclaim { slabFactory.allocate((slabSize + slabAlign).bytes) }
         val address = backing.nativeMemoryAccess?.nativeAddress ?: 0L
-        val offset = ((PAGE - (address and (PAGE - 1L))) and (PAGE - 1L)).toInt()
+        val offset = ((slabAlign - (address and (slabAlign - 1L))) and (slabAlign - 1L)).toInt()
         val slab = IoSlab(backing, address + offset, slabSize)
         slab.runs =
             Array(runsPerSlab) { k ->
@@ -267,7 +308,7 @@ internal class IoBufferPool(
         liveRuns.fetchAndAdd(runsPerSlab).let { raisePeak(it + runsPerSlab) }
         if (watchMemoryPressure) startMemoryPressureTrimming()
         // The hook hears of the slab before any of its runs is visible.
-        hook.load()?.let { announce(slab, it) }
+        if (hooked) hook.load()?.let { announce(slab, it) }
         idles.fetchAndAddAt(home * STRIDE, runsPerSlab - 1)
         for (k in runsPerSlab - 1 downTo 1) push(home, slab.runs[k])
         return slab.runs[0]
@@ -323,6 +364,7 @@ internal class IoBufferPool(
     // ---------------------------------------------------------------- trim
 
     override fun trim(keep: ByteCount) {
+        for (small in smalls) small.trimTo(0L)
         trimTo(keep.inWholeBytes)
     }
 
@@ -491,6 +533,12 @@ internal class IoBufferPool(
         const val MIN_ALLOCATION: Int = 2 * 1024
 
         private const val PAGE: Long = 16 * 1024L
+
+        /** Run sizes of the small classes (four times apart), and how many runs a slab of one holds. */
+        val SMALL_RUN_SIZES: IntArray = intArrayOf(256, 1024, 4096, 16 * 1024)
+        const val SMALL_RUNS_PER_SLAB: Int = 16
+        private const val SMALL_IDLE_CAP_BYTES: Int = 1024 * 1024
+        private const val SMALL_ALIGN: Long = 64L
         private const val RUN_BITS = 4
         private const val RUN_MASK = (1 shl RUN_BITS) - 1
         private const val INITIAL_TABLE = 16

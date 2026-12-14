@@ -4,60 +4,64 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.BufferOverflowException
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
-import com.ditchoom.buffer.pool.DEFAULT_NETWORK_BUFFER_SIZE
-import com.ditchoom.buffer.pool.ThreadingMode
+import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
 import com.ditchoom.buffer.pool.byteSegmentsOf
 
 private const val MAX_ENCODE_BYTES = 1 shl 30 // 1 GiB safety ceiling
 
-// Every unknown-size encode draws its links here; MultiThreaded because chains move between threads.
-internal val EncodeLinks: BufferPool =
-    BufferPool(ThreadingMode.MultiThreaded, defaultBufferSize = DEFAULT_NETWORK_BUFFER_SIZE.bytes)
-
+// Chains over [BufferPool.io], which every encode uses unless [encodeToSegments] is given another pool.
 private val IdleChains = SlotPool<ChainedWriteBuffer>()
 
-// Chains over [BufferPool.io], which [encodeToSegments] uses unless it is given another pool.
-private val IdleIoChains = SlotPool<ChainedWriteBuffer>()
-
-// Chains bounded by the default message budget, which every [encodeOwned] without an explicit budget uses.
+// Chains bounded by the default message budget, which every [encodeOwned] without an explicit budget uses. The value
+// is held, so sealing compacts a small one.
 private val IdleBudgetedChains = SlotPool<ChainedWriteBuffer>()
 
+// Chains whose value is copied out and dropped inside one call: sealing never compacts them (nothing is held).
+private val IdleScratchChains = SlotPool<ChainedWriteBuffer>()
+
+/** A scratch chain at the default budget that does not compact at seal, for a value read once and dropped. */
+internal fun acquireScratchChain(): ChainedWriteBuffer =
+    IdleScratchChains.poll()
+        ?: ChainedWriteBuffer(BufferPool.io, maxBytes = DEFAULT_MESSAGE_BUDGET_BYTES.bytes, compactBelow = ByteCount.ZERO)
+
+internal fun returnScratchChain(chain: ChainedWriteBuffer) {
+    chain.release()
+    IdleScratchChains.offer(chain)
+}
+
 private fun acquireChain(pool: BufferPool): ChainedWriteBuffer =
-    when {
-        pool === EncodeLinks -> IdleChains.poll()
-        pool === BufferPool.io -> IdleIoChains.poll()
-        else -> null
-    } ?: ChainedWriteBuffer(pool, maxBytes = MAX_ENCODE_BYTES.bytes)
+    (if (pool === BufferPool.io) IdleChains.poll() else null)
+        ?: ChainedWriteBuffer(pool, maxBytes = MAX_ENCODE_BYTES.bytes)
+
+private fun heldChain(budget: Int) = ChainedWriteBuffer(BufferPool.io, maxBytes = budget.bytes, compactBelow = HELD_COMPACT_BELOW)
 
 /** A chain that holds [budget] bytes at most: pooled when it is the default budget, else made for this encode. */
 internal fun acquireChain(budget: Int): ChainedWriteBuffer =
     if (budget == DEFAULT_MESSAGE_BUDGET_BYTES) {
-        IdleBudgetedChains.poll() ?: ChainedWriteBuffer(EncodeLinks, maxBytes = budget.bytes)
+        IdleBudgetedChains.poll() ?: heldChain(budget)
     } else {
-        ChainedWriteBuffer(EncodeLinks, maxBytes = budget.bytes)
+        heldChain(budget)
     }
 
 /** Returns [chain]'s links to the pool (none, once it has been sealed) and keeps the chain for the next encode. */
-internal fun returnChain(chain: ChainedWriteBuffer) = returnChain(chain, EncodeLinks)
+internal fun returnChain(chain: ChainedWriteBuffer) = returnChain(chain, BufferPool.io)
 
 private fun returnChain(
     chain: ChainedWriteBuffer,
     pool: BufferPool,
 ) {
     chain.release()
+    if (pool !== BufferPool.io) return
     when (chain.maxBytes) {
-        MAX_ENCODE_BYTES.bytes ->
-            when {
-                pool === EncodeLinks -> IdleChains.offer(chain)
-                pool === BufferPool.io -> IdleIoChains.offer(chain)
-            }
-        DEFAULT_MESSAGE_BUDGET_BYTES.bytes -> if (pool === EncodeLinks) IdleBudgetedChains.offer(chain)
+        MAX_ENCODE_BYTES.bytes -> IdleChains.offer(chain)
+        DEFAULT_MESSAGE_BUDGET_BYTES.bytes -> IdleBudgetedChains.offer(chain)
     }
 }
 
@@ -108,7 +112,7 @@ internal fun <T> Encoder<T>.encodeUnknownSizeToPlatformBuffer(
     factory: BufferFactory,
     context: EncodeContext,
 ): PlatformBuffer {
-    val segments = encodeIntoSegments(value, context, EncodeLinks)
+    val segments = encodeIntoSegments(value, context, BufferPool.io)
     try {
         val buffer = factory.allocate(maxOf(segments.size.toIntOrThrow(), 1).bytes)
         try {

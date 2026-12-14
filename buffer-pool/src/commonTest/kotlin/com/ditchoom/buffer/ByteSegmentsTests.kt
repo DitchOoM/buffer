@@ -5,6 +5,8 @@ import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.ForeignRelease
+import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
+import com.ditchoom.buffer.pool.IoBufferPool
 import com.ditchoom.buffer.pool.KeptCredit
 import com.ditchoom.buffer.pool.RunKind
 import com.ditchoom.buffer.pool.SegmentTable
@@ -14,6 +16,7 @@ import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.forEachRunAt
 import com.ditchoom.buffer.pool.handleOf
 import com.ditchoom.buffer.pool.openSegmentCount
+import com.ditchoom.buffer.pool.retainedBytesOf
 import com.ditchoom.buffer.pool.runCountOf
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -250,6 +253,87 @@ class ByteSegmentsTests {
         assertEquals(0, foreign)
         assertEquals(100, length)
         segments.close()
+    }
+
+    @Test
+    fun aSmallValueIsCopiedIntoASmallRunAndTheBigRunGoesBack() {
+        val pool = IoBufferPool()
+        val chain = ChainedWriteBuffer(pool, compactBelow = HELD_COMPACT_BELOW)
+        repeat(300) { chain.writeByte(it.toByte()) }
+        val segments = byteSegmentsOf(chain.sealHandle())
+        assertEquals(300L, segments.size.inWholeBytes)
+        assertEquals(1024L, segments.retainedBytesOf(), "300 B sit in the 1 KiB class, not in a 64 KiB run")
+        assertEquals(IoBufferPool.RUNS_PER_SLAB, pool.stats().currentPoolSize, "the big run went back at seal")
+        var runs = 0
+        var at = 0
+        segments.forEachRun {
+            runs++
+            assertEquals(300, it.remaining())
+            while (it.hasRemaining()) assertEquals((at++).toByte(), it.readByte())
+        }
+        assertEquals(1, runs)
+        assertEquals(300, at)
+        segments.close()
+        assertEquals(0, openSegmentCount())
+    }
+
+    @Test
+    fun aValueSplitIntoSeveralRunsIsCompactedIntoOneInOrder() {
+        val chain = ChainedWriteBuffer(IoBufferPool(), compactBelow = HELD_COMPACT_BELOW)
+        chain.gapCloseLimit = 50 // a gap with more than 50 bytes on each side splits the link into two runs
+        repeat(60) { chain.writeByte(7) }
+        val inner = chain.reserve(4)
+        repeat(100) { chain.writeByte(it.toByte()) }
+        chain.settle(inner, 1) { it.writeByte(100) }
+        val segments = byteSegmentsOf(chain.sealHandle())
+        assertEquals(1, segments.runCountOf())
+        assertEquals(256L, segments.retainedBytesOf())
+        val seen = ArrayList<Int>()
+        segments.forEachRun { while (it.hasRemaining()) seen += it.readByte().toInt() }
+        assertEquals(List(60) { 7 } + listOf(100) + List(100) { it }, seen)
+        segments.close()
+    }
+
+    @Test
+    fun everyClassHoldsItsLargestValueAndAValuePastThemAllStaysInItsRun() {
+        for ((size, held) in listOf(1 to 256L, 256 to 256L, 257 to 1024L, 1024 to 1024L, 4096 to 4096L, 16384 to 16384L)) {
+            val chain = ChainedWriteBuffer(IoBufferPool(), compactBelow = 64.KiB)
+            repeat(size) { chain.writeByte(it.toByte()) }
+            val segments = byteSegmentsOf(chain.sealHandle())
+            assertEquals(held, segments.retainedBytesOf(), "$size B")
+            var at = 0
+            segments.forEachRun { while (it.hasRemaining()) assertEquals((at++).toByte(), it.readByte()) }
+            assertEquals(size, at)
+            segments.close()
+        }
+        val past = ChainedWriteBuffer(IoBufferPool(), compactBelow = 64.KiB)
+        repeat(16385) { past.writeByte(1) }
+        byteSegmentsOf(past.sealHandle()).also {
+            assertEquals(64L * 1024, it.retainedBytesOf(), "no class holds it: it keeps its run")
+            it.close()
+        }
+    }
+
+    @Test
+    fun aValueOverTheThresholdOrInRunsOfItsOwnSizeIsNotCopied() {
+        val over = ChainedWriteBuffer(IoBufferPool(), compactBelow = 100.bytes)
+        repeat(101) { over.writeByte(1) }
+        byteSegmentsOf(over.sealHandle()).also {
+            assertEquals(64L * 1024, it.retainedBytesOf())
+            it.close()
+        }
+        val snug = ChainedWriteBuffer(IoBufferPool(runSize = 512, runsPerSlab = 4), compactBelow = 8.KiB)
+        repeat(400) { snug.writeByte(1) } // a 512 B run holds 400 B: under twice the value, so no copy
+        byteSegmentsOf(snug.sealHandle()).also {
+            assertEquals(512L, it.retainedBytesOf())
+            it.close()
+        }
+        val private = ChainedWriteBuffer(BufferPool(defaultBufferSize = 64.KiB), compactBelow = 8.KiB)
+        repeat(100) { private.writeByte(1) } // only the io pool has small classes
+        byteSegmentsOf(private.sealHandle()).also {
+            assertEquals(64L * 1024, it.retainedBytesOf())
+            it.close()
+        }
     }
 
     @Test

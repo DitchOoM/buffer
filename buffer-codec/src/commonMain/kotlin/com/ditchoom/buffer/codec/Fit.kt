@@ -108,7 +108,7 @@ private fun <T> Codec<T>.encodeAmbiguous(
     room: Int,
     min: Long,
 ): Fit {
-    val scratch = acquireChain(DEFAULT_MESSAGE_BUDGET_BYTES)
+    val scratch = acquireScratchChain()
     try {
         encode(scratch, value, context)
         val handle = scratch.sealHandle()
@@ -130,6 +130,6 @@ private fun <T> Codec<T>.encodeAmbiguous(
         encode(buffer, value, context)
         return Fit.written(buffer.position() - start)
     } finally {
-        returnChain(scratch)
+        returnScratchChain(scratch)
     }
 }

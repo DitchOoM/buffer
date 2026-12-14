@@ -6,6 +6,7 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ChainTextSink
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextSinks
@@ -17,6 +18,13 @@ import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.reverseBytes
 import kotlin.jvm.JvmInline
+
+/**
+ * The `compactBelow` for a value that will be held: a queue of encoded messages awaiting an ack. Up to this many bytes
+ * a value is copied once, at seal, into a buffer of its own size, so holding it costs its size and not a pool run.
+ * A value that is sent at once is not compacted (the copy would be pure cost): the default `compactBelow` is zero.
+ */
+val HELD_COMPACT_BELOW: ByteCount = 4.KiB
 
 /**
  * A [WriteBuffer] over fixed-size links acquired from [pool], for a value whose size is not known
@@ -38,12 +46,19 @@ import kotlin.jvm.JvmInline
  *
  * One owner, one writer.
  */
+
 @OptIn(InternalBufferApi::class)
 @Suppress("TooManyFunctions", "LargeClass") // the member count is WriteBuffer's, not a design choice
 class ChainedWriteBuffer(
     private val pool: BufferPool = BufferPool.io,
     override val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
     val maxBytes: ByteCount = Int.MAX_VALUE.bytes,
+    /**
+     * A value of at most this many bytes that sits in pool runs at least twice its size is copied once, at [seal], into
+     * one buffer of exactly its size and the runs go back at once, so a held small value costs about its own size and not
+     * a whole run (see [HELD_COMPACT_BELOW]). The default, zero, keeps every value in its runs.
+     */
+    private val compactBelow: ByteCount = ByteCount.ZERO,
 ) : WriteBuffer {
     init {
         // The text extensions reach a chain only through this, so a program that never builds one never links it.
@@ -223,6 +238,10 @@ class ChainedWriteBuffer(
         if (segments > 0) segEnd[segments - 1] = pos
         val handle = SegmentTable.begin()
         val slot = SegmentTable.slotOf(handle)
+        if (shouldCompact(written) && compactInto(slot, written)) {
+            release()
+            return handle
+        }
         for (i in links.indices) {
             val link = links[i]
             if (borrowed[i]) {
@@ -241,6 +260,39 @@ class ChainedWriteBuffer(
         links.clear() // the runs have moved: the chain no longer holds them
         clearState()
         return handle
+    }
+
+    // Worth a copy when the value is small, every run is this chain's own, and the pool has a class that is a good deal
+    // smaller than the runs the value sits in.
+    private fun shouldCompact(written: Int): Boolean {
+        if (written == 0 || written > compactBelow.toIntClamped() || pool !is IoBufferPool) return false
+        var capacity = 0L
+        for (i in links.indices) {
+            if (borrowed[i]) return false
+            capacity += (links[i] as PlatformBuffer).capacity
+        }
+        return capacity >= 2L * written
+    }
+
+    // Copies the value's runs, in order, into one run of the smallest class that holds it, and makes that the handle's
+    // only link. False (nothing changed) when the pool has no class that large.
+    private fun compactInto(
+        slot: SegSlot,
+        written: Int,
+    ): Boolean {
+        val copy = (pool as IoBufferPool).takeSmall(written) ?: return false
+        var k = nextNonEmpty(0)
+        while (k < segments) {
+            val link = links[segLink[k]] as PlatformBuffer
+            link.setLimit(link.capacity)
+            link.position(segStart[k])
+            link.setLimit(segEnd[k])
+            copy.write(link)
+            k = nextNonEmpty(k + 1)
+        }
+        copy.setLimit(copy.capacity) // a link is held whole; the run is its first [written] bytes
+        slot.run(slot.link(copy, pooledKind), 0, written)
+        return true
     }
 
     /** Empties the chain, keeping its first link for the next value and returning the rest. */
@@ -1076,7 +1128,6 @@ sealed class ChainStateException(
         val position: Int,
         val end: Int,
     ) : ChainStateException("at $position, not at the end $end")
-
 }
 
 /** The chain's end of [TextSinks]: lenient UTF-8 written straight into the chain's own links. */
