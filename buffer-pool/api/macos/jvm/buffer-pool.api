@@ -82,7 +82,9 @@ public final class com/ditchoom/buffer/pool/ByteSegments {
 public final class com/ditchoom/buffer/pool/ByteSegmentsKt {
 	public static final fun byteSegmentsOf (J)J
 	public static final fun handleOf-XKxGLLw (J)J
+	public static final fun isolateSegmentTable ()V
 	public static final fun openSegmentCount ()I
+	public static final fun restoreSharedSegmentTable ()V
 	public static final fun retainedBytesOf-XKxGLLw (J)J
 	public static final fun runCountOf-XKxGLLw (J)I
 	public static final fun segmentsRunCount (J)I
