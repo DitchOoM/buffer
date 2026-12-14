@@ -238,7 +238,6 @@ kotlin {
     // no native target is registered for it yet.
     if (isRunningOnGithub) {
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64()
             iosArm64()
             iosSimulatorArm64()
@@ -264,10 +263,8 @@ kotlin {
             // unaffected, so watchOS device support does land here — just not on arm64_32.
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             // Linux native crypto via BoringSSL (libcrypto). linuxArm64 is registered so the klib is
@@ -279,8 +276,6 @@ kotlin {
     } else if (HostManager.hostIsMac) {
         if (System.getProperty("os.arch") == "aarch64") {
             macosArm64()
-        } else {
-            macosX64()
         }
     } else if (HostManager.hostIsLinux) {
         // Register BOTH linux targets locally (mirrors buffer-codec) so the linuxArm64

@@ -61,6 +61,7 @@ internal class PolicyRawSource(
         }
     }
 
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     private fun copyChecked(
         sink: Buffer,
         request: Int,
@@ -68,12 +69,14 @@ internal class PolicyRawSource(
         consumedBefore: Int,
     ): Long {
         val startPosition = source.position()
-        UnsafeBufferOperations.writeToTail(sink, request) { bytes, start, _ ->
-            source.readInto(bytes, start, request)
-            val complete = if (more) completePrefix(bytes, start, request) else request
-            source.position(startPosition + complete)
-            passThroughOrRewrite(bytes, start, complete, consumedBefore)
-        }
+        // The byte count the lambda returns is not the count consumed: `copied` below reads the source position.
+        val _ =
+            UnsafeBufferOperations.writeToTail(sink, request) { bytes, start, _ ->
+                source.readInto(bytes, start, request)
+                val complete = if (more) completePrefix(bytes, start, request) else request
+                source.position(startPosition + complete)
+                passThroughOrRewrite(bytes, start, complete, consumedBefore)
+            }
         val copied = source.position() - startPosition
         if (rewritten.isNotEmpty()) {
             sink.writeString(rewritten)

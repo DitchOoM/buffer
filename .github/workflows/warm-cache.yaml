@@ -119,13 +119,12 @@ jobs:
         run: >-
           ./gradlew
           publishKotlinMultiplatformPublicationToMavenLocal
-          publishMacosArm64PublicationToMavenLocal publishMacosX64PublicationToMavenLocal
+          publishMacosArm64PublicationToMavenLocal
           publishIosArm64PublicationToMavenLocal publishIosSimulatorArm64PublicationToMavenLocal
           publishIosX64PublicationToMavenLocal
           publishTvosArm64PublicationToMavenLocal publishTvosSimulatorArm64PublicationToMavenLocal
-          publishTvosX64PublicationToMavenLocal
           publishWatchosArm64PublicationToMavenLocal publishWatchosDeviceArm64PublicationToMavenLocal
-          publishWatchosSimulatorArm64PublicationToMavenLocal publishWatchosX64PublicationToMavenLocal
+          publishWatchosSimulatorArm64PublicationToMavenLocal
 
       # Test-source compilation for the four shards. Link tasks themselves are not
       # cacheable, but the compileTestKotlin* outputs they depend on are, and those are a
@@ -137,9 +136,6 @@ jobs:
         run: >-
           ./gradlew
           macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test watchosSimulatorArm64Test
-          :buffer:linkDebugTestMacosX64 :buffer-codec:linkDebugTestMacosX64
-          :buffer-compression:linkDebugTestMacosX64 :buffer-text:linkDebugTestMacosX64 :buffer-pool:linkDebugTestMacosX64
-          :buffer-codec-test:linkDebugTestMacosX64 :buffer-crypto:linkDebugTestMacosX64
           :buffer:linkDebugTestIosArm64 :buffer-codec:linkDebugTestIosArm64
           :buffer-compression:linkDebugTestIosArm64 :buffer-text:linkDebugTestIosArm64 :buffer-pool:linkDebugTestIosArm64
           :buffer-codec-test:linkDebugTestIosArm64 :buffer-crypto:linkDebugTestIosArm64

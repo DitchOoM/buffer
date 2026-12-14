@@ -10,12 +10,15 @@ import kotlin.js.Promise
  * intrinsics — equivalent to kotlinx-coroutines' `await`. (Predates the module's
  * kotlinx-coroutines dependency; kept because it needs nothing beyond the stdlib.)
  */
+@Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
 private suspend fun <T> Promise<T>.awaitResult(): T =
     suspendCoroutine { cont ->
-        then(
-            { value -> cont.resume(value) },
-            { error -> cont.resumeWithException(toThrowable(error)) },
-        )
+        // The derived promise is not needed: the continuation is resumed from the callbacks.
+        val _ =
+            then(
+                { value -> cont.resume(value) },
+                { error -> cont.resumeWithException(toThrowable(error)) },
+            )
     }
 
 private fun toThrowable(error: dynamic): Throwable =

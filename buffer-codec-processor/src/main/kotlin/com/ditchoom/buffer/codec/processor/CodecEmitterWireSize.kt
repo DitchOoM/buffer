@@ -54,7 +54,7 @@ private class SizeHintPlan(
 private fun collectSizeHintPlan(shape: CodecShape): SizeHintPlan {
     val plan = SizeHintPlan(singletonDiscriminatorHintBytes(shape))
     for (field in shape.fields) {
-        plan.addString(field) || plan.addStructural(field)
+        if (!plan.addString(field)) plan.addStructural(field)
     }
     return plan
 }
@@ -79,7 +79,7 @@ private fun SizeHintPlan.addString(field: FieldSpec): Boolean {
 }
 
 /** Structural contributions: nested-message hints, element loops, fixed widths. */
-private fun SizeHintPlan.addStructural(field: FieldSpec): Boolean {
+private fun SizeHintPlan.addStructural(field: FieldSpec) {
     when (field) {
         is FieldSpec.ProtocolMessageScalar ->
             dynamicTerms += CodeBlock.of("%T.sizeHint(value.%L, context)", field.codecType, field.name)
@@ -98,7 +98,6 @@ private fun SizeHintPlan.addStructural(field: FieldSpec): Boolean {
         is FieldSpec.FixedSize -> constHint += (field.wireWidth as? WireWidth.Fixed)?.bytes ?: 0
         else -> {} // Conditional / opaque @UseCodec shapes: no cheap bound
     }
-    return true
 }
 
 /** Render the plan: constant-only, single-expression sum, or loop-accumulate. */

@@ -100,6 +100,7 @@ internal class PlatformBufferRawSource(
      * loop variable would box it in a Ref wrapper and allocate per iteration on Kotlin/Native.
      */
     @OptIn(UnsafeIoApi::class)
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     private fun copySegmented(
         sink: Buffer,
         n: Int,
@@ -111,10 +112,12 @@ internal class PlatformBufferRawSource(
             // exactly `request`. readIntoSegment pulls native memory straight into the segment
             // and advances position; a freed pooled buffer throws its use-after-free
             // IllegalStateException (fail-fast).
-            UnsafeBufferOperations.writeToTail(sink, request) { bytes, startIndex, _ ->
-                source.readIntoSegment(bytes, startIndex, request)
-                request
-            }
+            // The bytes written are `request` by construction; `remaining` already accounts for them.
+            val _ =
+                UnsafeBufferOperations.writeToTail(sink, request) { bytes, startIndex, _ ->
+                    source.readIntoSegment(bytes, startIndex, request)
+                    request
+                }
             remaining -= request
         }
     }

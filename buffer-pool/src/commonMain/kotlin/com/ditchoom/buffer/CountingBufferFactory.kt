@@ -59,13 +59,14 @@ class CountingBufferFactory internal constructor(
         wraps.store(0L)
     }
 
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     override fun allocate(
         size: ByteCount,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        allocations.fetchAndAdd(1L)
+        val _ = allocations.fetchAndAdd(1L)
         val requested = size.inWholeBytes
-        totalBytes.fetchAndAdd(requested)
+        val _ = totalBytes.fetchAndAdd(requested)
         var current = largest.load()
         while (requested > current && !largest.compareAndSet(current, requested)) {
             current = largest.load()
@@ -73,11 +74,12 @@ class CountingBufferFactory internal constructor(
         return delegate.allocate(size, byteOrder)
     }
 
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     override fun wrap(
         array: ByteArray,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        wraps.fetchAndAdd(1L)
+        val _ = wraps.fetchAndAdd(1L)
         return delegate.wrap(array, byteOrder)
     }
 

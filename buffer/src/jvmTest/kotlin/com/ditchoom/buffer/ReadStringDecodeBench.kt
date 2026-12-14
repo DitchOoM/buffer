@@ -75,8 +75,9 @@ class ReadStringDecodeBench {
     }
 
     /** Returns ns/op. Warms up, then runs for at least [MIN_RUN_MS]. */
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     private fun measure(decode: () -> String): Double {
-        repeat(WARMUP_ITERS) { decode() }
+        repeat(WARMUP_ITERS) { val _ = decode() }
         var iters = 0L
         var sink = 0
         val mark = TimeSource.Monotonic.markNow()

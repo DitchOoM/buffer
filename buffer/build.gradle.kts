@@ -174,7 +174,6 @@ kotlin {
     if (isRunningOnGithub) {
         // CI: register all targets for the current host OS
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64 {
                 if (isArm64) {
                     compilations.create("benchmark") {
@@ -188,10 +187,8 @@ kotlin {
             watchosArm64()
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             linuxX64()
@@ -203,12 +200,6 @@ kotlin {
                 macosArm64 {
                     compilations.create("benchmark") {
                         associateWith(this@macosArm64.compilations.getByName("main"))
-                    }
-                }
-            } else {
-                macosX64 {
-                    compilations.create("benchmark") {
-                        associateWith(this@macosX64.compilations.getByName("main"))
                     }
                 }
             }
@@ -801,7 +792,6 @@ afterEvaluate {
     val metadataCinteropTarget =
         when {
             isArm64 -> "macosArm64"
-            HostManager.hostIsMac -> "macosX64"
             else -> "linuxX64"
         }
     val metadataCinteropKlib =
@@ -858,7 +848,6 @@ afterEvaluate {
             val targetName =
                 when {
                     name.contains("MacosArm64", ignoreCase = true) -> "macosArm64"
-                    name.contains("MacosX64", ignoreCase = true) -> "macosX64"
                     name.contains("LinuxX64", ignoreCase = true) -> "linuxX64"
                     name.contains("LinuxArm64", ignoreCase = true) -> "linuxArm64"
                     else -> return@configureEach

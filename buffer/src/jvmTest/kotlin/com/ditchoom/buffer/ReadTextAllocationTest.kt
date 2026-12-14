@@ -50,6 +50,7 @@ class ReadTextAllocationTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     fun readTextAllocatesOnlyTheResultString() {
         for ((script, unit) in texts) {
             for (repeat in listOf(1, 12, 400)) {
@@ -65,7 +66,7 @@ class ReadTextAllocationTest {
                         buffer.readText(bytes.size, Utf8.Lenient)
                     }
                     assertEquals(text, decoded(), "[$script x$repeat/$kind]")
-                    repeat(20_000) { decoded() } // warm up to the compiled steady state
+                    repeat(20_000) { val _ = decoded() } // warm up to the compiled steady state
                     val yardstick = bytesPerCall { String(chars, 0, chars.size) }
                     val actual = bytesPerCall { decoded() }
                     assertTrue(
