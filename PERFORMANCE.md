@@ -243,6 +243,57 @@ UTF-16 stays on the one-pass simdutf path; only a string simdutf refuses is repa
 | streamMixed1k | 1.96M | 1.99M | 1.02x |
 | streamMixed64k | 34.8k | 34.9k | 1.00x |
 
+### JVM (JDK 25, Mac Studio)
+
+`./gradlew :buffer:jvmBenchmarkConformanceBenchmark`, same rows as above, re-measured against the tree with the Android/ICU
+streaming REPLACE fix (the substitution now always advances at least one byte; Android keeps ICU's own REPLACE). The JVM
+decode paths changed only in streaming REPLACE bookkeeping, so the `stream` rows are the ones to read (all within
++-6%, the rounds' spread is 1-10%). Three rows read faster (lenEmoji64k, lenMixed16, strMixed64k) on code this change did not
+touch; no row is slower. 3 interleaved rounds, medians.
+
+| row | old ops/s | new ops/s | new/old |
+|---|---:|---:|---:|
+| encAscii16 | 100.13M | 101.98M | 1.02x |
+| encAscii1k | 6.42M | 6.63M | 1.03x |
+| encAscii64k | 101.5k | 105.1k | 1.03x |
+| encCjk64k | 14.3k | 14.6k | 1.02x |
+| encEmoji64k | 32.7k | 33.1k | 1.01x |
+| encMixed16 | 81.27M | 83.22M | 1.02x |
+| encMixed1k | 2.37M | 2.37M | 1.00x |
+| encMixed64k | 36.4k | 37.0k | 1.02x |
+| lenAscii16 | 91.96M | 93.56M | 1.02x |
+| lenAscii1k | 5.96M | 6.06M | 1.02x |
+| lenAscii64k | 98.6k | 100.6k | 1.02x |
+| lenCjk16 | 33.07M | 33.67M | 1.02x |
+| lenCjk1k | 872.1k | 888.8k | 1.02x |
+| lenCjk64k | 13.0k | 13.3k | 1.02x |
+| lenEmoji16 | 38.65M | 39.52M | 1.02x |
+| lenEmoji1k | 1.20M | 1.26M | 1.05x |
+| lenEmoji64k | 17.8k | 19.5k | 1.10x |
+| lenMixed16 | 57.76M | 66.23M | 1.15x |
+| lenMixed1k | 2.54M | 2.56M | 1.00x |
+| lenMixed64k | 38.5k | 37.9k | 0.99x |
+| strAscii16 | 86.80M | 87.39M | 1.01x |
+| strAscii1k | 5.86M | 6.15M | 1.05x |
+| strAscii64k | 95.5k | 100.8k | 1.06x |
+| strCjk1k | 865.6k | 894.2k | 1.03x |
+| strCjk64k | 13.1k | 13.5k | 1.03x |
+| strEmoji1k | 1.23M | 1.28M | 1.04x |
+| strMixed16 | 62.30M | 63.23M | 1.02x |
+| strMixed1k | 2.58M | 2.71M | 1.05x |
+| strMixed64k | 37.3k | 41.3k | 1.10x |
+| strRead16 | 40.72M | 40.19M | 0.99x |
+| strRead1k | 1.30M | 1.33M | 1.03x |
+| strRead64k | 21.1k | 21.0k | 1.00x |
+| streamAscii16 | 30.66M | 31.11M | 1.01x |
+| streamAscii1k | 1.17M | 1.22M | 1.05x |
+| streamAscii64k | 21.1k | 20.9k | 0.99x |
+| streamCjk64k | 10.9k | 11.4k | 1.04x |
+| streamEmoji64k | 13.7k | 14.5k | 1.06x |
+| streamMixed16 | 28.87M | 30.70M | 1.06x |
+| streamMixed1k | 1.30M | 1.35M | 1.04x |
+| streamMixed64k | 21.1k | 21.6k | 1.02x |
+
 ### Kotlin/JS (Node)
 
 Non-UTF-8 reads in `buffer-text` (`readString(length, charset)`; there is no benchmark module there, so a throwaway
