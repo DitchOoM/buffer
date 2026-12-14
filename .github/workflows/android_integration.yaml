@@ -70,7 +70,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The suite is ~72 chain-text benchmarks plus the buffer benchmarks (17 min on a Pixel 10a, 14 min for the
+    # old baseline's chain benchmarks alone); a slow x86 runner host took the emulator past 30 min (twice) with no failure.
+    timeout-minutes: 45
     env:
       # Force-kill emulator after 1 second instead of waiting 20 seconds for graceful shutdown
       ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 1
