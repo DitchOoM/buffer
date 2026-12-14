@@ -7,13 +7,16 @@ import com.ditchoom.buffer.cinterop.buf_xor_mask
 import com.ditchoom.buffer.cinterop.buf_xor_mask_copy
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf16le_to_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf8_to_chararray
+import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_to_well_formed_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf16_length_from_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf8_length_from_utf16le
+import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_validate_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_validate_utf8
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ShortVar
 import kotlinx.cinterop.UByteVar
+import kotlinx.cinterop.UShortVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.get
@@ -425,33 +428,14 @@ class NativeBuffer private constructor(
         // encoded UTF-8 byte length, then transcode. This replaces the former str.utf8Length()
         // Kotlin char loop (CharSequence#get virtual dispatch + Int boxing), which walked the
         // string a second time purely for the bounds check.
-        val chars = str.toCharArray()
-        val dstAddr = nativeAddress + positionValue
-        val written =
-            chars.usePinned { pinned ->
-                val src = pinned.addressOf(0)
-                // simdutf writes the full multi-byte output with no destination-capacity cap, so the
-                // bound must be checked against the actual encoded byte count, not the char count.
-                // Checking only `len` (the ASCII minimum) would let a multi-byte string overrun.
-                checkWriteBounds(buf_simdutf_utf8_length_from_utf16le(src.reinterpret(), len.convert()).toInt())
-                buf_simdutf_convert_utf16le_to_utf8(
-                    src.reinterpret(),
-                    len.convert(),
-                    dstAddr.toCPointer()!!,
-                ).toInt()
-            }
+        val written = encodeUtf16AsUtf8(str, nativeAddress + positionValue, remaining()) { checkWriteBounds(it) }
         positionValue += written
     }
 
-    // simdutf transcodes well-formed text in one pass but whole-write no-ops on any unpaired surrogate
-    // (position unchanged). The rare ill-formed case falls back to the common substituting encoder so
-    // the U+FFFD byte contract still holds.
+    // writeUtf8String itself turns an unpaired surrogate into U+FFFD, so it is already the substituting core.
     internal fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
         writeUtf8String(text)
-        if (position() == start && text.isNotEmpty()) {
-            writeBytes(Utf8TextEncoder.encodeSubstituting(text))
-        }
         return position() - start
     }
 
@@ -982,32 +966,14 @@ internal class NativeBufferSlice(
         if (len == 0) return
         // Pin the chars once and let simdutf both measure the encoded UTF-8 byte length and
         // transcode from the same pointer, replacing the former str.utf8Length() char loop.
-        val chars = str.toCharArray()
-        val dstAddr = baseAddress + positionValue
-        val written =
-            chars.usePinned { pinned ->
-                val src = pinned.addressOf(0)
-                // simdutf writes the full multi-byte output with no destination-capacity cap, so the
-                // bound must be checked against the actual encoded byte count, not the char count.
-                checkWriteBounds(buf_simdutf_utf8_length_from_utf16le(src.reinterpret(), len.convert()).toInt())
-                buf_simdutf_convert_utf16le_to_utf8(
-                    src.reinterpret(),
-                    len.convert(),
-                    dstAddr.toCPointer()!!,
-                ).toInt()
-            }
+        val written = encodeUtf16AsUtf8(str, baseAddress + positionValue, remaining()) { checkWriteBounds(it) }
         positionValue += written
     }
 
-    // simdutf transcodes well-formed text in one pass but whole-write no-ops on any unpaired surrogate
-    // (position unchanged). The rare ill-formed case falls back to the common substituting encoder so
-    // the U+FFFD byte contract still holds.
+    // writeUtf8String itself turns an unpaired surrogate into U+FFFD, so it is already the substituting core.
     internal fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
         writeUtf8String(text)
-        if (position() == start && text.isNotEmpty()) {
-            writeBytes(Utf8TextEncoder.encodeSubstituting(text))
-        }
         return position() - start
     }
 
@@ -1084,4 +1050,40 @@ private fun simdutfDecodeUtf8(
             ).toInt()
         }
     return if (written > 0) charArray.concatToString(0, written) else ""
+}
+
+/**
+ * Encodes [str] as UTF-8 at [dstAddr] and returns the byte count. [checkBounds] throws when that many bytes do not fit
+ * in the [remaining] bytes of the destination.
+ *
+ * Well-formed text is one simdutf length pass and one transcoding pass, with nothing extra. simdutf's transcoder
+ * refuses a string with an unpaired surrogate (it writes nothing and reports 0), and its length for such a string is
+ * only an estimate. That string takes the rare path: every unpaired surrogate becomes U+FFFD (simdutf
+ * to_well_formed_utf16le, as the other platforms do), the exact length is checked, and the result is transcoded.
+ */
+private inline fun encodeUtf16AsUtf8(
+    str: String,
+    dstAddr: Long,
+    remaining: Int,
+    checkBounds: (Int) -> Unit,
+): Int {
+    val chars = str.toCharArray()
+    val len = chars.size
+    return chars.usePinned { pinned ->
+        val src = pinned.addressOf(0).reinterpret<UShortVar>()
+        val estimate = buf_simdutf_utf8_length_from_utf16le(src, len.convert()).toInt()
+        if (estimate <= remaining) {
+            val written = buf_simdutf_convert_utf16le_to_utf8(src, len.convert(), dstAddr.toCPointer()!!).toInt()
+            if (written != 0) return@usePinned written
+        } else if (buf_simdutf_validate_utf16le(src, len.convert()) != 0) {
+            checkBounds(estimate)
+        }
+        val fixed = CharArray(len)
+        fixed.usePinned { fixedPinned ->
+            val repaired = fixedPinned.addressOf(0).reinterpret<UShortVar>()
+            buf_simdutf_to_well_formed_utf16le(src, len.convert(), repaired)
+            checkBounds(buf_simdutf_utf8_length_from_utf16le(repaired, len.convert()).toInt())
+            buf_simdutf_convert_utf16le_to_utf8(repaired, len.convert(), dstAddr.toCPointer()!!).toInt()
+        }
+    }
 }
