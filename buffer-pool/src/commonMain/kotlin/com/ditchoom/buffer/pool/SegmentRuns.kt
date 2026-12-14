@@ -78,14 +78,45 @@ fun foreignByteSegments(
     return byteSegmentsOf(handle)
 }
 
+/**
+ * One run over [chunk]'s unread bytes `[position, limit)`, for a receiver that takes a plain buffer over: freeing the
+ * stream's hold calls [PlatformBuffer.freeNativeMemory] on [chunk] (a no-op unless it is pooled), once. A chunk with
+ * nothing to read holds no run but is freed with the handle all the same. Allocates nothing once warm: the handle's
+ * slot and link are reused.
+ */
+@InternalBufferApi
+fun byteSegmentsOfChunk(chunk: ReadBuffer): ByteSegments {
+    val handle = SegmentTable.begin()
+    val slot = SegmentTable.slotOf(handle)
+    slot.run(slot.link(chunk, DropReference), chunk.position(), chunk.limit())
+    return byteSegmentsOf(handle)
+}
+
 /** A slice that holds its run's link until freed, once. */
-internal class RunSlice(
-    private val inner: PlatformBuffer,
+internal open class RunSlice(
+    protected val inner: PlatformBuffer,
     private val linkId: Int,
 ) : PlatformBuffer by inner {
     private val freed = AtomicInt(0)
 
     override fun freeNativeMemory() {
-        if (freed.compareAndSet(0, 1)) SegmentTable.dropRetained(linkId)
+        if (freed.compareAndSet(0, 1)) {
+            dropInner()
+            SegmentTable.dropRetained(linkId)
+        }
     }
+
+    /** What the slice holds besides the link: nothing, for memory the link's own release gives back. */
+    protected open fun dropInner() {}
+}
+
+/**
+ * A slice of a pooled chunk ([PooledBuffer]): the slice itself holds a count on the chunk, which it drops when freed, so
+ * the chunk goes back to its pool once the link and every slice are gone.
+ */
+internal class PooledRunSlice(
+    inner: PlatformBuffer,
+    linkId: Int,
+) : RunSlice(inner, linkId) {
+    override fun dropInner() = inner.freeNativeMemory()
 }

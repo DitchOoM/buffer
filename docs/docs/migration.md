@@ -87,7 +87,7 @@ a moved type do not change except where noted, so most call sites only need a ne
 |---|---|---|---|
 | `BufferPool`, `ThreadingMode`, `PoolStats`, `createBufferPool`, `withPool`, `withBuffer`, `ChainedWriteBuffer`, `ChainSeal`, `ChainStateException`, `PrefixSlot`, `RawPoolApi`, `RawReleaseException` (`com.ditchoom.buffer.pool`) | `buffer` | `buffer-pool` | same names; `buffer-codec`, `buffer-crypto` and `buffer-compression` bring it in |
 | `withPooling`, `counting`, `CountingBufferFactory` | `buffer` | `buffer-pool` | same names |
-| `StreamProcessor`, `StreamProcessorBuilder`, `SuspendingStreamProcessor`, `AutoFillingSuspendingStreamProcessor`, `BufferStream`, `BufferChunk`, `TransformSpec`, `EndOfStreamException` (`com.ditchoom.buffer.stream`) | `buffer` | `buffer-codec` | same names; `buffer-compression` brings it in |
+| `StreamProcessor`, `StreamProcessorBuilder`, `SuspendingStreamProcessor`, `AutoFillingSuspendingStreamProcessor`, `BufferStream`, `BufferChunk`, `StreamTransform` (was `TransformSpec`), `SegmentSink`, `EndOfStreamException` (`com.ditchoom.buffer.stream`) | `buffer` | `buffer-codec` | same names; `buffer-compression` brings it in |
 | `SecureBuffer`, `secure`, `toSecureBuffer`, `DEFAULT_MAX_SECURE_ALLOCATION_BYTES` | `buffer-crypto` (`com.ditchoom.buffer.crypto`) in 6.x | `buffer` (`com.ditchoom.buffer`) | `buffer-secure` (alpha-only, never on Central) is folded into `buffer`; `com.ditchoom.buffer.crypto.SecureBuffer` → `com.ditchoom.buffer.SecureBuffer`; `BufferFactory.secure()` is `import com.ditchoom.buffer.secure`; `buffer-crypto` depends on `buffer` as before |
 | `Parcelable` | `buffer` | removed | `PlatformBuffer` is no longer `Parcelable`; on Android `JvmBuffer` is an `android.os.Parcelable` |
 | `buffer-flow` | 6.x and 7.0.0-alpha01/02 | retired | not released at 7.0; those versions stay on Maven Central |
@@ -147,6 +147,27 @@ on it and return the inner buffer from `wrapped()`; `unwrapFully()` then follows
 
 `buffer-flow` (`Connection`, `ByteStream`, the flow operators) is not part of 7.0. Depend on 6.x if you still need it.
 
+### `StreamProcessor`: one ingress, and transforms are not processors
+
+`StreamProcessor` (and `SuspendingStreamProcessor`) has exactly one way in, `append(segments: ByteSegments)`. The member `append(chunk: ReadBuffer)` is gone; `append(chunk)` is now an extension function (`SegmentSink.append(chunk)`), so it cannot be overridden and a wrapper cannot forward one ingress past a rule it keeps for the other. Add `import com.ditchoom.buffer.stream.append` where you call it; the call itself does not change and allocates nothing (the chunk becomes a one-run `ByteSegments`).
+
+`TransformSpec` (`wrapSync`/`wrapSuspending`) is replaced by `StreamTransform`, a function from where the output goes to where the input comes in. It composes (`a then b`) and holds no processor, so nothing wraps a `StreamProcessor` by delegation any more.
+
+```kotlin
+// before
+val processor = StreamProcessor.builder(pool).addTransform(MySpec()).build()
+class Mine(inner: StreamProcessor) : StreamProcessor by inner { /* had to override both append methods */ }
+
+// after
+import com.ditchoom.buffer.stream.append
+
+val processor = StreamProcessor.builder(pool).transform(MyTransform).build()   // or StreamProcessor.create(pool, transform = t)
+val stage = StreamTransform.of { next -> object : SegmentSink { /* append(segments), finish(), release() */ } }
+val checked = StreamTransform.observing { run -> crc.update(run) } then StreamTransform.decompression(Gzip)
+```
+
+`StreamProcessorBuilder.addTransform(TransformSpec)` is `transform(StreamTransform)`; transforms run in the order added (the old doc said "first added = outermost", which put the last added first). `appendRunsAsChunks` is removed: it was the default body of the second ingress.
+
 ### Codec Gradle plugin id
 
 The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec`. The `buffer-codec-schema` artifact keeps its name.
@@ -162,6 +183,7 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Remove use of `buffer-flow`
 - [ ] Change `import com.ditchoom.buffer.crypto.SecureBuffer` / `.secure` / `.toSecureBuffer` to `com.ditchoom.buffer.SecureBuffer` / `com.ditchoom.buffer.secure` / `com.ditchoom.buffer.toSecureBuffer`; `buffer-secure` no longer exists
 - [ ] Rename the codec Gradle plugin id `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec` (the `buffer-codec-schema` artifact keeps its name)
+- [ ] `StreamProcessor`: import `com.ditchoom.buffer.stream.append` for chunk appends; replace `TransformSpec` / `addTransform` with `StreamTransform` / `transform`; replace `StreamProcessor by inner` wrappers with a `StreamTransform`
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---

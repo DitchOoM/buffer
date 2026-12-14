@@ -11,6 +11,7 @@ import com.ditchoom.buffer.codec.ownedBytesFrom
 import com.ditchoom.buffer.codec.test.assertNotAFrameDetector
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

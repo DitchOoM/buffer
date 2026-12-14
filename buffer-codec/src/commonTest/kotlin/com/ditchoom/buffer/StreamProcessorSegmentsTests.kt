@@ -6,7 +6,7 @@ import com.ditchoom.buffer.pool.SegmentsGone
 import com.ditchoom.buffer.pool.foreignByteSegments
 import com.ditchoom.buffer.pool.openSegmentCount
 import com.ditchoom.buffer.stream.StreamProcessor
-import com.ditchoom.buffer.stream.appendRunsAsChunks
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -410,25 +410,5 @@ class StreamProcessorSegmentsTests {
         assertFailsWith<IllegalArgumentException> { stream.skip(total + 1) }
         assertFalse(built.released.any { it != 0 })
         stream.release()
-    }
-
-    @Test
-    fun theDefaultAppendHandsRunsToAnImplementerThatOnlyKnowsChunks() {
-        val open = openSegmentCount()
-        val seen = ArrayList<ByteArray>()
-        val chunkOnly =
-            object : StreamProcessor by processor() {
-                override fun append(chunk: ReadBuffer) {
-                    seen += chunk.drain()
-                    (chunk as? PlatformBuffer)?.freeNativeMemory()
-                }
-
-                override fun append(segments: ByteSegments) = appendRunsAsChunks(segments)
-            }
-        val built = build(listOf(2, 3, 4))
-        chunkOnly.append(built.segments)
-        assertContentEquals(data, seen.fold(ByteArray(0)) { acc, part -> acc + part })
-        assertEquals(listOf(1, 1, 1), built.released.toList())
-        assertEquals(open, openSegmentCount())
     }
 }

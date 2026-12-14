@@ -157,6 +157,8 @@ public final class com/ditchoom/buffer/compression/JvmCommonStreamingCompression
 public final class com/ditchoom/buffer/compression/StreamProcessorExtensionsKt {
 	public static final fun decompress (Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
 	public static synthetic fun decompress$default (Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
+	public static final fun decompression (Lcom/ditchoom/buffer/stream/StreamTransform$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/stream/StreamTransform;
+	public static synthetic fun decompression$default (Lcom/ditchoom/buffer/stream/StreamTransform$Companion;Lcom/ditchoom/buffer/compression/CompressionAlgorithm;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamTransform;
 }
 
 public final class com/ditchoom/buffer/compression/StreamingCompressionKt {

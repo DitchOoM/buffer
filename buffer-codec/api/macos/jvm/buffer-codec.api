@@ -1327,7 +1327,7 @@ public final class com/ditchoom/buffer/codec/wire/WireText {
 
 public final class com/ditchoom/buffer/stream/AutoFillingSuspendingStreamProcessor : com/ditchoom/buffer/stream/SuspendingStreamProcessor {
 	public fun <init> (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;Lkotlin/jvm/functions/Function2;)V
-	public fun append (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun append-PUpKoNI (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun available ()I
 	public fun finish (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun peekByte (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1370,7 +1370,6 @@ public abstract interface class com/ditchoom/buffer/stream/BufferStream {
 public final class com/ditchoom/buffer/stream/BufferStreamKt {
 	public static final fun BufferStream-IKPSbEI (Lcom/ditchoom/buffer/ReadBuffer;J)Lcom/ditchoom/buffer/stream/BufferStream;
 	public static synthetic fun BufferStream-IKPSbEI$default (Lcom/ditchoom/buffer/ReadBuffer;JILjava/lang/Object;)Lcom/ditchoom/buffer/stream/BufferStream;
-	public static final fun appendRunsAsChunks-R-BStYM (Lcom/ditchoom/buffer/stream/StreamProcessor;J)V
 	public static final fun collectToBuffer (Lcom/ditchoom/buffer/stream/BufferStream;Lcom/ditchoom/buffer/pool/BufferPool;)Lcom/ditchoom/buffer/ReadBuffer;
 }
 
@@ -1380,10 +1379,19 @@ public final class com/ditchoom/buffer/stream/EndOfStreamException : java/lang/E
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
-public abstract interface class com/ditchoom/buffer/stream/StreamProcessor {
+public abstract interface class com/ditchoom/buffer/stream/SegmentSink {
+	public abstract fun append-XKxGLLw (J)V
+	public fun finish ()V
+	public abstract fun release ()V
+}
+
+public final class com/ditchoom/buffer/stream/SegmentSink$DefaultImpls {
+	public static fun finish (Lcom/ditchoom/buffer/stream/SegmentSink;)V
+}
+
+public abstract interface class com/ditchoom/buffer/stream/StreamProcessor : com/ditchoom/buffer/stream/SegmentSink {
 	public static final field Companion Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;
-	public abstract fun append (Lcom/ditchoom/buffer/ReadBuffer;)V
-	public fun append-XKxGLLw (J)V
+	public abstract fun append-XKxGLLw (J)V
 	public abstract fun available ()I
 	public fun finish ()V
 	public abstract fun peekBuffer (II)Lcom/ditchoom/buffer/ReadBuffer;
@@ -1409,12 +1417,11 @@ public abstract interface class com/ditchoom/buffer/stream/StreamProcessor {
 }
 
 public final class com/ditchoom/buffer/stream/StreamProcessor$Companion {
-	public final fun create (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/stream/StreamProcessor;
-	public static synthetic fun create$default (Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamProcessor;
+	public final fun create (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;Lcom/ditchoom/buffer/stream/StreamTransform;)Lcom/ditchoom/buffer/stream/StreamProcessor;
+	public static synthetic fun create$default (Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;Lcom/ditchoom/buffer/stream/StreamTransform;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamProcessor;
 }
 
 public final class com/ditchoom/buffer/stream/StreamProcessor$DefaultImpls {
-	public static fun append-XKxGLLw (Lcom/ditchoom/buffer/stream/StreamProcessor;J)V
 	public static fun finish (Lcom/ditchoom/buffer/stream/StreamProcessor;)V
 	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)B
 	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)I
@@ -1425,12 +1432,12 @@ public final class com/ditchoom/buffer/stream/StreamProcessor$DefaultImpls {
 public final class com/ditchoom/buffer/stream/StreamProcessorBuilder {
 	public fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;)V
 	public synthetic fun <init> (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun addTransform (Lcom/ditchoom/buffer/stream/TransformSpec;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
 	public final fun build ()Lcom/ditchoom/buffer/stream/StreamProcessor;
 	public final fun buildSuspending ()Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;
 	public final fun buildSuspendingWithAutoFill (Lkotlin/jvm/functions/Function2;)Lcom/ditchoom/buffer/stream/AutoFillingSuspendingStreamProcessor;
 	public final fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
 	public final fun getPool ()Lcom/ditchoom/buffer/pool/BufferPool;
+	public final fun transform (Lcom/ditchoom/buffer/stream/StreamTransform;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
 }
 
 public final class com/ditchoom/buffer/stream/StreamProcessorBuilderKt {
@@ -1438,8 +1445,46 @@ public final class com/ditchoom/buffer/stream/StreamProcessorBuilderKt {
 	public static synthetic fun builder$default (Lcom/ditchoom/buffer/stream/StreamProcessor$Companion;Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/ByteOrder;ILjava/lang/Object;)Lcom/ditchoom/buffer/stream/StreamProcessorBuilder;
 }
 
-public abstract interface class com/ditchoom/buffer/stream/SuspendingStreamProcessor {
-	public abstract fun append (Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+public abstract interface class com/ditchoom/buffer/stream/StreamTransform {
+	public static final field Companion Lcom/ditchoom/buffer/stream/StreamTransform$Companion;
+	public abstract fun applyTo (Lcom/ditchoom/buffer/stream/SegmentSink;)Lcom/ditchoom/buffer/stream/SegmentSink;
+	public abstract fun applyTo (Lcom/ditchoom/buffer/stream/SuspendingSegmentSink;)Lcom/ditchoom/buffer/stream/SuspendingSegmentSink;
+	public fun then (Lcom/ditchoom/buffer/stream/StreamTransform;)Lcom/ditchoom/buffer/stream/StreamTransform;
+}
+
+public final class com/ditchoom/buffer/stream/StreamTransform$Companion {
+	public final fun observing (Lkotlin/jvm/functions/Function1;)Lcom/ditchoom/buffer/stream/StreamTransform;
+	public final fun of (Lkotlin/jvm/functions/Function1;)Lcom/ditchoom/buffer/stream/StreamTransform;
+}
+
+public final class com/ditchoom/buffer/stream/StreamTransform$DefaultImpls {
+	public static fun then (Lcom/ditchoom/buffer/stream/StreamTransform;Lcom/ditchoom/buffer/stream/StreamTransform;)Lcom/ditchoom/buffer/stream/StreamTransform;
+}
+
+public final class com/ditchoom/buffer/stream/StreamTransform$None : com/ditchoom/buffer/stream/StreamTransform {
+	public static final field INSTANCE Lcom/ditchoom/buffer/stream/StreamTransform$None;
+	public fun applyTo (Lcom/ditchoom/buffer/stream/SegmentSink;)Lcom/ditchoom/buffer/stream/SegmentSink;
+	public fun applyTo (Lcom/ditchoom/buffer/stream/SuspendingSegmentSink;)Lcom/ditchoom/buffer/stream/SuspendingSegmentSink;
+	public fun then (Lcom/ditchoom/buffer/stream/StreamTransform;)Lcom/ditchoom/buffer/stream/StreamTransform;
+}
+
+public final class com/ditchoom/buffer/stream/StreamTransformKt {
+	public static final fun append (Lcom/ditchoom/buffer/stream/SegmentSink;Lcom/ditchoom/buffer/ReadBuffer;)V
+	public static final fun append (Lcom/ditchoom/buffer/stream/SuspendingSegmentSink;Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/ditchoom/buffer/stream/SuspendingSegmentSink {
+	public abstract fun append-PUpKoNI (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun finish (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun release ()V
+}
+
+public final class com/ditchoom/buffer/stream/SuspendingSegmentSink$DefaultImpls {
+	public static fun finish (Lcom/ditchoom/buffer/stream/SuspendingSegmentSink;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/ditchoom/buffer/stream/SuspendingStreamProcessor : com/ditchoom/buffer/stream/SuspendingSegmentSink {
+	public abstract fun append-PUpKoNI (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun available ()I
 	public fun finish (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun peekByte (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1469,10 +1514,5 @@ public final class com/ditchoom/buffer/stream/SuspendingStreamProcessor$DefaultI
 	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun peekLong$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun peekShort$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-}
-
-public abstract interface class com/ditchoom/buffer/stream/TransformSpec {
-	public abstract fun wrapSuspending (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;)Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;
-	public abstract fun wrapSync (Lcom/ditchoom/buffer/stream/StreamProcessor;)Lcom/ditchoom/buffer/stream/StreamProcessor;
 }
 

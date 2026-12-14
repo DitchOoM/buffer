@@ -6,6 +6,7 @@ import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.BufferChunk
 import com.ditchoom.buffer.stream.BufferStream
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
 import com.ditchoom.buffer.stream.collectToBuffer
 import kotlin.test.Test

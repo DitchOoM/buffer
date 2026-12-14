@@ -242,6 +242,7 @@ public final class com/ditchoom/buffer/pool/RawReleaseException$PooledHandle : c
 }
 
 public final class com/ditchoom/buffer/pool/SegmentRunsKt {
+	public static final fun byteSegmentsOfChunk (Lcom/ditchoom/buffer/ReadBuffer;)J
 	public static final fun foreignByteSegments (Ljava/util/List;Lkotlin/jvm/functions/Function1;)J
 	public static final fun releaseSegmentsRun (JI)V
 	public static final fun segmentsRunBytes (JI)I

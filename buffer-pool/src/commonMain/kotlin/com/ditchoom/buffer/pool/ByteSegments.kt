@@ -471,7 +471,7 @@ internal object SegmentTable {
         if (link.refs.load() == 1) buffer.setLimit(link.cap)
         val inner = buffer.slice(slot.runStart[run] + from, length) as PlatformBuffer
         link.refs.fetchAndAdd(1)
-        return RunSlice(inner, id)
+        return if (buffer.isPooledChunk()) PooledRunSlice(inner, id) else RunSlice(inner, id)
     }
 
     /** Drops one reference of link [id], which a [RunSlice] held. */
