@@ -8,8 +8,6 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bufferEquals
 import com.ditchoom.buffer.bufferHashCode
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * A buffer wrapper that returns its inner buffer to a pool when all references are released.
@@ -23,12 +21,13 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * All read/write operations throw [IllegalStateException] after [freeNativeMemory] is called,
  * preventing use-after-free bugs where the inner buffer may have been reused by another caller.
  */
-@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
+@OptIn(InternalBufferApi::class)
 internal class PooledBuffer(
     internal val inner: PlatformBuffer,
     internal val pool: BufferPool,
     override val generation: Int,
-) : PlatformBuffer by inner,
+) : PooledState(1, pool.threadingMode == ThreadingMode.MultiThreaded), // 1 for the chunk reference in StreamProcessor
+    PlatformBuffer by inner,
     BufferWrapper {
     /**
      * Whether this chunk's references may be taken and dropped from more than one thread.
@@ -50,23 +49,16 @@ internal class PooledBuffer(
      */
     internal val shared = pool.threadingMode == ThreadingMode.MultiThreaded
 
-    // Exactly one of these two is live, chosen by [shared]. Both are always allocated: `AtomicInt`
-    // is a heap object on JVM/JS and PooledBuffer is constructed per `acquire()`, so making the
-    // atomic conditional would trade a branch for an allocation on the hot path.
-    private var plainRefCount = 1 // 1 for the chunk reference in StreamProcessor
-    private val sharedRefCount = AtomicInt(1)
-
-    private var plainFreed = false
-    private val sharedFreed = AtomicInt(0)
-
+    // The reference count (low 30 bits) and the freed flag (bit 30) are ONE word, kept in this object ([PooledState]):
+    // no counter objects beside the handle. A `SingleThreaded` pool's handle writes it with plain stores, a
+    // `MultiThreaded` pool's with compare-and-set; the counting and the freed guard are as they were when each was its own field.
     private fun checkNotFreed() {
-        val isFreed = if (shared) sharedFreed.load() != 0 else plainFreed
-        if (isFreed) throw IllegalStateException("Buffer has been freed and returned to pool")
+        if (loadState() and STATE_FREED != 0) throw IllegalStateException("Buffer has been freed and returned to pool")
     }
 
     internal fun addRef() {
         if (!shared) {
-            plainRefCount++
+            storeState(loadState() + 1)
             return
         }
         // Resurrection from zero is refused: it would hand out a slice onto storage another
@@ -81,34 +73,60 @@ internal class PooledBuffer(
         // the measurement in [shared] found the atomic RMW itself to be the expense, with a retry
         // loop and a single fetch-and-add indistinguishable.
         while (true) {
-            val current = sharedRefCount.load()
-            if (current <= 0) {
+            val current = loadState()
+            if (current and STATE_REFS == 0) {
                 throw IllegalStateException("PooledBuffer.addRef() after the last reference was released")
             }
-            if (sharedRefCount.compareAndSet(current, current + 1)) return
+            if (casState(current, current + 1)) return
         }
     }
 
     internal fun releaseRef() {
         val remaining =
             if (shared) {
-                sharedRefCount.fetchAndAdd(-1) - 1
+                // A decrement below zero is refused and leaves the count where it was.
+                var left: Int
+                while (true) {
+                    val current = loadState()
+                    check(current and STATE_REFS != 0) { OVER_RELEASED }
+                    if (casState(current, current - 1)) {
+                        left = (current and STATE_REFS) - 1
+                        break
+                    }
+                }
+                left
             } else {
-                --plainRefCount
+                val current = loadState()
+                check(current and STATE_REFS != 0) { OVER_RELEASED }
+                storeState(current - 1)
+                (current and STATE_REFS) - 1
             }
-        check(remaining >= 0) { "PooledBuffer.releaseRef() called more times than it was retained" }
         // Exactly one caller observes the 1 -> 0 transition, so the chunk is returned once.
         if (remaining == 0) pool.release(inner)
     }
 
     override fun freeNativeMemory() {
-        val alreadyFreed =
+        // Claim the free before acting on it: exactly one caller sees the flag go up, and only that caller drops the reference.
+        val claimed =
             if (shared) {
-                sharedFreed.exchange(1) != 0
+                var won: Boolean
+                while (true) {
+                    val current = loadState()
+                    if (current and STATE_FREED != 0) {
+                        won = false
+                        break
+                    }
+                    if (casState(current, current or STATE_FREED)) {
+                        won = true
+                        break
+                    }
+                }
+                won
             } else {
-                plainFreed.also { plainFreed = true }
+                val current = loadState()
+                (current and STATE_FREED == 0).also { if (it) storeState(current or STATE_FREED) }
             }
-        if (!alreadyFreed) releaseRef()
+        if (claimed) releaseRef()
     }
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
@@ -438,3 +456,8 @@ internal class PooledBuffer(
 
     override fun hashCode(): Int = bufferHashCode(this)
 }
+
+/** The freed flag, above the 30 bits that count references. */
+private const val STATE_FREED = 1 shl 30
+private const val STATE_REFS = STATE_FREED - 1
+private const val OVER_RELEASED = "PooledBuffer.releaseRef() called more times than it was retained"
