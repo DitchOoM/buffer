@@ -6,6 +6,7 @@ import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
@@ -848,6 +849,9 @@ internal class DefaultStreamProcessor(
         return merged
     }
 
+    private var scratch: ReadWriteBuffer? = null
+    private var scratchLent = false
+
     override fun <T> readBufferScoped(
         size: Int,
         block: ReadBuffer.() -> T,
@@ -893,8 +897,11 @@ internal class DefaultStreamProcessor(
             }
         }
 
-        // Multi-chunk: copy into pooled buffer, pass to block, then free
-        val merged = pool.acquire(size.bytes)
+        // Multi-chunk: copy into the stream's own scratch (a pool lease per call is a wrapper that only escape analysis
+        // keeps off the heap), pass to block, and keep the scratch for the next straddle. A block that reads again while
+        // it holds the scratch gets a pooled buffer of its own.
+        val reusing = !scratchLent
+        val merged = if (reusing) takeScratch(size) else pool.acquire(size.bytes)
         var remaining = size
         while (remaining > 0 && chunks.isNotEmpty()) {
             val currentChunk = chunks.first()
@@ -908,11 +915,36 @@ internal class DefaultStreamProcessor(
             removeChunkIfEmpty(currentChunk)
         }
         merged.resetForRead()
-        return try {
-            block(merged)
-        } finally {
-            freeConsumedChunk(merged)
+        if (!reusing) {
+            return try {
+                block(merged)
+            } finally {
+                freeConsumedChunk(merged)
+            }
         }
+        scratchLent = true
+        try {
+            return block(merged)
+        } finally {
+            scratchLent = false
+        }
+    }
+
+    /** The straddle scratch: at least [size] bytes, reset for writing; a bigger need replaces it. */
+    private fun takeScratch(size: Int): ReadWriteBuffer {
+        var buffer = scratch
+        if (buffer == null || buffer.capacity < size) {
+            buffer?.let { pool.release(it) }
+            buffer = pool.acquire(size.bytes)
+            scratch = buffer
+        }
+        buffer.resetForWrite()
+        return buffer
+    }
+
+    private fun releaseScratch() {
+        scratch?.let { pool.release(it) }
+        scratch = null
     }
 
     override fun skip(count: Int) {
@@ -940,6 +972,7 @@ internal class DefaultStreamProcessor(
     override fun release() = ingress.release()
 
     private fun releaseHeld() {
+        releaseScratch()
         for (chunk in chunks) {
             freeConsumedChunk(chunk)
         }

@@ -295,8 +295,25 @@ tasks.register<Test>("lincheckTest") {
     jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED", "-Djdk.util.jar.enableMultiRelease=false")
 }
 
+// The chunk allocation gates again with escape analysis off: the gates warm and take the fewest bytes, which a JIT that
+// scalar-replaces a lease wrapper in some forks and not in others passes in the forks where it does. With escape analysis
+// off a zero holds by construction, in every fork.
+tasks.register<Test>("jvmTestNoEscapeAnalysis") {
+    description = "StreamProcessorChunkAllocationTest with -XX:-DoEscapeAnalysis"
+    group = "verification"
+    dependsOn("compileTestKotlinJvm")
+    jvmArgs("-XX:-DoEscapeAnalysis")
+}
+
 afterEvaluate {
     val jvmTestTask = tasks.named<Test>("jvmTest").get()
+    tasks.named<Test>("jvmTestNoEscapeAnalysis") {
+        testClassesDirs = jvmTestTask.testClassesDirs
+        classpath = jvmTestTask.classpath
+        javaLauncher.set(jvmTestTask.javaLauncher)
+        filter { includeTestsMatching("com.ditchoom.buffer.StreamProcessorChunkAllocationTest") }
+    }
+    jvmTestTask.finalizedBy("jvmTestNoEscapeAnalysis")
     tasks.named<Test>("jvmJava8Test") {
         testClassesDirs = jvmTestTask.testClassesDirs
         classpath = jvmTestTask.classpath
