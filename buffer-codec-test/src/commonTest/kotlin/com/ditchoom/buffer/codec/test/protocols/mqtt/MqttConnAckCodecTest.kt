@@ -152,7 +152,7 @@ class MqttConnAckCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketConnAckCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

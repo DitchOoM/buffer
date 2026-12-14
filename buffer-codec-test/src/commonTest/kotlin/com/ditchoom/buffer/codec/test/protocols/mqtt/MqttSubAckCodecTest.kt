@@ -291,7 +291,7 @@ class MqttSubAckCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketSubAckCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -351,7 +351,7 @@ class MqttSubAckCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketSubAckCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -450,7 +450,7 @@ class MqttSubAckCodecTest {
                 )
             } finally {
                 stream.release()
-                pool.clear()
+                pool.trim()
             }
         }
     }

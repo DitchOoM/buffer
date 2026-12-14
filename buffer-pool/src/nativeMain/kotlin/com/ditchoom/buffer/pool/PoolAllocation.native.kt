@@ -6,8 +6,8 @@ internal actual fun BufferPool.allocateOrReclaim(allocate: () -> PlatformBuffer)
     try {
         allocate()
     } catch (_: OutOfMemoryError) {
-        // K/N frees native memory eagerly on drop, so clearing the pool returns it to the
+        // K/N frees native memory eagerly on drop, so trimming the pool returns it to the
         // allocator directly — no GC hint needed. Retry once; a repeat failure propagates.
-        clear()
+        trim()
         allocate()
     }

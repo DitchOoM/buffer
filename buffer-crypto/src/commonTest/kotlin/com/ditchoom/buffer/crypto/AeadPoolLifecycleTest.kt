@@ -69,7 +69,7 @@ class AeadPoolLifecycleTest {
             }
             assertPoolDrained(pool, backing, "aesGcmOpen success")
             assertEquals(1L, backing.allocationCount, "pool must reuse one chunk across $ITERATIONS opens")
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -93,7 +93,7 @@ class AeadPoolLifecycleTest {
             }
             assertPoolDrained(pool, backing, "aesGcmOpen rejection")
             assertEquals(1L, backing.allocationCount, "rejection path must reuse one chunk")
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -116,7 +116,7 @@ class AeadPoolLifecycleTest {
             }
             assertPoolDrained(pool, backing, "chaChaPolyOpen success")
             assertEquals(1L, backing.allocationCount, "pool must reuse one chunk across $ITERATIONS opens")
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -140,7 +140,7 @@ class AeadPoolLifecycleTest {
             }
             assertPoolDrained(pool, backing, "chaChaPolyOpen rejection")
             assertEquals(1L, backing.allocationCount, "rejection path must reuse one chunk")
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -169,7 +169,7 @@ class AeadPoolLifecycleTest {
             }
             assertPoolDrained(pool, backing, "aesGcmOpenWithNonceAsync success")
             assertEquals(1L, backing.allocationCount, "pool must reuse one chunk across $ITERATIONS opens")
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -197,7 +197,7 @@ class AeadPoolLifecycleTest {
             }
             assertPoolDrained(pool, backing, "aesGcmOpenWithNonceAsync rejection")
             assertEquals(1L, backing.allocationCount, "rejection path must reuse one chunk")
-            pool.clear()
+            pool.trim()
         }
 
     /**

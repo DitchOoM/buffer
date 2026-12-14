@@ -231,7 +231,7 @@ class MqttSubscribeCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketSubscribeCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

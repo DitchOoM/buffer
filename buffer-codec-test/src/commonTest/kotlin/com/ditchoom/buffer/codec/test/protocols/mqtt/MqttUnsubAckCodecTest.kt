@@ -134,7 +134,7 @@ class MqttUnsubAckCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketUnsubAckCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

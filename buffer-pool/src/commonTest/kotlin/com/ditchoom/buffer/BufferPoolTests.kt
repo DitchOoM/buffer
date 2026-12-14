@@ -253,7 +253,7 @@ class BufferPoolTests {
             assertTrue(nma.nativeSize > 0)
         }
         pool.release(buffer)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -276,7 +276,7 @@ class BufferPoolTests {
         }
 
         pool.release(buffer)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -295,7 +295,7 @@ class BufferPoolTests {
         }
 
         pool.release(buffer)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -580,7 +580,7 @@ class BufferPoolTests {
         pool.withBuffer(512.bytes) { }
         assertEquals(1, pool.stats().currentPoolSize)
 
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
     }
 
@@ -589,7 +589,7 @@ class BufferPoolTests {
         val pool = BufferPool(defaultBufferSize = 1024.bytes)
 
         pool.withBuffer(512.bytes) { }
-        pool.clear()
+        pool.trim()
 
         // Stats should still reflect history
         assertEquals(1, pool.stats().totalAllocations)
@@ -599,13 +599,13 @@ class BufferPoolTests {
     fun acquireAfterClearIsMiss() {
         val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
         pool.withBuffer(512.bytes) { }
-        pool.clear()
+        pool.trim()
         pool.withBuffer(512.bytes) { }
         val stats = pool.stats()
         assertEquals(2, stats.totalAllocations)
         assertEquals(2, stats.poolMisses)
         assertEquals(0, stats.poolHits)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -618,7 +618,7 @@ class BufferPoolTests {
         buffers.forEach { pool.release(it) }
         assertEquals(32, pool.stats().currentPoolSize)
 
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
     }
 
@@ -634,7 +634,7 @@ class BufferPoolTests {
             assertTrue(pool.stats().currentPoolSize > 0, "Cycle $cycle: pool should have buffers")
 
             // Clear
-            pool.clear()
+            pool.trim()
             assertEquals(0, pool.stats().currentPoolSize, "Cycle $cycle: pool should be empty after clear")
 
             // Acquire and release again — must not crash
@@ -644,15 +644,15 @@ class BufferPoolTests {
                 assertEquals(cycle, buffer.readInt())
             }
         }
-        pool.clear()
+        pool.trim()
     }
 
     @Test
     fun clearOnEmptyPoolIsNoOp() {
         val pool = BufferPool(defaultBufferSize = 1024.bytes)
         // Clear on empty pool should not throw
-        pool.clear()
-        pool.clear()
+        pool.trim()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
     }
 
@@ -672,7 +672,7 @@ class BufferPoolTests {
         assertTrue(pool.stats().currentPoolSize > 0)
 
         // Clear must not crash (drain pattern handles this safely)
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
     }
 
@@ -696,7 +696,7 @@ class BufferPoolTests {
         assertEquals(4, pool.stats().currentPoolSize)
 
         // Clear must succeed without corruption
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
 
         // Pool must still be usable
@@ -705,7 +705,7 @@ class BufferPoolTests {
             buffer.resetForRead()
             assertEquals(0xDEADBEEF.toInt(), buffer.readInt())
         }
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -714,7 +714,7 @@ class BufferPoolTests {
         val buffer = pool.acquire(512.bytes)
         pool.release(buffer)
         pool.release(buffer) // second release should not crash
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -1197,7 +1197,7 @@ class BufferPoolTests {
 
         // Buffer should still be released back to pool
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1250,7 +1250,7 @@ class BufferPoolTests {
             // Expected: exception propagates after the buffer is released back to the pool.
         }
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1428,7 +1428,7 @@ class BufferPoolTests {
         buffers.forEach { pool.release(it) }
 
         assertTrue(pool.stats().currentPoolSize > 0)
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
     }
 
@@ -1523,7 +1523,7 @@ class BufferPoolTests {
         // position was at 4 (after reading first int), should still be there
         assertEquals(0xDEADBEEF.toInt(), buffer.readInt())
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1546,7 +1546,7 @@ class BufferPoolTests {
             buffer.readInt()
         }
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1573,7 +1573,7 @@ class BufferPoolTests {
         // Remaining data must still be intact
         assertEquals(0x05060708, buffer.readInt())
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1592,7 +1592,7 @@ class BufferPoolTests {
         assertTrue(buffer2.capacity >= 256)
 
         pool.release(buffer2)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -1710,7 +1710,7 @@ class BufferPoolTests {
         assertEquals(1, stats.poolMisses)
         assertEquals(1, stats.currentPoolSize)
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1735,7 +1735,7 @@ class BufferPoolTests {
         assertEquals(9, stats.poolHits)
         assertEquals(1, stats.poolMisses)
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1763,7 +1763,7 @@ class BufferPoolTests {
         val buffer = pool.acquire(512.bytes)
         buffer.writeInt(0x12345678)
 
-        pool.clear()
+        pool.trim()
         assertEquals(0, pool.stats().currentPoolSize)
 
         // Buffer should still be usable
@@ -1771,7 +1771,7 @@ class BufferPoolTests {
         assertEquals(0x12345678, buffer.readInt())
 
         pool.release(buffer)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1794,8 +1794,8 @@ class BufferPoolTests {
         singlePool.release(singleBuffer)
         multiPool.release(multiBuffer)
 
-        singlePool.clear()
-        multiPool.clear()
+        singlePool.trim()
+        multiPool.trim()
     }
 
     @Test
@@ -1835,7 +1835,7 @@ class BufferPoolTests {
             assertTrue(buffer.capacity >= 2048)
         }
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test

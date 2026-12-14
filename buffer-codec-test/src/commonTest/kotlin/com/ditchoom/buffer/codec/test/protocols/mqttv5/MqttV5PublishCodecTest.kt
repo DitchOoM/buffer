@@ -276,7 +276,7 @@ class MqttV5PublishCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), codec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

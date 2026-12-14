@@ -123,7 +123,7 @@ open class ChainMqttBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
     }
 
     private fun body(out: WriteBuffer) {
@@ -233,7 +233,7 @@ open class ChainTextBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
     }
 
     /** The M3 bar's reference: one writeText into one buffer already big enough, no prefix. */
@@ -317,8 +317,8 @@ open class ChainLargeBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
-        linkPool.clear()
+        pool.trim()
+        linkPool.trim()
     }
 
     private inline fun stream(emit: (Int) -> Unit) {
@@ -405,7 +405,7 @@ open class ChainNestedBenchmark {
     fun tearDown() {
         closing.release()
         splitting.release()
-        pool.clear()
+        pool.trim()
     }
 
     /** Each level encoded into its own scratch, then copied whole into the level outside it. */

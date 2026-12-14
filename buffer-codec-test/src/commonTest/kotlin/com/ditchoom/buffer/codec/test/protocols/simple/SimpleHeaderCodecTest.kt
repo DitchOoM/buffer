@@ -97,7 +97,7 @@ class SimpleHeaderCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

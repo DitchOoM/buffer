@@ -134,7 +134,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
             assertEquals(availableBefore, processor.available(), "peek must be non-consuming")
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -172,7 +172,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
             assertEquals(totalBytes, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -140,7 +140,7 @@ class QuicVarintCodecTest {
             block(stream)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

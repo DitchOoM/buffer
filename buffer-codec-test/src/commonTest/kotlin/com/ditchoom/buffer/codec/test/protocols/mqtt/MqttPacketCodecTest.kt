@@ -294,7 +294,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.Complete(2), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -306,7 +306,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -341,7 +341,7 @@ class MqttPacketCodecTest {
             )
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -379,7 +379,7 @@ class MqttPacketCodecTest {
             assertEquals(0, stream.available(), "frame consumed exactly")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -406,7 +406,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.Complete(2), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -449,7 +449,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

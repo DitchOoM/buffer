@@ -75,7 +75,7 @@ class UseCodecScalarCodecTest {
             assertNotAFrameDetector(ZigZagFrameCodec)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -171,7 +171,7 @@ class UseCodecScalarCodecTest {
             assertEquals(9, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -215,7 +215,7 @@ class UseCodecScalarCodecTest {
             assertEquals(8, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -243,7 +243,7 @@ class UseCodecScalarCodecTest {
             }
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

@@ -52,20 +52,33 @@ open class PoolChurnBenchmark {
 
     private lateinit var singleThreaded: BufferPool
     private lateinit var multiThreaded: BufferPool
+
+    // BufferPool.io: 64 KiB native runs from 1 MiB slabs. Every size below fits one run, so each acquire is a run.
+    private lateinit var io: BufferPool
     private var round = 0
 
     @Setup
     fun setup() {
         singleThreaded = newPool(ThreadingMode.SingleThreaded)
         multiThreaded = newPool(ThreadingMode.MultiThreaded)
+        io = BufferPool.io
         round = 0
     }
 
     @TearDown
     fun tearDown() {
-        singleThreaded.clear()
-        multiThreaded.clear()
+        singleThreaded.trim()
+        multiThreaded.trim()
     }
+
+    @Benchmark
+    fun sameSizeHotLoopIo(): Int = sameSizeHotLoop(io)
+
+    @Benchmark
+    fun mixedSizeChurnIo(): Int = mixedSizeChurn(io)
+
+    @Benchmark
+    fun interleavedChopAndLargeIo(): Int = interleavedChopAndLarge(io)
 
     private fun newPool(threadingMode: ThreadingMode) =
         BufferPool(

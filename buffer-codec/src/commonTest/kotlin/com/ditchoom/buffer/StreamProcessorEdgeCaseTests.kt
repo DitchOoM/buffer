@@ -30,7 +30,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(4, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -76,7 +76,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0x08.toByte(), processor.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -97,7 +97,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -142,7 +142,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0xDE.toByte(), result.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -176,7 +176,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0x0DEF.toShort(), merged.readShort(), "Fourth short must be 0x0DEF (big-endian)")
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     private fun merged(processor: StreamProcessor): ReadBuffer {
@@ -190,7 +190,7 @@ class StreamProcessorEdgeCaseTests {
         val buf = pool.acquire(16.bytes)
         assertEquals(ByteOrder.BIG_ENDIAN, buf.byteOrder, "Pool buffers must default to BIG_ENDIAN")
         pool.release(buf)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -217,7 +217,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(6.toByte(), processor.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -241,7 +241,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0xAABBCCDD.toInt(), processor.readInt())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -262,7 +262,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0x1234.toShort(), processor.readShort())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -292,7 +292,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0x0102030405060708L, processor.readLong())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -317,7 +317,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -352,7 +352,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0x05060708, result2.readInt())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -381,7 +381,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(0x04.toByte(), processor.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -416,7 +416,7 @@ class StreamProcessorEdgeCaseTests {
         assertEquals(2, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -449,6 +449,6 @@ class StreamProcessorEdgeCaseTests {
 
         assertEquals(0, processor.available())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 }

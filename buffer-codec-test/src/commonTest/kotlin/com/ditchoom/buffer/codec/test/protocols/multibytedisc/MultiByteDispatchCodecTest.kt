@@ -228,7 +228,7 @@ class MultiByteDispatchCodecTest {
             assertEquals(PeekOutcome.Complete(total), peek(stream), "fully buffered")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

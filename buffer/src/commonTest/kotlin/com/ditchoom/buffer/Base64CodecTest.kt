@@ -217,7 +217,7 @@ class Base64CodecTest {
             pool.release(src)
             pool.release(b64)
             pool.release(decoded)
-            pool.clear()
+            pool.trim()
         }
     }
 

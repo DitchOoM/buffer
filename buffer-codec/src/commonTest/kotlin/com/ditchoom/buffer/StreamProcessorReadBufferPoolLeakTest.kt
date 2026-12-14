@@ -56,7 +56,7 @@ class StreamProcessorReadBufferPoolLeakTest {
             "After the consumer frees the payload, the pooled read buffer must be back in the pool " +
                 "(refcount reached 0) — not stranded.",
         )
-        pool.clear()
+        pool.trim()
     }
 
     /** The hot path: one frame per pool buffer, repeated. Every acquire after the first must reuse. */
@@ -82,6 +82,6 @@ class StreamProcessorReadBufferPoolLeakTest {
         assertEquals(iterations.toLong(), stats.totalAllocations)
         assertEquals(1L, stats.poolMisses, "Only the very first frame should miss the pool; the rest reuse.")
         assertEquals((iterations - 1).toLong(), stats.poolHits)
-        pool.clear()
+        pool.trim()
     }
 }

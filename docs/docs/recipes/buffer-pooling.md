@@ -154,11 +154,30 @@ println(buffer.capacity)  // Might be > 100
 ## Cleaning Up
 
 ```kotlin
-// Clear all pooled buffers
-pool.clear()
+// Free every idle buffer (replaces the old clear())
+pool.trim()
 
-// After clear, pool is empty but still usable
+// Or keep some warm: free idle memory until at most 1 MiB stays idle
+pool.trim(keep = 1.MiB)
+
+// After a trim the pool is still usable. Memory in use is never freed.
 ```
+
+## BufferPool.io: OS-I/O memory
+
+`BufferPool.io` is the process's pool for memory that goes to the operating system (socket reads and writes, file
+I/O): native, page-aligned runs of 64 KiB carved from 1 MiB slabs, multi-threaded and lock-free. A warm
+`acquireRaw`/`releaseRaw` allocates nothing. It never answers less than 2 KiB, caps its idle memory at 16 MiB (slabs
+whose runs are all idle are freed above that), and trims itself on memory pressure:
+
+- **Android**: an `androidx.startup` initializer registers `ComponentCallbacks2` (hidden or low memory: keep 1 MiB;
+  background: keep nothing). Opt out with `tools:node="remove"` on the `com.ditchoom.buffer.pool.IoPoolTrimInitializer`
+  `<meta-data>` in the `androidx.startup.InitializationProvider` provider, then call `BufferPool.io.trim()` from your own callback.
+- **Apple**: a `DISPATCH_SOURCE_TYPE_MEMORYPRESSURE` source (warning: keep 1 MiB; critical: keep nothing).
+- **JVM, Linux, Node**: only the idle cap. A server may call `BufferPool.io.trim()` after a spike.
+
+OS plug-ins (an io_uring registered-buffer table) learn where slabs live through the opt-in `@SlabHookApi`
+`SlabHook`; a slab is freed only after the hook says the OS has let go of it.
 
 ## Complete Example: Network Server
 
@@ -189,7 +208,7 @@ class NetworkServer {
     }
 
     fun shutdown() {
-        pool.clear()
+        pool.trim()
     }
 }
 ```

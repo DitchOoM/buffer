@@ -114,7 +114,7 @@ class FlvTagHeaderCodecTest {
             assertEquals(PeekOutcome.Complete(frameSize), FlvTagHeaderCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

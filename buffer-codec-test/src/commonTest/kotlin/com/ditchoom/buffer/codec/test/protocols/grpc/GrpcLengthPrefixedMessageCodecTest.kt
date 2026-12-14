@@ -105,7 +105,7 @@ class GrpcLengthPrefixedMessageCodecTest {
             assertEquals(total, decodeBuffer.position(), "decode consumed exactly the peeked frame size")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

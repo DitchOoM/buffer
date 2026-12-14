@@ -230,7 +230,7 @@ class AeadExplicitNonceTest {
                 val opened = ops.openWithNonce(nonce2, ct, key, aad2, BufferFactory.Default)
                 assertEquals(aes128.pt, opened.toHex(), "open via $kind-backed inputs")
             }
-            pool.clear()
+            pool.trim()
         }
 
     private fun aesGcmBlockingOpsOrNull(): AeadBlockingOps<AesGcmKey, SyncCapableAesGcmKey>? =

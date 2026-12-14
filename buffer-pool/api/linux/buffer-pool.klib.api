@@ -10,6 +10,10 @@ open annotation class com.ditchoom.buffer.pool/RawPoolApi : kotlin/Annotation { 
     constructor <init>() // com.ditchoom.buffer.pool/RawPoolApi.<init>|<init>(){}[0]
 }
 
+open annotation class com.ditchoom.buffer.pool/SlabHookApi : kotlin/Annotation { // com.ditchoom.buffer.pool/SlabHookApi|null[0]
+    constructor <init>() // com.ditchoom.buffer.pool/SlabHookApi.<init>|<init>(){}[0]
+}
+
 final enum class com.ditchoom.buffer.pool/ThreadingMode : kotlin/Enum<com.ditchoom.buffer.pool/ThreadingMode> { // com.ditchoom.buffer.pool/ThreadingMode|null[0]
     enum entry MultiThreaded // com.ditchoom.buffer.pool/ThreadingMode.MultiThreaded|null[0]
     enum entry SingleThreaded // com.ditchoom.buffer.pool/ThreadingMode.SingleThreaded|null[0]
@@ -21,6 +25,15 @@ final enum class com.ditchoom.buffer.pool/ThreadingMode : kotlin/Enum<com.ditcho
     final fun values(): kotlin/Array<com.ditchoom.buffer.pool/ThreadingMode> // com.ditchoom.buffer.pool/ThreadingMode.values|values#static(){}[0]
 }
 
+abstract fun interface com.ditchoom.buffer.pool/SlabRetired { // com.ditchoom.buffer.pool/SlabRetired|null[0]
+    abstract fun retired() // com.ditchoom.buffer.pool/SlabRetired.retired|retired(){}[0]
+}
+
+abstract interface com.ditchoom.buffer.pool/SlabHook { // com.ditchoom.buffer.pool/SlabHook|null[0]
+    abstract fun born(com.ditchoom.buffer.pool/Slab) // com.ditchoom.buffer.pool/SlabHook.born|born(com.ditchoom.buffer.pool.Slab){}[0]
+    abstract fun retiring(com.ditchoom.buffer.pool/Slab, com.ditchoom.buffer.pool/SlabRetired) // com.ditchoom.buffer.pool/SlabHook.retiring|retiring(com.ditchoom.buffer.pool.Slab;com.ditchoom.buffer.pool.SlabRetired){}[0]
+}
+
 sealed interface com.ditchoom.buffer.pool/BufferPool : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer.pool/BufferPool|null[0]
     abstract val threadingMode // com.ditchoom.buffer.pool/BufferPool.threadingMode|{}threadingMode[0]
         abstract fun <get-threadingMode>(): com.ditchoom.buffer.pool/ThreadingMode // com.ditchoom.buffer.pool/BufferPool.threadingMode.<get-threadingMode>|<get-threadingMode>(){}[0]
@@ -28,13 +41,16 @@ sealed interface com.ditchoom.buffer.pool/BufferPool : com.ditchoom.buffer/Buffe
     abstract fun acquire(com.ditchoom.buffer/ByteCount = ...): com.ditchoom.buffer/ReadWriteBuffer // com.ditchoom.buffer.pool/BufferPool.acquire|acquire(com.ditchoom.buffer.ByteCount){}[0]
     abstract fun acquireRaw(com.ditchoom.buffer/ByteCount = ...): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/BufferPool.acquireRaw|acquireRaw(com.ditchoom.buffer.ByteCount){}[0]
     abstract fun allocate(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/BufferPool.allocate|allocate(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteOrder){}[0]
-    abstract fun clear() // com.ditchoom.buffer.pool/BufferPool.clear|clear(){}[0]
     abstract fun release(com.ditchoom.buffer/ReadWriteBuffer) // com.ditchoom.buffer.pool/BufferPool.release|release(com.ditchoom.buffer.ReadWriteBuffer){}[0]
     abstract fun releaseRaw(com.ditchoom.buffer/PlatformBuffer) // com.ditchoom.buffer.pool/BufferPool.releaseRaw|releaseRaw(com.ditchoom.buffer.PlatformBuffer){}[0]
     abstract fun stats(): com.ditchoom.buffer.pool/PoolStats // com.ditchoom.buffer.pool/BufferPool.stats|stats(){}[0]
+    abstract fun trim(com.ditchoom.buffer/ByteCount = ...) // com.ditchoom.buffer.pool/BufferPool.trim|trim(com.ditchoom.buffer.ByteCount){}[0]
     abstract fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/BufferPool.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
 
     final object Companion { // com.ditchoom.buffer.pool/BufferPool.Companion|null[0]
+        final val io // com.ditchoom.buffer.pool/BufferPool.Companion.io|{}io[0]
+            final fun <get-io>(): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.pool/BufferPool.Companion.io.<get-io>|<get-io>(){}[0]
+
         final fun invoke(com.ditchoom.buffer.pool/ThreadingMode = ..., kotlin/Int = ..., com.ditchoom.buffer/ByteCount = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.pool/BufferPool.Companion.invoke|invoke(com.ditchoom.buffer.pool.ThreadingMode;kotlin.Int;com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.BufferFactory){}[0]
         final fun invoke(kotlin/Int = ..., com.ditchoom.buffer/ByteCount = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.pool/BufferPool.Companion.invoke|invoke(kotlin.Int;com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.BufferFactory){}[0]
     }
@@ -126,6 +142,19 @@ final class com.ditchoom.buffer.pool/PoolStats { // com.ditchoom.buffer.pool/Poo
     final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.pool/PoolStats.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.ditchoom.buffer.pool/PoolStats.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.ditchoom.buffer.pool/PoolStats.toString|toString(){}[0]
+}
+
+final class com.ditchoom.buffer.pool/Slab { // com.ditchoom.buffer.pool/Slab|null[0]
+    final val address // com.ditchoom.buffer.pool/Slab.address|{}address[0]
+        final fun <get-address>(): kotlin/Long // com.ditchoom.buffer.pool/Slab.address.<get-address>|<get-address>(){}[0]
+    final val index // com.ditchoom.buffer.pool/Slab.index|{}index[0]
+        final fun <get-index>(): kotlin/Int // com.ditchoom.buffer.pool/Slab.index.<get-index>|<get-index>(){}[0]
+    final val size // com.ditchoom.buffer.pool/Slab.size|{}size[0]
+        final fun <get-size>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.pool/Slab.size.<get-size>|<get-size>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.pool/Slab.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer.pool/Slab.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer.pool/Slab.toString|toString(){}[0]
 }
 
 final class com.ditchoom.buffer/CountingBufferFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/CountingBufferFactory|null[0]
@@ -244,6 +273,7 @@ final const val com.ditchoom.buffer.pool/DEFAULT_NETWORK_BUFFER_SIZE // com.ditc
 final val com.ditchoom.buffer.pool/DEFAULT_FILE_BUFFER_SIZE // com.ditchoom.buffer.pool/DEFAULT_FILE_BUFFER_SIZE|{}DEFAULT_FILE_BUFFER_SIZE[0]
     final fun <get-DEFAULT_FILE_BUFFER_SIZE>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.pool/DEFAULT_FILE_BUFFER_SIZE.<get-DEFAULT_FILE_BUFFER_SIZE>|<get-DEFAULT_FILE_BUFFER_SIZE>(){}[0]
 
+final fun (com.ditchoom.buffer.pool/BufferPool).com.ditchoom.buffer.pool/attach(com.ditchoom.buffer.pool/SlabHook): kotlin/AutoCloseable // com.ditchoom.buffer.pool/attach|attach@com.ditchoom.buffer.pool.BufferPool(com.ditchoom.buffer.pool.SlabHook){}[0]
 final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/counting(): com.ditchoom.buffer/CountingBufferFactory // com.ditchoom.buffer/counting|counting@com.ditchoom.buffer.BufferFactory(){}[0]
 final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/withPooling(com.ditchoom.buffer.pool/BufferPool): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/withPooling|withPooling@com.ditchoom.buffer.BufferFactory(com.ditchoom.buffer.pool.BufferPool){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isPooledChunk(): kotlin/Boolean // com.ditchoom.buffer.pool/isPooledChunk|isPooledChunk@com.ditchoom.buffer.ReadBuffer(){}[0]

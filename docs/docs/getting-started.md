@@ -85,7 +85,7 @@ withPool(defaultBufferSize = 8192) { pool ->
         buffer.resetForRead()
         buffer.readInt()
     } // buffer returned to pool
-} // pool cleared
+} // pool trimmed
 ```
 
 See [Buffer Pooling](./recipes/buffer-pooling) for threading modes, statistics, and production patterns.

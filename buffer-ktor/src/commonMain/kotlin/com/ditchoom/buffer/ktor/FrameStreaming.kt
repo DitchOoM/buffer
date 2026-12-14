@@ -66,7 +66,7 @@ public fun <T, C> ByteReadChannel.decodeFrames(
             }
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -78,7 +78,7 @@ class WithOptionalCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, WithOptionalCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -94,7 +94,7 @@ class WithOptionalCodecTest {
             assertEquals(PeekOutcome.Complete(1), WithOptionalCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -135,7 +135,7 @@ class WithOptionalCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

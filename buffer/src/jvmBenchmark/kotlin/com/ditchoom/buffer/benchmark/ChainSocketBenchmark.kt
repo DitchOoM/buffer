@@ -121,7 +121,7 @@ open class ChainPrefixSendBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
         net.close()
     }
 
@@ -265,7 +265,7 @@ open class ChainLinkThresholdBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
         net.close()
     }
 

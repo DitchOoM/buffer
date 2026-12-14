@@ -127,7 +127,7 @@ class WsFramePeekCodecTest {
             return codec.peekOutcome(stream)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -143,7 +143,7 @@ class WsFramePeekCodecTest {
             return codec.peekOutcome(stream)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -169,7 +169,7 @@ class WsFramePeekCodecTest {
             )
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

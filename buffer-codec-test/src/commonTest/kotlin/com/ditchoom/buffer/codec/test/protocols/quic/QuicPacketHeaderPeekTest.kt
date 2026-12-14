@@ -46,7 +46,7 @@ class QuicPacketHeaderPeekTest {
                 assertEquals(1, decodeBuffer.position(), "decode consumed exactly the peeked frame size")
             } finally {
                 stream.release()
-                pool.clear()
+                pool.trim()
             }
         }
     }

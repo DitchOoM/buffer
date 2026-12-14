@@ -102,7 +102,7 @@ class LePacketCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), LePacketCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

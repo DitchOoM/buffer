@@ -75,7 +75,7 @@ class UnsignedVarIntCodecTest {
                 assertEquals(PeekedInteger.of(value.toLong()), UnsignedVarIntCodec.peekInteger(stream, 0))
             } finally {
                 stream.release()
-                pool.clear()
+                pool.trim()
             }
         }
     }
@@ -114,7 +114,7 @@ class UnsignedVarIntCodecTest {
             assertFailsWith<DecodeException> { UnsignedVarIntCodec.frameSize(stream) }
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

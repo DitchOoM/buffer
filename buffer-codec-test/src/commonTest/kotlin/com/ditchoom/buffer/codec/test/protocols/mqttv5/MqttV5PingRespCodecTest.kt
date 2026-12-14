@@ -72,7 +72,7 @@ class MqttV5PingRespCodecTest {
             assertEquals(PeekOutcome.Complete(2), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

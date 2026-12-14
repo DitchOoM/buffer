@@ -241,7 +241,7 @@ class HexCodecTest {
 
             pool.release(src)
             pool.release(dest)
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -260,7 +260,7 @@ class HexCodecTest {
 
             pool.release(src)
             pool.release(dest)
-            pool.clear()
+            pool.trim()
         }
     }
 

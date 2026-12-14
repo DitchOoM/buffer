@@ -143,7 +143,7 @@ class MqttPubRelCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketPubRelCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

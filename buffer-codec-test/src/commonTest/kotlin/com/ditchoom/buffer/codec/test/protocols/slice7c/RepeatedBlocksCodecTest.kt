@@ -165,7 +165,7 @@ class RepeatedBlocksCodecTest {
             assertNotAFrameDetector(RepeatedBlocksCodec)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

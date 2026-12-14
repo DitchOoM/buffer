@@ -25,15 +25,17 @@ public abstract interface class com/ditchoom/buffer/pool/BufferPool : com/ditcho
 	public abstract fun acquireRaw-LRkh7Os (J)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static synthetic fun acquireRaw-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public abstract fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
-	public abstract fun clear ()V
 	public abstract fun getThreadingMode ()Lcom/ditchoom/buffer/pool/ThreadingMode;
 	public abstract fun release (Lcom/ditchoom/buffer/ReadWriteBuffer;)V
 	public abstract fun releaseRaw (Lcom/ditchoom/buffer/PlatformBuffer;)V
 	public abstract fun stats ()Lcom/ditchoom/buffer/pool/PoolStats;
+	public abstract fun trim-LRkh7Os (J)V
+	public static synthetic fun trim-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)V
 	public abstract fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
 public final class com/ditchoom/buffer/pool/BufferPool$Companion {
+	public final fun getIo ()Lcom/ditchoom/buffer/pool/BufferPool;
 	public final fun invoke-0iHfmTE (IJLcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/pool/BufferPool;
 	public static synthetic fun invoke-0iHfmTE$default (Lcom/ditchoom/buffer/pool/BufferPool$Companion;IJLcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/pool/BufferPool;
 	public final fun invoke-4LXO5EI (Lcom/ditchoom/buffer/pool/ThreadingMode;IJLcom/ditchoom/buffer/BufferFactory;)Lcom/ditchoom/buffer/pool/BufferPool;
@@ -44,6 +46,7 @@ public final class com/ditchoom/buffer/pool/BufferPool$DefaultImpls {
 	public static synthetic fun acquire-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public static synthetic fun acquireRaw-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static fun decorate (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public static synthetic fun trim-LRkh7Os$default (Lcom/ditchoom/buffer/pool/BufferPool;JILjava/lang/Object;)V
 }
 
 public final class com/ditchoom/buffer/pool/BufferPoolKt {
@@ -222,6 +225,31 @@ public final class com/ditchoom/buffer/pool/RawReleaseException$MoreReleasesThan
 
 public final class com/ditchoom/buffer/pool/RawReleaseException$PooledHandle : com/ditchoom/buffer/pool/RawReleaseException {
 	public fun <init> ()V
+}
+
+public final class com/ditchoom/buffer/pool/Slab {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddress ()J
+	public final fun getIndex ()I
+	public final fun getSize-6dmygjs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/pool/SlabHook {
+	public abstract fun born (Lcom/ditchoom/buffer/pool/Slab;)V
+	public abstract fun retiring (Lcom/ditchoom/buffer/pool/Slab;Lcom/ditchoom/buffer/pool/SlabRetired;)V
+}
+
+public abstract interface annotation class com/ditchoom/buffer/pool/SlabHookApi : java/lang/annotation/Annotation {
+}
+
+public final class com/ditchoom/buffer/pool/SlabHookKt {
+	public static final fun attach (Lcom/ditchoom/buffer/pool/BufferPool;Lcom/ditchoom/buffer/pool/SlabHook;)Ljava/lang/AutoCloseable;
+}
+
+public abstract interface class com/ditchoom/buffer/pool/SlabRetired {
+	public abstract fun retired ()V
 }
 
 public final class com/ditchoom/buffer/pool/ThreadingMode : java/lang/Enum {

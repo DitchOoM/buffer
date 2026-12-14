@@ -80,7 +80,7 @@ class NonMovableOomRegressionTest {
         } catch (e: OutOfMemoryError) {
             fail("non-moving space fragmentation reproduced through the pool: ${e.message}")
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 

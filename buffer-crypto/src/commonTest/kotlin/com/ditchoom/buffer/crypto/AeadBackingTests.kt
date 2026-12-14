@@ -51,7 +51,7 @@ class AeadBackingTests {
                     }
                 }
             }
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -73,7 +73,7 @@ class AeadBackingTests {
                     }
                 }
             }
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -96,7 +96,7 @@ class AeadBackingTests {
                     assertEquals(pt, opened.toHex(), "async open ct=$ptKind aad=$aadKind")
                 }
             }
-            pool.clear()
+            pool.trim()
         }
 
     @Test
@@ -123,6 +123,6 @@ class AeadBackingTests {
                 assertEquals(ccPt, openDest.toHex(), "chacha pt=$ptKind dest=$destKind")
             }
         }
-        pool.clear()
+        pool.trim()
     }
 }

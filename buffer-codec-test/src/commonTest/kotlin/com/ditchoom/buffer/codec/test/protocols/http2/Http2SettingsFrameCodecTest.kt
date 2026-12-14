@@ -272,7 +272,7 @@ class Http2SettingsFrameCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), Http2SettingsFrameCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -246,7 +246,7 @@ class CountPrefixedListCodecTest {
             assertNotAFrameDetector(CountFixedListCodec)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

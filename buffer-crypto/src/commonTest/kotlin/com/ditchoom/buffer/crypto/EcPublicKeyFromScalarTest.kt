@@ -83,7 +83,7 @@ class EcPublicKeyFromScalarTest {
                 val scalar = CryptoBackings.place(kind, hexBuffer(v.scalar), pool)
                 assertEquals(v.point, ecPublicKeyFromScalar(v.curve, scalar).toHex(), "scalar=$kind")
             }
-            pool.clear()
+            pool.trim()
         }
 
     @Test

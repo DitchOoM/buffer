@@ -146,7 +146,7 @@ class Http3FrameCodecTest {
             assertEquals(total, decodeBuffer.position(), "decode consumed the peeked frame size for $frame")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -124,7 +124,7 @@ class CommandCodecTest {
             assertEquals("0xFF", ex.actual)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -166,7 +166,7 @@ class CommandCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

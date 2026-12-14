@@ -1,0 +1,495 @@
+@file:OptIn(SlabHookApi::class)
+
+package com.ditchoom.buffer.pool
+
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.BufferWrapper
+import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.deterministic
+import com.ditchoom.buffer.nativeMemoryAccess
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+
+/**
+ * [BufferPool.io]: the process's OS-I/O memory. Native, page-aligned runs of 64 KiB carved from 1 MiB slabs.
+ *
+ * ## Shape
+ *
+ * - A **slab** is one 1 MiB native allocation (aligned to a 16 KiB page) cut into [runsPerSlab] **runs**. A run is
+ *   made once, at slab birth, as a view that every later take reuses, so a take allocates nothing.
+ * - The free runs are one lock-free stack: a stamped head over run ids (`slab index shl 4 or run`). Every
+ *   successful CAS bumps the stamp, so a stale pop (the ABA of a reused node) fails, as in [BufferSlots].
+ * - A take that finds the stack empty births a slab: it keeps one run and pushes the rest. Concurrent misses may
+ *   each birth one; the idle cap frees the surplus.
+ * - The pool keeps at most [idleCapRuns] runs idle (16 MiB). Past it, a release frees slabs whose runs are all idle.
+ *   [trim] does the same down to any `keep`.
+ *
+ * ## Trim
+ *
+ * [trim] swaps the whole stack out in one exchange and counts the free runs by slab. A slab whose every run is in
+ * that chain has no holder (runs in use, in flight or shared are never in the stack), so it moves
+ * `Live` to `Retiring` and is freed, through the [SlabHook] when one is attached. Everything else is pushed back.
+ * A take that races a trim finds the stack briefly empty and births a slab: bounded, and only during a trim.
+ *
+ * ## Sizes
+ *
+ * A request of at most one run gets a run (capacity 64 KiB, which is above the 2 KiB floor by construction). A
+ * larger request gets a standalone native buffer from the slab factory, which goes straight back to it on release
+ * and is not pooled: the io pool is for reads and writes of one run.
+ */
+@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
+internal class IoBufferPool(
+    private val runSize: Int = RUN_SIZE,
+    private val runsPerSlab: Int = RUNS_PER_SLAB,
+    private val idleCapRuns: Int = IDLE_CAP_RUNS,
+    private val slabFactory: BufferFactory = BufferFactory.deterministic(),
+    private val watchMemoryPressure: Boolean = false,
+) : BufferPool {
+    private val slabSize = runSize * runsPerSlab
+
+    override val threadingMode: ThreadingMode get() = ThreadingMode.MultiThreaded
+
+    override val allocatesNativeMemory: Boolean get() = true
+
+    /** The free runs: a stamp over the top run id. */
+    private val head = AtomicLong(EMPTY_HEAD)
+
+    /** Free runs, for the cap and the stats. A hint while a trim has the stack out: trim itself walks the chain. */
+    private val idle = AtomicInt(0)
+
+    /** Slabs by index; replaced whole (copy on write) on the rare birth and free. */
+    private val table = AtomicReference<Array<IoSlab?>>(arrayOfNulls(INITIAL_TABLE))
+
+    private val hook = AtomicReference<SlabHook?>(null)
+
+    private val hits = AtomicLong(0L)
+    private val misses = AtomicLong(0L)
+    private val peakRuns = AtomicInt(0)
+    private val liveRuns = AtomicInt(0)
+
+    /** Only one thread enforces the idle cap at a time; the rest skip. */
+    private val enforcing = AtomicInt(0)
+
+    /** The idle level past which a release tries the cap: lifted after a try that could free nothing (fragmented). */
+    private val capGate = AtomicInt(idleCapRuns)
+
+    private val generations = AtomicInt(0)
+    private val rawOut = AtomicInt(0)
+
+    // ---------------------------------------------------------------- take
+
+    override fun acquire(minSize: ByteCount): ReadWriteBuffer =
+        PooledBuffer(
+            takeUnwrapped(minSize.toIntOrThrow()),
+            this,
+            generations.fetchAndAdd(1) + 1,
+        )
+
+    @RawPoolApi
+    override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
+        val buffer = takeUnwrapped(minSize.toIntOrThrow())
+        if (rawPoolChecks) rawOut.fetchAndAdd(1)
+        return buffer
+    }
+
+    /** A run (or a standalone native buffer above one run) with no wrapper, returned with [release] exactly once. */
+    internal fun takeUnwrapped(minSize: Int): PlatformBuffer {
+        if (minSize > runSize) {
+            misses.fetchAndAdd(1L)
+            return allocateOrReclaim { slabFactory.allocate(minSize.bytes) }
+        }
+        val run = popRun()
+        val taken =
+            if (run != null) {
+                hits.fetchAndAdd(1L)
+                run
+            } else {
+                misses.fetchAndAdd(1L)
+                birthSlab()
+            }
+        if (rawPoolChecks) check(taken.out.compareAndSet(0, 1)) { "io run handed out while still out" }
+        taken.resetForWrite()
+        return taken
+    }
+
+    override fun allocate(
+        size: ByteCount,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer {
+        val buffer = acquire(size)
+        if (buffer is PlatformBuffer && buffer.byteOrder == byteOrder) return buffer
+        release(buffer)
+        return allocateOrReclaim { slabFactory.allocate(maxOf(size.toIntOrThrow(), MIN_ALLOCATION).bytes, byteOrder) }
+    }
+
+    override fun wrap(
+        array: ByteArray,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer = slabFactory.wrap(array, byteOrder)
+
+    private fun popRun(): IoRun? {
+        while (true) {
+            val seen = head.load()
+            val top = topOf(seen)
+            if (top == NO_RUN) return null
+            // A top whose slab is gone means the head already moved: the CAS below would fail, so look again.
+            val run = runAt(top) ?: continue
+            if (head.compareAndSet(seen, packHead(stampOf(seen) + 1, run.next))) {
+                idle.fetchAndAdd(-1)
+                return run
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- release
+
+    override fun release(buffer: ReadWriteBuffer) {
+        val raw =
+            when (buffer) {
+                is PooledBuffer ->
+                    when {
+                        buffer.pool === this -> buffer.inner
+                        else ->
+                            throw IllegalArgumentException(
+                                "Cannot release a buffer to a different pool than the one it was acquired from",
+                            )
+                    }
+                is PlatformBuffer -> buffer
+                else -> return
+            }
+        giveBack(raw)
+    }
+
+    @RawPoolApi
+    override fun releaseRaw(buffer: PlatformBuffer) {
+        if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
+        if (rawPoolChecks) {
+            if (buffer is IoRun && buffer.pool === this && buffer.out.load() == 0) throw RawReleaseException.AlreadyCached()
+            if (rawOut.fetchAndAdd(-1) <= 0) {
+                rawOut.fetchAndAdd(1)
+                throw RawReleaseException.MoreReleasesThanAcquires()
+            }
+        }
+        giveBack(buffer)
+    }
+
+    private fun giveBack(buffer: PlatformBuffer) {
+        if (buffer !is IoRun || buffer.pool !== this) {
+            // A standalone native buffer (above one run), or foreign memory: it was never pooled here.
+            buffer.freeNativeMemory()
+            return
+        }
+        if (rawPoolChecks) check(buffer.out.compareAndSet(1, 0)) { "io run released twice" }
+        push(buffer)
+        if (idle.fetchAndAdd(1) + 1 > capGate.load()) enforceIdleCap()
+    }
+
+    private fun push(run: IoRun) {
+        val id = run.id
+        while (true) {
+            val seen = head.load()
+            run.next = topOf(seen)
+            if (head.compareAndSet(seen, packHead(stampOf(seen) + 1, id))) return
+        }
+    }
+
+    // ---------------------------------------------------------------- slabs
+
+    private fun birthSlab(): IoRun {
+        val backing = allocateOrReclaim { slabFactory.allocate((slabSize + PAGE).bytes) }
+        val address = backing.nativeMemoryAccess?.nativeAddress ?: 0L
+        val offset = ((PAGE - (address and (PAGE - 1L))) and (PAGE - 1L)).toInt()
+        val slab = IoSlab(backing, address + offset, slabSize)
+        slab.runs =
+            Array(runsPerSlab) { k ->
+                backing.position(offset + k * runSize)
+                backing.setLimit(offset + (k + 1) * runSize)
+                IoRun(backing.slice(), slab, this, k)
+            }
+        register(slab)
+        liveRuns.fetchAndAdd(runsPerSlab).let { raisePeak(it + runsPerSlab) }
+        if (watchMemoryPressure) startMemoryPressureTrimming()
+        // The hook hears of the slab before any of its runs is visible.
+        hook.load()?.let { announce(slab, it) }
+        idle.fetchAndAdd(runsPerSlab - 1)
+        for (k in runsPerSlab - 1 downTo 1) push(slab.runs[k])
+        return slab.runs[0]
+    }
+
+    private fun raisePeak(reached: Int) {
+        while (true) {
+            val current = peakRuns.load()
+            if (reached <= current || peakRuns.compareAndSet(current, reached)) return
+        }
+    }
+
+    private fun register(slab: IoSlab) {
+        while (true) {
+            val current = table.load()
+            var index = current.indexOfFirst { it == null }
+            val next = if (index >= 0) current.copyOf() else current.copyOf(current.size * 2).also { index = current.size }
+            slab.index = index
+            next[index] = slab
+            if (table.compareAndSet(current, next)) return
+        }
+    }
+
+    private fun unregister(slab: IoSlab) {
+        while (true) {
+            val current = table.load()
+            if (current[slab.index] !== slab) return
+            val next = current.copyOf()
+            next[slab.index] = null
+            if (table.compareAndSet(current, next)) return
+        }
+    }
+
+    private fun runAt(id: Int): IoRun? {
+        val slab = table.load().getOrNull(id ushr RUN_BITS) ?: return null
+        return slab.runs.getOrNull(id and RUN_MASK)
+    }
+
+    private fun announce(
+        slab: IoSlab,
+        to: SlabHook,
+    ) {
+        while (true) {
+            val told = slab.announcedTo.load()
+            if (told === to) return
+            if (slab.announcedTo.compareAndSet(told, to)) {
+                to.born(Slab(slab))
+                return
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- trim
+
+    override fun trim(keep: ByteCount) {
+        trimTo(keep.inWholeBytes)
+    }
+
+    private fun enforceIdleCap() {
+        if (!enforcing.compareAndSet(0, 1)) return
+        try {
+            trimTo(idleCapRuns.toLong() * runSize)
+            val after = idle.load()
+            // Nothing left to free at this level (runs of live slabs interleave with held ones): look again only
+            // once a slab's worth more has come back, instead of walking the stack on every release.
+            capGate.store(if (after > idleCapRuns) after + runsPerSlab else idleCapRuns)
+        } finally {
+            enforcing.store(0)
+        }
+    }
+
+    private fun trimTo(keepBytes: Long) {
+        // Exchange the whole stack out. The chain is ours alone: a stale popper reads a link only inside a CAS
+        // that then fails on the stamp.
+        var chain: Int
+        while (true) {
+            val seen = head.load()
+            chain = topOf(seen)
+            if (chain == NO_RUN) return
+            if (head.compareAndSet(seen, packHead(stampOf(seen) + 1, NO_RUN))) break
+        }
+        onTrimDetached?.invoke()
+        val slabs = table.load()
+        val counts = IntArray(slabs.size)
+        var id = chain
+        while (id != NO_RUN) {
+            val run = runAt(id)!!
+            counts[run.slab.index]++
+            id = run.next
+        }
+        // Retire whole slabs while more than keepBytes is idle.
+        var retiring: ArrayList<IoSlab>? = null
+        var idleBytes = idle.load().toLong() * runSize
+        for (index in slabs.indices) {
+            if (idleBytes <= keepBytes) break
+            val slab = slabs[index] ?: continue
+            if (counts[index] == runsPerSlab && slab.state.compareAndSet(LIVE, RETIRING)) {
+                (retiring ?: ArrayList<IoSlab>().also { retiring = it }).add(slab)
+                idleBytes -= slabSize
+                idle.fetchAndAdd(-runsPerSlab)
+                liveRuns.fetchAndAdd(-runsPerSlab)
+            }
+        }
+        onTrimDecided?.invoke()
+        // Everything else goes back, reading each link before the push rewrites it.
+        id = chain
+        while (id != NO_RUN) {
+            val run = runAt(id)!!
+            val next = run.next
+            if (run.slab.state.load() == LIVE) push(run)
+            id = next
+        }
+        retiring?.forEach { retire(it) }
+    }
+
+    private fun retire(slab: IoSlab) {
+        val attached = hook.load()
+        if (attached != null && slab.announcedTo.load() === attached) {
+            attached.retiring(Slab(slab)) { free(slab) }
+        } else {
+            free(slab)
+        }
+    }
+
+    private fun free(slab: IoSlab) {
+        if (!slab.state.compareAndSet(RETIRING, FREED)) return
+        unregister(slab)
+        slab.backing.freeNativeMemory()
+    }
+
+    // ---------------------------------------------------------------- hook
+
+    internal fun attachHook(newHook: SlabHook): AutoCloseable {
+        check(hook.compareAndSet(null, newHook)) { "a SlabHook is already attached to the io pool" }
+        for (slab in table.load()) if (slab != null && slab.state.load() == LIVE) announce(slab, newHook)
+        return AutoCloseable { detach(newHook) }
+    }
+
+    private fun detach(old: SlabHook) {
+        if (!hook.compareAndSet(old, null)) return
+        // A slab that was waiting for the hook's answer is freed now: nobody is left to give it.
+        for (slab in table.load()) {
+            if (slab == null) continue
+            if (slab.state.load() == RETIRING) free(slab)
+            slab.announcedTo.compareAndSet(old, null)
+        }
+    }
+
+    // ---------------------------------------------------------------- stats
+
+    override fun stats(): PoolStats {
+        val hit = hits.load()
+        val miss = misses.load()
+        return PoolStats(
+            totalAllocations = hit + miss,
+            poolHits = hit,
+            poolMisses = miss,
+            currentPoolSize = idle.load().coerceAtLeast(0),
+            peakPoolSize = peakRuns.load(),
+        )
+    }
+
+    /** Live slabs, whatever their runs are doing: for tests and diagnostics. */
+    internal fun liveSlabCount(): Int = table.load().count { it != null && it.state.load() == LIVE }
+
+    /** Test seams: run inside [trim] with the stack detached (before the count) and after the retire decision (before the push-back). */
+    internal var onTrimDetached: (() -> Unit)? = null
+    internal var onTrimDecided: (() -> Unit)? = null
+
+    /** Ids of the runs in the free stack, walked; only meaningful while nothing else touches the pool. */
+    internal fun idleRunIds(): List<Int> {
+        val ids = ArrayList<Int>()
+        var id = topOf(head.load())
+        while (id != NO_RUN && ids.size <= liveRuns.load() + runsPerSlab) {
+            ids.add(id)
+            id = runAt(id)!!.next
+        }
+        return ids
+    }
+
+    /** The free-stack id of a run this pool made, for tests. */
+    internal fun runIdOf(buffer: PlatformBuffer): Int = (buffer as IoRun).id
+
+    /** Slabs the pool has handed to the hook and not yet freed (waiting for `retired()`). */
+    internal fun retiringSlabCount(): Int = table.load().count { it != null && it.state.load() == RETIRING }
+
+    /** Runs idle in the stack right now (a snapshot). */
+    internal fun idleRunCount(): Int = idle.load().coerceAtLeast(0)
+
+    companion object {
+        const val RUN_SIZE: Int = 64 * 1024
+        const val RUNS_PER_SLAB: Int = 16
+        const val IDLE_CAP_RUNS: Int = 256
+
+        /** The least an allocate answers, kept even for a request of 0. */
+        const val MIN_ALLOCATION: Int = 2 * 1024
+
+        private const val PAGE: Long = 16 * 1024L
+        private const val RUN_BITS = 4
+        private const val RUN_MASK = (1 shl RUN_BITS) - 1
+        private const val INITIAL_TABLE = 16
+
+        private const val NO_RUN = -1
+        private const val LOW_32_BITS = 0xFFFF_FFFFL
+        private const val EMPTY_HEAD: Long = NO_RUN.toLong() and LOW_32_BITS
+
+        private fun packHead(
+            stamp: Int,
+            top: Int,
+        ): Long = (stamp.toLong() shl Int.SIZE_BITS) or (top.toLong() and LOW_32_BITS)
+
+        private fun stampOf(head: Long): Int = (head ushr Int.SIZE_BITS).toInt()
+
+        private fun topOf(head: Long): Int = head.toInt()
+
+        private val instance = AtomicReference<IoBufferPool?>(null)
+
+        /** The one io pool, made on first use. */
+        val shared: IoBufferPool
+            get() {
+                instance.load()?.let { return it }
+                val made = IoBufferPool(watchMemoryPressure = true)
+                return if (instance.compareAndSet(null, made)) made else instance.load()!!
+            }
+
+        /** The io pool if anything has asked for it yet, else null: a memory-pressure callback must not make one. */
+        fun existing(): IoBufferPool? = instance.load()
+    }
+}
+
+/** One 64 KiB run: a view onto its slab, handed out and taken back as itself (no wrapper per take). */
+@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
+internal class IoRun(
+    private val view: PlatformBuffer,
+    val slab: IoSlab,
+    val pool: IoBufferPool,
+    private val k: Int,
+) : PlatformBuffer by view,
+    BufferWrapper {
+    /** The run's id in the free stack: its slab's table index and its place in the slab. */
+    val id: Int get() = (slab.index shl 4) or k
+
+    /** The link to the run below this one on the free stack. Written before the CAS that publishes the run. */
+    var next: Int = -1
+
+    /** 1 while out of the pool; kept only while the raw-release checks are on. */
+    val out = AtomicInt(0)
+
+    override fun wrapped(): PlatformBuffer = view
+
+    override fun freeNativeMemory(): Unit =
+        throw IllegalStateException("an io run goes back with BufferPool.release or releaseRaw, not freeNativeMemory()")
+}
+
+/** One 1 MiB native allocation and the state the pool tracks for it. */
+@OptIn(ExperimentalAtomicApi::class)
+internal class IoSlab(
+    val backing: PlatformBuffer,
+    val address: Long,
+    val size: Int,
+) {
+    /** The table slot; set before the slab is published and fixed until it is freed. */
+    var index: Int = -1
+
+    lateinit var runs: Array<IoRun>
+
+    val state = AtomicInt(LIVE)
+
+    /** The hook that has been told this slab exists. */
+    val announcedTo = AtomicReference<SlabHook?>(null)
+}
+
+internal const val LIVE = 0
+internal const val RETIRING = 1
+internal const val FREED = 2

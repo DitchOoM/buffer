@@ -35,7 +35,7 @@ import com.ditchoom.buffer.ReadWriteBuffer
  *     pool.withBuffer { buffer ->
  *         // Process data
  *     }
- * } // Pool automatically cleared
+ * } // Pool automatically trimmed
  * ```
  *
  * ### Manual acquire/freeNativeMemory
@@ -126,9 +126,13 @@ sealed interface BufferPool : BufferFactory {
     fun stats(): PoolStats
 
     /**
-     * Clears all pooled buffers, freeing memory.
+     * Frees idle memory until at most [keep] stays idle; `trim()` frees all of it.
+     *
+     * Never frees memory that is in use, handed to the OS, or registered with it (that waits for the slab hook).
+     * Never blocks; safe from any thread, including a UI thread. On a pool that caches buffers it frees the
+     * largest cached buffers first.
      */
-    fun clear()
+    fun trim(keep: ByteCount = ByteCount.ZERO)
 
     /**
      * Whether this pool is safe for concurrent access from multiple threads/coroutines.
@@ -141,6 +145,16 @@ sealed interface BufferPool : BufferFactory {
     val threadingMode: ThreadingMode
 
     companion object {
+        /**
+         * The process's OS-I/O memory: native, page-aligned runs of 64 KiB carved from 1 MiB slabs, MultiThreaded.
+         * [allocate] and [acquire] never answer less than 2 KiB (a run is 64 KiB; a request above that is served
+         * by a standalone native buffer). Idle memory is capped at 16 MiB, and slabs whose runs are all idle above
+         * that are freed. Trimmed automatically on Android (androidx.startup) and Apple (memory pressure).
+         *
+         * One value, because there is exactly one. Code that takes a [BufferFactory] accepts it unchanged.
+         */
+        val io: BufferPool get() = IoBufferPool.shared
+
         /**
          * Creates a buffer pool with the specified threading model and buffer factory.
          *
@@ -271,7 +285,7 @@ inline fun <T> BufferPool.withBuffer(
 }
 
 /**
- * Creates a buffer pool, executes the block, and automatically clears the pool.
+ * Creates a buffer pool, executes the block, and automatically trims the pool.
  *
  * Convenient for scoped pool usage:
  * ```kotlin
@@ -279,7 +293,7 @@ inline fun <T> BufferPool.withBuffer(
  *     pool.withBuffer(1024.bytes) { buffer ->
  *         buffer.writeInt(42)
  *     }
- * } // pool is cleared automatically
+ * } // pool is trimmed automatically
  * ```
  */
 inline fun <T> withPool(
@@ -293,7 +307,7 @@ inline fun <T> withPool(
     try {
         return block(pool)
     } finally {
-        pool.clear()
+        pool.trim()
     }
 }
 
@@ -305,6 +319,7 @@ internal fun BufferPool.acquireLink(minSize: Int): PlatformBuffer =
     when (this) {
         is SingleThreadedBufferPool -> takeUnwrapped(minSize)
         is LockFreeBufferPool -> takeUnwrapped(minSize)
+        is IoBufferPool -> takeUnwrapped(minSize)
     }
 
 /** Whether this is a chunk handed out by [BufferPool.acquire] itself: its slices keep it alive, so it may be released first. */
