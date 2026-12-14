@@ -1,0 +1,91 @@
+@file:OptIn(InternalBufferApi::class, ExperimentalAtomicApi::class)
+
+package com.ditchoom.buffer.pool
+
+import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.ReadBuffer
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+
+// Run-by-run reading of a ByteSegments that a stream processor owns. For the library's own modules (a stream
+// processor, a transform); not for apps. A reader walks the runs in order: it reads a run through a window, and
+// gives the run back once it has read past it, so the memory returns as the stream advances, not when it ends.
+
+/** How many runs the handle holds. */
+@InternalBufferApi
+fun segmentsRunTotal(handle: Long): Int = SegmentTable.runCount(handle)
+
+/** The length of run [run] in bytes. */
+@InternalBufferApi
+fun segmentsRunBytes(
+    handle: Long,
+    run: Int,
+): Int = SegmentTable.runLengthOf(handle, run)
+
+/**
+ * Run [run] with its first [consumed] bytes read past: position at the first unread byte, limit at the run's end.
+ * The view is re-pointed by every call that names the same memory, so it is valid only until the next call on this
+ * handle. Allocates nothing when this handle alone holds the run; a run shared with another handle comes as a slice.
+ */
+@InternalBufferApi
+fun segmentsRunWindow(
+    handle: Long,
+    run: Int,
+    consumed: Int,
+): ReadBuffer {
+    val view = SegmentTable.runView(handle, run)
+    if (consumed > 0) view.position(view.position() + consumed)
+    return view
+}
+
+/**
+ * Gives back run [run], which the reader has read past, and every run before it that is still held. A link a later
+ * run still reads stays. Past the last run the handle is closed. Runs are given back in order, once each.
+ */
+@InternalBufferApi
+fun releaseSegmentsRun(
+    handle: Long,
+    run: Int,
+) = SegmentTable.releasePassed(handle, run)
+
+/**
+ * Bytes `[from, from + length)` of run [run] as a buffer of its own: it keeps the run's memory out of the pool until
+ * it is freed ([PlatformBuffer.freeNativeMemory]), whatever the handle does meanwhile.
+ */
+@InternalBufferApi
+fun segmentsRunSlice(
+    handle: Long,
+    run: Int,
+    from: Int,
+    length: Int,
+): PlatformBuffer = SegmentTable.retainedSlice(handle, run, from, length)
+
+/**
+ * Segments whose runs are the unread bytes `[position, limit)` of each of [runs], for memory somebody else owns (a
+ * transport's region, a test's buffer): [release] is called once per buffer, when the last reader gives its memory back.
+ * A buffer with nothing to read holds no run but is released all the same.
+ */
+@InternalBufferApi
+fun foreignByteSegments(
+    runs: List<ReadBuffer>,
+    release: (ReadBuffer) -> Unit,
+): ByteSegments {
+    val handle = SegmentTable.begin()
+    val slot = SegmentTable.slotOf(handle)
+    val kind = RunKind.Foreign(ForeignRelease(release))
+    for (buffer in runs) slot.run(slot.link(buffer, kind), buffer.position(), buffer.limit())
+    return byteSegmentsOf(handle)
+}
+
+/** A slice that holds its run's link until freed, once. */
+internal class RunSlice(
+    private val inner: PlatformBuffer,
+    private val linkId: Int,
+) : PlatformBuffer by inner {
+    private val freed = AtomicInt(0)
+
+    override fun freeNativeMemory() {
+        if (freed.compareAndSet(0, 1)) SegmentTable.dropRetained(linkId)
+    }
+}

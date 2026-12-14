@@ -424,9 +424,58 @@ internal object SegmentTable {
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
-        for (i in 0 until count) releaseLink(ids[i])
+        for (i in 0 until count) if (ids[i] != RELEASED) releaseLink(ids[i])
         slots.push(slot)
     }
+
+    /**
+     * The reader of [handle] has passed run [run] and every run before it: gives back the run's link unless a later
+     * run of this handle still reads it. The last run closes the handle. Runs are passed in order, once each; a link
+     * given back here is not given back again by [close].
+     */
+    fun releasePassed(
+        handle: Long,
+        run: Int,
+    ) {
+        val slot = live(handle)
+        if (run == slot.runCount - 1) {
+            close(handle)
+            return
+        }
+        val id = slot.runLink[run]
+        for (later in run + 1 until slot.runCount) if (slot.runLink[later] == id) return
+        for (i in 0 until slot.linkCount) {
+            if (slot.linkIds[i] == id) {
+                slot.linkIds[i] = RELEASED
+                releaseLink(id)
+                return
+            }
+        }
+    }
+
+    /**
+     * Bytes `[from, from + length)` of run [run], as a buffer that holds the run's link until it is freed
+     * ([PlatformBuffer.freeNativeMemory], once). It stays valid after the handle passed the run or closed.
+     */
+    fun retainedSlice(
+        handle: Long,
+        run: Int,
+        from: Int,
+        length: Int,
+    ): PlatformBuffer {
+        val slot = live(handle)
+        val id = slot.runLink[run]
+        val link = links.get(id)
+        val buffer = link.buffer
+        // A run lent in place left its limit short; a slice needs the whole link (only this handle holds it if refs is 1).
+        if (link.refs.load() == 1) buffer.setLimit(link.cap)
+        val inner = buffer.slice(slot.runStart[run] + from, length) as PlatformBuffer
+        link.refs.fetchAndAdd(1)
+        return RunSlice(inner, id)
+    }
+
+    /** Drops one reference of link [id], which a [RunSlice] held. */
+    fun dropRetained(id: Int) = releaseLink(id)
 
     private fun releaseLink(id: Int) {
         val link = links.get(id)
@@ -444,6 +493,9 @@ internal object SegmentTable {
             }
         }
     }
+
+    /** A link id in a slot's list that [releasePassed] already gave back. */
+    private const val RELEASED = -1
 
     private const val SLOT_CHUNK_BITS = 6
     private const val LINK_CHUNK_BITS = 7

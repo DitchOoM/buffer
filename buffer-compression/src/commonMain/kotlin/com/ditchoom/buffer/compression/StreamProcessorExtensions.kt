@@ -1,7 +1,9 @@
 package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.stream.StreamProcessorBuilder
 import com.ditchoom.buffer.stream.SuspendingStreamProcessor
@@ -61,6 +63,7 @@ internal class DecompressionSpec(
  * val data = processor.readBuffer(processor.available())
  * ```
  */
+@OptIn(InternalBufferApi::class)
 internal class DecompressingStreamProcessor(
     private val inner: StreamProcessor,
     algorithm: CompressionAlgorithm,
@@ -77,6 +80,21 @@ internal class DecompressingStreamProcessor(
         require(!finished) { "Cannot append after finish()" }
         decompressor.decompress(chunk) { decompressedChunk ->
             inner.append(decompressedChunk)
+        }
+    }
+
+    // Delegation would forward this to [inner] and skip the decompression: decompress each run in place, then give it back.
+    override fun append(segments: ByteSegments) {
+        require(!finished) { "Cannot append after finish()" }
+        val owned = segments.giveAway()
+        try {
+            owned.forEachRun { run ->
+                decompressor.decompress(run) { decompressedChunk ->
+                    inner.append(decompressedChunk)
+                }
+            }
+        } finally {
+            owned.close()
         }
     }
 
