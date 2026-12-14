@@ -597,7 +597,6 @@ internal open class SegTable {
             }
         }
     }
-
 }
 
 /** A link id in a slot's list that [SegTable.releasePassed] already gave back. */
