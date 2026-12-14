@@ -116,6 +116,29 @@ class IoBufferPoolTrimRaceTest {
     }
 
     @Test
+    fun trimDrainsEveryStripeAndATakeStealsFromAnother() {
+        // Hints 0..3 put each thread on its own stripe (hint * golden ratio lands the four in distinct stripes or not;
+        // either way the runs are spread by who releases them).
+        var hint = 0
+        val pool = IoBufferPool(runSize = runSize, runsPerSlab = perSlab, idleCapRuns = 64, stripes = 4, stripeHint = { hint })
+        val runs = List(4 * perSlab) { pool.acquireRaw(ByteCount.ZERO) }
+        runs.forEachIndexed { i, run ->
+            hint = i / perSlab
+            pool.releaseRaw(run)
+        }
+        pool.assertWhole(emptyList())
+        // A take on a stripe that holds nothing steals from the others rather than birthing a slab.
+        val slabs = pool.liveSlabCount()
+        hint = 7
+        val stolen = pool.acquireRaw(ByteCount.ZERO)
+        assertEquals(slabs, pool.liveSlabCount(), "an empty home stripe steals instead of allocating")
+        pool.releaseRaw(stolen)
+        pool.trim()
+        assertEquals(0, pool.liveSlabCount(), "trim empties every stripe")
+        assertEquals(0, pool.idleRunCount())
+    }
+
+    @Test
     fun hammeringTrimAgainstAcquireReleaseKeepsEveryRunAccountedFor() {
         val pool = pool(cap = 8)
         val stop =

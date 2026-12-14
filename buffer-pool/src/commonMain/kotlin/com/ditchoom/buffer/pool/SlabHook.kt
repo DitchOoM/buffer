@@ -11,7 +11,7 @@ import com.ditchoom.buffer.bytes
  * repositories would hide a real contract.
  */
 @RequiresOptIn(
-    message = "The slab hook is a contract between the io pool and an OS plug-in: born/retiring must not block, and retiring must be answered.",
+    message = "A slab hook is a contract with the io pool: born and retiring must not block, and retiring must be answered.",
     level = RequiresOptIn.Level.ERROR,
 )
 @Retention(AnnotationRetention.BINARY)

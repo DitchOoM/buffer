@@ -26,3 +26,9 @@ internal expect fun BufferPool.allocateOrReclaim(allocate: () -> PlatformBuffer)
  * by an androidx.startup initializer instead, so it does nothing here. Nowhere else has a standard signal.
  */
 internal expect fun startMemoryPressureTrimming()
+
+/**
+ * A number that differs between threads and is stable for one, for choosing a free-stack stripe. Not a thread id
+ * contract: two threads may share one, which only costs them the contention a single stack would have had.
+ */
+internal expect fun currentThreadHint(): Int

@@ -13,7 +13,9 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.nativeMemoryAccess
 import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicIntArray
 import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.AtomicLongArray
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -23,9 +25,15 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * ## Shape
  *
  * - A **slab** is one 1 MiB native allocation (aligned to a 16 KiB page) cut into [runsPerSlab] **runs**. A run is
- *   made once, at slab birth, as a view that every later take reuses, so a take allocates nothing.
- * - The free runs are one lock-free stack: a stamped head over run ids (`slab index shl 4 or run`). Every
- *   successful CAS bumps the stamp, so a stale pop (the ABA of a reused node) fails, as in [BufferSlots].
+ *   made once, at slab birth, as a view that every later take reuses, so a take allocates nothing. A slab comes from
+ *   `BufferFactory.deterministic()` (JVM 21+: one `Arena.ofShared` per slab, never `ofAuto`; Unsafe on JVM 17 and Android;
+ *   malloc, NSMutableData, ArrayBuffer or linear memory elsewhere), over-allocated by one 16 KiB page and aligned inside,
+ *   instead of an aligned-allocation call that only some of those backends offer.
+ * - The free runs are [STRIPES] lock-free stacks (a stamped head over run ids, `slab index shl 4 or run`; every
+ *   successful CAS bumps the stamp, so a stale pop, the ABA of a reused node, fails, as in [BufferSlots]). A thread
+ *   takes from and returns to the stripe its identity hashes to, and steals from the others when its own is empty.
+ *   One stack made four threads queue on one cache line (JFR of 4-thread mixed churn: popRun, the head CAS and the
+ *   head load were the pool's samples); stripes spread them, and each stripe's head, idle count and hit count sit 128 B apart.
  * - A take that finds the stack empty births a slab: it keeps one run and pushes the rest. Concurrent misses may
  *   each birth one; the idle cap frees the surplus.
  * - The pool keeps at most [idleCapRuns] runs idle (16 MiB). Past it, a release frees slabs whose runs are all idle.
@@ -33,9 +41,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  *
  * ## Trim
  *
- * [trim] swaps the whole stack out in one exchange and counts the free runs by slab. A slab whose every run is in
- * that chain has no holder (runs in use, in flight or shared are never in the stack), so it moves
- * `Live` to `Retiring` and is freed, through the [SlabHook] when one is attached. Everything else is pushed back.
+ * [trim] swaps every stripe's stack out, one exchange each, and counts the free runs by slab. A slab whose every run is in
+ * those chains has no holder (runs in use, in flight or shared are never in the stack), so it moves
+ * `Live` to `Retiring` and is freed, through the [SlabHook] when one is attached. Everything else is pushed back to its stripe.
  * A take that races a trim finds the stack briefly empty and births a slab: bounded, and only during a trim.
  *
  * ## Sizes
@@ -51,7 +59,13 @@ internal class IoBufferPool(
     private val idleCapRuns: Int = IDLE_CAP_RUNS,
     private val slabFactory: BufferFactory = BufferFactory.deterministic(),
     private val watchMemoryPressure: Boolean = false,
+    stripes: Int = STRIPES,
+    private val stripeHint: () -> Int = ::currentThreadHint,
 ) : BufferPool {
+    init {
+        require(stripes > 0 && stripes and (stripes - 1) == 0) { "stripes must be a power of two, was $stripes" }
+    }
+
     private val slabSize = runSize * runsPerSlab
 
     override val threadingMode: ThreadingMode get() = ThreadingMode.MultiThreaded
@@ -59,17 +73,21 @@ internal class IoBufferPool(
     override val allocatesNativeMemory: Boolean get() = true
 
     /** The free runs: a stamp over the top run id. */
-    private val head = AtomicLong(EMPTY_HEAD)
+    private val heads = AtomicLongArray(stripes * STRIDE).also { for (i in 0 until stripes) it.storeAt(i * STRIDE, EMPTY_HEAD) }
 
-    /** Free runs, for the cap and the stats. A hint while a trim has the stack out: trim itself walks the chain. */
-    private val idle = AtomicInt(0)
+    /** Free runs per stripe, for the cap and the stats. A hint while a trim has a stack out: trim itself walks the chains. */
+    private val idles = AtomicIntArray(stripes * STRIDE)
+
+    /** Takes served from a stripe's stack, per stripe so counting them shares no line between threads. */
+    private val hitCounts = AtomicLongArray(stripes * STRIDE)
+
+    private val stripeMask = stripes - 1
 
     /** Slabs by index; replaced whole (copy on write) on the rare birth and free. */
     private val table = AtomicReference<Array<IoSlab?>>(arrayOfNulls(INITIAL_TABLE))
 
     private val hook = AtomicReference<SlabHook?>(null)
 
-    private val hits = AtomicLong(0L)
     private val misses = AtomicLong(0L)
     private val peakRuns = AtomicInt(0)
     private val liveRuns = AtomicInt(0)
@@ -79,6 +97,9 @@ internal class IoBufferPool(
 
     /** The idle level past which a release tries the cap: lifted after a try that could free nothing (fragmented). */
     private val capGate = AtomicInt(idleCapRuns)
+
+    /** A stripe holding more than its share of the cap checks the whole pool against it. */
+    private val stripeShareOfCap = idleCapRuns / (stripes)
 
     private val generations = AtomicInt(0)
     private val rawOut = AtomicInt(0)
@@ -105,14 +126,14 @@ internal class IoBufferPool(
             misses.fetchAndAdd(1L)
             return allocateOrReclaim { slabFactory.allocate(minSize.bytes) }
         }
-        val run = popRun()
+        val home = homeStripe()
+        val run = popRun(home)
         val taken =
             if (run != null) {
-                hits.fetchAndAdd(1L)
                 run
             } else {
                 misses.fetchAndAdd(1L)
-                birthSlab()
+                birthSlab(home)
             }
         if (rawPoolChecks) check(taken.out.compareAndSet(0, 1)) { "io run handed out while still out" }
         taken.resetForWrite()
@@ -134,15 +155,38 @@ internal class IoBufferPool(
         byteOrder: ByteOrder,
     ): PlatformBuffer = slabFactory.wrap(array, byteOrder)
 
-    private fun popRun(): IoRun? {
+    /** The stripe this thread starts at: a mix of its identity, so threads spread over the stripes. */
+    private fun homeStripe(): Int {
+        if (stripeMask == 0) return 0
+        val h = stripeHint() * GOLDEN
+        return (h ushr 16) and stripeMask
+    }
+
+    /** A run from [home]'s stack, else one stolen from another stripe's; null when every stack is empty. */
+    private fun popRun(home: Int): IoRun? {
+        var stripe = home
+        var tried = 0
         while (true) {
-            val seen = head.load()
+            val run = popStripe(stripe)
+            if (run != null) {
+                hitCounts.fetchAndAddAt(home * STRIDE, 1L)
+                return run
+            }
+            if (++tried > stripeMask) return null
+            stripe = (stripe + 1) and stripeMask
+        }
+    }
+
+    private fun popStripe(stripe: Int): IoRun? {
+        val at = stripe * STRIDE
+        while (true) {
+            val seen = heads.loadAt(at)
             val top = topOf(seen)
             if (top == NO_RUN) return null
             // A top whose slab is gone means the head already moved: the CAS below would fail, so look again.
             val run = runAt(top) ?: continue
-            if (head.compareAndSet(seen, packHead(stampOf(seen) + 1, run.next))) {
-                idle.fetchAndAdd(-1)
+            if (heads.compareAndSetAt(at, seen, packHead(stampOf(seen) + 1, run.next))) {
+                idles.fetchAndAddAt(at, -1)
                 return run
             }
         }
@@ -187,22 +231,28 @@ internal class IoBufferPool(
             return
         }
         if (rawPoolChecks) check(buffer.out.compareAndSet(1, 0)) { "io run released twice" }
-        push(buffer)
-        if (idle.fetchAndAdd(1) + 1 > capGate.load()) enforceIdleCap()
+        val home = homeStripe()
+        push(home, buffer)
+        // The cheap test is this stripe's own count; only when it is a stripe's share of the cap is the sum taken.
+        if (idles.fetchAndAddAt(home * STRIDE, 1) + 1 > stripeShareOfCap && idleRunCount() > capGate.load()) enforceIdleCap()
     }
 
-    private fun push(run: IoRun) {
+    private fun push(
+        stripe: Int,
+        run: IoRun,
+    ) {
         val id = run.id
+        val at = stripe * STRIDE
         while (true) {
-            val seen = head.load()
+            val seen = heads.loadAt(at)
             run.next = topOf(seen)
-            if (head.compareAndSet(seen, packHead(stampOf(seen) + 1, id))) return
+            if (heads.compareAndSetAt(at, seen, packHead(stampOf(seen) + 1, id))) return
         }
     }
 
     // ---------------------------------------------------------------- slabs
 
-    private fun birthSlab(): IoRun {
+    private fun birthSlab(home: Int): IoRun {
         val backing = allocateOrReclaim { slabFactory.allocate((slabSize + PAGE).bytes) }
         val address = backing.nativeMemoryAccess?.nativeAddress ?: 0L
         val offset = ((PAGE - (address and (PAGE - 1L))) and (PAGE - 1L)).toInt()
@@ -218,8 +268,8 @@ internal class IoBufferPool(
         if (watchMemoryPressure) startMemoryPressureTrimming()
         // The hook hears of the slab before any of its runs is visible.
         hook.load()?.let { announce(slab, it) }
-        idle.fetchAndAdd(runsPerSlab - 1)
-        for (k in runsPerSlab - 1 downTo 1) push(slab.runs[k])
+        idles.fetchAndAddAt(home * STRIDE, runsPerSlab - 1)
+        for (k in runsPerSlab - 1 downTo 1) push(home, slab.runs[k])
         return slab.runs[0]
     }
 
@@ -280,7 +330,7 @@ internal class IoBufferPool(
         if (!enforcing.compareAndSet(0, 1)) return
         try {
             trimTo(idleCapRuns.toLong() * runSize)
-            val after = idle.load()
+            val after = idleRunCount()
             // Nothing left to free at this level (runs of live slabs interleave with held ones): look again only
             // once a slab's worth more has come back, instead of walking the stack on every release.
             capGate.store(if (after > idleCapRuns) after + runsPerSlab else idleCapRuns)
@@ -290,47 +340,57 @@ internal class IoBufferPool(
     }
 
     private fun trimTo(keepBytes: Long) {
-        // Exchange the whole stack out. The chain is ours alone: a stale popper reads a link only inside a CAS
+        // Exchange every stripe's stack out. The chains are ours alone: a stale popper reads a link only inside a CAS
         // that then fails on the stamp.
-        var chain: Int
-        while (true) {
-            val seen = head.load()
-            chain = topOf(seen)
-            if (chain == NO_RUN) return
-            if (head.compareAndSet(seen, packHead(stampOf(seen) + 1, NO_RUN))) break
-        }
+        val chains = IntArray(stripeMask + 1) { stripe -> detach(stripe) }
+        if (chains.all { it == NO_RUN }) return
         onTrimDetached?.invoke()
         val slabs = table.load()
         val counts = IntArray(slabs.size)
-        var id = chain
-        while (id != NO_RUN) {
-            val run = runAt(id)!!
-            counts[run.slab.index]++
-            id = run.next
+        for (chain in chains) {
+            var id = chain
+            while (id != NO_RUN) {
+                val run = runAt(id)!!
+                counts[run.slab.index]++
+                id = run.next
+            }
         }
         // Retire whole slabs while more than keepBytes is idle.
         var retiring: ArrayList<IoSlab>? = null
-        var idleBytes = idle.load().toLong() * runSize
+        var idleBytes = idleRunCount().toLong() * runSize
         for (index in slabs.indices) {
             if (idleBytes <= keepBytes) break
             val slab = slabs[index] ?: continue
             if (counts[index] == runsPerSlab && slab.state.compareAndSet(LIVE, RETIRING)) {
                 (retiring ?: ArrayList<IoSlab>().also { retiring = it }).add(slab)
                 idleBytes -= slabSize
-                idle.fetchAndAdd(-runsPerSlab)
                 liveRuns.fetchAndAdd(-runsPerSlab)
             }
         }
         onTrimDecided?.invoke()
-        // Everything else goes back, reading each link before the push rewrites it.
-        id = chain
-        while (id != NO_RUN) {
-            val run = runAt(id)!!
-            val next = run.next
-            if (run.slab.state.load() == LIVE) push(run)
-            id = next
+        // Everything else goes back to the stripe it came from, reading each link before the push rewrites it. A
+        // retired slab's runs leave the idle count here.
+        for (stripe in chains.indices) {
+            var id = chains[stripe]
+            while (id != NO_RUN) {
+                val run = runAt(id)!!
+                val next = run.next
+                if (run.slab.state.load() == LIVE) push(stripe, run) else idles.fetchAndAddAt(stripe * STRIDE, -1)
+                id = next
+            }
         }
         retiring?.forEach { retire(it) }
+    }
+
+    /** Swaps [stripe]'s stack out for an empty one and returns its top. */
+    private fun detach(stripe: Int): Int {
+        val at = stripe * STRIDE
+        while (true) {
+            val seen = heads.loadAt(at)
+            val top = topOf(seen)
+            if (top == NO_RUN) return NO_RUN
+            if (heads.compareAndSetAt(at, seen, packHead(stampOf(seen) + 1, NO_RUN))) return top
+        }
     }
 
     private fun retire(slab: IoSlab) {
@@ -369,13 +429,14 @@ internal class IoBufferPool(
     // ---------------------------------------------------------------- stats
 
     override fun stats(): PoolStats {
-        val hit = hits.load()
+        var hit = 0L
+        for (stripe in 0..stripeMask) hit += hitCounts.loadAt(stripe * STRIDE)
         val miss = misses.load()
         return PoolStats(
             totalAllocations = hit + miss,
             poolHits = hit,
             poolMisses = miss,
-            currentPoolSize = idle.load().coerceAtLeast(0),
+            currentPoolSize = idleRunCount(),
             peakPoolSize = peakRuns.load(),
         )
     }
@@ -390,10 +451,13 @@ internal class IoBufferPool(
     /** Ids of the runs in the free stack, walked; only meaningful while nothing else touches the pool. */
     internal fun idleRunIds(): List<Int> {
         val ids = ArrayList<Int>()
-        var id = topOf(head.load())
-        while (id != NO_RUN && ids.size <= liveRuns.load() + runsPerSlab) {
-            ids.add(id)
-            id = runAt(id)!!.next
+        val limit = liveRuns.load() + runsPerSlab
+        for (stripe in 0..stripeMask) {
+            var id = topOf(heads.loadAt(stripe * STRIDE))
+            while (id != NO_RUN && ids.size <= limit) {
+                ids.add(id)
+                id = runAt(id)!!.next
+            }
         }
         return ids
     }
@@ -405,12 +469,23 @@ internal class IoBufferPool(
     internal fun retiringSlabCount(): Int = table.load().count { it != null && it.state.load() == RETIRING }
 
     /** Runs idle in the stack right now (a snapshot). */
-    internal fun idleRunCount(): Int = idle.load().coerceAtLeast(0)
+    internal fun idleRunCount(): Int {
+        var sum = 0
+        for (stripe in 0..stripeMask) sum += idles.loadAt(stripe * STRIDE)
+        return sum.coerceAtLeast(0)
+    }
 
     companion object {
         const val RUN_SIZE: Int = 64 * 1024
         const val RUNS_PER_SLAB: Int = 16
         const val IDLE_CAP_RUNS: Int = 256
+
+        /** Free stacks the runs are spread over, a power of two: each thread works one and steals from the others. */
+        const val STRIPES: Int = 4
+
+        /** Array slots between two stripes' words, so no two share a cache line (16 longs = 128 B). */
+        private const val STRIDE = 16
+        private const val GOLDEN = -1640531535
 
         /** The least an allocate answers, kept even for a request of 0. */
         const val MIN_ALLOCATION: Int = 2 * 1024

@@ -34,7 +34,16 @@ import kotlin.test.Test
 @Param(name = "keep", gen = IntGen::class, conf = "0:2")
 class IoBufferPoolLincheckTest {
     private val factory = CountingSlabs()
-    private val pool = IoBufferPool(runSize = 16, runsPerSlab = 2, idleCapRuns = 2, slabFactory = factory)
+    private val hints = AtomicInteger()
+    private val pool =
+        IoBufferPool(
+            runSize = 16,
+            runsPerSlab = 2,
+            idleCapRuns = 2,
+            slabFactory = factory,
+            stripes = 2,
+            stripeHint = { hints.getAndIncrement() },
+        )
     private val held = ConcurrentLinkedDeque<PlatformBuffer>()
     private val pending = ConcurrentLinkedQueue<SlabRetired>()
     private val sharedHandOuts = AtomicInteger()

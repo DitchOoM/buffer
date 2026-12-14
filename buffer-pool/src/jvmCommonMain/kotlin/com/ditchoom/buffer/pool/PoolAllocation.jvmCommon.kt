@@ -16,3 +16,5 @@ internal actual fun BufferPool.allocateOrReclaim(allocate: () -> PlatformBuffer)
         // Second attempt after reclamation; a repeat OutOfMemoryError propagates to the caller.
         allocate()
     }
+
+internal actual fun currentThreadHint(): Int = Thread.currentThread().id.toInt()
