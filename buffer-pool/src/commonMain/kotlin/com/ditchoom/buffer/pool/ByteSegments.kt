@@ -517,12 +517,65 @@ internal open class SegTable {
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
-        for (i in 0 until count) releaseLink(slot, ids[i])
+        for (i in 0 until count) if (ids[i] != RELEASED) releaseLink(slot, ids[i])
         freeSlot(slot)
     }
 
+    /**
+     * The reader of [handle] has passed run [run] and every run before it: gives back the run's link unless a later
+     * run of this handle still reads it. The last run closes the handle. Runs are passed in order, once each; a link
+     * given back here is not given back again by [close].
+     */
+    fun releasePassed(
+        handle: Long,
+        run: Int,
+    ) {
+        val slot = live(handle)
+        if (run == slot.runCount - 1) {
+            close(handle)
+            return
+        }
+        val id = slot.runLink[run]
+        for (later in run + 1 until slot.runCount) if (slot.runLink[later] == id) return
+        for (i in 0 until slot.linkCount) {
+            if (slot.linkIds[i] == id) {
+                slot.linkIds[i] = RELEASED
+                releaseLink(slot, id)
+                return
+            }
+        }
+    }
+
+    /**
+     * Bytes `[from, from + length)` of run [run], as a buffer that holds the run's link until it is freed
+     * ([PlatformBuffer.freeNativeMemory], once). It stays valid after the handle passed the run or closed.
+     */
+    fun retainedSlice(
+        handle: Long,
+        run: Int,
+        from: Int,
+        length: Int,
+    ): PlatformBuffer {
+        val slot = live(handle)
+        val id = slot.runLink[run]
+        val link = links.get(id)
+        val buffer = link.buffer
+        // A run lent in place left its limit short; a slice needs the whole link (only this handle holds it if refs is 1).
+        if (link.refs.load() == 1) buffer.setLimit(link.cap)
+        val inner = buffer.slice(slot.runStart[run] + from, length) as PlatformBuffer
+        link.refs.fetchAndAdd(1)
+        return RunSlice(inner, id)
+    }
+
+    /** Drops one reference of link [id], which a [RunSlice] held. */
+    fun dropRetained(id: Int) = releaseLink(null, id)
+
+    /**
+     * Drops one reference of link [id]; the last one frees it: kept by [closing] (a slot the caller holds, so a plain
+     * store) for its next value, or pushed to the free stack when there is no such slot or it holds its share.
+     */
     private fun releaseLink(
-        closing: SegSlot,
+        closing: SegSlot?,
         id: Int,
     ) {
         val link = links.get(id)
@@ -534,7 +587,7 @@ internal open class SegTable {
         val buffer = link.buffer
         val kind = link.kind
         link.buffer = NoBuffer
-        if (!closing.park(link)) links.push(link)
+        if (closing == null || !closing.park(link)) links.push(link)
         when (kind) {
             is RunKind.Pooled -> kind.pool.release(buffer as PlatformBuffer)
             is RunKind.Foreign -> kind.release.release(buffer)
@@ -546,6 +599,9 @@ internal open class SegTable {
     }
 
 }
+
+/** A link id in a slot's list that [SegTable.releasePassed] already gave back. */
+private const val RELEASED = -1
 
 private const val STRIPES = 4
 private const val STRIDE = 32 // Ints: 128 B between cells
