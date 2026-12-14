@@ -7,6 +7,7 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.ByteSegments
+import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
 import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.runCountOf
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -176,10 +177,20 @@ fun <T> Codec<T>.encodeOwned(
     context: EncodeContext = EncodeContext.Empty,
     budget: ByteCount = DEFAULT_MESSAGE_BUDGET,
 ): Encoded {
-    val min = wireSize(value).min
+    val size = wireSize(value)
+    val min = size.min
     if (min > budget) throw EncodeTooLargeException(min, budget)
     val chain = acquireChain(budget.toIntClamped())
     try {
+        // A value this small starts in a run of about its own size, so holding it pins that and not a 64 KiB run.
+        val expected =
+            size.fold(exact = { it }, atLeast = {
+                _,
+                likely,
+                ->
+                likely
+            }, atMost = { _, likely -> likely }, between = { _, _, likely -> likely })
+        if (expected <= HELD_COMPACT_BELOW) chain.expectBytes(expected.inWholeBytes.toInt())
         encode(chain, value, context)
         val handle = chain.sealHandle()
         if (handle < 0L) throw EncodeTooLargeException((-handle).bytes, budget)

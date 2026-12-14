@@ -149,6 +149,7 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBuffer : com/ditchoom/bu
 	public final fun bytesAfter-4p0EVQ0 (I)I
 	public final fun closePrefix ()V
 	public final fun commitPrefix-n4bUn_o (II)V
+	public final fun expectBytes (I)V
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;

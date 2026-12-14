@@ -252,15 +252,15 @@ internal class SegLink(
 /**
  * A handle's slot: its state word, and the runs the handle holds.
  *
- * The state word is `generation shl 1 or open`. Open(g) is a live handle of generation g. A close moves Open(g) to the
- * free state of g+1 by one compare-and-set; the next owner opens it as generation g+1. A give-away moves Open(g) to
- * Open(g+1). So the number only goes up, a handle names one generation, and a stale handle never matches again.
+ * The state word is the generation. A handle of generation g is live while the state is g. A close moves g to g+1 by
+ * one compare-and-set; the next owner makes its handle from g+1. A give-away moves g to g+1 and returns that handle. So
+ * the number only goes up, a handle names one generation, and a stale handle never matches again.
  */
 internal class SegSlot(
     override val index: Int,
 ) : FreeNode {
     override var next: Int = -1
-    val state = AtomicLong(freeState(1)) // generation 0 is never opened: a zero handle is never valid
+    val state = AtomicLong(1L) // generation 0 is never made: a zero handle is never valid
 
     var size = 0
     var linkCount = 0
@@ -315,9 +315,12 @@ internal class SegSlot(
     }
 }
 
-private fun openState(generation: Long): Long = ((generation and GENERATION_MASK) shl 1) or 1L
+// A slot's state is its generation alone. A close moves g to g+1, so every handle of generation g is dead at once, and the
+// next handle made from the slot is g+1: nobody holds it before [SegmentTable.begin] mints it, so a free slot needs no
+// separate state and opening one stores nothing.
+private fun openState(generation: Long): Long = generation and GENERATION_MASK
 
-private fun freeState(generation: Long): Long = (generation and GENERATION_MASK) shl 1
+private fun freeState(generation: Long): Long = generation and GENERATION_MASK
 
 private const val GENERATION_BITS = 36
 private const val GENERATION_MASK = (1L shl GENERATION_BITS) - 1
@@ -341,9 +344,7 @@ internal object SegmentTable {
     fun begin(): Long {
         val slot = slots.pop()
         slot.reset()
-        val generation = slot.state.load() ushr 1
-        // Publish last: the state store is the release that makes the fields above visible to a reader of the handle.
-        slot.state.store(openState(generation))
+        val generation = slot.state.load()
         return (slot.index.toLong() shl GENERATION_BITS) or generation
     }
 

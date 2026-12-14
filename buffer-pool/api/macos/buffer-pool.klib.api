@@ -85,6 +85,7 @@ final class com.ditchoom.buffer.pool/ChainedWriteBuffer : com.ditchoom.buffer/Wr
     final fun bytesAfter(com.ditchoom.buffer.pool/PrefixSlot): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.bytesAfter|bytesAfter(com.ditchoom.buffer.pool.PrefixSlot){}[0]
     final fun closePrefix() // com.ditchoom.buffer.pool/ChainedWriteBuffer.closePrefix|closePrefix(){}[0]
     final fun commitPrefix(com.ditchoom.buffer.pool/PrefixSlot, kotlin/Int) // com.ditchoom.buffer.pool/ChainedWriteBuffer.commitPrefix|commitPrefix(com.ditchoom.buffer.pool.PrefixSlot;kotlin.Int){}[0]
+    final fun expectBytes(kotlin/Int) // com.ditchoom.buffer.pool/ChainedWriteBuffer.expectBytes|expectBytes(kotlin.Int){}[0]
     final fun fill(kotlin/Byte): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer.pool/ChainedWriteBuffer.fill|fill(kotlin.Byte){}[0]
     final fun limit(): kotlin/Int // com.ditchoom.buffer.pool/ChainedWriteBuffer.limit|limit(){}[0]
     final fun openPrefix(com.ditchoom.buffer.pool/PrefixSlot, kotlin/Int) // com.ditchoom.buffer.pool/ChainedWriteBuffer.openPrefix|openPrefix(com.ditchoom.buffer.pool.PrefixSlot;kotlin.Int){}[0]
