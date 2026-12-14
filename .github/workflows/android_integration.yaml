@@ -56,7 +56,7 @@ jobs:
               # direction, dropping real Android coverage. Anything under src/ not
               # recognised here falls through to android=true below, so a source set added
               # later errs toward running the tests.
-              */src/appleMain/*|*/src/appleTest/*|*/src/appleLp64Main/*|*/src/macosMain/*|*/src/iosMain/*|*/src/tvosMain/*|*/src/watchosMain/*|*/src/linuxMain/*|*/src/linuxTest/*|*/src/nativeMain/*|*/src/nativeTest/*|*/src/nonJvmMain/*|*/src/jsMain/*|*/src/jsTest/*|*/src/wasmJsMain/*|*/src/wasmJsTest/*|*/src/webMain/*)
+              */src/appleMain/*|*/src/appleTest/*|*/src/macosMain/*|*/src/iosMain/*|*/src/tvosMain/*|*/src/watchosMain/*|*/src/linuxMain/*|*/src/linuxTest/*|*/src/nativeMain/*|*/src/nativeTest/*|*/src/nonJvmMain/*|*/src/jsMain/*|*/src/jsTest/*|*/src/wasmJsMain/*|*/src/wasmJsTest/*|*/src/webMain/*)
                 ;;
               */src/*)
                 android=true ;;

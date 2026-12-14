@@ -7,6 +7,8 @@ title: Apple (iOS/macOS)
 
 Buffer on iOS, macOS, watchOS, and tvOS wraps Foundation's `NSData`.
 
+watchOS targets are the 64-bit ones: `watchosDeviceArm64` (Apple Watch Series 9 and Ultra 2 and later), `watchosSimulatorArm64` and `watchosX64`. The 32-bit `watchosArm64` (arm64_32) target is not published: Apple Watch Series 4 to 8 and SE are not supported.
+
 ## Implementation
 
 | Factory | Apple Type |
