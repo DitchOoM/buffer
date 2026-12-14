@@ -188,4 +188,34 @@ class StreamTransformTests {
         assertEquals(1, pool.stats().currentPoolSize)
         stream.release()
     }
+
+    @Test
+    fun aChunkReadsTheSameWhetherTheProcessorHoldsItAsAChunkOrAsOneRunOfSegments() {
+        // The plain processor holds chunks as they are; a delegating wrapper makes the extension hand it segments.
+        for (cut in 1 until data.size) {
+            val plain = StreamProcessor.create(BufferPool())
+            val inner = StreamProcessor.create(BufferPool())
+            val wrapped =
+                object : StreamProcessor by inner {
+                    override fun append(segments: ByteSegments) = inner.append(segments)
+                }
+            for (stream in listOf(plain, wrapped)) {
+                stream.append(chunk(0, cut))
+                stream.append(chunk(cut, data.size))
+            }
+            assertEquals(plain.available(), wrapped.available())
+            assertEquals(plain.peekInt(2), wrapped.peekInt(2))
+            assertEquals(plain.peekLong(1), wrapped.peekLong(1))
+            assertEquals(plain.readShort(), wrapped.readShort())
+            plain.skip(1)
+            wrapped.skip(1)
+            val a = plain.readBuffer(7)
+            val b = wrapped.readBuffer(7)
+            assertContentEquals(data.copyOfRange(3, 10), ByteArray(7) { a.readByte() })
+            assertContentEquals(data.copyOfRange(3, 10), ByteArray(7) { b.readByte() })
+            assertContentEquals(drain(plain), drain(wrapped))
+            plain.release()
+            wrapped.release()
+        }
+    }
 }

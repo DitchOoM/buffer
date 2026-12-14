@@ -3,6 +3,7 @@ package com.ditchoom.buffer.compression
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.stream.SegmentSink
 import com.ditchoom.buffer.stream.StreamProcessorBuilder
@@ -76,15 +77,14 @@ private class DecompressingSink(
         )
     private var finished = false
 
+    // Made once: a lambda built per append would be allocated whenever the JIT does not inline it away.
+    private val emit: (ReadBuffer) -> Unit = { decompressedChunk -> downstream.append(decompressedChunk) }
+
     override fun append(segments: ByteSegments) {
         require(!finished) { "Cannot append after finish()" }
         val owned = segments.giveAway()
         try {
-            owned.forEachRun { run ->
-                decompressor.decompress(run) { decompressedChunk ->
-                    downstream.append(decompressedChunk)
-                }
-            }
+            owned.forEachRun { run -> decompressor.decompress(run, emit) }
         } finally {
             owned.close()
         }
@@ -92,9 +92,7 @@ private class DecompressingSink(
 
     override fun finish() {
         if (!finished) {
-            decompressor.finish { decompressedChunk ->
-                downstream.append(decompressedChunk)
-            }
+            decompressor.finish(emit)
             finished = true
         }
         downstream.finish()

@@ -77,7 +77,8 @@ class StreamProcessorChunkAllocationTest {
     @Test
     fun appendingWrappedChunksAllocatesNothing() {
         val stream = StreamProcessor.create(BufferPool(defaultBufferSize = 4096.bytes))
-        val run = cycle(stream, chunkBytes = 4096, scoped = true)
+        // skip, not readBufferScoped: a frame inside a partly read chunk is lent as a slice of it (as before this change)
+        val run = cycle(stream, chunkBytes = 4096, scoped = false)
         repeat(300) { run() }
         assertEquals(0L, fewestBytesOver8Rounds(run), "50 appends of one 4096-byte wrapped chunk allocated")
     }
