@@ -323,6 +323,18 @@ internal fun BufferPool.acquireLink(minSize: Int): PlatformBuffer =
         is IoBufferPool -> takeRun(minSize)
     }
 
+/**
+ * Whether this buffer is a run of [BufferPool.io]: what [BufferPool.acquire] returns (a lease over a run, of any of the pool's
+ * classes) or what [BufferPool.acquireRaw] returns (the run itself). For tests and diagnostics: a run is itself a
+ * [com.ditchoom.buffer.BufferWrapper], so `unwrapFully() !== buffer` is true of it and says nothing about pooling.
+ */
+fun ReadBuffer.isPooledIoRun(): Boolean =
+    when (this) {
+        is IoRun -> true
+        is PooledBuffer -> inner is IoRun
+        else -> false
+    }
+
 /** Whether this is a chunk handed out by [BufferPool.acquire] itself: its slices keep it alive, so it may be released first. */
 @InternalBufferApi
 fun ReadBuffer.isPooledChunk(): Boolean = this is PooledBuffer

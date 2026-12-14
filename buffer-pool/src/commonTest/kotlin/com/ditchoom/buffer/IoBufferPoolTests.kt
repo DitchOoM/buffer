@@ -9,6 +9,7 @@ import com.ditchoom.buffer.pool.SlabHookApi
 import com.ditchoom.buffer.pool.SlabRetired
 import com.ditchoom.buffer.pool.ThreadingMode
 import com.ditchoom.buffer.pool.attach
+import com.ditchoom.buffer.pool.isPooledIoRun
 import com.ditchoom.buffer.pool.withBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,6 +50,26 @@ class IoBufferPoolTests {
         held.forEach { pool.release(it) }
         pool.release(mid)
         pool.release(run)
+    }
+
+    @Test
+    fun isPooledIoRunTellsAnIoRunFromEveryOtherBuffer() {
+        val io = BufferPool.io
+        val leased = io.acquire(100.bytes)
+        assertTrue(leased.isPooledIoRun(), "the lease over a small-class run")
+        io.release(leased)
+        val raw = io.acquireRaw(100_000.bytes)
+        assertTrue(raw.isPooledIoRun(), "a 128 KiB run, itself")
+        io.releaseRaw(raw)
+        val standalone = io.acquire(300_000.bytes)
+        assertTrue(!standalone.isPooledIoRun(), "past the classes it is a standalone buffer")
+        io.release(standalone)
+        val other = BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 2, defaultBufferSize = 1024.bytes)
+        val ours = other.acquire(100.bytes)
+        assertTrue(!ours.isPooledIoRun(), "a buffer of another pool")
+        other.release(ours)
+        assertTrue(!BufferFactory.managed().allocate(16.bytes).isPooledIoRun())
+        assertTrue(BufferFactory.Default.allocate(16.bytes).let { !it.isPooledIoRun() })
     }
 
     @Test
