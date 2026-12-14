@@ -11,7 +11,9 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.RawPoolApi
+import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.handleOf
+import com.ditchoom.buffer.pool.isPooledChunk
 import com.ditchoom.buffer.pool.segmentsRunSlice
 import com.ditchoom.buffer.pool.segmentsRunTotal
 
@@ -310,9 +312,10 @@ internal class DefaultStreamProcessor(
     private val pool: BufferPool,
     private val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
     transform: StreamTransform = StreamTransform.None,
-) : StreamProcessor {
-    // Every appended byte is a run of a ByteSegments handle (a plain chunk is a one-run handle): one shape to read.
-    private val held = SegmentQueue()
+) : StreamProcessor,
+    ChunkLane {
+    private val chunks = ArrayDeque<ReadBuffer>()
+    private val held = SegmentQueue(chunks)
     private var totalAvailable = 0
 
     /** Where the transform's output lands: this processor's own held bytes. */
@@ -326,13 +329,29 @@ internal class DefaultStreamProcessor(
     /** The single ingress: the transform's stage in front of [holding] (which is itself when there is no transform). */
     private val ingress: SegmentSink = transform.applyTo(holding)
 
-    /** The stream's first piece: the head run's unread bytes. */
-    private fun head(): ReadBuffer = held.headWindow()
+    /** With no transform in front, a chunk goes straight to the chunk deque: the same bytes, without a handle. */
+    private val chunksGoStraightIn = transform === StreamTransform.None
 
-    /** Reads [n] bytes of the head run (the caller read them from [head]); the run goes back once it is used up. */
+    /** The stream's first piece: the head chunk, or the head run's unread bytes. */
+    private fun head(): ReadBuffer = if (held.headIsRun()) held.headWindow() else chunks.first()
+
+    /** Reads [n] bytes of the head piece (the caller read them from [head]) and moves past a piece that is used up. */
     private fun consumeHead(n: Int) {
         totalAvailable -= n
-        held.runConsumed(n)
+        if (held.headIsRun()) {
+            held.runConsumed(n)
+        } else {
+            val chunk = chunks.first()
+            chunk.position(chunk.position() + n)
+            removeChunkIfEmpty(chunk)
+        }
+    }
+
+    /** Takes the head chunk out of the deque, keeping the held segments' order right. */
+    private fun popChunk(): ReadBuffer {
+        val chunk = chunks.removeFirst()
+        held.chunkPopped()
+        return chunk
     }
 
     private fun assembleShort(
@@ -381,7 +400,21 @@ internal class DefaultStreamProcessor(
 
     override fun append(segments: ByteSegments) = ingress.append(segments)
 
+    override fun appendChunk(chunk: ReadBuffer) {
+        if (chunksGoStraightIn) holdChunk(chunk) else ingress.append(byteSegmentsOfChunk(chunk))
+    }
+
     override fun finish() = ingress.finish()
+
+    private fun holdChunk(chunk: ReadBuffer) {
+        if (chunk.remaining() > 0) {
+            chunks.addLast(chunk)
+            held.chunkAppended()
+            totalAvailable += chunk.remaining()
+        } else {
+            freeConsumedChunk(chunk)
+        }
+    }
 
     private fun hold(segments: ByteSegments) {
         val owned = segments.giveAway()
@@ -398,8 +431,22 @@ internal class DefaultStreamProcessor(
 
     override fun peekByte(offset: Int): Byte {
         require(totalAvailable > offset) { "Not enough data: need ${offset + 1}, have $totalAvailable" }
-        val piece = held.walkTo(offset)
-        return piece.get(piece.position() + held.walkIn)
+        if (held.count != 0) {
+            val piece = held.walkTo(offset)
+            return piece.get(piece.position() + held.walkIn)
+        }
+        // An index loop: `for (chunk in chunks)` allocates an iterator on every peek.
+        var remaining = offset
+        var index = 0
+        while (index < chunks.size) {
+            val chunk = chunks[index]
+            if (remaining < chunk.remaining()) {
+                return chunk.get(chunk.position() + remaining)
+            }
+            remaining -= chunk.remaining()
+            index++
+        }
+        throw IllegalStateException("Unexpected end of data")
     }
 
     override fun peekShort(offset: Int): Short {
@@ -460,7 +507,59 @@ internal class DefaultStreamProcessor(
         require(maxBytes >= 1) { "maxBytes must be >= 1, was $maxBytes" }
         if (totalAvailable <= offset) return null
         val size = minOf(maxBytes, totalAvailable - offset)
-        return peekBufferHeld(offset, size)
+        if (held.count != 0) return peekBufferHeld(offset, size)
+
+        var startChunkIndex = 0
+        var startInChunk = 0
+        var skipRemaining = offset
+        var scan = 0
+        while (scan < chunks.size) {
+            val chunk = chunks[scan]
+            if (skipRemaining < chunk.remaining()) {
+                startChunkIndex = scan
+                startInChunk = skipRemaining
+                break
+            }
+            skipRemaining -= chunk.remaining()
+            scan++
+        }
+
+        val firstChunk = chunks[startChunkIndex]
+        val firstAvailable = firstChunk.remaining() - startInChunk
+
+        if (firstAvailable >= size) {
+            val absStart = firstChunk.position() + startInChunk
+            val savedPosition = firstChunk.position()
+            val savedLimit = firstChunk.limit()
+            firstChunk.position(absStart)
+            firstChunk.setLimit(absStart + size)
+            val slice = firstChunk.slice()
+            firstChunk.setLimit(savedLimit)
+            firstChunk.position(savedPosition)
+            return slice
+        }
+
+        val merged = pool.acquire(size.bytes)
+        var copied = 0
+        var index = startChunkIndex
+        var inChunk = startInChunk
+        while (copied < size) {
+            val chunk = chunks[index]
+            val srcStart = chunk.position() + inChunk
+            val srcLen = minOf(size - copied, chunk.remaining() - inChunk)
+            val savedPosition = chunk.position()
+            val savedLimit = chunk.limit()
+            chunk.position(srcStart)
+            chunk.setLimit(srcStart + srcLen)
+            merged.write(chunk)
+            chunk.setLimit(savedLimit)
+            chunk.position(savedPosition)
+            copied += srcLen
+            index++
+            inChunk = 0
+        }
+        merged.resetForRead()
+        return merged
     }
 
     override fun peekMismatch(pattern: ReadBuffer): Int {
@@ -559,9 +658,16 @@ internal class DefaultStreamProcessor(
 
     override fun readByte(): Byte {
         require(totalAvailable >= 1) { "No data available" }
-        val piece = head()
-        val byte = piece.get(piece.position())
-        consumeHead(1)
+        if (held.count != 0) {
+            val piece = head()
+            val byte = piece.get(piece.position())
+            consumeHead(1)
+            return byte
+        }
+        val chunk = chunks.first()
+        val byte = chunk.readByte()
+        totalAvailable--
+        removeChunkIfEmpty(chunk)
         return byte
     }
 
@@ -569,10 +675,23 @@ internal class DefaultStreamProcessor(
 
     override fun readShort(): Short {
         require(totalAvailable >= Short.SIZE_BYTES) { "Not enough data for Short" }
-        val piece = head()
-        if (piece.remaining() >= Short.SIZE_BYTES && piece.byteOrder == byteOrder) {
-            val value = piece.getShort(piece.position())
-            consumeHead(Short.SIZE_BYTES)
+        if (held.count != 0) {
+            val piece = head()
+            if (piece.remaining() >= Short.SIZE_BYTES && piece.byteOrder == byteOrder) {
+                val value = piece.getShort(piece.position())
+                consumeHead(Short.SIZE_BYTES)
+                return value
+            }
+            return assembleShort(
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+            )
+        }
+        val chunk = chunks.first()
+        if (chunk.remaining() >= Short.SIZE_BYTES && chunk.byteOrder == byteOrder) {
+            val value = chunk.readShort()
+            totalAvailable -= Short.SIZE_BYTES
+            removeChunkIfEmpty(chunk)
             return value
         }
         return assembleShort(
@@ -583,10 +702,25 @@ internal class DefaultStreamProcessor(
 
     override fun readInt(): Int {
         require(totalAvailable >= Int.SIZE_BYTES) { "Not enough data for Int" }
-        val piece = head()
-        if (piece.remaining() >= Int.SIZE_BYTES && piece.byteOrder == byteOrder) {
-            val value = piece.getInt(piece.position())
-            consumeHead(Int.SIZE_BYTES)
+        if (held.count != 0) {
+            val piece = head()
+            if (piece.remaining() >= Int.SIZE_BYTES && piece.byteOrder == byteOrder) {
+                val value = piece.getInt(piece.position())
+                consumeHead(Int.SIZE_BYTES)
+                return value
+            }
+            return assembleInt(
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+            )
+        }
+        val chunk = chunks.first()
+        if (chunk.remaining() >= Int.SIZE_BYTES && chunk.byteOrder == byteOrder) {
+            val value = chunk.readInt()
+            totalAvailable -= Int.SIZE_BYTES
+            removeChunkIfEmpty(chunk)
             return value
         }
         return assembleInt(
@@ -599,10 +733,29 @@ internal class DefaultStreamProcessor(
 
     override fun readLong(): Long {
         require(totalAvailable >= Long.SIZE_BYTES) { "Not enough data for Long" }
-        val piece = head()
-        if (piece.remaining() >= Long.SIZE_BYTES && piece.byteOrder == byteOrder) {
-            val value = piece.getLong(piece.position())
-            consumeHead(Long.SIZE_BYTES)
+        if (held.count != 0) {
+            val piece = head()
+            if (piece.remaining() >= Long.SIZE_BYTES && piece.byteOrder == byteOrder) {
+                val value = piece.getLong(piece.position())
+                consumeHead(Long.SIZE_BYTES)
+                return value
+            }
+            return assembleLong(
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+                readByte().toInt() and BYTE_MASK,
+            )
+        }
+        val chunk = chunks.first()
+        if (chunk.remaining() >= Long.SIZE_BYTES && chunk.byteOrder == byteOrder) {
+            val value = chunk.readLong()
+            totalAvailable -= Long.SIZE_BYTES
+            removeChunkIfEmpty(chunk)
             return value
         }
         return assembleLong(
@@ -617,9 +770,82 @@ internal class DefaultStreamProcessor(
         )
     }
 
+    /**
+     * Reads a buffer of exactly [size] bytes.
+     *
+     * The returned buffer has [ReadBuffer.remaining] == [size] and is ready to read
+     * from its current position. **Do not assume position is 0** — the buffer may be
+     * a view/slice of a larger chunk where position > 0 is correct.
+     *
+     * Returns the chunk directly when data fits exactly, or a slice when contiguous.
+     * Copies when data spans multiple chunks.
+     *
+     * The returned buffer is not released back to the pool. For proper pool recycling,
+     * prefer [readBufferScoped].
+     */
     override fun readBuffer(size: Int): ReadBuffer {
         require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
-        return readBufferHeld(size)
+        require(chunks.isNotEmpty() || held.count != 0 || size == 0) { "No chunks available" }
+        if (held.count != 0) return readBufferHeld(size)
+
+        val chunk = chunks.firstOrNull()
+        if (chunk == null || size == 0) {
+            // Empty read - return empty slice from pool
+            val empty = pool.acquire(0.bytes)
+            empty.resetForRead()
+            return empty
+        }
+        if (chunk.remaining() == size) {
+            chunks.removeFirst()
+            totalAvailable -= size
+            // If position > 0, the chunk may contain framing bytes (e.g. WebSocket headers)
+            // before the current position. Slice to ensure position 0 = start of payload,
+            // so resetForRead() can't expose those bytes to the caller.
+            if (chunk.position() == 0) {
+                return chunk // already clean — zero-copy transfer, caller frees it
+            }
+            val slice = chunk.slice()
+            // The chunk was just removed from the deque, so its original reference must be
+            // released. For a PooledBuffer, slice() bumped the refcount, so the returned slice
+            // keeps the backing alive until the caller frees it; without this release the
+            // pooled buffer's refcount is stuck above zero and it never returns to the pool —
+            // a per-frame direct-memory leak (the Autobahn cat-12 OOM). A non-pooled slice
+            // aliases the parent's storage and is freed through the slice itself, so releasing
+            // the parent there would free memory the slice still points at — only pooled
+            // parents are released here.
+            if (chunk.isPooledChunk()) freeConsumedChunk(chunk)
+            return slice
+        }
+        if (chunk.remaining() > size) {
+            // Data is contiguous, return a slice
+            val oldLimit = chunk.limit()
+            chunk.setLimit(chunk.position() + size)
+            val slice = chunk.slice()
+            chunk.setLimit(oldLimit)
+            chunk.position(chunk.position() + size)
+            totalAvailable -= size
+            return slice
+        }
+
+        // Data spans multiple chunks, need to copy
+        val merged = pool.acquire(size.bytes)
+        var remaining = size
+        while (remaining > 0 && chunks.isNotEmpty()) {
+            val currentChunk = chunks.first()
+            val toCopy = minOf(remaining, currentChunk.remaining())
+
+            // Copy using bulk operation when possible
+            val oldLimit = currentChunk.limit()
+            currentChunk.setLimit(currentChunk.position() + toCopy)
+            merged.write(currentChunk)
+            currentChunk.setLimit(oldLimit)
+
+            remaining -= toCopy
+            totalAvailable -= toCopy
+            removeChunkIfEmpty(currentChunk)
+        }
+        merged.resetForRead()
+        return merged
     }
 
     override fun <T> readBufferScoped(
@@ -627,27 +853,109 @@ internal class DefaultStreamProcessor(
         block: ReadBuffer.() -> T,
     ): T {
         require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
-        return readBufferScopedHeld(size, block)
+        require(chunks.isNotEmpty() || held.count != 0 || size == 0) { "No chunks available" }
+        if (held.count != 0) return readBufferScopedHeld(size, block)
+
+        val chunk = chunks.firstOrNull()
+        if (chunk == null || size == 0) {
+            val empty = pool.acquire(0.bytes)
+            empty.resetForRead()
+            return try {
+                block(empty)
+            } finally {
+                freeConsumedChunk(empty)
+            }
+        }
+        if (chunk.remaining() == size) {
+            // Exact match: remove chunk, pass to block, then free
+            chunks.removeFirst()
+            totalAvailable -= size
+            return try {
+                block(chunk)
+            } finally {
+                freeConsumedChunk(chunk)
+            }
+        }
+        if (chunk.remaining() > size) {
+            // Partial: slice without removing chunk (chunk stays in deque). The slice still
+            // holds a refCount on a pooled chunk — release it after the block, or the chunk
+            // can never return to the pool even once fully drained.
+            val oldLimit = chunk.limit()
+            chunk.setLimit(chunk.position() + size)
+            val slice = chunk.slice()
+            chunk.setLimit(oldLimit)
+            chunk.position(chunk.position() + size)
+            totalAvailable -= size
+            return try {
+                block(slice)
+            } finally {
+                freeConsumedChunk(slice)
+            }
+        }
+
+        // Multi-chunk: copy into pooled buffer, pass to block, then free
+        val merged = pool.acquire(size.bytes)
+        var remaining = size
+        while (remaining > 0 && chunks.isNotEmpty()) {
+            val currentChunk = chunks.first()
+            val toCopy = minOf(remaining, currentChunk.remaining())
+            val oldLimit = currentChunk.limit()
+            currentChunk.setLimit(currentChunk.position() + toCopy)
+            merged.write(currentChunk)
+            currentChunk.setLimit(oldLimit)
+            remaining -= toCopy
+            totalAvailable -= toCopy
+            removeChunkIfEmpty(currentChunk)
+        }
+        merged.resetForRead()
+        return try {
+            block(merged)
+        } finally {
+            freeConsumedChunk(merged)
+        }
     }
 
     override fun skip(count: Int) {
         require(totalAvailable >= count) { "Not enough data to skip: need $count, have $totalAvailable" }
         var remaining = count
-        while (remaining > 0) {
-            val toSkip = minOf(remaining, held.headRunRemaining())
-            consumeHead(toSkip)
+        if (held.count != 0) {
+            while (remaining > 0) {
+                val inHead = if (held.headIsRun()) held.headRunRemaining() else chunks.first().remaining()
+                val toSkip = minOf(remaining, inHead)
+                consumeHead(toSkip)
+                remaining -= toSkip
+            }
+            return
+        }
+        while (remaining > 0 && chunks.isNotEmpty()) {
+            val chunk = chunks.first()
+            val toSkip = minOf(remaining, chunk.remaining())
+            chunk.position(chunk.position() + toSkip)
             remaining -= toSkip
+            totalAvailable -= toSkip
+            removeChunkIfEmpty(chunk)
         }
     }
 
     override fun release() = ingress.release()
 
     private fun releaseHeld() {
+        for (chunk in chunks) {
+            freeConsumedChunk(chunk)
+        }
+        chunks.clear()
         held.releaseAll()
         totalAvailable = 0
     }
 
-    // ---- reads: the head is a run, and runs after it are walked
+    private fun removeChunkIfEmpty(chunk: ReadBuffer) {
+        if (chunk.remaining() == 0) {
+            popChunk()
+            freeConsumedChunk(chunk)
+        }
+    }
+
+    // ---- reads while segments are held: the head is a chunk or a run, and pieces after it are walked
 
     private fun peekBufferHeld(
         offset: Int,
@@ -656,8 +964,9 @@ internal class DefaultStreamProcessor(
         val piece = held.walkTo(offset)
         val inPiece = held.walkIn
         if (piece.remaining() - inPiece >= size) {
-            // One run: a slice of it keeps the run's memory out of the pool until the caller frees it.
-            return segmentsRunSlice(held.walkHandle(), held.walkRun(), held.walkRunStart() + inPiece, size)
+            // One piece: a run's slice keeps the run's memory out of the pool until the caller frees it.
+            if (held.walkIsRun()) return segmentsRunSlice(held.walkHandle(), held.walkRun(), held.walkRunStart() + inPiece, size)
+            return windowSlice(piece, inPiece, size)
         }
         val merged = pool.acquire(size.bytes)
         var copied = 0
@@ -682,16 +991,49 @@ internal class DefaultStreamProcessor(
         return merged
     }
 
+    private fun windowSlice(
+        chunk: ReadBuffer,
+        from: Int,
+        size: Int,
+    ): ReadBuffer {
+        val savedPosition = chunk.position()
+        val savedLimit = chunk.limit()
+        chunk.position(savedPosition + from)
+        chunk.setLimit(savedPosition + from + size)
+        val slice = chunk.slice()
+        chunk.setLimit(savedLimit)
+        chunk.position(savedPosition)
+        return slice
+    }
+
     private fun readBufferHeld(size: Int): ReadBuffer {
         if (size == 0) {
             val empty = pool.acquire(0.bytes)
             empty.resetForRead()
             return empty
         }
-        if (held.headRunRemaining() >= size) {
-            val slice = segmentsRunSlice(held.headHandle(), held.headRunIndex(), held.headRunOffset(), size)
-            consumeHead(size)
-            return slice
+        if (held.headIsRun()) {
+            if (held.headRunRemaining() >= size) {
+                val slice = segmentsRunSlice(held.headHandle(), held.headRunIndex(), held.headRunOffset(), size)
+                consumeHead(size)
+                return slice
+            }
+        } else {
+            val chunk = chunks.first()
+            if (chunk.remaining() == size) {
+                popChunk()
+                totalAvailable -= size
+                if (chunk.position() == 0) return chunk
+                val slice = chunk.slice()
+                if (chunk.isPooledChunk()) freeConsumedChunk(chunk)
+                return slice
+            }
+            if (chunk.remaining() > size) {
+                val slice = windowSlice(chunk, 0, size)
+                chunk.position(chunk.position() + size)
+                totalAvailable -= size
+                return slice
+            }
         }
         return copyFromHead(size)
     }
@@ -733,14 +1075,37 @@ internal class DefaultStreamProcessor(
                 freeConsumedChunk(empty)
             }
         }
-        if (held.headRunRemaining() >= size) {
-            // The window itself, narrowed: the block cannot keep it, so nothing is sliced. The run is passed after.
-            val window = held.headWindow()
-            window.setLimit(window.position() + size)
-            return try {
-                block(window)
-            } finally {
-                consumeHead(size)
+        if (held.headIsRun()) {
+            if (held.headRunRemaining() >= size) {
+                // The window itself, narrowed: the block cannot keep it, so nothing is sliced. The run is passed after.
+                val window = held.headWindow()
+                window.setLimit(window.position() + size)
+                return try {
+                    block(window)
+                } finally {
+                    consumeHead(size)
+                }
+            }
+        } else {
+            val chunk = chunks.first()
+            if (chunk.remaining() == size) {
+                popChunk()
+                totalAvailable -= size
+                return try {
+                    block(chunk)
+                } finally {
+                    freeConsumedChunk(chunk)
+                }
+            }
+            if (chunk.remaining() > size) {
+                val slice = windowSlice(chunk, 0, size)
+                chunk.position(chunk.position() + size)
+                totalAvailable -= size
+                return try {
+                    block(slice)
+                } finally {
+                    freeConsumedChunk(slice)
+                }
             }
         }
         // The copy is the block's alone and ends with it, so it is a raw pool buffer: no handle to allocate.

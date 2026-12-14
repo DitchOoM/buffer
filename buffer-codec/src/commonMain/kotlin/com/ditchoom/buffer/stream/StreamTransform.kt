@@ -47,7 +47,18 @@ interface SuspendingSegmentSink {
  * sink's single ingress. An extension, so no implementer can override it and no wrapper can forward it past its logic.
  */
 @OptIn(InternalBufferApi::class)
-fun SegmentSink.append(chunk: ReadBuffer) = append(byteSegmentsOfChunk(chunk))
+fun SegmentSink.append(chunk: ReadBuffer) {
+    if (this is ChunkLane) appendChunk(chunk) else append(byteSegmentsOfChunk(chunk))
+}
+
+/**
+ * A sink that holds a chunk as it is, without the handle: the same bytes the one-run [ByteSegments] of the chunk would
+ * add, in the same order. Only [DefaultStreamProcessor] with nothing in front of it is one; a class that wraps a sink
+ * is not, so it gets the segments and sees every byte.
+ */
+internal interface ChunkLane {
+    fun appendChunk(chunk: ReadBuffer)
+}
 
 /** [SegmentSink.append] of one chunk, for a [SuspendingSegmentSink]. */
 @OptIn(InternalBufferApi::class)
