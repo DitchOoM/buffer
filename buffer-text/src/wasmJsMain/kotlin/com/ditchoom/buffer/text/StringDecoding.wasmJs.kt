@@ -2,6 +2,7 @@
 
 package com.ditchoom.buffer.text
 
+import com.ditchoom.buffer.CharacterDecodingException
 import com.ditchoom.buffer.Charset
 import kotlin.js.ExperimentalWasmJsInterop
 
@@ -32,7 +33,7 @@ import kotlin.js.ExperimentalWasmJsInterop
             bytes[tailStart + j] = (v >>> (j << 3)) & 0xFF;
         }
     }
-    const decoder = new TextDecoder(encoding, { fatal: true });
+    const decoder = new TextDecoder(encoding, { fatal: true, ignoreBOM: true });
     return decoder.decode(bytes);
 }
 """,
@@ -42,6 +43,34 @@ private external fun decodeWithIntCallback(
     getInt: (Int) -> Int,
     encoding: JsString,
 ): JsString
+
+private const val ASCII_MAX = 0x7F
+private const val HEX_RADIX = 16
+
+private const val UTF16_BOM_UNSUPPORTED =
+    "Charset UTF16 (BOM detecting) is not supported in WasmJS; use UTF16BigEndian or UTF16LittleEndian"
+
+/**
+ * ISO-8859-1 (every byte is the code point of the same number) or US-ASCII (a byte above 0x7F is an error).
+ * WHATWG maps the labels "ascii" and "iso-8859-1" to windows-1252, which turns bytes 0x80..0x9F into characters
+ * ('\u20AC', ...) instead of U+0080..U+009F or an error, so these two are a byte-to-char map done here and
+ * TextDecoder is used only for the encodings it implements as named.
+ */
+private inline fun singleByteToString(
+    length: Int,
+    latin1: Boolean,
+    byteAt: (Int) -> Int,
+): String {
+    val chars = CharArray(length)
+    for (i in 0 until length) {
+        val b = byteAt(i)
+        if (!latin1 && b > ASCII_MAX) {
+            throw CharacterDecodingException("byte 0x${b.toString(HEX_RADIX)} at offset $i is not US-ASCII", i)
+        }
+        chars[i] = b.toChar()
+    }
+    return chars.concatToString()
+}
 
 internal actual fun decodeBytes(
     bytes: ByteArray,
@@ -56,10 +85,14 @@ internal actual fun decodeBytes(
         return bytes.decodeToString(startIndex, endIndex, throwOnInvalidSequence = true)
     }
 
+    if (charset == Charset.ASCII || charset == Charset.ISOLatin1) {
+        return singleByteToString(endIndex - startIndex, charset == Charset.ISOLatin1) { bytes[startIndex + it].toInt() and BYTE_MASK }
+    }
+
     val encoding =
         when (charset) {
             Charset.UTF8 -> "utf-8"
-            Charset.UTF16 -> "utf-16"
+            Charset.UTF16 -> throw UnsupportedOperationException(UTF16_BOM_UNSUPPORTED)
             Charset.UTF16BigEndian -> "utf-16be"
             Charset.UTF16LittleEndian -> "utf-16le"
             Charset.ASCII -> "ascii"
