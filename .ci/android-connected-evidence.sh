@@ -13,7 +13,13 @@ mkdir -p "$out"
 adb logcat -c || true
 adb logcat -v time -s TestRunner:I &
 progress=$!
-timeout -k 30 "${CONNECTED_TEST_BUDGET:-2100}" ./gradlew connectedAndroidTestCompatible -PdeviceApiLevel="$api"
+# The benchmark classes measure nothing on an emulator (androidx.benchmark.suppressErrors=EMULATOR) and their time is the
+# runner's noise: androidx.benchmark warms each one up until it converges, 6 s a test on a phone and 32-40 s a test on the
+# x86 runner (ChainTextAndroidBenchmark: 72 tests, 1851 s of the 2100 s), which took the lane past its job timeout. They
+# are compiled by the first step of this job and run on a phone (connectedBenchmarkAndroidTest).
+bench=com.ditchoom.buffer.AndroidBufferBenchmark,com.ditchoom.buffer.ChainTextAndroidBenchmark
+timeout -k 30 "${CONNECTED_TEST_BUDGET:-2100}" ./gradlew connectedAndroidTestCompatible -PdeviceApiLevel="$api" \
+  -Pandroid.testInstrumentationRunnerArguments.notClass="$bench"
 rc=$?
 kill "$progress" 2>/dev/null || true
 [ "$rc" -eq 0 ] && exit 0
