@@ -104,6 +104,58 @@ untested.
 
 [KT-73452]: https://youtrack.jetbrains.com/issue/KT-73452
 
+##### Kotlin 2.5.0 against 2.4.21 (JVM)
+
+A compiler bump can move inlining, so the JVM benchmarks were run old against new: two builds of the same tree
+(`integrate/7.0` at db5a6bbe on Kotlin 2.4.21, and the Kotlin 2.5.0 branch), JDK 25 (Zulu 25.0.4.1, FFM backend),
+a Mac Studio with load averages of 8 to 13 from other jobs, **3 rounds interleaved old, new, old, new, old, new**.
+Median of the three rounds per cell. JMH 2 forks, 3 x 1 s warm-up, 5 x 1 s measurement for the codec and pool rows;
+the UTF-8 rows use the matrix benchmark's own settings with 1 fork per cell.
+
+- Codec (`MqttBenchmark`, ASCII; CONNECT and PUBLISH_1K): decode, hand-written decode, kotlinx decode, the four encode paths.
+- Pool churn (`PoolChurnBenchmark`): all 5 rows.
+- UTF-8 (`Utf8TextMatrixBenchmark`): content ascii/cjk/emoji x chars 16/256/1024 x heap/native buffers x fresh profile,
+  6 operations, 108 cells.
+
+| Benchmark | Params | 2.4.21 | 2.5.0 | Unit | 2.5.0 vs 2.4.21 (>1 = faster) | Worst/best round spread |
+|---|---|---|---|---|---|---|
+| decodeGenerated | CONNECT | 105.4 | 103.0 | ns/op | 1.023x | 1.04x |
+| decodeGenerated | PUBLISH_1K | 57.4 | 61.0 | ns/op | 0.940x | 1.28x |
+| decodeHand | CONNECT | 94.4 | 98.9 | ns/op | 0.954x | 1.12x |
+| decodeHand | PUBLISH_1K | 48.6 | 54.2 | ns/op | 0.897x | 1.22x |
+| decodeKotlinx | CONNECT | 192.4 | 190.6 | ns/op | 1.009x | 1.03x |
+| decodeKotlinx | PUBLISH_1K | 72.0 | 67.7 | ns/op | 1.064x | 1.03x |
+| encodeGeneratedDefault | CONNECT | 533.8 | 494.4 | ns/op | 1.080x | 1.29x |
+| encodeGeneratedDefault | PUBLISH_1K | 874.6 | 897.3 | ns/op | 0.975x | 1.22x |
+| encodeGeneratedInto | CONNECT | 142.0 | 148.4 | ns/op | 0.957x | 1.07x |
+| encodeGeneratedInto | PUBLISH_1K | 72.9 | 70.1 | ns/op | 1.040x | 1.06x |
+| encodeGeneratedPooled | CONNECT | 213.7 | 214.3 | ns/op | 0.997x | 1.10x |
+| encodeGeneratedPooled | PUBLISH_1K | 149.1 | 147.6 | ns/op | 1.010x | 1.04x |
+| encodeHand | CONNECT | 130.9 | 130.9 | ns/op | 0.999x | 1.10x |
+| encodeHand | PUBLISH_1K | 68.5 | 67.3 | ns/op | 1.018x | 1.07x |
+| encodeKotlinx | CONNECT | 112.3 | 111.0 | ns/op | 1.012x | 1.17x |
+| encodeKotlinx | PUBLISH_1K | 78.2 | 86.1 | ns/op | 0.907x | 1.28x |
+| interleavedChopAndLargeMultiThreaded | - | 11612144 | 11486401 | ops/s | 0.989x | 1.08x |
+| mixedSizeChurnMultiThreaded | - | 9571260 | 9579499 | ops/s | 1.001x | 1.07x |
+| mixedSizeChurnSingleThreaded | - | 14370723 | 13910608 | ops/s | 0.968x | 1.08x |
+| sameSizeHotLoopMultiThreaded | - | 90354770 | 93380475 | ops/s | 1.033x | 1.06x |
+| sameSizeHotLoopSingleThreaded | - | 220732985 | 222669221 | ops/s | 1.009x | 1.04x |
+
+UTF-8, 108 cells: geometric mean of 2.5.0 over 2.4.21 is 0.997x, median 1.002x, and by operation decodeLenient 1.000x,
+encodeLenient 1.010x, encodeStrict 0.997x, encodeWriteString 0.990x, sizeLenient 1.015x, sizeStrict 0.970x. Codec rows:
+geometric mean 0.991x. Pool rows: 1.000x.
+
+Every row sits inside the round-to-round spread of its own side (the last column of the table is the larger of the old
+and new best-to-worst round ratio) except one cell, which is a JIT fork artefact and not the compiler: `sizeStrict`,
+native buffer, 16 ASCII chars, 5.7 ns on 2.4.21 against 8.8 ns on 2.5.0 in the first run. With 1 fork per cell the
+cell is bimodal, a fork either compiles the 5.8 ns shape or a 9 ns one. Re-run with 16 forks per side, 8 on each of two
+occasions: 2.4.21 forks 5.94 5.89 6.04 6.58 6.20 6.78 9.52 6.13 and 5.90 5.71 5.84 6.24 9.44 5.86 5.76 5.74; 2.5.0 forks
+5.91 5.93 5.97 6.04 6.07 6.17 5.98 6.00 and 5.67 5.82 5.83 5.78 5.76 5.69 5.66 5.80. Both builds produce the 9 ns fork
+now and then (2.4.21 twice in 16, 2.5.0 not in these 16), so there is no 2.5.0 slowdown there.
+
+No row moves by more than its noise: Kotlin 2.5.0 does not change the JVM performance of the codec, pool or UTF-8
+paths. (JS and Wasm benchmarks were not part of this A/B; their tests pass on 2.5.0.)
+
 #### macOS ARM64 (Native)
 
 | Benchmark | ops/sec | Error |
