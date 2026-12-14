@@ -132,6 +132,134 @@ untested.
 | mixedOperations | 64,152 | 119 |
 | sliceBuffer | 5,746 | 1,329 |
 
+## Text decode and encode: old vs new
+
+Old = `95b8dc6f` (integrate/7.0 before this change), new = this change. Old and new were interleaved round by round, 3 rounds,
+median of the rounds, ops/s (higher is better). The old decoders were not exact (a dropped BOM, substituted ill-formed input,
+windows-1252 for ISO-8859-1 / US-ASCII on JS), the new ones are exact against the conformance tables, so a row may differ for
+that reason. Nothing is slower outside the rounds' own spread.
+
+Apple and Linux: `./gradlew :buffer:<platform>BenchmarkConformanceBenchmark` (config `conformance`: 3 warm-ups, 5 iterations of
+500 ms, JVM `String.charAt` profile polluted first; Mac Studio macosArm64, alien linuxX64). Rows: `len` = readText(Lenient),
+`str` = readText(Strict), `strRead` = readString(length), `stream` = StreamingStringDecoder, `enc` = writeText; ASCII / Mixed /
+Cjk / Emoji at 16 / 1024 / 65536 chars.
+
+### Apple (macosArm64)
+
+The Apple UTF-8 decode no longer goes through Foundation / CoreFoundation, which is not exact (it drops a BOM, substitutes some
+ill-formed input) and needs a second pass to prove otherwise: a C pass in `simd.def` (`buf_utf8_decode_utf16`) decodes and
+validates RFC 3629 in one go, ASCII runs eight bytes a step. Windows under 48 bytes keep Kotlin's strict decoder. `enc` is
+unchanged code (noise).
+
+| row | old ops/s | new ops/s | new/old |
+|---|---:|---:|---:|
+| encAscii16 | 6.75M | 6.89M | 1.02x |
+| encAscii1k | 688.0k | 700.3k | 1.02x |
+| encAscii64k | 12.0k | 12.2k | 1.02x |
+| encCjk64k | 6.0k | 6.1k | 1.01x |
+| encEmoji64k | 9.4k | 9.2k | 0.98x |
+| encMixed16 | 6.61M | 6.81M | 1.03x |
+| encMixed1k | 514.5k | 521.4k | 1.01x |
+| encMixed64k | 8.6k | 8.4k | 0.98x |
+| lenAscii16 | 3.61M | 14.49M | 4.02x |
+| lenAscii1k | 1.31M | 3.45M | 2.64x |
+| lenAscii64k | 24.9k | 71.0k | 2.86x |
+| lenCjk16 | 3.19M | 8.71M | 2.73x |
+| lenCjk1k | 360.7k | 733.6k | 2.03x |
+| lenCjk64k | 6.5k | 11.5k | 1.77x |
+| lenEmoji16 | 3.27M | 11.70M | 3.58x |
+| lenEmoji1k | 521.3k | 1.22M | 2.34x |
+| lenEmoji64k | 9.7k | 16.4k | 1.69x |
+| lenMixed16 | 3.25M | 14.61M | 4.50x |
+| lenMixed1k | 397.6k | 2.39M | 6.02x |
+| lenMixed64k | 6.7k | 45.8k | 6.82x |
+| strAscii16 | 3.52M | 15.03M | 4.27x |
+| strAscii1k | 1.38M | 3.67M | 2.67x |
+| strAscii64k | 27.7k | 68.2k | 2.46x |
+| strCjk1k | 383.4k | 681.4k | 1.78x |
+| strCjk64k | 6.6k | 11.4k | 1.72x |
+| strEmoji1k | 532.2k | 1.22M | 2.30x |
+| strMixed16 | 3.30M | 14.32M | 4.34x |
+| strMixed1k | 399.4k | 2.19M | 5.48x |
+| strMixed64k | 6.5k | 46.2k | 7.10x |
+| strRead16 | 3.19M | 14.21M | 4.45x |
+| strRead1k | 364.0k | 2.36M | 6.49x |
+| strRead64k | 6.3k | 44.9k | 7.16x |
+| streamAscii16 | 8.44M | 25.37M | 3.01x |
+| streamAscii1k | 2.26M | 5.35M | 2.37x |
+| streamAscii64k | 55.1k | 97.2k | 1.76x |
+| streamCjk64k | 7.2k | 13.2k | 1.84x |
+| streamEmoji64k | 10.2k | 20.7k | 2.02x |
+| streamMixed16 | 6.52M | 25.03M | 3.84x |
+| streamMixed1k | 449.2k | 2.75M | 6.13x |
+| streamMixed64k | 7.3k | 48.2k | 6.63x |
+
+### Linux x64
+
+`writeString` / `writeText` of a string with an unpaired surrogate writes U+FFFD (simdutf's transcoder wrote nothing). Valid
+UTF-16 stays on the one-pass simdutf path; only a string simdutf refuses is repaired first, so the `enc` rows are unchanged
+(noise). The decode rows are unchanged code.
+
+| row | old ops/s | new ops/s | new/old |
+|---|---:|---:|---:|
+| encAscii16 | 21.50M | 21.90M | 1.02x |
+| encAscii1k | 930.9k | 953.4k | 1.02x |
+| encAscii64k | 14.5k | 14.5k | 0.99x |
+| encCjk64k | 5.2k | 5.3k | 1.02x |
+| encEmoji64k | 9.6k | 9.7k | 1.00x |
+| encMixed16 | 21.33M | 21.41M | 1.00x |
+| encMixed1k | 810.4k | 804.2k | 0.99x |
+| encMixed64k | 13.2k | 13.0k | 0.99x |
+| lenAscii16 | 25.70M | 25.25M | 0.98x |
+| lenAscii1k | 818.6k | 816.9k | 1.00x |
+| lenAscii64k | 13.5k | 13.6k | 1.01x |
+| lenCjk16 | 18.09M | 18.76M | 1.04x |
+| lenCjk1k | 517.5k | 521.6k | 1.01x |
+| lenCjk64k | 8.2k | 8.2k | 1.00x |
+| lenEmoji16 | 19.17M | 18.89M | 0.98x |
+| lenEmoji1k | 654.5k | 659.5k | 1.01x |
+| lenEmoji64k | 10.7k | 10.6k | 0.99x |
+| lenMixed16 | 23.81M | 23.91M | 1.00x |
+| lenMixed1k | 620.4k | 629.7k | 1.01x |
+| lenMixed64k | 8.8k | 9.4k | 1.07x |
+| strAscii16 | 24.34M | 25.14M | 1.03x |
+| strAscii1k | 794.5k | 856.3k | 1.08x |
+| strAscii64k | 13.5k | 13.6k | 1.01x |
+| strCjk1k | 514.6k | 525.5k | 1.02x |
+| strCjk64k | 8.1k | 8.4k | 1.03x |
+| strEmoji1k | 662.5k | 652.9k | 0.99x |
+| strMixed16 | 23.63M | 24.65M | 1.04x |
+| strMixed1k | 616.3k | 633.2k | 1.03x |
+| strMixed64k | 8.9k | 9.1k | 1.02x |
+| strRead16 | 27.94M | 28.74M | 1.03x |
+| strRead1k | 630.7k | 628.5k | 1.00x |
+| strRead64k | 8.8k | 9.0k | 1.02x |
+| streamAscii16 | 10.32M | 11.28M | 1.09x |
+| streamAscii1k | 7.43M | 7.80M | 1.05x |
+| streamAscii64k | 217.8k | 217.5k | 1.00x |
+| streamCjk64k | 22.8k | 22.7k | 1.00x |
+| streamEmoji64k | 22.2k | 22.2k | 1.00x |
+| streamMixed16 | 9.75M | 10.81M | 1.11x |
+| streamMixed1k | 1.96M | 1.99M | 1.02x |
+| streamMixed64k | 34.8k | 34.9k | 1.00x |
+
+### Kotlin/JS (Node)
+
+Non-UTF-8 reads in `buffer-text` (`readString(length, charset)`; there is no benchmark module there, so a throwaway
+`jsNodeTest` timing loop, 5 x 500 ms, median, 3 interleaved rounds, ASCII text). `latin1Read*` uses `Buffer.latin1Slice`
+(exact, native; `TextDecoder("iso-8859-1")` is windows-1252). `asciiRead*` is the strict UTF-8 decode with a length check
+(exact; `TextDecoder("ascii")` is windows-1252 and accepted bytes above 0x7F). Both reuse one cached decoder per encoding;
+a `by lazy` decoder was 5x slower than a nullable field on a 16-byte read, so none is used.
+
+| row | old ops/s | new ops/s | new/old |
+|---|---:|---:|---:|
+| latin1Read16 | 5.90M | 8.10M | 1.37x |
+| latin1Read1k | 5.29M | 7.00M | 1.32x |
+| latin1Read64k | 548.1k | 739.9k | 1.35x |
+| asciiRead16 | 6.01M | 9.22M | 1.53x |
+| asciiRead1k | 5.34M | 7.72M | 1.45x |
+| asciiRead64k | 571.5k | 591.4k | 1.03x |
+
 ## Deterministic Memory
 
 `BufferFactory.deterministic()` provides buffers with guaranteed cleanup (no GC reliance).

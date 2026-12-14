@@ -188,16 +188,9 @@ class NSDataBuffer(
     internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
-        val subdata =
-            data.subdataWithRange(
-                NSMakeRange(position.convert(), length.convert()),
-            )
-        val stringEncoding = NSUTF8StringEncoding
-        val string =
-            NSString.create(subdata, stringEncoding)?.toString()
-                ?: throw IllegalArgumentException("Failed to decode bytes as UTF-8")
+        val text = decodeUtf8Exact((bytePointer + position)!!, length)
         position += length
-        return string
+        return text
     }
 
     // endregion
@@ -420,16 +413,9 @@ internal class NSDataBufferSlice(
     internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
-        val subdata =
-            parent.data.subdataWithRange(
-                NSMakeRange((sliceOffset + position).convert(), length.convert()),
-            )
-        val stringEncoding = NSUTF8StringEncoding
-        val string =
-            NSString.create(subdata, stringEncoding)?.toString()
-                ?: throw IllegalArgumentException("Failed to decode bytes as UTF-8")
+        val text = decodeUtf8Exact((bytePointer + position)!!, length)
         position += length
-        return string
+        return text
     }
 
     override fun remaining(): Int = limit - position

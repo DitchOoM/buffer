@@ -235,21 +235,9 @@ class MutableDataBuffer private constructor(
     internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
-        if (!ownsData) {
-            val bytes = (bytePointer + position)!!.readBytes(length)
-            position += length
-            return bytes.decodeToString()
-        }
-        val subdata = data.subdataWithRange(NSMakeRange(position.convert(), length.convert()))
-        val stringEncoding = NSUTF8StringEncoding
-
-        @Suppress("CAST_NEVER_SUCCEEDS")
-        @OptIn(kotlinx.cinterop.BetaInteropApi::class)
-        val string =
-            NSString.create(subdata, stringEncoding) as String?
-                ?: throw CharacterCodingException("Malformed UTF-8 bytes")
+        val text = decodeUtf8Exact((bytePointer + position)!!, length)
         position += length
-        return string
+        return text
     }
 
     // endregion
@@ -430,27 +418,9 @@ class MutableDataBuffer private constructor(
                     "(limit=${limit()}, remaining=${remaining()})",
             )
         }
-        return try {
-            // Foundation decode straight from native memory — probe-verified to reject exactly
-            // the ill-formed vector set (typed CharacterCodingException, position unchanged).
-            policy.decoded(readUtf8String(length))
-        } catch (
-            @Suppress("SwallowedException") e: CharacterCodingException,
-        ) {
-            // Rare path: stage once for the reference decoder's canonical answer.
-            val bytes = copyToByteArray(length)
-            position(start)
-            when (policy) {
-                Utf8.Lenient -> {
-                    val value = Utf8TextDecoder.decodeSubstituting(bytes, 0, length)
-                    position(start + length)
-                    policy.decoded(value)
-                }
-                Utf8.Strict, Utf8.Checked ->
-                    policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
-                is CustomTextPolicy -> error("unreachable: handled by readText")
-            }
-        }
+        // One bulk copy out of native memory, then Kotlin's strict decoder: exact UTF-8 (a BOM and a literal U+FFFD are
+        // text), no per-character pass over the result. Ill-formed input is the rare path and takes the reference decoder.
+        return decodeUtf8Window((bytePointer + start)!!, length, policy) { position = start + length }
     }
 
     // endregion
@@ -807,26 +777,9 @@ class MutableDataBufferSlice(
     internal fun readUtf8String(length: Int): String {
         if (length == 0) return ""
         requireReadable(length)
-        val parentData = parent.data
-        if (!parent.ownsData) {
-            // External pointer: no NSData available, use byte decoding
-            val bytes = (bytePointer + position)!!.readBytes(length)
-            position += length
-            return bytes.decodeToString()
-        }
-        val subdata =
-            parentData.subdataWithRange(
-                NSMakeRange((sliceOffset + position).convert(), length.convert()),
-            )
-        val stringEncoding = NSUTF8StringEncoding
-
-        @Suppress("CAST_NEVER_SUCCEEDS")
-        @OptIn(kotlinx.cinterop.BetaInteropApi::class)
-        val string =
-            NSString.create(subdata, stringEncoding) as String?
-                ?: throw CharacterCodingException("Malformed UTF-8 bytes")
+        val text = decodeUtf8Exact((bytePointer + position)!!, length)
         position += length
-        return string
+        return text
     }
 
     override fun limit(): Int = limit
@@ -1000,27 +953,9 @@ class MutableDataBufferSlice(
                     "(limit=${limit()}, remaining=${remaining()})",
             )
         }
-        return try {
-            // Foundation decode straight from native memory — probe-verified to reject exactly
-            // the ill-formed vector set (typed CharacterCodingException, position unchanged).
-            policy.decoded(readUtf8String(length))
-        } catch (
-            @Suppress("SwallowedException") e: CharacterCodingException,
-        ) {
-            // Rare path: stage once for the reference decoder's canonical answer.
-            val bytes = copyToByteArray(length)
-            position(start)
-            when (policy) {
-                Utf8.Lenient -> {
-                    val value = Utf8TextDecoder.decodeSubstituting(bytes, 0, length)
-                    position(start + length)
-                    policy.decoded(value)
-                }
-                Utf8.Strict, Utf8.Checked ->
-                    policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
-                is CustomTextPolicy -> error("unreachable: handled by readText")
-            }
-        }
+        // One bulk copy out of native memory, then Kotlin's strict decoder: exact UTF-8 (a BOM and a literal U+FFFD are
+        // text), no per-character pass over the result. Ill-formed input is the rare path and takes the reference decoder.
+        return decodeUtf8Window((bytePointer + start)!!, length, policy) { position = start + length }
     }
 
     fun close() = Unit
