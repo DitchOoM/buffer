@@ -48,9 +48,13 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  *
  * ## Sizes
  *
- * A request of at most one run gets a run (capacity 64 KiB, which is above the 2 KiB floor by construction). A
- * larger request gets a standalone native buffer from the slab factory, which goes straight back to it on release
- * and is not pooled: the io pool is for reads and writes of one run.
+ * The public acquire serves the smallest class that holds the request, never less than the 2 KiB floor: up to 4 KiB
+ * from the 4 KiB class, up to 16 KiB from the 16 KiB class (the 256 B and 1 KiB classes are below the floor, so only
+ * [takeSmall] reaches them), up to one run (64 KiB) a run, and up to 128 KiB the class above a run. Five idle
+ * connection buffers of 2 KiB cost 20 KiB, not 320 KiB. Only a request past 128 KiB is a standalone native buffer,
+ * which goes straight back to the factory on release and is not pooled. The classes are not announced to a [SlabHook]:
+ * a transport sees them as foreign memory, and only a full run is a registered slab run. A [ChainedWriteBuffer] takes
+ * its links as runs ([takeRun]), whatever the size it asks for.
  *
  * ## Small runs
  *
@@ -98,6 +102,29 @@ internal class IoBufferPool(
                 smallRunSizes = IntArray(0),
                 slabAlign = SMALL_ALIGN,
                 hooked = false,
+            )
+        }
+
+    /**
+     * The class above one run: a read wants more than 64 KiB (an adaptive read grows to 128 KiB), and a standalone buffer
+     * that goes straight back to the factory on release is a fresh allocation for every such read. One class of 128 KiB
+     * runs, 8 to a 1 MiB slab, made by this same class; not announced to a [SlabHook], trimmed with the pool.
+     */
+    private val larges: Array<IoBufferPool> =
+        if (smallRunSizes.isEmpty() || runSize != RUN_SIZE) {
+            emptyArray()
+        } else {
+            arrayOf(
+                IoBufferPool(
+                    runSize = LARGE_RUN_SIZE,
+                    runsPerSlab = LARGE_RUNS_PER_SLAB,
+                    idleCapRuns = LARGE_IDLE_CAP_RUNS,
+                    slabFactory = slabFactory,
+                    stripes = 1,
+                    stripeHint = stripeHint,
+                    smallRunSizes = IntArray(0),
+                    hooked = false,
+                ),
             )
         }
 
@@ -153,8 +180,22 @@ internal class IoBufferPool(
         return buffer
     }
 
-    /** A run (or a standalone native buffer above one run) with no wrapper, returned with [release] exactly once. */
+    /**
+     * What [acquire] and [acquireRaw] hand out, with no wrapper, returned with [release] exactly once: the smallest class
+     * that holds the request (never less than the 2 KiB floor, so 4 KiB or 16 KiB below a run), a run, or the class above
+     * one run up to 128 KiB. Only a request past all of them is a standalone native buffer.
+     */
     internal fun takeUnwrapped(minSize: Int): PlatformBuffer {
+        if (smalls.isNotEmpty()) {
+            val want = maxOf(minSize, MIN_ALLOCATION)
+            for (small in smalls) if (want <= small.runSize && small.runSize < runSize) return small.takeRun(want)
+            if (minSize > runSize) for (large in larges) if (minSize <= large.runSize) return large.takeRun(minSize)
+        }
+        return takeRun(minSize)
+    }
+
+    /** A run of exactly this pool's size (or a standalone native buffer above one run): what a chain's links are made of. */
+    internal fun takeRun(minSize: Int): PlatformBuffer {
         if (minSize > runSize) {
             misses.fetchAndAdd(1L)
             return allocateOrReclaim { slabFactory.allocate(minSize.bytes) }
@@ -178,7 +219,7 @@ internal class IoBufferPool(
      * [size] is past the largest class. Returned with [release], like any run of this pool.
      */
     internal fun takeSmall(size: Int): PlatformBuffer? {
-        for (small in smalls) if (size <= small.runSize) return small.takeUnwrapped(size)
+        for (small in smalls) if (size <= small.runSize) return small.takeRun(size)
         return null
     }
 
@@ -269,7 +310,7 @@ internal class IoBufferPool(
     private fun giveBack(buffer: PlatformBuffer) {
         if (buffer is IoRun && buffer.pool !== this) {
             val owner = buffer.pool
-            if (smalls.any { it === owner }) {
+            if (smalls.any { it === owner } || larges.any { it === owner }) {
                 owner.giveBack(buffer)
                 return
             }
@@ -373,6 +414,7 @@ internal class IoBufferPool(
 
     override fun trim(keep: ByteCount) {
         for (small in smalls) small.trimTo(0L)
+        for (large in larges) large.trimTo(0L)
         trimTo(keep.inWholeBytes)
     }
 
@@ -547,6 +589,11 @@ internal class IoBufferPool(
         const val SMALL_RUNS_PER_SLAB: Int = 16
         private const val SMALL_IDLE_CAP_BYTES: Int = 1024 * 1024
         private const val SMALL_ALIGN: Long = 64L
+
+        /** The class above one run: 128 KiB runs, 8 to a slab, at most 16 idle (2 MiB). */
+        const val LARGE_RUN_SIZE: Int = 128 * 1024
+        private const val LARGE_RUNS_PER_SLAB: Int = 8
+        private const val LARGE_IDLE_CAP_RUNS: Int = 16
         private const val RUN_BITS = 4
         private const val RUN_MASK = (1 shl RUN_BITS) - 1
         private const val INITIAL_TABLE = 16
