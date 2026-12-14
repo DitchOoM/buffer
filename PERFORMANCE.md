@@ -268,6 +268,38 @@ Rejected, with numbers:
 - Compaction into heap buffers: 4 KiB went 103 -> 444 ns and allocated per value, which broke the 0-alloc gates.
 - Compaction below 16 KiB: 16 KiB held rows 2.2x slower (316.8 vs 142.3 send-at-once) for a copy that saves 48 KiB; 4 KiB is the chosen threshold.
 
+## Cheap `ByteSegments` handles, the floor, and the packed handle that was rejected (2026-12-14)
+
+alien, JDK 21, pinned cores, `-f 3 -wi 3 -i 5 -prof gc`, rounds interleaved with the order rotated. Old = f09b3264 (B2).
+
+**What changed.** A handle's links are parked on its slot when it closes (up to four, a plain array only the slot holder
+touches), so the next value made from that slot takes them with no stack pop; a free slot goes to one of four per-stripe
+cells (an exchange to take, a CAS to give) before the global stack. `SegTable` is a class (the library has one,
+`SharedSegmentTable`); a model-checked test makes its own, because Lincheck rewinds plain fields but not atomics and a table
+that outlives a run reached the next one half rewound. A use that a close from another thread overtook is refused with
+`SegmentsGone` (the generation is read before and after the write; before, the write threw `BufferOverflowException` on a
+returned buffer, which `EncodedOwnershipLincheckTest` caught: red on f09b3264, green on 95b8dc6f).
+
+**The floor.** An MQTT QoS 0 PUBLISH, 64 B / 512 B payload, encoded into a run already in hand (no handle, no table, no seal):
+38.9 / 42.8 ns, 0 B. A handle per message costs about 45 ns over that (3 locked operations are 16.5 ns of it, measured; the rest is
+the slot and link bookkeeping). 100 messages appended into one chain and sealed once cost 34.8 / 37.7 ns per message
+(`SmallFloorBenchmark.appendOnceExact`): one handle for a burst costs nothing per message. That is the small-message path:
+exact-size messages appended into one chain, one seal per flush.
+
+| per message, 64 B / 512 B | ns | B/op |
+|---|---|---|
+| floor: encode into a run in hand | 38.9 / 42.8 | 0 |
+| 100 messages into one bare run | 39.4 / 42.3 | 0 |
+| 100 exact-size messages, one chain, ONE seal | 34.8 / 37.7 | 0 |
+| exact size, seal each | 84.0 / 92.7 | 0 |
+| reserve + settle, seal each (a send today) | 91.4 / 96.4 | 0 |
+| reserve + settle x100, one seal | 263 / 322 | 0 (a run per hole: not the shape to use) |
+
+**Rejected: a packed single-run handle** (the run's link, offset and length in the handle's own bits, no slot). Link pop, a
+generation CAS for stale-use detection and the link push are the same 3 locked operations, about 16.5 ns, so the best case is
+41 (floor) + 9 (chain) + 16.5 = about 67 ns against about 84 now, at most 17 ns, and every table operation (`size`, `runView`,
+`share`, `giveAway`, `close`, the run slices) would branch on a tag. The B1 47-51 ns had no stale-use detection at all. Not built.
+
 ## Running Benchmarks
 
 ### kotlinx-benchmark (JVM, JS, WasmJS, Native)
