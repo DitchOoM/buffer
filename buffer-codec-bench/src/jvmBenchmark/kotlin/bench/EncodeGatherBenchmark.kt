@@ -71,7 +71,10 @@ class OwnedText(
 ) : Codec<Unit> {
     override val wireSize: WireSize = WireSize.exact(text.length.bytes)
 
-    override fun wireSize(value: Unit): WireSize = wireSize
+    override fun wireSize(
+        value: Unit,
+        context: EncodeContext,
+    ): WireSize = wireSize
 
     override fun encode(
         buffer: WriteBuffer,
