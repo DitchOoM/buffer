@@ -1,3 +1,4 @@
+@file:Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops a counter's previous value on purpose
 @file:OptIn(SlabHookApi::class)
 
 package com.ditchoom.buffer.pool
@@ -176,7 +177,9 @@ internal class IoBufferPool(
     @RawPoolApi
     override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
         val buffer = takeUnwrapped(minSize.toIntOrThrow())
-        if (rawPoolChecks) rawOut.fetchAndAdd(1)
+        if (rawPoolChecks) {
+            val _ = rawOut.fetchAndAdd(1)
+        }
         return buffer
     }
 
@@ -197,7 +200,7 @@ internal class IoBufferPool(
     /** A run of exactly this pool's size (or a standalone native buffer above one run): what a chain's links are made of. */
     internal fun takeRun(minSize: Int): PlatformBuffer {
         if (minSize > runSize) {
-            misses.fetchAndAdd(1L)
+            val _ = misses.fetchAndAdd(1L)
             return allocateOrReclaim { slabFactory.allocate(minSize.bytes) }
         }
         val home = homeStripe()
@@ -206,7 +209,7 @@ internal class IoBufferPool(
             if (run != null) {
                 run
             } else {
-                misses.fetchAndAdd(1L)
+                val _ = misses.fetchAndAdd(1L)
                 birthSlab(home)
             }
         if (rawPoolChecks) check(taken.out.compareAndSet(0, 1)) { "io run handed out while still out" }
@@ -252,7 +255,7 @@ internal class IoBufferPool(
         while (true) {
             val run = popStripe(stripe)
             if (run != null) {
-                hitCounts.fetchAndAddAt(home * STRIDE, 1L)
+                val _ = hitCounts.fetchAndAddAt(home * STRIDE, 1L)
                 return run
             }
             if (++tried > stripeMask) return null
@@ -269,7 +272,7 @@ internal class IoBufferPool(
             // A top whose slab is gone means the head already moved: the CAS below would fail, so look again.
             val run = runAt(top) ?: continue
             if (heads.compareAndSetAt(at, seen, packHead(stampOf(seen) + 1, run.next))) {
-                idles.fetchAndAddAt(at, -1)
+                val _ = idles.fetchAndAddAt(at, -1)
                 return run
             }
         }
@@ -300,7 +303,7 @@ internal class IoBufferPool(
         if (rawPoolChecks) {
             if (buffer is IoRun && buffer.pool === this && buffer.out.load() == 0) throw RawReleaseException.AlreadyCached()
             if (rawOut.fetchAndAdd(-1) <= 0) {
-                rawOut.fetchAndAdd(1)
+                val _ = rawOut.fetchAndAdd(1)
                 throw RawReleaseException.MoreReleasesThanAcquires()
             }
         }
@@ -358,7 +361,7 @@ internal class IoBufferPool(
         if (watchMemoryPressure) startMemoryPressureTrimming()
         // The hook hears of the slab before any of its runs is visible.
         if (hooked) hook.load()?.let { announce(slab, it) }
-        idles.fetchAndAddAt(home * STRIDE, runsPerSlab - 1)
+        val _ = idles.fetchAndAddAt(home * STRIDE, runsPerSlab - 1)
         for (k in runsPerSlab - 1 downTo 1) push(home, slab.runs[k])
         return slab.runs[0]
     }
@@ -456,7 +459,7 @@ internal class IoBufferPool(
             if (counts[index] == runsPerSlab && slab.state.compareAndSet(LIVE, RETIRING)) {
                 (retiring ?: ArrayList<IoSlab>().also { retiring = it }).add(slab)
                 idleBytes -= slabSize
-                liveRuns.fetchAndAdd(-runsPerSlab)
+                val _ = liveRuns.fetchAndAdd(-runsPerSlab)
             }
         }
         onTrimDecided?.invoke()
@@ -467,7 +470,11 @@ internal class IoBufferPool(
             while (id != NO_RUN) {
                 val run = runAt(id)!!
                 val next = run.next
-                if (run.slab.state.load() == LIVE) push(stripe, run) else idles.fetchAndAddAt(stripe * STRIDE, -1)
+                if (run.slab.state.load() == LIVE) {
+                    push(stripe, run)
+                } else {
+                    val _ = idles.fetchAndAddAt(stripe * STRIDE, -1)
+                }
                 id = next
             }
         }
@@ -514,7 +521,8 @@ internal class IoBufferPool(
         for (slab in table.load()) {
             if (slab == null) continue
             if (slab.state.load() == RETIRING) free(slab)
-            slab.announcedTo.compareAndSet(old, null)
+            // Another thread clearing the announcement first is fine: it is cleared either way.
+            val _ = slab.announcedTo.compareAndSet(old, null)
         }
     }
 

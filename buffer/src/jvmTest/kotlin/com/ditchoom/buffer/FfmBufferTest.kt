@@ -4,6 +4,7 @@ import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.withBuffer
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
 import kotlin.test.Test

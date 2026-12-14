@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
+
 package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.ByteSegments
@@ -39,7 +41,7 @@ class ByteSegmentsCrossThreadTests {
         buffer.resetForRead()
         val handle = SegmentTable.begin()
         val slot = SegmentTable.slotOf(handle)
-        slot.run(slot.link(buffer, RunKind.Foreign(ForeignRelease { releases.fetchAndAdd(1) })), 0, length)
+        slot.run(slot.link(buffer, RunKind.Foreign(ForeignRelease { val _ = releases.fetchAndAdd(1) })), 0, length)
         return byteSegmentsOf(handle)
     }
 
@@ -128,7 +130,7 @@ class ByteSegmentsCrossThreadTests {
         val buffer = TouchedBuffer(inner) { segments!!.close() }
         val handle = SegmentTable.begin()
         val slot = SegmentTable.slotOf(handle)
-        slot.run(slot.link(buffer, RunKind.Foreign(ForeignRelease { releases.fetchAndAdd(1) })), 0, 8)
+        slot.run(slot.link(buffer, RunKind.Foreign(ForeignRelease { val _ = releases.fetchAndAdd(1) })), 0, 8)
         segments = byteSegmentsOf(handle)
         // The close lands between the check that the handle is open and the write that re-points the run.
         assertFailsWith<SegmentsGone> { segments.forEachRun { } }
@@ -208,7 +210,9 @@ class ByteSegmentsCrossThreadTests {
                             repeat(ROUNDS) { round ->
                                 val length = 2 + (worker + round) % 6
                                 val value = open(length, releases)
-                                if (value.sum() != length * (length - 1) / 2) mismatches.fetchAndAdd(1)
+                                if (value.sum() != length * (length - 1) / 2) {
+                                    val _ = mismatches.fetchAndAdd(1)
+                                }
                                 value.close()
                                 // A stale handle never reads, and its close never ends the value that took its slot.
                                 assertFailsWith<SegmentsGone> { value.size }

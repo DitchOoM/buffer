@@ -1,3 +1,4 @@
+@file:Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops a counter's previous value on purpose
 @file:OptIn(InternalBufferApi::class, ExperimentalAtomicApi::class)
 
 package com.ditchoom.buffer.pool
@@ -488,7 +489,7 @@ internal open class SegTable {
             val link = links.get(id)
             // A run lent in place left its limit short; a slice of it needs the whole link. Only this handle holds it yet.
             if (link.refs.load() == 1) link.buffer.setLimit(link.cap)
-            link.refs.fetchAndAdd(1)
+            val _ = link.refs.fetchAndAdd(1)
             if (target.linkCount == target.linkIds.size) target.linkIds = target.linkIds.copyOf(target.linkCount * 2)
             target.linkIds[target.linkCount++] = id
         }
@@ -563,7 +564,7 @@ internal open class SegTable {
         // A run lent in place left its limit short; a slice needs the whole link (only this handle holds it if refs is 1).
         if (link.refs.load() == 1) buffer.setLimit(link.cap)
         val inner = buffer.slice(slot.runStart[run] + from, length) as PlatformBuffer
-        link.refs.fetchAndAdd(1)
+        val _ = link.refs.fetchAndAdd(1)
         return if (buffer.isPooledChunk()) PooledRunSlice(inner, id, this) else RunSlice(inner, id, this)
     }
 
