@@ -74,7 +74,7 @@ fun foreignByteSegments(
     val handle = SegmentTable.begin()
     val slot = SegmentTable.slotOf(handle)
     val kind = RunKind.Foreign(ForeignRelease(release))
-    for (buffer in runs) slot.run(slot.link(buffer, kind), buffer.position(), buffer.limit())
+    for (buffer in runs) slot.run(slot.addLink(buffer, kind), buffer.position(), buffer.limit())
     return byteSegmentsOf(handle)
 }
 
@@ -88,7 +88,7 @@ fun foreignByteSegments(
 fun byteSegmentsOfChunk(chunk: ReadBuffer): ByteSegments {
     val handle = SegmentTable.begin()
     val slot = SegmentTable.slotOf(handle)
-    slot.run(slot.link(chunk, DropReference), chunk.position(), chunk.limit())
+    slot.run(slot.addLink(chunk, DropReference), chunk.position(), chunk.limit())
     return byteSegmentsOf(handle)
 }
 

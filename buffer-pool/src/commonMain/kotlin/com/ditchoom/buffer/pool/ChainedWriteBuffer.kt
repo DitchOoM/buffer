@@ -236,11 +236,10 @@ class ChainedWriteBuffer(
             return -written.toLong()
         }
         if (segments > 0) segEnd[segments - 1] = pos
-        val handle = SegmentTable.begin()
-        val slot = SegmentTable.slotOf(handle)
+        val slot = SegmentTable.beginSlot()
         if (shouldCompact(written) && compactInto(slot, written)) {
             release()
-            return handle
+            return SegmentTable.handleOf(slot)
         }
         for (i in links.indices) {
             val link = links[i]
@@ -254,12 +253,12 @@ class ChainedWriteBuffer(
         var k = nextNonEmpty(0)
         while (k < segments) {
             val runEnd = runEndFrom(k)
-            slot.run(slot.linkIds[segLink[k]], segStart[k], segEnd[runEnd - 1])
+            slot.run(slot.linkObjs[segLink[k]]!!, segStart[k], segEnd[runEnd - 1])
             k = nextNonEmpty(runEnd)
         }
         links.clear() // the runs have moved: the chain no longer holds them
         clearState()
-        return handle
+        return SegmentTable.handleOf(slot)
     }
 
     // Worth a copy when the value is small, every run is this chain's own, and the pool has a class that is a good deal
@@ -291,7 +290,7 @@ class ChainedWriteBuffer(
             k = nextNonEmpty(k + 1)
         }
         copy.setLimit(copy.capacity) // a link is held whole; the run is its first [written] bytes
-        slot.run(slot.link(copy, pooledKind), 0, written)
+        slot.run(slot.addLink(copy, pooledKind), 0, written)
         return true
     }
 

@@ -169,11 +169,13 @@ internal class FreeList<T : FreeNode>(
     private val chunkBits: Int,
     private val make: (Int) -> T,
 ) {
-    private val chunks = AtomicReference<Array<Array<Any?>>>(emptyArray())
+    // One flat table, replaced (never edited) when it grows: a lookup is one volatile load of the table and one index, where
+    // chunks of chunks cost a second dependent load on every handle use.
+    private val table = AtomicReference<Array<Any?>>(emptyArray())
     private val head = AtomicLong(pack(0, NIL))
 
     @Suppress("UNCHECKED_CAST")
-    fun get(index: Int): T = chunks.load()[index ushr chunkBits][index and ((1 shl chunkBits) - 1)] as T
+    fun get(index: Int): T = table.load()[index] as T
 
     /** A node nobody else holds. Grows the table, a chunk at a time, only when every node is out. */
     fun pop(): T {
@@ -199,17 +201,17 @@ internal class FreeList<T : FreeNode>(
 
     @Suppress("UNCHECKED_CAST")
     private fun grow() {
-        val seen = chunks.load()
+        val seen = table.load()
         val size = 1 shl chunkBits
-        val base = seen.size shl chunkBits
-        val chunk = arrayOfNulls<Any?>(size)
-        for (k in 0 until size) chunk[k] = make(base + k)
-        val grown = Array(seen.size + 1) { if (it < seen.size) seen[it] else chunk }
-        if (!chunks.compareAndSet(seen, grown)) return // another thread grew first: take its nodes
-        for (k in size - 1 downTo 0) push(chunk[k] as T)
+        val base = seen.size
+        val grown = arrayOfNulls<Any?>(base + size)
+        seen.copyInto(grown)
+        for (k in 0 until size) grown[base + k] = make(base + k)
+        if (!table.compareAndSet(seen, grown)) return // another thread grew first: take its nodes
+        for (k in size - 1 downTo 0) push(grown[base + k] as T)
     }
 
-    fun capacity(): Int = chunks.load().size shl chunkBits
+    fun capacity(): Int = table.load().size
 
     /** Nodes in the free stack, walked from the head. */
     fun freeCount(): Int {
@@ -271,6 +273,9 @@ internal class SegSlot(
     var runCount = 0
     var linkIds = IntArray(INITIAL)
 
+    /** The links [linkIds] names, in the same order, so a read or a close reaches a link without a table lookup. */
+    var linkObjs = arrayOfNulls<SegLink>(INITIAL)
+
     /**
      * Links this slot keeps for its next value: a link whose last reference dropped while this slot was closing goes here
      * instead of to the shared free stack, and [link] takes from here first. Touched only by whoever holds the slot (its
@@ -281,6 +286,7 @@ internal class SegSlot(
     private val spares = arrayOfNulls<SegLink>(MAX_SPARES)
     private var spareCount = 0
     var runLink = IntArray(INITIAL)
+    var runLinkObj = arrayOfNulls<SegLink>(INITIAL)
     var runStart = IntArray(INITIAL)
     var runEnd = IntArray(INITIAL)
 
@@ -288,14 +294,30 @@ internal class SegSlot(
     fun link(
         buffer: ReadBuffer,
         kind: RunKind,
-    ): Int {
+    ): Int = addLink(buffer, kind).index
+
+    /** [link], returning the link itself. */
+    fun addLink(
+        buffer: ReadBuffer,
+        kind: RunKind,
+    ): SegLink {
         val link = if (spareCount > 0) spares[--spareCount]!! else table.links.pop()
         link.buffer = buffer
         link.kind = kind
         link.cap = buffer.limit()
-        if (linkCount == linkIds.size) linkIds = linkIds.copyOf(linkCount * 2)
-        linkIds[linkCount++] = link.index
-        return link.index
+        appendLink(link)
+        return link
+    }
+
+    /** Lists [link] as one this handle holds. */
+    fun appendLink(link: SegLink) {
+        if (linkCount == linkIds.size) {
+            linkIds = linkIds.copyOf(linkCount * 2)
+            linkObjs = linkObjs.copyOf(linkCount * 2)
+        }
+        linkIds[linkCount] = link.index
+        linkObjs[linkCount] = link
+        linkCount++
     }
 
     /** Adds the bytes `[start, end)` of link [id] as the next run. Empty runs are not kept. */
@@ -303,15 +325,24 @@ internal class SegSlot(
         id: Int,
         start: Int,
         end: Int,
+    ) = run(table.links.get(id), start, end)
+
+    /** [run] by link object, which is what a reader then uses without a lookup. */
+    fun run(
+        link: SegLink,
+        start: Int,
+        end: Int,
     ) {
         if (end == start) return
         if (runCount == runLink.size) {
             val grown = runCount * 2
             runLink = runLink.copyOf(grown)
+            runLinkObj = runLinkObj.copyOf(grown)
             runStart = runStart.copyOf(grown)
             runEnd = runEnd.copyOf(grown)
         }
-        runLink[runCount] = id
+        runLink[runCount] = link.index
+        runLinkObj[runCount] = link
         runStart[runCount] = start
         runEnd[runCount] = end
         runCount++
@@ -397,12 +428,16 @@ internal open class SegTable {
     }
 
     /** Opens an empty handle for a builder to fill: [SegSlot.link] and [SegSlot.run], then it is a [ByteSegments]. */
-    fun begin(): Long {
+    fun begin(): Long = handleOf(beginSlot())
+
+    /** [begin], returning the slot (its [handleOf] is the handle), so a builder does not look the slot up again. */
+    fun beginSlot(): SegSlot {
         val slot = takeSlot()
         slot.reset()
-        val generation = slot.state.load()
-        return (slot.index.toLong() shl GENERATION_BITS) or generation
+        return slot
     }
+
+    fun handleOf(slot: SegSlot): Long = (slot.index.toLong() shl GENERATION_BITS) or slot.state.load()
 
     fun slotOf(handle: Long): SegSlot = slots.get((handle ushr GENERATION_BITS).toInt())
 
@@ -426,7 +461,7 @@ internal open class SegTable {
     fun retainedBytes(handle: Long): Long {
         val slot = live(handle)
         var total = 0L
-        for (i in 0 until slot.linkCount) total += links.get(slot.linkIds[i]).cap
+        for (i in 0 until slot.linkCount) total += slot.linkObjs[i]!!.cap
         return total
     }
 
@@ -446,7 +481,7 @@ internal open class SegTable {
     ): ReadBuffer {
         val slot = live(handle)
         val open = openState(handle)
-        val link = links.get(slot.runLink[run])
+        val link = slot.runLinkObj[run]!!
         val start = slot.runStart[run]
         val end = slot.runEnd[run]
         val buffer = link.buffer
@@ -476,7 +511,7 @@ internal open class SegTable {
         run: Int,
     ): IoRun? {
         val slot = live(handle)
-        val link = links.get(slot.runLink[run])
+        val link = slot.runLinkObj[run]!!
         return if (link.kind is RunKind.Pooled) (link.buffer as? IoRun)?.takeIf { it.pool.hooked } else null
     }
 
@@ -485,15 +520,13 @@ internal open class SegTable {
         val copy = begin()
         val target = slotOf(copy)
         for (i in 0 until source.linkCount) {
-            val id = source.linkIds[i]
-            val link = links.get(id)
+            val link = source.linkObjs[i]!!
             // A run lent in place left its limit short; a slice of it needs the whole link. Only this handle holds it yet.
             if (link.refs.load() == 1) link.buffer.setLimit(link.cap)
             val _ = link.refs.fetchAndAdd(1)
-            if (target.linkCount == target.linkIds.size) target.linkIds = target.linkIds.copyOf(target.linkCount * 2)
-            target.linkIds[target.linkCount++] = id
+            target.appendLink(link)
         }
-        for (i in 0 until source.runCount) target.run(source.runLink[i], source.runStart[i], source.runEnd[i])
+        for (i in 0 until source.runCount) target.run(source.runLinkObj[i]!!, source.runStart[i], source.runEnd[i])
         if (slotState(source) != openState(handle)) {
             // Closed under us (a misuse: two threads on one handle). Undo and refuse.
             close(copy)
@@ -518,7 +551,8 @@ internal open class SegTable {
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
-        for (i in 0 until count) if (ids[i] != RELEASED) releaseLink(slot, ids[i])
+        val objs = slot.linkObjs
+        for (i in 0 until count) if (ids[i] != RELEASED) releaseLink(slot, objs[i]!!)
         freeSlot(slot)
     }
 
@@ -541,7 +575,7 @@ internal open class SegTable {
         for (i in 0 until slot.linkCount) {
             if (slot.linkIds[i] == id) {
                 slot.linkIds[i] = RELEASED
-                releaseLink(slot, id)
+                releaseLink(slot, slot.linkObjs[i]!!)
                 return
             }
         }
@@ -559,7 +593,7 @@ internal open class SegTable {
     ): PlatformBuffer {
         val slot = live(handle)
         val id = slot.runLink[run]
-        val link = links.get(id)
+        val link = slot.runLinkObj[run]!!
         val buffer = link.buffer
         // A run lent in place left its limit short; a slice needs the whole link (only this handle holds it if refs is 1).
         if (link.refs.load() == 1) buffer.setLimit(link.cap)
@@ -569,7 +603,7 @@ internal open class SegTable {
     }
 
     /** Drops one reference of link [id], which a [RunSlice] held. */
-    fun dropRetained(id: Int) = releaseLink(null, id)
+    fun dropRetained(id: Int) = releaseLink(null, links.get(id))
 
     /**
      * Drops one reference of link [id]; the last one frees it: kept by [closing] (a slot the caller holds, so a plain
@@ -577,9 +611,8 @@ internal open class SegTable {
      */
     private fun releaseLink(
         closing: SegSlot?,
-        id: Int,
+        link: SegLink,
     ) {
-        val link = links.get(id)
         // A link this handle alone holds (the usual one) has no other holder to race: no write, and it stays at one.
         if (link.refs.load() != 1) {
             if (link.refs.fetchAndAdd(-1) != 1) return // another handle still holds it
