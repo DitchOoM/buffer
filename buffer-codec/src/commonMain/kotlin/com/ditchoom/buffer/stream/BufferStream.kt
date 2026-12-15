@@ -783,19 +783,6 @@ internal class DefaultStreamProcessor(
         )
     }
 
-    /**
-     * Reads a buffer of exactly [size] bytes.
-     *
-     * The returned buffer has [ReadBuffer.remaining] == [size] and is ready to read
-     * from its current position. **Do not assume position is 0** — the buffer may be
-     * a view/slice of a larger chunk where position > 0 is correct.
-     *
-     * Returns the chunk directly when data fits exactly, or a slice when contiguous.
-     * Copies when data spans multiple chunks.
-     *
-     * The returned buffer is not released back to the pool. For proper pool recycling,
-     * prefer [readBufferScoped].
-     */
     override fun readSegments(size: Int): ByteSegments {
         require(size >= 0) { "size must be non-negative: $size" }
         require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
@@ -825,6 +812,19 @@ internal class DefaultStreamProcessor(
         return byteSegmentsOf(target)
     }
 
+    /**
+     * Reads a buffer of exactly [size] bytes.
+     *
+     * The returned buffer has [ReadBuffer.remaining] == [size] and is ready to read
+     * from its current position. **Do not assume position is 0** — the buffer may be
+     * a view/slice of a larger chunk where position > 0 is correct.
+     *
+     * Returns the chunk directly when data fits exactly, or a slice when contiguous.
+     * Copies when data spans multiple chunks.
+     *
+     * The returned buffer is not released back to the pool. For proper pool recycling,
+     * prefer [readBufferScoped].
+     */
     override fun readBuffer(size: Int): ReadBuffer {
         require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
         require(chunks.isNotEmpty() || held.count != 0 || size == 0) { "No chunks available" }

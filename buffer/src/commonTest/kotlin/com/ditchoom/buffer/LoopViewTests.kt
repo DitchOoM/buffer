@@ -113,9 +113,9 @@ class LoopViewTests {
     fun textIsReadThroughTheViewAndRefusedAfterIt() {
         val view = LoopView()
         view.lend(bytes('h'.code, 'i'.code))
-        assertEquals("hi", view.readString(2))
+        assertEquals("hi", view.readText(2))
         view.end()
-        assertFailsWith<ViewGone> { view.readString(0) }
+        assertFailsWith<ViewGone> { view.readText(0) }
     }
 
     /** A buffer that runs [during] inside its next [readByte]: the instant a release from elsewhere would land. */
