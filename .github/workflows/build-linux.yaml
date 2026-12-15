@@ -221,6 +221,7 @@ jobs:
       # the cross sysroot. buffer-crypto's arm64 libcrypto.a comes prebuilt from the
       # com.ditchoom.boringssl.provision bundle, so no BoringSSL toolchain is needed either.
       - name: Install ARM64 cross-compiler (for buffer simdutf arm64)
+        timeout-minutes: 15
         uses: ./.github/actions/apt-install-cached
         with:
           packages: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
