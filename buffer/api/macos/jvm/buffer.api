@@ -71,6 +71,7 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun toString ()Ljava/lang/String;
 	protected fun tryWriteUtf8LenientToNative (Ljava/lang/CharSequence;)Z
+	protected fun tryWriteUtf8StrictToNative (Ljava/lang/CharSequence;)Z
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;

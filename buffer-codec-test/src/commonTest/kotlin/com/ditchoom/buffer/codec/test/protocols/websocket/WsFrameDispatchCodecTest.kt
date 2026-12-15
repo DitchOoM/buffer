@@ -3,13 +3,13 @@ package com.ditchoom.buffer.codec.test.protocols.websocket
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
+import com.ditchoom.buffer.readText
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -318,7 +318,9 @@ class WsFrameDispatchCodecTest {
         decoded.onSuccess { frame ->
             fail(
                 "malformed UTF-8 in Text payload must reject, but decode returned $frame; buffer ${buf::class.simpleName} " +
-                    "position=${buf.position()} limit=${buf.limit()} wire=${wire.joinToString(" ") { (it.toInt() and 0xFF).toString(16) }} " +
+                    "position=${buf.position()} limit=${buf.limit()} wire=${wire.joinToString(
+                        " ",
+                    ) { (it.toInt() and 0xFF).toString(16) }} " +
                     "readText(1) strict now: ${runCatching { BufferFactory.Default.wrap(byteArrayOf(0x80.toByte())).readText(1) }}",
             )
         }

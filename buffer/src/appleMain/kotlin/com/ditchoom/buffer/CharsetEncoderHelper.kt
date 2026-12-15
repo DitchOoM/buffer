@@ -13,7 +13,8 @@ import platform.Foundation.dataUsingEncoding
  * does not change this). The fallback substitutes U+FFFD via Kotlin's encoder, matching
  * [ByteArrayBuffer], JS, and WASM, and what [CharSequence.utf8Size] sizes.
  */
-internal fun encodeUtf8ToNSData(text: CharSequence): NSData = encodeUtf8ToNSDataOrNull(text) ?: text.toString().encodeToByteArray().toNSData()
+internal fun encodeUtf8ToNSData(text: CharSequence): NSData =
+    encodeUtf8ToNSDataOrNull(text) ?: text.toString().encodeToByteArray().toNSData()
 
 /**
  * [encodeUtf8ToNSData] without the substitution: `null` exactly when Foundation refuses the text, which it does for an
