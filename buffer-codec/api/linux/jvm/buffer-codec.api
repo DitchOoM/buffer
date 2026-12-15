@@ -632,6 +632,15 @@ public abstract interface class com/ditchoom/buffer/codec/SuspendingDecoder {
 	public abstract fun decode (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/codec/DecodeContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/ditchoom/buffer/codec/TextPolicyContextKt {
+	public static final fun textPolicy (Lcom/ditchoom/buffer/codec/DecodeContext;)Lcom/ditchoom/buffer/FluentTextPolicy;
+	public static final fun textPolicy (Lcom/ditchoom/buffer/codec/EncodeContext;)Lcom/ditchoom/buffer/FluentTextPolicy;
+}
+
+public final class com/ditchoom/buffer/codec/TextPolicyKey : com/ditchoom/buffer/codec/CodecKey {
+	public static final field INSTANCE Lcom/ditchoom/buffer/codec/TextPolicyKey;
+}
+
 public abstract interface class com/ditchoom/buffer/codec/TextPolicyProvider {
 	public abstract fun getPolicy ()Lcom/ditchoom/buffer/FluentTextPolicy;
 }
