@@ -1075,15 +1075,9 @@ private fun simdutfDecodeUtf8(
 }
 
 /**
- * Encodes [str] as UTF-8 at [dstAddr] and returns the byte count. [checkBounds] throws when that many bytes do not fit
- * in the [remaining] bytes of the destination.
- *
- * Well-formed text is one simdutf length pass and one transcoding pass, with nothing extra. simdutf's transcoder
- * refuses a string with an unpaired surrogate (it writes nothing and reports 0), and its length for such a string is
- * only an estimate. That string takes the rare path: every unpaired surrogate becomes U+FFFD (simdutf
- * to_well_formed_utf16le, as the other platforms do), the exact length is checked, and the result is transcoded.
+ * [encodeUtf16AsUtf8] that refuses an unpaired surrogate: the bytes written, or -1 when the text has one (a byte count is never
+ * negative). One simdutf length pass and one transcoding pass; the transcoder's refusal is the check.
  */
-/** [encodeUtf16AsUtf8] that refuses an unpaired surrogate: the bytes written, or -1 (an index is never negative, a count never is) when the text has one. */
 private inline fun encodeUtf16AsUtf8Strict(
     str: String,
     dstAddr: Long,
@@ -1104,6 +1098,15 @@ private inline fun encodeUtf16AsUtf8Strict(
     }
 }
 
+/**
+ * Encodes [str] as UTF-8 at [dstAddr] and returns the byte count. [checkBounds] throws when that many bytes do not fit
+ * in the [remaining] bytes of the destination.
+ *
+ * Well-formed text is one simdutf length pass and one transcoding pass, with nothing extra. simdutf's transcoder
+ * refuses a string with an unpaired surrogate (it writes nothing and reports 0), and its length for such a string is
+ * only an estimate. That string takes the rare path: every unpaired surrogate becomes U+FFFD (simdutf
+ * to_well_formed_utf16le, as the other platforms do), the exact length is checked, and the result is transcoded.
+ */
 private inline fun encodeUtf16AsUtf8(
     str: String,
     dstAddr: Long,
