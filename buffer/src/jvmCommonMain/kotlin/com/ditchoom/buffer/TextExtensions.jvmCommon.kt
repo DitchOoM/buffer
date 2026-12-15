@@ -16,6 +16,11 @@ internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence
     return writeUtf8SubstitutingWrapped(text)
 }
 
+internal actual fun WriteBuffer.writeUtf8StrictPlatform(text: CharSequence): Int {
+    if (this is BaseJvmBuffer) return writeUtf8StrictJvm(text)
+    return writeUtf8StrictWrapped(text)
+}
+
 private fun <D> ReadBuffer.readTextJvm(
     length: Int,
     policy: TextPolicy<*, D>,
@@ -38,4 +43,9 @@ private fun <D> ReadBuffer.readTextWrapped(
 private fun WriteBuffer.writeUtf8SubstitutingWrapped(text: CharSequence): Int {
     val target = textWriteTarget(text)
     return if (target === this) writeUtf8SubstitutingFallback(text) else target.writeUtf8SubstitutingPlatform(text)
+}
+
+private fun WriteBuffer.writeUtf8StrictWrapped(text: CharSequence): Int {
+    val target = textWriteTarget(text)
+    return if (target === this) writeUtf8StrictFallback(text) else target.writeUtf8StrictPlatform(text)
 }

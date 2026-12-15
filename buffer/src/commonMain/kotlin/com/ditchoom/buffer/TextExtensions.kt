@@ -41,10 +41,49 @@ expect fun <D> ReadBuffer.readText(
 fun <W> WriteBuffer.writeText(
     text: CharSequence,
     policy: TextPolicy<W, *>,
-): W = dispatchWriteText(text, policy) { t -> writeUtf8SubstitutingPlatform(t) }
+): W = dispatchWriteText(text, policy, { t -> writeUtf8SubstitutingPlatform(t) }, { t -> writeUtf8StrictPlatform(t) })
 
 /** Writes [text] as UTF-8, substituting U+FFFD for an unpaired surrogate; returns the bytes written. */
 internal expect fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int
+
+/**
+ * Writes [text] as UTF-8 in one pass, rejecting an unpaired surrogate: returns the bytes written, or `~index` of the first
+ * unpaired surrogate with the position and limit as they were. Bytes past the position may have been stored; none is visible.
+ */
+internal expect fun WriteBuffer.writeUtf8StrictPlatform(text: CharSequence): Int
+
+/**
+ * The strict write for a body that only substitutes: write, then look for an unpaired surrogate only when the text was not all
+ * ASCII (an ASCII text writes exactly one byte a char and nothing else does), and put the position back when there is one.
+ * A write that overflows reports an unpaired surrogate first, as the checked-first order always did.
+ */
+internal inline fun WriteBuffer.strictAfterSubstituting(
+    text: CharSequence,
+    write: (CharSequence) -> Int,
+): Int {
+    val start = position()
+    val written =
+        try {
+            write(text)
+        } catch (
+            @Suppress("SwallowedException") overflow: BufferOverflowException,
+        ) {
+            val bad = Utf8TextEncoder.firstMalformedIndex(text)
+            if (bad >= 0) return bad.inv()
+            throw overflow
+        }
+    if (written == text.length) return written
+    val bad = Utf8TextEncoder.firstMalformedIndex(text)
+    if (bad < 0) return written
+    position(start)
+    return bad.inv()
+}
+
+/** The strict write for a writer no platform body claims: checked first, so nothing is written, then the substituting fallback. */
+internal fun WriteBuffer.writeUtf8StrictFallback(text: CharSequence): Int {
+    val bad = Utf8TextEncoder.firstMalformedIndex(text)
+    return if (bad >= 0) bad.inv() else writeUtf8SubstitutingFallback(text)
+}
 
 /** What a wrapper (a pooled buffer or slice) wraps, or this buffer itself; the wrapper checks it is still live. */
 @OptIn(InternalBufferApi::class)

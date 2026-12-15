@@ -307,15 +307,17 @@ sealed interface SizeHint {
 
 /**
  * Shared [WriteBuffer.writeText] dispatch: custom routing, policy selection, strict/checked
- * pre-validation (atomic rejection), and the outcome mapping. Platform overrides supply only
+ * validation (atomic rejection), and the outcome mapping. Platform overrides supply
  * [substitutingWrite] — their fastest "encode with U+FFFD substitution, return bytes written"
- * primitive. The sentinel Int (bytes written, or first-malformed `~index`) is internal to
- * implementations; the public surface is policy-typed.
+ * primitive — and [strictWrite], the same encode that rejects an unpaired surrogate in the one pass
+ * (bytes written, or the first unpaired index's `~index` with the position as it was). The sentinel
+ * Int is internal to implementations; the public surface is policy-typed.
  */
 internal inline fun <W> WriteBuffer.dispatchWriteText(
     text: CharSequence,
     policy: TextPolicy<W, *>,
     substitutingWrite: (CharSequence) -> Int,
+    strictWrite: (CharSequence) -> Int,
 ): W {
     if (policy is CustomTextPolicy) {
         // Custom transcoders bypass platform machinery entirely: the author's encode runs as
@@ -325,10 +327,7 @@ internal inline fun <W> WriteBuffer.dispatchWriteText(
     val outcome =
         when (policy) {
             Utf8.Lenient -> substitutingWrite(text)
-            Utf8.Strict, Utf8.Checked -> {
-                val bad = Utf8TextEncoder.firstMalformedIndex(text)
-                if (bad >= 0) bad.inv() else substitutingWrite(text)
-            }
+            Utf8.Strict, Utf8.Checked -> strictWrite(text)
             is CustomTextPolicy -> error("unreachable: handled above")
         }
     return if (outcome >= 0) policy.written(this, outcome) else policy.malformedWrite(outcome.inv())

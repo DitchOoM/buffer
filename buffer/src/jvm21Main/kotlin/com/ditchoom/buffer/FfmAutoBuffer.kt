@@ -45,6 +45,11 @@ class FfmAutoBuffer(
         return true
     }
 
+    override fun tryWriteUtf8StrictToNative(text: CharSequence): Boolean {
+        position(encodeUtf8ToNative(text, position(), limit(), segment.address()))
+        return true
+    }
+
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         val slicedSegment = segment.asSlice(position().toLong(), remaining().toLong())
         val globalView = MemorySegment.ofAddress(slicedSegment.address()).reinterpret(slicedSegment.byteSize())

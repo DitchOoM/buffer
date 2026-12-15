@@ -228,6 +228,9 @@ class JsBuffer(
         return position() - start
     }
 
+    // This platform's encoder substitutes; the check is the one look at a text that was not all ASCII.
+    internal fun writeUtf8Strict(text: CharSequence): Int = strictAfterSubstituting(text) { writeUtf8Substituting(it) }
+
     /**
      * Reverses bytes of an Int for little-endian Int32Array compatibility.
      * JS bitwise ops are 32-bit, so this is the widest we can go.

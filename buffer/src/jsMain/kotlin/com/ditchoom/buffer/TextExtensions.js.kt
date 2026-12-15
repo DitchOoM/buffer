@@ -14,6 +14,15 @@ actual fun <D> ReadBuffer.readText(
     return if (target === this) readTextCommon(length, policy) else target.readText(length, policy)
 }
 
+internal actual fun WriteBuffer.writeUtf8StrictPlatform(text: CharSequence): Int =
+    when (this) {
+        is JsBuffer -> writeUtf8Strict(text)
+        else -> {
+            val target = textWriteTarget(text)
+            if (target === this) writeUtf8StrictFallback(text) else target.writeUtf8StrictPlatform(text)
+        }
+    }
+
 internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int =
     when (this) {
         is JsBuffer -> writeUtf8Substituting(text)

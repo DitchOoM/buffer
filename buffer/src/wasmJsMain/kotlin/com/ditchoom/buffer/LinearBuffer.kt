@@ -648,6 +648,9 @@ class LinearBuffer(
         return position() - start
     }
 
+    // This platform's encoder substitutes; the check is the one look at a text that was not all ASCII.
+    internal fun writeUtf8Strict(text: CharSequence): Int = strictAfterSubstituting(text) { writeUtf8Substituting(it) }
+
     /**
      * Optimized single byte indexOf using Long comparisons (8 bytes at a time).
      */

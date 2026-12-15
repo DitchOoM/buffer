@@ -94,6 +94,12 @@ class FfmBuffer private constructor(
         return true
     }
 
+    override fun tryWriteUtf8StrictToNative(text: CharSequence): Boolean {
+        if (isFreed) return false
+        position(encodeUtf8ToNative(text, position(), limit(), segment.address()))
+        return true
+    }
+
     /**
      * Returns an [FfmSliceBuffer] with a global-scope ByteBuffer view. The slice keeps the
      * arena-scoped segment, so it throws once this buffer is freed.

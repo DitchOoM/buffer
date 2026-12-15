@@ -502,6 +502,12 @@ abstract class BaseJvmBuffer protected constructor(
     protected open fun tryWriteUtf8LenientToNative(text: CharSequence): Boolean = false
 
     /**
+     * [tryWriteUtf8LenientToNative] for the strict write: the one pass throws [java.nio.charset.MalformedInputException] where it
+     * meets an unpaired surrogate, with the position unchanged.
+     */
+    protected open fun tryWriteUtf8StrictToNative(text: CharSequence): Boolean = false
+
+    /**
      * Strict UTF-8 decode of `[start, start + length)` straight off a native address, or null when this buffer has no
      * such address (or it is freed / the range is out of bounds), in which case the caller takes the staged path.
      * Throws [java.nio.charset.CharacterCodingException] on ill-formed input like the staged decode.
@@ -576,6 +582,35 @@ abstract class BaseJvmBuffer protected constructor(
         } else if (!tryWriteUtf8LenientToNative(text)) {
             // No array and no native address (Android, JDK 8-20 without --add-opens): absolute puts.
             position(encodeUtf8SubstitutingToByteBuffer(text, destination, start, limit()))
+        }
+        return position() - start
+    }
+
+    /**
+     * Encodes in one pass that rejects an unpaired surrogate where it is met. Returns the bytes written, or `~index` of the first
+     * unpaired surrogate with the position unchanged (the bytes the pass stored before it are past the position). A text that does
+     * not fit reports the unpaired surrogate first, if it has one, as the checked-first order did.
+     */
+    internal fun writeUtf8StrictJvm(text: CharSequence): Int {
+        val start = position()
+        val destination = byteBuffer
+        try {
+            if (destination.hasArray()) {
+                val array = destination.array()
+                position(encodeUtf8RejectingToArray(text, array, destination.arrayOffset(), start, limit()))
+            } else if (!tryWriteUtf8StrictToNative(text)) {
+                position(encodeUtf8RejectingToByteBuffer(text, destination, start, limit()))
+            }
+        } catch (
+            @Suppress("SwallowedException") e: java.nio.charset.MalformedInputException,
+        ) {
+            return Utf8TextEncoder.firstMalformedIndex(text).inv()
+        } catch (
+            @Suppress("SwallowedException") overflow: BufferOverflowException,
+        ) {
+            val bad = Utf8TextEncoder.firstMalformedIndex(text)
+            if (bad >= 0) return bad.inv()
+            throw overflow
         }
         return position() - start
     }
