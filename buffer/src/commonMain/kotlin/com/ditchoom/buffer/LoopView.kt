@@ -132,11 +132,11 @@ sealed class CheckedView :
     private inline fun <R> use(op: (ReadBuffer) -> R): R {
         if (!StrictBorrows.enabled) return op(live())
         val pins = pins()
-        pins.fetchAndAdd(1)
+        val _ = pins.fetchAndAdd(1)
         try {
             return op(live())
         } finally {
-            pins.fetchAndAdd(-1)
+            val _ = pins.fetchAndAdd(-1)
         }
     }
 

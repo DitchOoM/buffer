@@ -634,11 +634,11 @@ internal open class SegTable {
 
     /** Strict mode: one more read of [handle] under way; before its generation is checked, so a close in between sees it. */
     fun pin(handle: Long) {
-        slotOf(handle).pins.fetchAndAdd(1)
+        val _ = slotOf(handle).pins.fetchAndAdd(1)
     }
 
     fun unpin(handle: Long) {
-        slotOf(handle).pins.fetchAndAdd(-1)
+        val _ = slotOf(handle).pins.fetchAndAdd(-1)
     }
 
     /** Strict mode: the sites of values opened in [epoch] and still open. */
