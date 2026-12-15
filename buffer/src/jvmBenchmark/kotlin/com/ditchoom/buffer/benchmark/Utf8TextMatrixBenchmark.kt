@@ -84,8 +84,7 @@ open class Utf8TextMatrixBenchmark {
         encoded = allocate(size)
         encoded.writeText(text, Utf8.Lenient)
         byteCount = encoded.position()
-        encoded.resetForRead()
-        encodedBytes = ByteArray(byteCount) { encoded.get(it) }
+        encodedBytes = ByteArray(byteCount) { encoded.get(it) } // absolute reads: the position stays at the end for the decode rows
     }
 
     @Benchmark
