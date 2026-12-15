@@ -12,9 +12,13 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.RawPoolApi
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.handleOf
 import com.ditchoom.buffer.pool.isPooledChunk
+import com.ditchoom.buffer.pool.segmentsAppendChunk
+import com.ditchoom.buffer.pool.segmentsAppendShared
+import com.ditchoom.buffer.pool.segmentsBegin
 import com.ditchoom.buffer.pool.segmentsRunSlice
 import com.ditchoom.buffer.pool.segmentsRunTotal
 
@@ -248,6 +252,14 @@ interface StreamProcessor : SegmentSink {
      * prefer [readBufferScoped].
      */
     fun readBuffer(size: Int): ReadBuffer
+
+    /**
+     * Takes the next [size] bytes out of the stream as [ByteSegments], with no copy where the stream holds segments: each
+     * run shares the memory it came in (a proxy or a broker forwarding a received body hands it on as it arrived). Bytes
+     * the stream holds as plain chunks are copied once into the stream's pool. The caller owns the result: write it to a
+     * link that takes it over, [ByteSegments.share] it for several, or close it.
+     */
+    fun readSegments(size: Int): ByteSegments
 
     /**
      * Reads exactly [size] bytes and passes them to [block], then releases the buffer back to
@@ -784,6 +796,35 @@ internal class DefaultStreamProcessor(
      * The returned buffer is not released back to the pool. For proper pool recycling,
      * prefer [readBufferScoped].
      */
+    override fun readSegments(size: Int): ByteSegments {
+        require(size >= 0) { "size must be non-negative: $size" }
+        require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
+        val target = segmentsBegin()
+        var remaining = size
+        while (remaining > 0) {
+            if (held.headIsRun()) {
+                val take = minOf(remaining, held.headRunRemaining())
+                segmentsAppendShared(target, held.headHandle(), held.headRunIndex(), held.headRunOffset(), take)
+                consumeHead(take)
+                remaining -= take
+            } else {
+                val chunk = chunks.first()
+                val take = minOf(remaining, chunk.remaining())
+                val copy = pool.acquire(take.bytes)
+                val limit = chunk.limit()
+                chunk.setLimit(chunk.position() + take)
+                copy.write(chunk)
+                chunk.setLimit(limit)
+                chunk.position(chunk.position() - take)
+                copy.resetForRead()
+                segmentsAppendChunk(target, copy)
+                consumeHead(take)
+                remaining -= take
+            }
+        }
+        return byteSegmentsOf(target)
+    }
+
     override fun readBuffer(size: Int): ReadBuffer {
         require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
         require(chunks.isNotEmpty() || held.count != 0 || size == 0) { "No chunks available" }
