@@ -501,6 +501,30 @@ internal open class SegTable {
         return copy
     }
 
+    /**
+     * Adds bytes `[from, from + length)` of run [run] of [source] to [target] as its next run, sharing the run's memory:
+     * one more reference on its link, which [target]'s close drops. [source] is unchanged.
+     */
+    fun appendShared(
+        target: Long,
+        source: Long,
+        run: Int,
+        from: Int,
+        length: Int,
+    ) {
+        val s = live(source)
+        val t = live(target)
+        val id = s.runLink[run]
+        val link = links.get(id)
+        // A run lent in place left its limit short; a second holder needs the whole link (only [source] holds it yet).
+        if (link.refs.load() == 1) link.buffer.setLimit(link.cap)
+        link.refs.fetchAndAdd(1)
+        if (t.linkCount == t.linkIds.size) t.linkIds = t.linkIds.copyOf(t.linkCount * 2)
+        t.linkIds[t.linkCount++] = id
+        val start = s.runStart[run] + from
+        t.run(id, start, start + length)
+    }
+
     private fun slotState(slot: SegSlot): Long = slot.state.load()
 
     fun giveAway(handle: Long): Long {

@@ -5,6 +5,7 @@ import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.SegmentsGone
 import com.ditchoom.buffer.pool.foreignByteSegments
 import com.ditchoom.buffer.pool.openSegmentCount
+import com.ditchoom.buffer.pool.runCountOf
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
@@ -410,5 +411,57 @@ class StreamProcessorSegmentsTests {
         assertFailsWith<IllegalArgumentException> { stream.skip(total + 1) }
         assertFalse(built.released.any { it != 0 })
         stream.release()
+    }
+
+    @Test
+    fun readSegmentsSharesEveryRunAtEverySplitAndGivesEachBackOnce() {
+        val open = openSegmentCount()
+        for (lens in shapes()) {
+            for (cut in 0..total) {
+                val built = build(lens)
+                val stream = processor()
+                stream.append(built.segments)
+                val first = stream.readSegments(cut)
+                val second = stream.readSegments(total - cut)
+                assertEquals(0, stream.available())
+                assertEquals(cut.toLong(), first.size.inWholeBytes)
+                val got = ArrayList<Byte>()
+                for (part in listOf(first, second)) part.forEachRun { r -> while (r.remaining() > 0) got += r.readByte() }
+                assertContentEquals(data.toList(), got, "readSegments($cut) of $lens")
+                first.close()
+                assertTrue(built.released.all { it <= 1 }, "no run given back twice: $lens at $cut")
+                second.close()
+                stream.release()
+                assertTrue(built.released.all { it == 1 }, "every run given back once both are closed: $lens at $cut")
+            }
+        }
+        assertEquals(open, openSegmentCount())
+    }
+
+    @Test
+    fun readSegmentsCopiesOnlyThePlainChunkBytes() {
+        val open = openSegmentCount()
+        val built = build(listOf(4, 5))
+        val stream = processor()
+        val plain =
+            BufferFactory.Default.allocate(3.bytes).apply {
+                writeByte(1)
+                writeByte(2)
+                writeByte(3)
+                resetForRead()
+            }
+        stream.append(plain)
+        stream.append(built.segments)
+        val all = stream.readSegments(3 + total)
+        assertEquals(3, all.runCountOf(), "one copied run for the chunk, then the two shared runs")
+        var i = 0
+        all.forEachRun { r ->
+            if (i == 0) assertEquals(3, r.remaining()) else assertEquals(if (i == 1) 4 else 5, r.remaining())
+            i++
+        }
+        all.close()
+        stream.release()
+        assertTrue(built.released.all { it == 1 })
+        assertEquals(open, openSegmentCount())
     }
 }

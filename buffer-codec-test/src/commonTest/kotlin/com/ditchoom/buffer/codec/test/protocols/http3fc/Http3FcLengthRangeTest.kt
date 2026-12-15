@@ -31,7 +31,7 @@ class Http3FcLengthRangeTest {
             Http3FcLengthCodec.encode(buffer, value, EncodeContext.Empty)
             val written = buffer.position()
             val forValue = Http3FcLengthCodec.wireSize(value, EncodeContext.Empty)
-            assertTrue(forValue.isExact, "$value: ${forValue}")
+            assertTrue(forValue.isExact, "$value: $forValue")
             assertEquals(written, forValue.min.toIntClamped(), "value $value")
             val inside = Http3FcLengthCodec.wireSize
             assertTrue(written >= inside.min.toIntClamped(), "value $value wrote $written under ${inside.min}")

@@ -9,10 +9,12 @@ import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
 import com.ditchoom.buffer.pool.IoBufferPool
 import com.ditchoom.buffer.pool.KeptCredit
 import com.ditchoom.buffer.pool.RunKind
+import com.ditchoom.buffer.pool.RunRelease
 import com.ditchoom.buffer.pool.SegmentTable
 import com.ditchoom.buffer.pool.SegmentsGone
 import com.ditchoom.buffer.pool.SlabHookApi
 import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.byteSegmentsOfRun
 import com.ditchoom.buffer.pool.forEachRunAt
 import com.ditchoom.buffer.pool.handleOf
 import com.ditchoom.buffer.pool.openSegmentCount
@@ -391,6 +393,26 @@ class ByteSegmentsTests {
             assertContentEquals(ByteArray(i % 40) { (it + i).toByte() }, segments.bytes())
         }
         held.forEach { it.close() }
+        assertEquals(open, openSegmentCount())
+    }
+
+    @Test
+    fun aRunLentWithAReleaseIsTheBufferItselfAndGoesBackOnce() {
+        val open = openSegmentCount()
+        val lent = BufferFactory.Default.allocate(8.bytes)
+        repeat(8) { lent.writeByte(it.toByte()) }
+        lent.resetForRead()
+        lent.position(2)
+        val back = mutableListOf<ReadBuffer>()
+        val release = RunRelease { back.add(it) }
+        val segments = byteSegmentsOfRun(lent, release)
+        assertEquals(6L, segments.size.inWholeBytes)
+        segments.forEachRun { assertTrue(it === lent, "the lent buffer itself, no wrapper: its fast copy paths stay") }
+        val shared = segments.share()
+        segments.close()
+        assertEquals(0, back.size, "a share still reads it")
+        shared.close()
+        assertEquals(listOf<ReadBuffer>(lent), back, "released once, with the buffer that was lent")
         assertEquals(open, openSegmentCount())
     }
 }

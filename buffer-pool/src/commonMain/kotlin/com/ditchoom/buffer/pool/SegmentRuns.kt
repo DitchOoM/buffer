@@ -79,6 +79,33 @@ fun foreignByteSegments(
 }
 
 /**
+ * How runs over memory somebody else owns go back, made once per owner and reused for every run it lends: a lend through
+ * [byteSegmentsOfRun] then allocates nothing. [release] is called once per run, with the buffer that was lent, when the
+ * last reader gives it back. The lent buffer stays a plain buffer (no wrapper), so readers keep its fast copy paths.
+ */
+@InternalBufferApi
+class RunRelease(
+    release: (ReadBuffer) -> Unit,
+) {
+    internal val kind: RunKind = RunKind.Foreign(ForeignRelease(release))
+}
+
+/**
+ * One run over [run]'s unread bytes `[position, limit)`, for memory somebody else owns (a transport's kept slice of its
+ * receive chunk): closing the segments calls [release] once, with [run]. Allocates nothing once warm.
+ */
+@InternalBufferApi
+fun byteSegmentsOfRun(
+    run: ReadBuffer,
+    release: RunRelease,
+): ByteSegments {
+    val handle = SegmentTable.begin()
+    val slot = SegmentTable.slotOf(handle)
+    slot.run(slot.link(run, release.kind), run.position(), run.limit())
+    return byteSegmentsOf(handle)
+}
+
+/**
  * One run over [chunk]'s unread bytes `[position, limit)`, for a receiver that takes a plain buffer over: freeing the
  * stream's hold calls [PlatformBuffer.freeNativeMemory] on [chunk] (a no-op unless it is pooled), once. A chunk with
  * nothing to read holds no run but is freed with the handle all the same. Allocates nothing once warm: the handle's
@@ -121,4 +148,28 @@ internal class PooledRunSlice(
     table: SegTable,
 ) : RunSlice(inner, linkId, table) {
     override fun dropInner() = inner.freeNativeMemory()
+}
+
+/** A new, empty handle to build segments run by run with [segmentsAppendShared] and [segmentsAppendChunk]. */
+@InternalBufferApi
+fun segmentsBegin(): Long = SegmentTable.begin()
+
+/** Bytes `[from, from + length)` of run [run] of [source], shared (no copy) as the next run of [target]. */
+@InternalBufferApi
+fun segmentsAppendShared(
+    target: Long,
+    source: Long,
+    run: Int,
+    from: Int,
+    length: Int,
+) = SegmentTable.appendShared(target, source, run, from, length)
+
+/** [chunk]'s unread bytes as the next run of [target], taken over: [target]'s close frees [chunk] once. */
+@InternalBufferApi
+fun segmentsAppendChunk(
+    target: Long,
+    chunk: ReadBuffer,
+) {
+    val slot = SegmentTable.slotOf(target)
+    slot.run(slot.link(chunk, DropReference), chunk.position(), chunk.limit())
 }
