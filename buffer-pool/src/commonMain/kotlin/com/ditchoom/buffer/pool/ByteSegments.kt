@@ -625,6 +625,20 @@ internal open class SegTable {
             refuseIfPinned(slot, "ByteSegments")
             slot.opened = null
         }
+        giveBack(slot)
+    }
+
+    /**
+     * Finishes a close that strict mode refused (the slot and its runs were kept out, and stay out until now): for a test
+     * that must leave the table as it found it. Only once no read is in flight.
+     */
+    internal fun reclaimRefused(handle: Long) {
+        val slot = slotOf(handle)
+        check(slot.state.load() == freeState((handle and GENERATION_MASK) + 1) && slot.pins.load() == 0)
+        giveBack(slot)
+    }
+
+    private fun giveBack(slot: SegSlot) {
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
