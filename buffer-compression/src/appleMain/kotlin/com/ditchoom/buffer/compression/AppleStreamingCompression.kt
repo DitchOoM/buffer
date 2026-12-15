@@ -166,6 +166,8 @@ private class AppleZlibStreamingCompressor(
                         chunk.position(produced)
                         chunk.resetForRead()
                         onOutput(chunk)
+                    } else {
+                        chunk.freeNativeMemory()
                     }
                 }
             }
@@ -199,6 +201,8 @@ private class AppleZlibStreamingCompressor(
                         chunk.position(produced)
                         chunk.resetForRead()
                         onOutput(chunk)
+                    } else {
+                        chunk.freeNativeMemory()
                     }
 
                     // If output buffer wasn't filled, flush is complete
@@ -234,6 +238,8 @@ private class AppleZlibStreamingCompressor(
                     chunk.position(produced)
                     chunk.resetForRead()
                     onOutput(chunk)
+                } else {
+                    chunk.freeNativeMemory()
                 }
             }
         }
@@ -345,6 +351,8 @@ private class AppleZlibStreamingDecompressor(
                             chunk.position(produced)
                             chunk.resetForRead()
                             onOutput(chunk)
+                        } else {
+                            chunk.freeNativeMemory()
                         }
                     }
                 }
@@ -392,6 +400,7 @@ private class AppleZlibStreamingDecompressor(
                             // outer loop iteration instead of falling through to the
                             // avail_out-based shouldBreak check below (which would
                             // incorrectly read as "no more output pending").
+                            chunk.freeNativeMemory()
                             return@withOutputPointer false
                         }
                         else -> throw CompressionException("inflate finish failed with code: $result")
@@ -402,6 +411,8 @@ private class AppleZlibStreamingDecompressor(
                         chunk.position(produced)
                         chunk.resetForRead()
                         onOutput(chunk)
+                    } else {
+                        chunk.freeNativeMemory()
                     }
 
                     s.pointed.avail_out > 0u
