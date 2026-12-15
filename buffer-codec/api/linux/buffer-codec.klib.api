@@ -499,6 +499,7 @@ abstract interface com.ditchoom.buffer.stream/StreamProcessor : com.ditchoom.buf
     abstract fun readByte(): kotlin/Byte // com.ditchoom.buffer.stream/StreamProcessor.readByte|readByte(){}[0]
     abstract fun readInt(): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.readInt|readInt(){}[0]
     abstract fun readLong(): kotlin/Long // com.ditchoom.buffer.stream/StreamProcessor.readLong|readLong(){}[0]
+    abstract fun readSegments(kotlin/Int): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.stream/StreamProcessor.readSegments|readSegments(kotlin.Int){}[0]
     abstract fun readShort(): kotlin/Short // com.ditchoom.buffer.stream/StreamProcessor.readShort|readShort(){}[0]
     abstract fun readUnsignedByte(): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.readUnsignedByte|readUnsignedByte(){}[0]
     abstract fun release() // com.ditchoom.buffer.stream/StreamProcessor.release|release(){}[0]

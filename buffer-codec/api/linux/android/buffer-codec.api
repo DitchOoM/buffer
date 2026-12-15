@@ -1396,6 +1396,7 @@ public abstract interface class com/ditchoom/buffer/stream/StreamProcessor : com
 	public abstract fun readByte ()B
 	public abstract fun readInt ()I
 	public abstract fun readLong ()J
+	public abstract fun readSegments-wlGDZ5Q (I)J
 	public abstract fun readShort ()S
 	public abstract fun readUnsignedByte ()I
 	public abstract fun release ()V
