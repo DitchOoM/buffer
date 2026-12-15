@@ -174,6 +174,14 @@ internal class IoBufferPool(
             generations.fetchAndAdd(1) + 1,
         )
 
+    /** As [acquire], from the smallest class that holds [minSize], the 256 B and 1 KiB classes included. */
+    internal fun acquireSmall(minSize: Int): ReadWriteBuffer =
+        PooledBuffer(
+            takeSmall(minSize) ?: takeUnwrapped(minSize),
+            this,
+            generations.fetchAndAdd(1) + 1,
+        )
+
     @RawPoolApi
     override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
         val buffer = takeUnwrapped(minSize.toIntOrThrow())

@@ -946,3 +946,40 @@ macosArm64 (Kotlin/Native debug test binary, in-process timing, Mac Studio, 5 in
 The macOS native write ran the check as a per-character Kotlin loop (a debug binary makes that loop slow, so the old ratios overstate a release build); Foundation's own refusal replaces it. JS, wasm and Linux are
 covered by the conformance tests (`StrictWriteOnePassTests`, `Utf8TextMatrixTests`), not measured here. `utf8Size()` / `Utf8.Strict.size` stay one scan that returns the size and the first index together
 (`sizeStrict` equals `sizeLenient`); a codec that sizes then writes now pays that scan plus the one fused write, where it used to pay the scan twice.
+
+## `StreamProcessor`: small pieces are copied into a tail block (alpha06)
+
+A piece of at most 4096 bytes that arrives while the processor holds something is copied into a small tail block (the io pool's 256 B to 16 KiB classes, `acquireKept`; another pool's `acquire`) and released; the first piece after the stream ran dry, and every larger piece, is held as it is. Held capacity is at most 4 x held bytes + the first piece + one block (16 KiB, or the pool's acquire size). A peer sending one byte a piece: 1034 bytes held 67.8 MB (1034 x 64 KiB) before, 66.8 KB (io pool) / 131 KB (default pool) after.
+
+Rig: Mac Studio, other agents running, 5 interleaved rounds with the order alternating, old = `integrate/7.0` @ 93846980, new = this branch. `message:piece` is one framed message appended in pieces and read whole (`StreamSmallPiecesBenchmark`, io pool, non-pooled pieces). JVM: JMH `-f 1 -wi 3 -i 5 -prof gc` per round, ns/op median (min-max) of the 25 iteration scores. macOS native: release `test.kexe`, ns/op median of 5 x 200 ms per round, median (min-max) of the 5 rounds.
+
+JVM:
+
+| message:piece | old ns/op | new ns/op | new / old | B/op old / new |
+|---|---|---|---|---|
+| `64:64` | 8.7 (8.6-9.1) | 8.6 (8.3-9.5) | 0.99 | 0 / 0 |
+| `1024:1024` | 14.7 (13.0-16.3) | 14.8 (13.7-17.0) | 1.00 | 16 / 16 |
+| `65536:65536` | 14.2 (11.5-16.2) | 13.3 (10.8-15.7) | 0.94 | 16 / 16 |
+| `131072:65536` | 1763.7 (1724.5-1861.8) | 1778.9 (1743.5-1909.4) | 1.01 | 16 / 16 |
+| `4096:1` | 63706.3 (60974.5-71627.1) | 112123.3 (109530.7-118785.7) | 1.76 | 16 / 113 |
+| `4096:16` | 4832.7 (4606.4-5050.7) | 7833.2 (7571.4-8478.0) | 1.62 | 16 / 112 |
+| `4096:512` | 211.6 (204.9-219.9) | 421.4 (411.3-483.8) | 1.99 | 16 / 80 |
+| `4096:4096` | 11.2 (10.0-16.1) | 15.5 (11.6-19.7) | 1.38 | 16 / 16 |
+| `8192:4096` | 164.9 (147.6-173.1) | 264.1 (257.0-300.3) | 1.60 | 16 / 48 |
+
+macOS native (release):
+
+| message:piece | old ns/op | new ns/op | new / old |
+|---|---|---|---|
+| `64:64` | 87.3 (84.0-89.6) | 86.0 (84.1-87.3) | 0.99 |
+| `1024:1024` | 91.5 (88.6-94.0) | 89.0 (87.7-92.4) | 0.97 |
+| `65536:65536` | 91.7 (88.9-95.7) | 90.1 (86.9-90.8) | 0.98 |
+| `131072:65536` | 1630.2 (1617.8-1665.6) | 1648.4 (1615.8-1659.4) | 1.01 |
+| `4096:1` | 213345.1 (209613.2-216363.6) | 339558.1 (334335.8-341802.3) | 1.59 |
+| `4096:16` | 13467.1 (13201.2-13498.8) | 21894.0 (21542.4-22171.1) | 1.63 |
+| `4096:512` | 570.1 (554.4-574.2) | 1111.3 (1085.4-1124.4) | 1.95 |
+| `4096:4096` | 91.3 (88.5-93.4) | 89.0 (86.7-91.2) | 0.97 |
+| `8192:4096` | 317.3 (309.0-323.7) | 524.2 (513.2-531.7) | 1.65 |
+
+What got slower, and why: every piece after the first is copied and every few pieces take a block from the pool and give it back, so 1, 16 and 512-byte pieces cost 1.6x to 2x (about 12 ns a piece, plus about 100 ns a block), and a 4 KiB piece that joins a held one costs one 4 KiB copy (about 100 ns). The whole message in one piece, and a message across two large chunks, are unchanged (no copy, no allocation); `4096:4096` is one piece and within noise. The pieces here are non-pooled with exact capacity; a socket's pieces are slices of 64 KiB runs, so the memory the copy saves is 16 to 65536 times the bytes it moves.
+Rejected: copying every append (the whole-message path would pay a copy for nothing); keeping a consumed block as a spare (a slice handed out of it may still read it, so reuse would overwrite bytes a caller holds); skipping the copy when the piece's capacity is already tight (a piece object per byte is still held, and a segments run does not expose its capacity).

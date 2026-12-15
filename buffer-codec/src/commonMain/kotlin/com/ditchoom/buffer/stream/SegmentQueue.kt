@@ -42,6 +42,12 @@ internal class SegmentQueue(
     /** Whether the stream's next byte is in a run of a held handle (not in a chunk). */
     fun headIsRun(): Boolean = count != 0 && order.first()
 
+    /** Groups held: chunks and runs. */
+    fun groupCount(): Int = order.size
+
+    /** Whether the last group held is a chunk (or none is held): a chunk appended now stays last. */
+    fun tailIsChunk(): Boolean = count == 0 || !order.last()
+
     /** Bytes left in the head run. */
     fun headRunRemaining(): Int = headRunLen - runOff
 

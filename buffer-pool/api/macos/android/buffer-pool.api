@@ -258,6 +258,7 @@ public final class com/ditchoom/buffer/pool/RunRelease {
 }
 
 public final class com/ditchoom/buffer/pool/SegmentRunsKt {
+	public static final fun acquireKept (Lcom/ditchoom/buffer/pool/BufferPool;I)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public static final fun byteSegmentsOfChunk (Lcom/ditchoom/buffer/ReadBuffer;)J
 	public static final fun byteSegmentsOfRun (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/pool/RunRelease;)J
 	public static final fun foreignByteSegments (Ljava/util/List;Lkotlin/jvm/functions/Function1;)J

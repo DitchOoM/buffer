@@ -6,6 +6,8 @@ import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.ReadWriteBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -195,6 +197,16 @@ internal class NativeReadRunSlice(
     native: NativeMemoryAccess,
 ) : ReadRunSlice(inner, linkId, table),
     NativeMemoryAccess by native
+
+/**
+ * A buffer for bytes a holder keeps for a while: from the io pool, the smallest of its classes (256 B up) that holds
+ * [size]; from any other pool, what [BufferPool.acquire] gives. Freed like any acquired buffer.
+ */
+@InternalBufferApi
+fun acquireKept(
+    pool: BufferPool,
+    size: Int,
+): ReadWriteBuffer = if (pool is IoBufferPool) pool.acquireSmall(size) else pool.acquire(size.bytes)
 
 /** A new, empty handle to build segments run by run with [segmentsAppendShared] and [segmentsAppendChunk]. */
 @InternalBufferApi

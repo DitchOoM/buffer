@@ -7,6 +7,7 @@ import com.ditchoom.buffer.stream.append
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * A plain chunk is the one-run segments of the single ingress, and wrapping it allocates nothing once warm: the
@@ -104,8 +105,11 @@ class StreamProcessorChunkAllocationTest {
     @Test
     fun appendingWrappedChunksThatFramesStraddleAllocatesNothing() {
         val stream = StreamProcessor.create(BufferPool(defaultBufferSize = 4096.bytes))
-        val run = cycle(stream, chunkBytes = 48, scoped = true)
-        assertEquals(0L, settledFewestBytes(run), "50 appends of 48-byte wrapped chunks allocated")
+        // 48-byte pieces are copied into a tail block of the pool: the block's pooled handle is all that is allocated, one
+        // per cycle (a frame inside the block is lent as a slice, so the frames are read with skip here).
+        val run = cycle(stream, chunkBytes = 48, scoped = false)
+        val perCycle = settledFewestBytes(run) / 50
+        assertTrue(perCycle <= POOLED_HANDLE_BYTES, "48-byte pieces allocated $perCycle B a cycle: more than the tail block's handle")
     }
 
     @Test
@@ -122,6 +126,7 @@ class StreamProcessorChunkAllocationTest {
     }
 
     private companion object {
+        const val POOLED_HANDLE_BYTES = 48L
         const val WARM_ROUNDS = 1000
         const val ATTEMPTS = 10
     }

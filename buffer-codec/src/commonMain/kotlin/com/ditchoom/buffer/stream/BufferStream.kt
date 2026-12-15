@@ -12,6 +12,7 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.RawPoolApi
+import com.ditchoom.buffer.pool.acquireKept
 import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.handleOf
@@ -21,6 +22,7 @@ import com.ditchoom.buffer.pool.segmentsAppendShared
 import com.ditchoom.buffer.pool.segmentsBegin
 import com.ditchoom.buffer.pool.segmentsRunSlice
 import com.ditchoom.buffer.pool.segmentsRunTotal
+import com.ditchoom.buffer.pool.segmentsRunWindow
 
 /**
  * Represents a stream of buffer chunks for protocol parsing.
@@ -302,6 +304,12 @@ interface StreamProcessor : SegmentSink {
     }
 }
 
+/** A piece of at most this many bytes is copied into the tail block when something is held. */
+private const val SMALL_PIECE = 4096
+
+private const val MIN_BLOCK = 256
+private const val MAX_BLOCK = 16384
+
 private const val BYTE_MASK = 0xFF
 private const val SHORT_MASK = 0xFFFF
 private const val BYTE_1_SHIFT = 8
@@ -330,6 +338,23 @@ internal class DefaultStreamProcessor(
     private val chunks = ArrayDeque<ReadBuffer>()
     private val held = SegmentQueue(chunks)
     private var totalAvailable = 0
+
+    /** The block small pieces are copied into: the last chunk while it is this one and has room. */
+    private var tailBlock: ReadWriteBuffer = ReadBuffer.EMPTY_BUFFER
+
+    /** The bytes the chunks held pin: what a bound on held memory is stated over. */
+    internal fun heldCapacity(): Int {
+        if (held.count == 0) return chunks.sumOf { capacityOf(it) }
+        var total = 0
+        held.walkStart()
+        repeat(held.groupCount()) {
+            total += capacityOf(held.walkView())
+            held.walkNext()
+        }
+        return total
+    }
+
+    private fun capacityOf(piece: ReadBuffer): Int = (piece as? PlatformBuffer)?.capacity ?: piece.limit()
 
     /** Where the transform's output lands: this processor's own held bytes. */
     private val holding =
@@ -420,24 +445,84 @@ internal class DefaultStreamProcessor(
     override fun finish() = ingress.finish()
 
     private fun holdChunk(chunk: ReadBuffer) {
-        if (chunk.remaining() > 0) {
-            chunks.addLast(chunk)
-            held.chunkAppended()
-            totalAvailable += chunk.remaining()
-        } else {
-            freeConsumedChunk(chunk)
+        val size = chunk.remaining()
+        when {
+            size == 0 -> freeConsumedChunk(chunk)
+            joinsTail(size) -> {
+                copyToTail(chunk)
+                freeConsumedChunk(chunk)
+            }
+            else -> {
+                chunks.addLast(chunk)
+                held.chunkAppended()
+                totalAvailable += size
+            }
         }
     }
 
     private fun hold(segments: ByteSegments) {
         val owned = segments.giveAway()
         val handle = handleOf(owned)
-        if (segmentsRunTotal(handle) == 0) {
+        val runs = segmentsRunTotal(handle)
+        if (runs == 0) {
             owned.close()
             return
         }
-        totalAvailable += owned.size.toIntOrThrow()
+        val size = owned.size.toIntOrThrow()
+        if (joinsTail(size)) {
+            for (run in 0 until runs) copyToTail(segmentsRunWindow(handle, run, 0))
+            owned.close()
+            return
+        }
+        totalAvailable += size
         held.append(handle)
+    }
+
+    /**
+     * Whether a piece of [size] bytes is copied into the tail block instead of held as it is. A small piece arriving
+     * while something is held is: it would pin a whole read buffer for a few bytes. The first piece after the stream
+     * ran dry is held as it is, so a message that arrives whole and is consumed at once is never copied.
+     */
+    private fun joinsTail(size: Int): Boolean = size <= SMALL_PIECE && totalAvailable > 0
+
+    /** Appends [source]'s unread bytes to the tail block, moving to a new block each time one fills. */
+    private fun copyToTail(source: ReadBuffer) {
+        var left = source.remaining()
+        val sourceLimit = source.limit()
+        while (left > 0) {
+            val target = tailBlockWithRoom(left)
+            val readFrom = target.position()
+            val end = target.limit()
+            val take = minOf(left, target.capacity - end)
+            target.position(end)
+            target.setLimit(target.capacity)
+            source.setLimit(source.position() + take)
+            target.write(source)
+            source.setLimit(sourceLimit)
+            val written = target.position()
+            target.setLimit(written)
+            target.position(readFrom)
+            totalAvailable += take
+            left -= take
+        }
+    }
+
+    /**
+     * The last chunk when it is a block of this processor with room, else a new block appended after everything held.
+     * A new block is the smallest the pool keeps that holds what is held (up to 16 KiB) or the piece, so blocks grow
+     * with the stream and the one being filled is never much more than the bytes before it.
+     */
+    private fun tailBlockWithRoom(want: Int): ReadWriteBuffer {
+        val last = chunks.lastOrNull()
+        if (last != null && last === tailBlock && held.tailIsChunk() && tailBlock.capacity > tailBlock.limit()) {
+            return tailBlock
+        }
+        val block = acquireKept(pool, maxOf(want, minOf(totalAvailable, MAX_BLOCK), MIN_BLOCK))
+        block.setLimit(0)
+        chunks.addLast(block)
+        held.chunkAppended()
+        tailBlock = block
+        return block
     }
 
     override fun available(): Int = totalAvailable

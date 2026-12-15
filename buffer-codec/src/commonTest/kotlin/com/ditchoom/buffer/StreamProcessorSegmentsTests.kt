@@ -23,6 +23,9 @@ import kotlin.test.assertTrue
 @OptIn(InternalBufferApi::class)
 class StreamProcessorSegmentsTests {
     private val total = 9
+
+    /** Past the size a stream copies into its tail block, so a run of it is shared as it is. */
+    private val bigRun = 5000
     private val data = ByteArray(total) { (0x10 + it * 7).toByte() }
 
     /** Every way to cut [total] bytes into 1 to 4 runs of at least one byte: the run lengths. */
@@ -441,7 +444,7 @@ class StreamProcessorSegmentsTests {
     @Test
     fun readSegmentsCopiesOnlyThePlainChunkBytes() {
         val open = openSegmentCount()
-        val built = build(listOf(4, 5))
+        val built = build(listOf(bigRun, bigRun + 1))
         val stream = processor()
         val plain =
             BufferFactory.Default.allocate(3.bytes).apply {
@@ -452,11 +455,11 @@ class StreamProcessorSegmentsTests {
             }
         stream.append(plain)
         stream.append(built.segments)
-        val all = stream.readSegments(3 + total)
+        val all = stream.readSegments(3 + 2 * bigRun + 1)
         assertEquals(3, all.runCountOf(), "one copied run for the chunk, then the two shared runs")
         var i = 0
         all.forEachRun { r ->
-            if (i == 0) assertEquals(3, r.remaining()) else assertEquals(if (i == 1) 4 else 5, r.remaining())
+            if (i == 0) assertEquals(3, r.remaining()) else assertEquals(if (i == 1) bigRun else bigRun + 1, r.remaining())
             i++
         }
         all.close()
