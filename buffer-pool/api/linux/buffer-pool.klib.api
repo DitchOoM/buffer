@@ -134,6 +134,10 @@ final class com.ditchoom.buffer.pool/PoolStats { // com.ditchoom.buffer.pool/Poo
     final fun toString(): kotlin/String // com.ditchoom.buffer.pool/PoolStats.toString|toString(){}[0]
 }
 
+final class com.ditchoom.buffer.pool/RunRelease { // com.ditchoom.buffer.pool/RunRelease|null[0]
+    constructor <init>(kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.pool/RunRelease.<init>|<init>(kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
+}
+
 final class com.ditchoom.buffer.pool/SegmentsGone : kotlin/IllegalStateException // com.ditchoom.buffer.pool/SegmentsGone|null[0]
 
 final class com.ditchoom.buffer.pool/Slab { // com.ditchoom.buffer.pool/Slab|null[0]
@@ -276,13 +280,19 @@ final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isPooledChun
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isPooledIoRun(): kotlin/Boolean // com.ditchoom.buffer.pool/isPooledIoRun|isPooledIoRun@com.ditchoom.buffer.ReadBuffer(){}[0]
 final fun com.ditchoom.buffer.pool/byteSegmentsOf(kotlin/Long): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.pool/byteSegmentsOf|byteSegmentsOf(kotlin.Long){}[0]
 final fun com.ditchoom.buffer.pool/byteSegmentsOfChunk(com.ditchoom.buffer/ReadBuffer): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.pool/byteSegmentsOfChunk|byteSegmentsOfChunk(com.ditchoom.buffer.ReadBuffer){}[0]
+final fun com.ditchoom.buffer.pool/byteSegmentsOfRun(com.ditchoom.buffer/ReadBuffer, com.ditchoom.buffer.pool/RunRelease): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.pool/byteSegmentsOfRun|byteSegmentsOfRun(com.ditchoom.buffer.ReadBuffer;com.ditchoom.buffer.pool.RunRelease){}[0]
 final fun com.ditchoom.buffer.pool/createBufferPool(com.ditchoom.buffer.pool/ThreadingMode = ..., kotlin/Int = ..., com.ditchoom.buffer/ByteCount = ..., com.ditchoom.buffer/BufferFactory = ...): com.ditchoom.buffer.pool/BufferPool // com.ditchoom.buffer.pool/createBufferPool|createBufferPool(com.ditchoom.buffer.pool.ThreadingMode;kotlin.Int;com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.BufferFactory){}[0]
 final fun com.ditchoom.buffer.pool/foreignByteSegments(kotlin.collections/List<com.ditchoom.buffer/ReadBuffer>, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.pool/foreignByteSegments|foreignByteSegments(kotlin.collections.List<com.ditchoom.buffer.ReadBuffer>;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
 final fun com.ditchoom.buffer.pool/handleOf(com.ditchoom.buffer.pool/ByteSegments): kotlin/Long // com.ditchoom.buffer.pool/handleOf|handleOf(com.ditchoom.buffer.pool.ByteSegments){}[0]
 final fun com.ditchoom.buffer.pool/isolateSegmentTable() // com.ditchoom.buffer.pool/isolateSegmentTable|isolateSegmentTable(){}[0]
 final fun com.ditchoom.buffer.pool/openSegmentCount(): kotlin/Int // com.ditchoom.buffer.pool/openSegmentCount|openSegmentCount(){}[0]
+final fun com.ditchoom.buffer.pool/openSegmentsOf(kotlin/Int): kotlin.collections/List<com.ditchoom.buffer/OpenedHere> // com.ditchoom.buffer.pool/openSegmentsOf|openSegmentsOf(kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/releaseSegmentsRun(kotlin/Long, kotlin/Int) // com.ditchoom.buffer.pool/releaseSegmentsRun|releaseSegmentsRun(kotlin.Long;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/restoreSharedSegmentTable() // com.ditchoom.buffer.pool/restoreSharedSegmentTable|restoreSharedSegmentTable(){}[0]
+final fun com.ditchoom.buffer.pool/segmentsAppendChunk(kotlin/Long, com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer.pool/segmentsAppendChunk|segmentsAppendChunk(kotlin.Long;com.ditchoom.buffer.ReadBuffer){}[0]
+final fun com.ditchoom.buffer.pool/segmentsAppendShared(kotlin/Long, kotlin/Long, kotlin/Int, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/segmentsAppendShared|segmentsAppendShared(kotlin.Long;kotlin.Long;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+final fun com.ditchoom.buffer.pool/segmentsBegin(): kotlin/Long // com.ditchoom.buffer.pool/segmentsBegin|segmentsBegin(){}[0]
+final fun com.ditchoom.buffer.pool/segmentsPin(kotlin/Long): kotlin/Boolean // com.ditchoom.buffer.pool/segmentsPin|segmentsPin(kotlin.Long){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunBytes(kotlin/Long, kotlin/Int): kotlin/Int // com.ditchoom.buffer.pool/segmentsRunBytes|segmentsRunBytes(kotlin.Long;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunCount(kotlin/Long): kotlin/Int // com.ditchoom.buffer.pool/segmentsRunCount|segmentsRunCount(kotlin.Long){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunInSlab(kotlin/Long, kotlin/Int): kotlin/Boolean // com.ditchoom.buffer.pool/segmentsRunInSlab|segmentsRunInSlab(kotlin.Long;kotlin.Int){}[0]
@@ -294,6 +304,7 @@ final fun com.ditchoom.buffer.pool/segmentsRunTotal(kotlin/Long): kotlin/Int // 
 final fun com.ditchoom.buffer.pool/segmentsRunView(kotlin/Long, kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.pool/segmentsRunView|segmentsRunView(kotlin.Long;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunWindow(kotlin/Long, kotlin/Int, kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.pool/segmentsRunWindow|segmentsRunWindow(kotlin.Long;kotlin.Int;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsSize(kotlin/Long): kotlin/Int // com.ditchoom.buffer.pool/segmentsSize|segmentsSize(kotlin.Long){}[0]
+final fun com.ditchoom.buffer.pool/segmentsUnpin(kotlin/Long) // com.ditchoom.buffer.pool/segmentsUnpin|segmentsUnpin(kotlin.Long){}[0]
 final inline fun (com.ditchoom.buffer.pool/ByteSegments).com.ditchoom.buffer.pool/forEachRunAt(kotlin/Function3<com.ditchoom.buffer.pool/Slab, kotlin/Int, kotlin/Int, kotlin/Unit>, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, kotlin/Unit>) // com.ditchoom.buffer.pool/forEachRunAt|forEachRunAt@com.ditchoom.buffer.pool.ByteSegments(kotlin.Function3<com.ditchoom.buffer.pool.Slab,kotlin.Int,kotlin.Int,kotlin.Unit>;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,kotlin.Unit>){}[0]
 final inline fun <#A: kotlin/Any?> (com.ditchoom.buffer.pool/BufferPool).com.ditchoom.buffer.pool/withBuffer(com.ditchoom.buffer/ByteCount = ..., kotlin/Function1<com.ditchoom.buffer/ReadWriteBuffer, #A>): #A // com.ditchoom.buffer.pool/withBuffer|withBuffer@com.ditchoom.buffer.pool.BufferPool(com.ditchoom.buffer.ByteCount;kotlin.Function1<com.ditchoom.buffer.ReadWriteBuffer,0:0>){0§<kotlin.Any?>}[0]
 final inline fun <#A: kotlin/Any?> com.ditchoom.buffer.pool/withPool(com.ditchoom.buffer.pool/ThreadingMode = ..., kotlin/Int = ..., com.ditchoom.buffer/ByteCount = ..., com.ditchoom.buffer/BufferFactory = ..., kotlin/Function1<com.ditchoom.buffer.pool/BufferPool, #A>): #A // com.ditchoom.buffer.pool/withPool|withPool(com.ditchoom.buffer.pool.ThreadingMode;kotlin.Int;com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.BufferFactory;kotlin.Function1<com.ditchoom.buffer.pool.BufferPool,0:0>){0§<kotlin.Any?>}[0]

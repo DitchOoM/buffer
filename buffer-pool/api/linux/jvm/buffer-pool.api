@@ -85,12 +85,15 @@ public final class com/ditchoom/buffer/pool/ByteSegmentsKt {
 	public static final fun handleOf-XKxGLLw (J)J
 	public static final fun isolateSegmentTable ()V
 	public static final fun openSegmentCount ()I
+	public static final fun openSegmentsOf (I)Ljava/util/List;
 	public static final fun restoreSharedSegmentTable ()V
 	public static final fun retainedBytesOf-XKxGLLw (J)J
 	public static final fun runCountOf-XKxGLLw (J)I
+	public static final fun segmentsPin (J)Z
 	public static final fun segmentsRunCount (J)I
 	public static final fun segmentsRunView (JI)Lcom/ditchoom/buffer/ReadBuffer;
 	public static final fun segmentsSize (J)I
+	public static final fun segmentsUnpin (J)V
 }
 
 public abstract interface class com/ditchoom/buffer/pool/ChainSeal {
@@ -243,10 +246,18 @@ public final class com/ditchoom/buffer/pool/RawReleaseException$PooledHandle : c
 	public fun <init> ()V
 }
 
+public final class com/ditchoom/buffer/pool/RunRelease {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+}
+
 public final class com/ditchoom/buffer/pool/SegmentRunsKt {
 	public static final fun byteSegmentsOfChunk (Lcom/ditchoom/buffer/ReadBuffer;)J
+	public static final fun byteSegmentsOfRun (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/pool/RunRelease;)J
 	public static final fun foreignByteSegments (Ljava/util/List;Lkotlin/jvm/functions/Function1;)J
 	public static final fun releaseSegmentsRun (JI)V
+	public static final fun segmentsAppendChunk (JLcom/ditchoom/buffer/ReadBuffer;)V
+	public static final fun segmentsAppendShared (JJIII)V
+	public static final fun segmentsBegin ()J
 	public static final fun segmentsRunBytes (JI)I
 	public static final fun segmentsRunSlice (JIII)Lcom/ditchoom/buffer/PlatformBuffer;
 	public static final fun segmentsRunTotal (J)I

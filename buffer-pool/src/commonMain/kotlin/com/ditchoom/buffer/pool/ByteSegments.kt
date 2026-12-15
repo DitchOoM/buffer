@@ -5,8 +5,11 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.OpenedHere
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.ReleasedWhileInUse
+import com.ditchoom.buffer.StrictBorrows
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import kotlin.concurrent.atomics.AtomicInt
@@ -43,11 +46,17 @@ value class ByteSegments
          * ([share]) is lent as a fresh slice, because the other owner may be reading the same memory.
          */
         inline fun forEachRun(block: (ReadBuffer) -> Unit) {
-            val runs = segmentsRunCount(handle)
-            var i = 0
-            while (i < runs) {
-                block(segmentsRunView(handle, i))
-                i++
+            // Strict mode (tests): pinned for the whole walk, so a close on another thread meanwhile throws.
+            val pinned = StrictBorrows.enabled && segmentsPin(handle)
+            try {
+                val runs = segmentsRunCount(handle)
+                var i = 0
+                while (i < runs) {
+                    block(segmentsRunView(handle, i))
+                    i++
+                }
+            } finally {
+                if (pinned) segmentsUnpin(handle)
             }
         }
 
@@ -97,6 +106,23 @@ internal fun segmentsSize(handle: Long): Int = SegmentTable.sizeOf(handle)
 
 @PublishedApi
 internal fun segmentsRunCount(handle: Long): Int = SegmentTable.runCount(handle)
+
+/** Strict mode: one more read under way on [handle]'s slot. Pinned before the generation is checked (see [SegTable.close]). */
+@PublishedApi
+internal fun segmentsPin(handle: Long): Boolean {
+    SegmentTable.pin(handle)
+    return true
+}
+
+@PublishedApi
+internal fun segmentsUnpin(handle: Long) = SegmentTable.unpin(handle)
+
+/**
+ * Strict mode: where every value opened in strict run [epoch] and still open was opened, one [OpenedHere] each. Empty when
+ * every one was closed. Only meaningful while nothing else opens or closes values.
+ */
+@InternalBufferApi
+fun openSegmentsOf(epoch: Int): List<OpenedHere> = SegmentTable.openedIn(epoch)
 
 @PublishedApi
 internal fun segmentsRunView(
@@ -265,6 +291,12 @@ internal class SegSlot(
     override var next: Int = -1
     val state = AtomicLong(1L) // generation 0 is never made: a zero handle is never valid
 
+    /** Strict mode: reads under way ([ByteSegments.forEachRun]); a close that finds one throws [ReleasedWhileInUse]. */
+    val pins = AtomicInt(0)
+
+    /** Strict mode: where the value now open was opened, cleared by its close. Never written while strict mode is off. */
+    var opened: OpenedHere? = null
+
     var size = 0
     var linkCount = 0
     var runCount = 0
@@ -399,6 +431,7 @@ internal open class SegTable {
     fun begin(): Long {
         val slot = takeSlot()
         slot.reset()
+        if (StrictBorrows.enabled) slot.opened = OpenedHere(StrictBorrows.epoch, "ByteSegments")
         val generation = slot.state.load()
         return (slot.index.toLong() shl GENERATION_BITS) or generation
     }
@@ -531,6 +564,7 @@ internal open class SegTable {
         val slot = slotOf(handle)
         val generation = handle and GENERATION_MASK
         if (!slot.state.compareAndSet(openState(generation), openState(generation + 1))) throw SegmentsGone()
+        if (StrictBorrows.enabled) refuseIfPinned(slot, "ByteSegments given away")
         return (slot.index.toLong() shl GENERATION_BITS) or ((generation + 1) and GENERATION_MASK)
     }
 
@@ -538,11 +572,49 @@ internal open class SegTable {
         val slot = slotOf(handle)
         val generation = handle and GENERATION_MASK
         if (!slot.state.compareAndSet(openState(generation), freeState(generation + 1))) return
+        if (StrictBorrows.enabled) {
+            // Moved first, then looked: a read that pins after the move sees it gone, one that pinned before is seen here.
+            refuseIfPinned(slot, "ByteSegments")
+            slot.opened = null
+        }
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
         for (i in 0 until count) if (ids[i] != RELEASED) releaseLink(slot, ids[i])
         freeSlot(slot)
+    }
+
+    /**
+     * Strict mode: a read of [slot] is under way, so the close or give-away that just moved its generation gives nothing back
+     * (the slot and its runs stay out, so the read never meets reused memory) and throws [ReleasedWhileInUse].
+     */
+    private fun refuseIfPinned(
+        slot: SegSlot,
+        what: String,
+    ) {
+        if (slot.pins.load() == 0) return
+        val failure = ReleasedWhileInUse(what)
+        StrictBorrows.failed(failure)
+        throw failure
+    }
+
+    /** Strict mode: one more read of [handle] under way; before its generation is checked, so a close in between sees it. */
+    fun pin(handle: Long) {
+        slotOf(handle).pins.fetchAndAdd(1)
+    }
+
+    fun unpin(handle: Long) {
+        slotOf(handle).pins.fetchAndAdd(-1)
+    }
+
+    /** Strict mode: the sites of values opened in [epoch] and still open. */
+    fun openedIn(epoch: Int): List<OpenedHere> {
+        val found = ArrayList<OpenedHere>()
+        for (i in 0 until slots.capacity()) {
+            val site = slots.get(i).opened ?: continue
+            if (site.epoch == epoch) found += site
+        }
+        return found
     }
 
     /**
