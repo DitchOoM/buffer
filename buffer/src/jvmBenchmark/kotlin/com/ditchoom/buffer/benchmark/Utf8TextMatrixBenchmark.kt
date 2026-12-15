@@ -10,7 +10,6 @@ import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readText
-import com.ditchoom.buffer.utf8Size
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -118,7 +117,7 @@ open class Utf8TextMatrixBenchmark {
     }
 
     @Benchmark
-    fun sizeLenient(): Int = text.utf8Size()
+    fun sizeLenient(): Int = Utf8.Lenient.size(text)
 
     @Benchmark
     fun sizeStrict(): Int =

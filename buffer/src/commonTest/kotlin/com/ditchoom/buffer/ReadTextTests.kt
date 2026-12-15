@@ -176,9 +176,11 @@ class ReadTextTests {
     }
 
     @Test
-    fun oneArgReadTextIsLenient() {
+    fun oneArgReadTextIsStrict() {
         withData(BufferFactory.Default, encodedSurrogate) { buffer ->
-            assertEquals("���", buffer.readText(3))
+            assertFailsWith<MalformedTextException.IllFormedBytes> { buffer.readText(3) }
+            assertEquals(0, buffer.position(), "a rejected read consumes nothing")
+            assertEquals("���", buffer.readText(3, Utf8.Lenient))
         }
     }
 

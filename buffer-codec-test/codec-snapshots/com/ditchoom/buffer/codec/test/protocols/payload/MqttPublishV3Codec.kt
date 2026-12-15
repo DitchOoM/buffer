@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.readUShort
@@ -36,7 +37,7 @@ public class MqttPublishV3Codec<P : Payload>(
     val topicPrefixRaw = buffer.readShort()
     val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
     val topicLength = topicPrefix.toInt()
-    val topic = buffer.readText(topicLength, Utf8.Strict)
+    val topic = buffer.readText(topicLength, context.textPolicy())
     val packetId = PacketId(buffer.readUShort())
     val payload = payloadCodec.decode(buffer, context)
     return MqttPublishV3<P>(header = header, topic = topic, packetId = packetId, payload = payload)
@@ -51,7 +52,7 @@ public class MqttPublishV3Codec<P : Payload>(
     val topicSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicBodyStart = buffer.position()
-    buffer.writeText(value.topic, Utf8.Strict)
+    buffer.writeText(value.topic, context.textPolicy())
     val topicEndPosition = buffer.position()
     val topicByteCount = topicEndPosition - topicBodyStart
     if (topicByteCount > 65_535) {
@@ -86,7 +87,7 @@ public class MqttPublishV3Codec<P : Payload>(
       val topicPrefixRaw = buffer.readShort()
       val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
       val topicLength = topicPrefix.toInt()
-      val topic = buffer.readText(topicLength, Utf8.Strict)
+      val topic = buffer.readText(topicLength, context.textPolicy())
       val packetId = PacketId(buffer.readUShort())
       return Partial<P>(header = header, topic = topic, packetId = packetId, buffer = buffer, context = context)
     }

@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec.test.protocols.valueclassstring
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -13,6 +12,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeText
@@ -34,7 +34,7 @@ public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId>, Frame
       len = (__batch1 and 0xFF).toUByte()
       flags = (__batch1 ushr 8 and 0xFF).toByte()
     }
-    val payload = UserId(buffer.readText(len.toInt(), Utf8.Strict))
+    val payload = UserId(buffer.readText(len.toInt(), context.textPolicy()))
     return LengthFromValueClassId(len = len, flags = flags, payload = payload)
   }
 
@@ -48,7 +48,7 @@ public object LengthFromValueClassIdCodec : Codec<LengthFromValueClassId>, Frame
     } else {
       buffer.writeShort(((value.len.toInt() and 0xFF) or ((value.flags.toInt() and 0xFF) shl 8)).toShort())
     }
-    buffer.writeText(value.payload.value, Utf8.Strict)
+    buffer.writeText(value.payload.value, context.textPolicy())
   }
 
   override fun sizeHint(`value`: LengthFromValueClassId, context: EncodeContext): Int = 2 + value.payload.value.length

@@ -155,10 +155,13 @@ class TextPolicyTests {
     }
 
     @Test
-    fun oneArgWriteTextIsLenient() {
+    fun oneArgWriteTextIsStrict() {
         val buffer = BufferFactory.Default.allocate(16.bytes)
-        assertSame(buffer, buffer.writeText(loneHigh))
-        assertEquals(3, buffer.position())
+        assertFailsWith<MalformedTextException.UnpairedSurrogate> { buffer.writeText(loneHigh) }
+        assertEquals(0, buffer.position(), "a rejected write moves nothing")
+        assertSame(buffer, buffer.writeText("ok"))
+        assertSame(buffer, buffer.writeText(loneHigh, Utf8.Lenient))
+        assertEquals(5, buffer.position())
     }
 
     @Test

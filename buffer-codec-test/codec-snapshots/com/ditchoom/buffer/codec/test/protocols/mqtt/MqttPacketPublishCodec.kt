@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec.test.protocols.mqtt
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -22,6 +21,7 @@ import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.StagedParts
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.payload.PacketId
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.readUShort
@@ -51,7 +51,7 @@ public class MqttPacketPublishCodec<P : Payload>(
       val topicPrefixRaw = buffer.readShort()
       val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
       val topicLength = topicPrefix.toInt()
-      val topic = buffer.readText(topicLength, Utf8.Strict)
+      val topic = buffer.readText(topicLength, context.textPolicy())
       val packetId: PacketId? = if (header.qosGreaterThanZero) PacketId(buffer.readUShort()) else null
       val payload = payloadCodec.decode(buffer, context)
       if (buffer.position() != __framingBound) {
@@ -80,7 +80,7 @@ public class MqttPacketPublishCodec<P : Payload>(
       val topicPrefixRaw = buffer.readShort()
       val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
       val topicLength = topicPrefix.toInt()
-      val topic = buffer.readText(topicLength, Utf8.Strict)
+      val topic = buffer.readText(topicLength, context.textPolicy())
       val packetId: PacketId? = if (header.qosGreaterThanZero) PacketId(buffer.readUShort()) else null
       val payload = payloadCodec.decode(buffer, context)
       if (buffer.position() != __framingBound) {
@@ -108,7 +108,7 @@ public class MqttPacketPublishCodec<P : Payload>(
     val topicSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicBodyStart = buffer.position()
-    buffer.writeText(value.topic, Utf8.Strict)
+    buffer.writeText(value.topic, context.textPolicy())
     val topicEndPosition = buffer.position()
     val topicByteCount = topicEndPosition - topicBodyStart
     if (topicByteCount > 65_535) {
@@ -133,7 +133,7 @@ public class MqttPacketPublishCodec<P : Payload>(
     `value`: MqttPacket.Publish<P>,
     context: EncodeContext,
   ) {
-    val __topicContent = Utf8.Strict.size(value.topic)
+    val __topicContent = context.textPolicy().size(value.topic)
     if (__topicContent > 65_535) throw LengthPrefixOverflowException("Publish.topic", (__topicContent).bytes, (65_535L).bytes)
     val __topicBytes = 2 + __topicContent
     val __packetIdBytes = (if (value.header.qosGreaterThanZero) 2 else 0)
@@ -145,7 +145,7 @@ public class MqttPacketPublishCodec<P : Payload>(
     val __bodyStart = buffer.position()
     val __topicPrefix = (__topicBytes - 2).toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __topicPrefix.toShort() else swapBytes(__topicPrefix.toShort()))
-    buffer.writeText(value.topic, Utf8.Strict)
+    buffer.writeText(value.topic, context.textPolicy())
     if (value.header.qosGreaterThanZero) {
       val packetIdValue = value.packetId ?: throw EncodeException(fieldPath = "Publish.packetId", reason = "@When(\"header.qosGreaterThanZero\") predicate is true but field is null")
       buffer.writeUShort(packetIdValue.raw)
@@ -163,7 +163,7 @@ public class MqttPacketPublishCodec<P : Payload>(
   ) {
     val __staged = StagedParts.acquire()
     try {
-      val __topicContent = Utf8.Strict.size(value.topic)
+      val __topicContent = context.textPolicy().size(value.topic)
       if (__topicContent > 65_535) throw LengthPrefixOverflowException("Publish.topic", (__topicContent).bytes, (65_535L).bytes)
       val __topicBytes = 2 + __topicContent
       val __packetIdBytes = (if (value.header.qosGreaterThanZero) 2 else 0)
@@ -175,7 +175,7 @@ public class MqttPacketPublishCodec<P : Payload>(
       val __bodyStart = buffer.position()
       val __topicPrefix = (__topicBytes - 2).toUInt()
       buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __topicPrefix.toShort() else swapBytes(__topicPrefix.toShort()))
-      buffer.writeText(value.topic, Utf8.Strict)
+      buffer.writeText(value.topic, context.textPolicy())
       if (value.header.qosGreaterThanZero) {
         val packetIdValue = value.packetId ?: throw EncodeException(fieldPath = "Publish.packetId", reason = "@When(\"header.qosGreaterThanZero\") predicate is true but field is null")
         buffer.writeUShort(packetIdValue.raw)
@@ -220,7 +220,7 @@ public class MqttPacketPublishCodec<P : Payload>(
       val topicPrefixRaw = buffer.readShort()
       val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
       val topicLength = topicPrefix.toInt()
-      val topic = buffer.readText(topicLength, Utf8.Strict)
+      val topic = buffer.readText(topicLength, context.textPolicy())
       val packetId: PacketId? = if (header.qosGreaterThanZero) PacketId(buffer.readUShort()) else null
       return Partial<P>(header = header, topic = topic, packetId = packetId, outerLimit = __framingOuterLimit, buffer = buffer, context = context)
     }

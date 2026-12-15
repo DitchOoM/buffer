@@ -35,7 +35,7 @@ class Utf8LengthTests {
         text: String,
         message: String,
     ) {
-        assertEquals(expected, text.utf8Size(), message)
+        assertEquals(expected, Utf8.Lenient.size(text), message)
     }
 
     @Test

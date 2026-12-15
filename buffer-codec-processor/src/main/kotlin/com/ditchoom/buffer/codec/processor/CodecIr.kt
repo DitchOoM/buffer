@@ -7,20 +7,22 @@ import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.TypeName
 
 /**
- * A String field's [com.ditchoom.buffer.TextPolicy], fixed at compile time: field `@UseTextPolicy` >
- * message `@UseTextPolicy` > [Default] (`Utf8.Strict`). Generated code names it statically; there is
- * no per-decode context lookup.
+ * A String field's [com.ditchoom.buffer.TextPolicy]: field `@UseTextPolicy` > message `@UseTextPolicy` >
+ * [Default], the codec context's `TextPolicyKey` (`Utf8.Strict` when the context sets none). A pinned policy is
+ * named statically in the generated code; the default is read from the context the codec was called with.
  */
 internal sealed interface TextPolicyRef {
     /** A built-in fluent singleton, or a TextPolicyProvider object. */
     data class Pinned(
         val className: ClassName,
         val isProvider: Boolean,
+        /** The default: read from the codec context's `TextPolicyKey` at run time (`Utf8.Strict` when absent). */
+        val fromContext: Boolean = false,
     ) : TextPolicyRef
 
     companion object {
         /** `Utf8.Strict`: protocols never silently rewrite text; ill-formed text fails loudly. */
-        val Default: TextPolicyRef = Pinned(ClassName("com.ditchoom.buffer", "Utf8", "Strict"), isProvider = false)
+        val Default: TextPolicyRef = Pinned(ClassName("com.ditchoom.buffer", "Utf8", "Strict"), isProvider = false, fromContext = true)
     }
 }
 

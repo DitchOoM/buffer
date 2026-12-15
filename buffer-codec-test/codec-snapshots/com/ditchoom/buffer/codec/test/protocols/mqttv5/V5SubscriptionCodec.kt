@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -30,7 +31,7 @@ public object V5SubscriptionCodec : BoundedCodec<V5Subscription>, FrameDetector 
     val topicFilterPrefixRaw = buffer.readShort()
     val topicFilterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicFilterPrefixRaw else swapBytes(topicFilterPrefixRaw)).toUShort().toUInt()
     val topicFilterLength = topicFilterPrefix.toInt()
-    val topicFilter = buffer.readText(topicFilterLength, Utf8.Strict)
+    val topicFilter = buffer.readText(topicFilterLength, context.textPolicy())
     val subscriptionOptions = V5SubscriptionOptions(buffer.readUByte())
     return V5Subscription(topicFilter = topicFilter, subscriptionOptions = subscriptionOptions)
   }
@@ -43,7 +44,7 @@ public object V5SubscriptionCodec : BoundedCodec<V5Subscription>, FrameDetector 
     val topicFilterSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicFilterBodyStart = buffer.position()
-    buffer.writeText(value.topicFilter, Utf8.Strict)
+    buffer.writeText(value.topicFilter, context.textPolicy())
     val topicFilterEndPosition = buffer.position()
     val topicFilterByteCount = topicFilterEndPosition - topicFilterBodyStart
     if (topicFilterByteCount > 65_535) {

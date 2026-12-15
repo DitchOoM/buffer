@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -33,11 +34,11 @@ public object MqttV5PropertyUserPropertyCodec : BoundedCodec<MqttV5Property.User
     val keyPrefixRaw = buffer.readShort()
     val keyPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) keyPrefixRaw else swapBytes(keyPrefixRaw)).toUShort().toUInt()
     val keyLength = keyPrefix.toInt()
-    val key = buffer.readText(keyLength, Utf8.Strict)
+    val key = buffer.readText(keyLength, context.textPolicy())
     val valuePrefixRaw = buffer.readShort()
     val valuePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valuePrefixRaw else swapBytes(valuePrefixRaw)).toUShort().toUInt()
     val valueLength = valuePrefix.toInt()
-    val value = buffer.readText(valueLength, Utf8.Strict)
+    val value = buffer.readText(valueLength, context.textPolicy())
     return MqttV5Property.UserProperty(id = id, key = key, value = value)
   }
 
@@ -50,7 +51,7 @@ public object MqttV5PropertyUserPropertyCodec : BoundedCodec<MqttV5Property.User
     val keySizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val keyBodyStart = buffer.position()
-    buffer.writeText(value.key, Utf8.Strict)
+    buffer.writeText(value.key, context.textPolicy())
     val keyEndPosition = buffer.position()
     val keyByteCount = keyEndPosition - keyBodyStart
     if (keyByteCount > 65_535) {
@@ -63,7 +64,7 @@ public object MqttV5PropertyUserPropertyCodec : BoundedCodec<MqttV5Property.User
     val valueSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val valueBodyStart = buffer.position()
-    buffer.writeText(value.value, Utf8.Strict)
+    buffer.writeText(value.value, context.textPolicy())
     val valueEndPosition = buffer.position()
     val valueByteCount = valueEndPosition - valueBodyStart
     if (valueByteCount > 65_535) {

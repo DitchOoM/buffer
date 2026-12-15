@@ -405,7 +405,7 @@ private fun textRange(
     policy: TextPolicyRef,
 ): CodeBlock {
     val chars = if (valueClass != null) "$accessor.${valueClass.innerPropertyName}.length" else "$accessor.length"
-    return CodeBlock.of("%T.text(%L, %L)", WIRE_SIZE_CN, chars, textPolicyExpr(policy))
+    return CodeBlock.of("%T.text(%L, %L)", WIRE_SIZE_CN, chars, staticTextPolicyExpr(policy))
 }
 
 private fun deferredPayload(

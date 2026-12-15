@@ -399,26 +399,22 @@ internal fun <D> dispatchReadText(
 }
 
 /**
- * Writes [text] as UTF-8 and advances the position by the encoded byte length; an unpaired surrogate is written as U+FFFD, the same
- * bytes on every platform, and [CharSequence.utf8Size] is exactly the byte count. Insufficient remaining capacity throws
- * [BufferOverflowException]. Other charsets: `buffer-text`; other handling of ill-formed text: [writeText] with a [TextPolicy].
+ * Writes [text] as UTF-8 and advances the position by the encoded byte length. Strict: an unpaired surrogate throws
+ * [MalformedTextException.UnpairedSurrogate] and nothing is written (position unchanged), on every platform; [CharSequence.utf8Size]
+ * is exactly the byte count. Insufficient remaining capacity throws [BufferOverflowException]. Substituting U+FFFD, or any other
+ * handling of ill-formed text, is opt-in: [writeText] with [Utf8.Lenient] or another [TextPolicy]. Other charsets: `buffer-text`.
  */
-fun WriteBuffer.writeText(text: CharSequence): WriteBuffer {
-    // Utf8.Lenient without the policy dispatch: the same substituting primitive `writeText(text, Utf8.Lenient)` ends in, minus
-    // a policy type test and an interface call per write (65 ns of 295 on Apple at 16 chars).
-    writeUtf8SubstitutingPlatform(text)
-    return this
-}
+fun WriteBuffer.writeText(text: CharSequence): WriteBuffer = writeText(text, Utf8.Strict)
 
 /**
- * Reads [length] **bytes** as UTF-8 and advances the position; ill-formed input is substituted with U+FFFD per the WHATWG
- * maximal-subpart rule, the same characters on every platform. Use [readText] with [Utf8.Strict] to throw or [Utf8.Checked] to
- * get a result instead. Other charsets: `buffer-text`.
+ * Reads [length] **bytes** as UTF-8 and advances the position. Strict: ill-formed input throws [MalformedTextException.IllFormedBytes]
+ * and consumes nothing, on every platform. Substituting U+FFFD per the WHATWG maximal-subpart rule is opt-in: [readText] with
+ * [Utf8.Lenient]; [Utf8.Checked] returns a result instead of throwing. Other charsets: `buffer-text`.
  */
-fun ReadBuffer.readText(length: Int): String = readText(length, Utf8.Lenient)
+fun ReadBuffer.readText(length: Int): String = readText(length, Utf8.Strict)
 
-/** Exactly the bytes a lenient UTF-8 write of this text produces, on every platform. */
-fun CharSequence.utf8Size(): Int = Utf8.Lenient.size(this)
+/** Exactly the bytes a plain [writeText] of this text produces; throws [MalformedTextException.UnpairedSurrogate] where it would. */
+fun CharSequence.utf8Size(): Int = Utf8.Strict.size(this)
 
 /** UTF-8 bytes-per-char upper bound under substitution (a surrogate pair is 4 bytes / 2 chars). */
 internal const val UTF8_MAX_BYTES_PER_CHAR = 3

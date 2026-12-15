@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -32,7 +33,7 @@ public object MqttV5PropertyResponseInformationCodec : BoundedCodec<MqttV5Proper
     val valuePrefixRaw = buffer.readShort()
     val valuePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) valuePrefixRaw else swapBytes(valuePrefixRaw)).toUShort().toUInt()
     val valueLength = valuePrefix.toInt()
-    val value = buffer.readText(valueLength, Utf8.Strict)
+    val value = buffer.readText(valueLength, context.textPolicy())
     return MqttV5Property.ResponseInformation(id = id, value = value)
   }
 
@@ -45,7 +46,7 @@ public object MqttV5PropertyResponseInformationCodec : BoundedCodec<MqttV5Proper
     val valueSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val valueBodyStart = buffer.position()
-    buffer.writeText(value.value, Utf8.Strict)
+    buffer.writeText(value.value, context.textPolicy())
     val valueEndPosition = buffer.position()
     val valueByteCount = valueEndPosition - valueBodyStart
     if (valueByteCount > 65_535) {

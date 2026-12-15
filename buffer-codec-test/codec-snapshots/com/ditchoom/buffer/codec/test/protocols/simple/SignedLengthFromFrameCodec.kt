@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -13,6 +12,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -32,7 +32,7 @@ public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame>, FrameDe
     if (length < 0) {
       throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
-    val payload = buffer.readText(length.toInt(), Utf8.Strict)
+    val payload = buffer.readText(length.toInt(), context.textPolicy())
     return SignedLengthFromFrame(length = length, flags = flags, payload = payload)
   }
 
@@ -43,7 +43,7 @@ public object SignedLengthFromFrameCodec : Codec<SignedLengthFromFrame>, FrameDe
   ) {
     val __batch2 = (((value.length.toInt() and 0xFF) shl 8) or (value.flags.toInt() and 0xFF)).toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __batch2 else swapBytes(__batch2))
-    buffer.writeText(value.payload, Utf8.Strict)
+    buffer.writeText(value.payload, context.textPolicy())
   }
 
   override fun sizeHint(`value`: SignedLengthFromFrame, context: EncodeContext): Int = 2 + value.payload.length

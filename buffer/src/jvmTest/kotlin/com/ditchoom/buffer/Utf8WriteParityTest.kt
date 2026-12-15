@@ -84,8 +84,10 @@ class Utf8WriteParityTest {
                 val writes =
                     buildList<Pair<String, PlatformBuffer.() -> Unit>> {
                         add("Lenient" to { writeText(text, Utf8.Lenient) })
-                        add("writeText" to { writeText(text) })
-                        if (wellFormed(text)) add("Strict" to { writeText(text, Utf8.Strict) })
+                        if (wellFormed(text)) {
+                            add("Strict" to { writeText(text, Utf8.Strict) })
+                            add("writeText" to { writeText(text) })
+                        }
                     }
                 for ((name, writeOnce) in writes) {
                     val label = "$kind/$name ${describe(text)}"
@@ -125,8 +127,13 @@ class Utf8WriteParityTest {
                 buffer.setLimit(size) // one byte short
                 assertFailsWith<BufferOverflowException>("Lenient $label") { buffer.writeText(text, Utf8.Lenient) }
                 assertEquals(1, buffer.position(), "Lenient $label")
-                assertFailsWith<BufferOverflowException>("writeText $label") { buffer.writeText(text) }
-                assertEquals(1, buffer.position(), "writeText $label")
+                if (wellFormed(text)) {
+                    assertFailsWith<BufferOverflowException>("writeText $label") { buffer.writeText(text) }
+                    assertEquals(1, buffer.position(), "writeText $label")
+                } else {
+                    assertFailsWith<MalformedTextException.UnpairedSurrogate>("writeText $label") { buffer.writeText(text) }
+                    assertEquals(1, buffer.position(), "writeText $label")
+                }
             }
         }
     }

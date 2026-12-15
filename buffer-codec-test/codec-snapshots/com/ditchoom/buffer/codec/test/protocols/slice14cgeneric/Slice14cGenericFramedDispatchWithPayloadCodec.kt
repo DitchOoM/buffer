@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec.test.protocols.slice14cgeneric
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -23,6 +22,7 @@ import com.ditchoom.buffer.codec.StagedParts
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cTinyHeader
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -50,7 +50,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
       val topicPrefixRaw = buffer.readShort()
       val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
       val topicLength = topicPrefix.toInt()
-      val topic = buffer.readText(topicLength, Utf8.Strict)
+      val topic = buffer.readText(topicLength, context.textPolicy())
       val payload = payloadCodec.decode(buffer, context)
       if (buffer.position() != __framingBound) {
         throw FramedBodyLengthMismatchException("WithPayload.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
@@ -78,7 +78,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
       val topicPrefixRaw = buffer.readShort()
       val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
       val topicLength = topicPrefix.toInt()
-      val topic = buffer.readText(topicLength, Utf8.Strict)
+      val topic = buffer.readText(topicLength, context.textPolicy())
       val payload = payloadCodec.decode(buffer, context)
       if (buffer.position() != __framingBound) {
         throw FramedBodyLengthMismatchException("WithPayload.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
@@ -105,7 +105,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
     val topicSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val topicBodyStart = buffer.position()
-    buffer.writeText(value.topic, Utf8.Strict)
+    buffer.writeText(value.topic, context.textPolicy())
     val topicEndPosition = buffer.position()
     val topicByteCount = topicEndPosition - topicBodyStart
     if (topicByteCount > 65_535) {
@@ -126,7 +126,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
     `value`: Slice14cGenericFramedDispatch.WithPayload<P>,
     context: EncodeContext,
   ) {
-    val __topicContent = Utf8.Strict.size(value.topic)
+    val __topicContent = context.textPolicy().size(value.topic)
     if (__topicContent > 65_535) throw LengthPrefixOverflowException("WithPayload.topic", (__topicContent).bytes, (65_535L).bytes)
     val __topicBytes = 2 + __topicContent
     val __payloadContent = payloadCodec.wireSize(value.payload, context).exactBytesOrElse { return encodeIntoStaged(buffer, value, context) }
@@ -137,7 +137,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
     val __bodyStart = buffer.position()
     val __topicPrefix = (__topicBytes - 2).toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __topicPrefix.toShort() else swapBytes(__topicPrefix.toShort()))
-    buffer.writeText(value.topic, Utf8.Strict)
+    buffer.writeText(value.topic, context.textPolicy())
     payloadCodec.encode(buffer, value.payload, context)
     val __written = buffer.position() - __bodyStart
     if (__written != __bodyBytes) throw EncodedSizeMismatchException("WithPayload.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
@@ -151,7 +151,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
   ) {
     val __staged = StagedParts.acquire()
     try {
-      val __topicContent = Utf8.Strict.size(value.topic)
+      val __topicContent = context.textPolicy().size(value.topic)
       if (__topicContent > 65_535) throw LengthPrefixOverflowException("WithPayload.topic", (__topicContent).bytes, (65_535L).bytes)
       val __topicBytes = 2 + __topicContent
       val __payloadContent = __staged.stage(payloadCodec, value.payload, context, buffer.byteOrder)
@@ -162,7 +162,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
       val __bodyStart = buffer.position()
       val __topicPrefix = (__topicBytes - 2).toUInt()
       buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __topicPrefix.toShort() else swapBytes(__topicPrefix.toShort()))
-      buffer.writeText(value.topic, Utf8.Strict)
+      buffer.writeText(value.topic, context.textPolicy())
       __staged.writeNext(buffer)
       val __written = buffer.position() - __bodyStart
       if (__written != __bodyBytes) throw EncodedSizeMismatchException("WithPayload.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
@@ -202,7 +202,7 @@ public class Slice14cGenericFramedDispatchWithPayloadCodec<P : Payload>(
       val topicPrefixRaw = buffer.readShort()
       val topicPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) topicPrefixRaw else swapBytes(topicPrefixRaw)).toUShort().toUInt()
       val topicLength = topicPrefix.toInt()
-      val topic = buffer.readText(topicLength, Utf8.Strict)
+      val topic = buffer.readText(topicLength, context.textPolicy())
       return Partial<P>(header = header, topic = topic, outerLimit = __framingOuterLimit, buffer = buffer, context = context)
     }
   }

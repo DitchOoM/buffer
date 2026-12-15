@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec.test.protocols.slice14b
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
@@ -18,6 +17,7 @@ import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.LengthPrefixOverflowException
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -39,7 +39,7 @@ public object Slice14bFramedFrameVariableCodec : FrameDetector {
       val messagePrefixRaw = buffer.readShort()
       val messagePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) messagePrefixRaw else swapBytes(messagePrefixRaw)).toUShort().toUInt()
       val messageLength = messagePrefix.toInt()
-      val message = buffer.readText(messageLength, Utf8.Strict)
+      val message = buffer.readText(messageLength, context.textPolicy())
       if (buffer.position() != __framingBound) {
         throw FramedBodyLengthMismatchException("Slice14bFramedFrameVariable.@FramedBy", buffer.position(), (__framingLength.toLong()).bytes, (buffer.position() - __framingStart).bytes)
       }
@@ -61,7 +61,7 @@ public object Slice14bFramedFrameVariableCodec : FrameDetector {
     val messageSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val messageBodyStart = buffer.position()
-    buffer.writeText(value.message, Utf8.Strict)
+    buffer.writeText(value.message, context.textPolicy())
     val messageEndPosition = buffer.position()
     val messageByteCount = messageEndPosition - messageBodyStart
     if (messageByteCount > 65_535) {
@@ -81,7 +81,7 @@ public object Slice14bFramedFrameVariableCodec : FrameDetector {
     `value`: Slice14bFramedFrameVariable,
     context: EncodeContext,
   ) {
-    val __messageContent = Utf8.Strict.size(value.message)
+    val __messageContent = context.textPolicy().size(value.message)
     if (__messageContent > 65_535) throw LengthPrefixOverflowException("Slice14bFramedFrameVariable.message", (__messageContent).bytes, (65_535L).bytes)
     val __messageBytes = 2 + __messageContent
     val __bodyBytes = 0 + __messageBytes
@@ -89,7 +89,7 @@ public object Slice14bFramedFrameVariableCodec : FrameDetector {
     val __bodyStart = buffer.position()
     val __messagePrefix = (__messageBytes - 2).toUInt()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) __messagePrefix.toShort() else swapBytes(__messagePrefix.toShort()))
-    buffer.writeText(value.message, Utf8.Strict)
+    buffer.writeText(value.message, context.textPolicy())
     val __written = buffer.position() - __bodyStart
     if (__written != __bodyBytes) throw EncodedSizeMismatchException("Slice14bFramedFrameVariable.@FramedBy", (__bodyBytes).bytes, (__written).bytes)
   }

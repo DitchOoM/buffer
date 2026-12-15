@@ -14,6 +14,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -31,14 +32,14 @@ public object BigTailCodec : Codec<BigTail>, FrameDetector {
     val aPrefixRaw = buffer.readShort()
     val aPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) aPrefixRaw else swapBytes(aPrefixRaw)).toUShort().toUInt()
     val aLength = aPrefix.toInt()
-    val a = buffer.readText(aLength, Utf8.Strict)
+    val a = buffer.readText(aLength, context.textPolicy())
     val bPrefixRaw = buffer.readInt()
     val bPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) bPrefixRaw else swapBytes(bPrefixRaw)).toUInt()
     if (bPrefix > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = bPrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val bLength = bPrefix.toInt()
-    val b = buffer.readText(bLength, Utf8.Strict)
+    val b = buffer.readText(bLength, context.textPolicy())
     return BigTail(a = a, b = b)
   }
 
@@ -50,7 +51,7 @@ public object BigTailCodec : Codec<BigTail>, FrameDetector {
     val aSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val aBodyStart = buffer.position()
-    buffer.writeText(value.a, Utf8.Strict)
+    buffer.writeText(value.a, context.textPolicy())
     val aEndPosition = buffer.position()
     val aByteCount = aEndPosition - aBodyStart
     if (aByteCount > 65_535) {
@@ -63,7 +64,7 @@ public object BigTailCodec : Codec<BigTail>, FrameDetector {
     val bSizePosition = buffer.position()
     repeat(4) { buffer.writeUByte(0u) }
     val bBodyStart = buffer.position()
-    buffer.writeText(value.b, Utf8.Strict)
+    buffer.writeText(value.b, context.textPolicy())
     val bEndPosition = buffer.position()
     val bByteCount = bEndPosition - bBodyStart
     buffer.position(bSizePosition)

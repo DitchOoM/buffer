@@ -10,6 +10,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.swapBytes
 import com.ditchoom.buffer.writeText
@@ -27,7 +28,7 @@ public object RemoteCommandCodec : Codec<RemoteCommand> {
     val idPrefixRaw = buffer.readShort()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()
     val idLength = idPrefix.toInt()
-    val id = buffer.readText(idLength, Utf8.Strict)
+    val id = buffer.readText(idLength, context.textPolicy())
     val payload = RemoteCommandPayloadCodec.decode(buffer, context)
     return RemoteCommand(id = id, payload = payload)
   }
@@ -40,7 +41,7 @@ public object RemoteCommandCodec : Codec<RemoteCommand> {
     val idSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val idBodyStart = buffer.position()
-    buffer.writeText(value.id, Utf8.Strict)
+    buffer.writeText(value.id, context.textPolicy())
     val idEndPosition = buffer.position()
     val idByteCount = idEndPosition - idBodyStart
     if (idByteCount > 65_535) {
@@ -59,7 +60,7 @@ public object RemoteCommandCodec : Codec<RemoteCommand> {
     val idPrefixRaw = buffer.readShort()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()
     val idLength = idPrefix.toInt()
-    val id = buffer.readText(idLength, Utf8.Strict)
+    val id = buffer.readText(idLength, context.textPolicy())
     return Partial(id = id, buffer = buffer, context = context)
   }
 

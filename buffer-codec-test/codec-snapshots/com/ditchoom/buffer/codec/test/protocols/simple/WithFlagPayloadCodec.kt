@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -34,7 +35,7 @@ public object WithFlagPayloadCodec : BoundedCodec<WithFlagPayload>, FrameDetecto
       val payloadPrefixRaw = buffer.readShort()
       val payloadPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) payloadPrefixRaw else swapBytes(payloadPrefixRaw)).toUShort().toUInt()
       val payloadLength = payloadPrefix.toInt()
-      buffer.readText(payloadLength, Utf8.Strict)
+      buffer.readText(payloadLength, context.textPolicy())
     } else {
       null
     }
@@ -52,7 +53,7 @@ public object WithFlagPayloadCodec : BoundedCodec<WithFlagPayload>, FrameDetecto
       val payloadSizePosition = buffer.position()
       repeat(2) { buffer.writeUByte(0u) }
       val payloadBodyStart = buffer.position()
-      buffer.writeText(payloadValue, Utf8.Strict)
+      buffer.writeText(payloadValue, context.textPolicy())
       val payloadEndPosition = buffer.position()
       val payloadByteCount = payloadEndPosition - payloadBodyStart
       if (payloadByteCount > 65_535) {

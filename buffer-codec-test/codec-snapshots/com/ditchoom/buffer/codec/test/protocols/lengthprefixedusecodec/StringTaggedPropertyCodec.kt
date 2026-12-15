@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -30,7 +31,7 @@ public object StringTaggedPropertyCodec : BoundedCodec<StringTaggedProperty>, Fr
     val tagPrefixRaw = buffer.readShort()
     val tagPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) tagPrefixRaw else swapBytes(tagPrefixRaw)).toUShort().toUInt()
     val tagLength = tagPrefix.toInt()
-    val tag = buffer.readText(tagLength, Utf8.Strict)
+    val tag = buffer.readText(tagLength, context.textPolicy())
     val value = buffer.readUByte()
     return StringTaggedProperty(tag = tag, value = value)
   }
@@ -43,7 +44,7 @@ public object StringTaggedPropertyCodec : BoundedCodec<StringTaggedProperty>, Fr
     val tagSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val tagBodyStart = buffer.position()
-    buffer.writeText(value.tag, Utf8.Strict)
+    buffer.writeText(value.tag, context.textPolicy())
     val tagEndPosition = buffer.position()
     val tagByteCount = tagEndPosition - tagBodyStart
     if (tagByteCount > 65_535) {

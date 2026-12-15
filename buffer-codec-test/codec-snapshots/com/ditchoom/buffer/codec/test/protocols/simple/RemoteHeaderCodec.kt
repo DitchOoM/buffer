@@ -2,7 +2,6 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -12,6 +11,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.readUInt
@@ -32,7 +32,7 @@ public object RemoteHeaderCodec : Codec<RemoteHeader>, FrameDetector {
     val payloadLength = buffer.readUShort()
     val flags = buffer.readUByte()
     val correlationId = buffer.readUInt()
-    val payload = buffer.readText(payloadLength.toInt(), Utf8.Strict)
+    val payload = buffer.readText(payloadLength.toInt(), context.textPolicy())
     return RemoteHeader(payloadLength = payloadLength, flags = flags, correlationId = correlationId, payload = payload)
   }
 
@@ -44,7 +44,7 @@ public object RemoteHeaderCodec : Codec<RemoteHeader>, FrameDetector {
     buffer.writeUShort(value.payloadLength)
     buffer.writeUByte(value.flags)
     buffer.writeUInt(value.correlationId)
-    buffer.writeText(value.payload, Utf8.Strict)
+    buffer.writeText(value.payload, context.textPolicy())
   }
 
   override fun sizeHint(`value`: RemoteHeader, context: EncodeContext): Int = 7 + value.payload.length
