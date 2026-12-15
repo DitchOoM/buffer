@@ -190,7 +190,7 @@ fun <T> Codec<T>.encodeOwned(
     context: EncodeContext = EncodeContext.Empty,
     budget: ByteCount = DEFAULT_MESSAGE_BUDGET,
 ): Encoded {
-    val size = wireSize(value)
+    val size = wireSize(value, context)
     val min = size.min
     if (min > budget) throw EncodeTooLargeException(min, budget)
     val chain = acquireChain(budget.toIntClamped())

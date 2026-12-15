@@ -194,6 +194,27 @@ val checked = StreamTransform.observing { run -> crc.update(run) } then StreamTr
 
 `StreamProcessorBuilder.addTransform(TransformSpec)` is `transform(StreamTransform)`; transforms run in the order added (the old doc said "first added = outermost", which put the last added first). `appendRunsAsChunks` is removed: it was the default body of the second ingress.
 
+### `Codec.wireSize(value)` is gone: `wireSize(value, context)` is the only per-value size
+
+`Codec` no longer declares the one-argument `wireSize(value)`. The type's range is the property
+`Codec.wireSize`; the size of one value is `Encoder.wireSize(value, context)`, and for a codec it defaults
+to that range. A hand-written codec that overrode the one-argument form overrides the two-argument form
+instead, and a caller passes a context (`EncodeContext.Empty` when it has none).
+
+**Before**
+
+```kotlin
+override fun wireSize(value: Int): WireSize = WireSize.exact((1 + 8 * value).bytes)
+val size = codec.wireSize(value)
+```
+
+**After**
+
+```kotlin
+override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact((1 + 8 * value).bytes)
+val size = codec.wireSize(value, EncodeContext.Empty)
+```
+
 ### Codec Gradle plugin id
 
 The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec`. The `buffer-codec-schema` artifact keeps its name.
@@ -211,6 +232,8 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Rename the codec Gradle plugin id `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec` (the `buffer-codec-schema` artifact keeps its name)
 - [ ] Replace `encodeToChain` / `ChainedWriteBuffer` sealed-chain reads (`forEachLink`, `buffers()`, `copyTo`) with `encodeToSegments` / `ByteSegments.forEachRun`, and `close()` the segments
 - [ ] `StreamProcessor`: import `com.ditchoom.buffer.stream.append` for chunk appends; replace `TransformSpec` / `addTransform` with `StreamTransform` / `transform`; replace `StreamProcessor by inner` wrappers with a `StreamTransform`
+
+- [ ] Move one-argument `wireSize(value)` overrides to `wireSize(value, context)`; pass a context to callers
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---

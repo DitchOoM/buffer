@@ -79,14 +79,14 @@ public class UnitTooLargeException(
  *   across only if it fits; else [Fit] says too large. Nothing partial is left in [buffer], and no exception is
  *   raised or allocated for the overflow.
  *
- * The range is [Codec.wireSize] of [value], so it costs O(1) and allocates nothing.
+ * The range is [Encoder.wireSize] of [value], so it costs O(1) and allocates nothing.
  */
 public fun <T> Codec<T>.encodeIfFits(
     buffer: WriteBuffer,
     value: T,
     context: EncodeContext = EncodeContext.Empty,
 ): Fit {
-    val range = wireSize(value)
+    val range = wireSize(value, context)
     val room = buffer.remaining()
     val min = range.min.inWholeBytes
     if (min > room) return Fit.tooLarge(min, room)

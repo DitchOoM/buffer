@@ -127,7 +127,7 @@ class ScalarCodecTest {
         assertEquals(WireSize.between(1.bytes, 4.bytes), Leb128IntCodec(4.bytes).wireSize)
         assertEquals(WireSize.exact(1.bytes), Leb128IntCodec(1.bytes).wireSize)
         assertEquals(WireSize.between(1.bytes, 9.bytes), Leb128LongCodec(9.bytes).wireSize)
-        assertEquals(WireSize.exact(2.bytes), FixedIntCodec.int16(ByteOrder.BIG_ENDIAN).wireSize(7))
+        assertEquals(WireSize.exact(2.bytes), FixedIntCodec.int16(ByteOrder.BIG_ENDIAN).wireSize(7, EncodeContext.Empty))
         assertEquals(3.bytes, FixedIntCodec.int24(ByteOrder.BIG_ENDIAN).sizeOf(7))
         assertEquals(16.bytes, Leb128IntCodec(4.bytes).max + 12.bytes)
         assertEquals(4.bytes, Leb128IntCodec(4.bytes).max)

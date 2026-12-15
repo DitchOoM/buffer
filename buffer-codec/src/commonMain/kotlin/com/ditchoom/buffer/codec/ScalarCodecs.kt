@@ -19,7 +19,10 @@ interface ScalarCodec<T> : BoundedCodec<T> {
     /** The exact encoded size of [value], in O(1). */
     fun sizeOf(value: T): ByteCount
 
-    override fun wireSize(value: T): WireSize = WireSize.exact(sizeOf(value))
+    override fun wireSize(
+        value: T,
+        context: EncodeContext,
+    ): WireSize = WireSize.exact(sizeOf(value))
 }
 
 /** A [ScalarCodec] of `Int` with primitive [readInt], [writeInt] and [intSize], so a caller holding it never boxes. */
@@ -38,7 +41,10 @@ interface IntScalarCodec : ScalarCodec<Int> {
 
     override fun sizeOf(value: Int): ByteCount = intSize(value).bytes
 
-    override fun wireSize(value: Int): WireSize = WireSize.exact(intSize(value).bytes)
+    override fun wireSize(
+        value: Int,
+        context: EncodeContext,
+    ): WireSize = WireSize.exact(intSize(value).bytes)
 
     override fun decode(
         buffer: ReadBuffer,
@@ -68,7 +74,10 @@ interface LongScalarCodec : ScalarCodec<Long> {
 
     override fun sizeOf(value: Long): ByteCount = longSize(value).bytes
 
-    override fun wireSize(value: Long): WireSize = WireSize.exact(longSize(value).bytes)
+    override fun wireSize(
+        value: Long,
+        context: EncodeContext,
+    ): WireSize = WireSize.exact(longSize(value).bytes)
 
     override fun decode(
         buffer: ReadBuffer,

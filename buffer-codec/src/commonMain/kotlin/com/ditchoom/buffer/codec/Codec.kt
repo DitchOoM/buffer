@@ -13,7 +13,10 @@ interface Encoder<in T> {
         context: EncodeContext,
     )
 
-    /** Reports the on-wire byte size. Defaults to [WireSize.atLeast] zero bytes: nothing known. */
+    /**
+     * The size of THIS value on the wire. For a [Codec] it narrows the codec's `wireSize` range; this encoder
+     * alone defaults to [WireSize.atLeast] zero bytes: nothing known.
+     */
     fun wireSize(
         value: T,
         context: EncodeContext,
@@ -112,8 +115,8 @@ interface FrameDetector {
  *
  * ## Size
  *
- * [wireSize] is the range of the *type*: every value encodes inside it. It is abstract, so a codec
- * always says what it knows (a codec that knows nothing says `WireSize.atLeast(0.bytes)`). `wireSize(value)`
+ * The [wireSize] property is the range of the *type*: every value encodes inside it. It is abstract, so a codec
+ * always says what it knows (a codec that knows nothing says `WireSize.atLeast(0.bytes)`). `wireSize(value, context)`
  * narrows it to one value and must be O(1): it may read a length or a flag, never scan text or
  * compress. The range drives both directions: an encoder sizes its first link and runs the
  * [encodeIfFits] check from it, and a decoder waits for [WireSize.min] bytes before trying and
@@ -129,19 +132,18 @@ interface FrameDetector {
 interface Codec<T> :
     Encoder<T>,
     Decoder<T> {
-    /** What every value of [T] encodes to: a range, known without a value. */
+    /** The range ANY value of this type fits, known without a value. */
     val wireSize: WireSize
 
     /**
-     * What [value] encodes to: inside [wireSize], narrower when the value says more (an absent optional
-     * field is exact 0). O(1): reads lengths and flags, never scans text or compresses. Defaults to [wireSize].
+     * The size of THIS value, inside the type's [wireSize] range and narrower when the value says more (an
+     * absent optional field is exact 0). O(1): reads lengths and flags, never scans text or compresses. Defaults to the [wireSize] property.
+     * This is the only per-value size: override it here, there is no one-argument form.
      */
-    fun wireSize(value: T): WireSize = wireSize
-
     override fun wireSize(
         value: T,
         context: EncodeContext,
-    ): WireSize = wireSize(value)
+    ): WireSize = wireSize
 }
 
 /**
