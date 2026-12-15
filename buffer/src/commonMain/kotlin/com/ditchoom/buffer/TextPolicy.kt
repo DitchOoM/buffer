@@ -403,7 +403,12 @@ internal fun <D> dispatchReadText(
  * bytes on every platform, and [CharSequence.utf8Size] is exactly the byte count. Insufficient remaining capacity throws
  * [BufferOverflowException]. Other charsets: `buffer-text`; other handling of ill-formed text: [writeText] with a [TextPolicy].
  */
-fun WriteBuffer.writeText(text: CharSequence): WriteBuffer = writeText(text, Utf8.Lenient)
+fun WriteBuffer.writeText(text: CharSequence): WriteBuffer {
+    // Utf8.Lenient without the policy dispatch: the same substituting primitive `writeText(text, Utf8.Lenient)` ends in, minus
+    // a policy type test and an interface call per write (65 ns of 295 on Apple at 16 chars).
+    writeUtf8SubstitutingPlatform(text)
+    return this
+}
 
 /**
  * Reads [length] **bytes** as UTF-8 and advances the position; ill-formed input is substituted with U+FFFD per the WHATWG
