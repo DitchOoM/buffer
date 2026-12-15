@@ -34,8 +34,24 @@ import kotlin.test.fail
 @OptIn(InternalBufferApi::class)
 class StreamProcessorSmallPiecesTest {
     private val frameCycle = listOf(3, 0, 100, 1, 600, 20, 7, 150, 5, 130)
+    private val cycleBytes = frameCycle.sumOf { Int.SIZE_BYTES + it }
     private val frameLengths = List(CYCLES) { frameCycle }.flatten()
     private val data: ByteArray = frames()
+
+    // Pieces of at most TINY_PIECE bytes number in the thousands over the whole data, and a piece costs 8 us on the
+    // unoptimised Kotlin/Native test binary: two cycles of frames are enough for them (every frame length and offset in a
+    // cycle, and the wrap into the next). A cycle is 1056 bytes, which 1, 2 and 3 divide, so a second cycle meets those
+    // pieces in the same places: they get one.
+    private val oneCycle: ByteArray = data.copyOf(cycleBytes)
+    private val shortData: ByteArray = data.copyOf(2 * cycleBytes)
+
+    private fun dataFor(pieceSize: Int): ByteArray =
+        when {
+            pieceSize <= 3 && cycleBytes % pieceSize == 0 -> oneCycle
+            pieceSize <= TINY_PIECE -> shortData
+            else -> data
+        }
+
     private val splits = listOf(1, 2, 3, 7, 16, 31, 32, 100, 511, 512, 1200, 1400, 4096, 4097, 9000)
 
     private fun frames(): ByteArray {
@@ -63,6 +79,7 @@ class StreamProcessorSmallPiecesTest {
         var next = 0
             private set
         val done get() = next >= bytes.size
+        val total get() = bytes.size
 
         fun nextPiece(): PlatformBuffer {
             val size = minOf(pieceSize, bytes.size - next)
@@ -71,7 +88,7 @@ class StreamProcessorSmallPiecesTest {
                     Capacity.Run -> pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer
                     Capacity.Exact -> BufferFactory.Default.allocate(size.bytes)
                 }
-            for (i in 0 until size) buffer.writeByte(bytes[next + i])
+            buffer.writeBytes(bytes, next, size)
             buffer.resetForRead()
             next += size
             pieces += buffer
@@ -123,7 +140,7 @@ class StreamProcessorSmallPiecesTest {
         val length = frameLengths[index]
         assertEquals(length, body.remaining(), "frame $index length")
         val expected = ByteArray(length) { (index * 31 + it).toByte() }
-        assertContentEquals(expected, ByteArray(length) { body.readByte() }, "frame $index bytes")
+        assertContentEquals(expected, body.readByteArray(length), "frame $index bytes")
     }
 
     private fun free(buffer: ReadBuffer) = (buffer as PlatformBuffer).freeNativeMemory()
@@ -151,13 +168,18 @@ class StreamProcessorSmallPiecesTest {
         kept: List<ReadBuffer>,
         source: PieceSource,
     ) {
-        assertEquals(frameLengths.size, kept.size, "frames parsed")
+        assertEquals(source.total / cycleBytes * frameCycle.size, kept.size, "frames parsed")
         if (source.pooled) kept.forEachIndexed { i, body -> checkFrame(i, body) }
         if (source.pooled) kept.forEach { free(it) }
         // Every pooled piece went back to its pool: a pooled buffer refuses use once freed.
-        source.pieces.forEachIndexed { i, piece ->
-            if (source.pooled) {
-                assertFailsWith<IllegalStateException>("piece $i is returned") { piece.writeByte(0) }
+        // Refusing is an exception, which costs a stack trace on JS and Native: every piece when there are few, otherwise the
+        // first and last 64 and every 97th (prime, so it does not line up with the frame or split sizes).
+        if (source.pooled) {
+            val pieces = source.pieces
+            for (i in pieces.indices) {
+                if (pieces.size <= 256 || i < 64 || i >= pieces.size - 64 || i % 97 == 0) {
+                    assertFailsWith<IllegalStateException>("piece $i is returned") { pieces[i].writeByte(0) }
+                }
             }
         }
     }
@@ -169,7 +191,7 @@ class StreamProcessorSmallPiecesTest {
                 for (asSegments in listOf(true, false)) {
                     val openBefore = openSegmentCount()
                     val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
-                    val source = PieceSource(pool, data, 1, asSegments)
+                    val source = PieceSource(pool, shortData, 1, asSegments)
                     val kept = ArrayList<ReadBuffer>()
                     val limit = allowance(pool)
                     while (!source.done) {
@@ -192,9 +214,9 @@ class StreamProcessorSmallPiecesTest {
             for ((name, pool) in pools()) {
                 for (asSegments in listOf(true, false)) {
                     val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
-                    val source = PieceSource(pool, data, 1, asSegments)
+                    val source = PieceSource(pool, shortData, 1, asSegments)
                     while (!source.done) source.feed(processor)
-                    assertEquals(data.size, processor.available())
+                    assertEquals(shortData.size, processor.available())
                     assertBounded(processor, allowance(pool), "sync $name segments=$asSegments, nothing read")
                     val kept = ArrayList<ReadBuffer>()
                     parse(processor, kept, source.pooled)
@@ -211,7 +233,7 @@ class StreamProcessorSmallPiecesTest {
                 for (asSegments in listOf(true, false)) {
                     val inner = StreamProcessor.create(pool) as DefaultStreamProcessor
                     val processor = SyncToSuspendingProcessor(inner)
-                    val source = PieceSource(pool, data, 1, asSegments)
+                    val source = PieceSource(pool, shortData, 1, asSegments)
                     val kept = ArrayList<ReadBuffer>()
                     val limit = allowance(pool)
                     while (!source.done) {
@@ -236,7 +258,7 @@ class StreamProcessorSmallPiecesTest {
             for ((name, pool) in pools()) {
                 for (asSegments in listOf(true, false)) {
                     val inner = StreamProcessor.create(pool) as DefaultStreamProcessor
-                    val source = PieceSource(pool, data, 1, asSegments)
+                    val source = PieceSource(pool, shortData, 1, asSegments)
                     val limit = allowance(pool)
                     val processor =
                         AutoFillingSuspendingStreamProcessor(SyncToSuspendingProcessor(inner)) { self ->
@@ -245,7 +267,7 @@ class StreamProcessorSmallPiecesTest {
                             assertBounded(inner, limit, "auto-filling $name segments=$asSegments at ${source.next}")
                         }
                     val kept = ArrayList<ReadBuffer>()
-                    repeat(frameLengths.size) {
+                    repeat(shortData.size / cycleBytes * frameCycle.size) {
                         val length = processor.readInt()
                         kept += processor.readBuffer(length)
                     }
@@ -267,7 +289,7 @@ class StreamProcessorSmallPiecesTest {
                             ByteOrder.BIG_ENDIAN,
                             StreamTransform.observing { seen += it.remaining() },
                         )
-                    val source = PieceSource(pool, data, 1, asSegments)
+                    val source = PieceSource(pool, shortData, 1, asSegments)
                     val kept = ArrayList<ReadBuffer>()
                     val limit = allowance(pool)
                     while (!source.done) {
@@ -275,7 +297,7 @@ class StreamProcessorSmallPiecesTest {
                         assertBounded(inner, limit, "transform $name segments=$asSegments at ${source.next}")
                         parse(inner, kept, source.pooled)
                     }
-                    assertEquals(data.size, seen)
+                    assertEquals(shortData.size, seen)
                     inner.release()
                     finishChecks(kept, source)
                 }
@@ -287,7 +309,7 @@ class StreamProcessorSmallPiecesTest {
         runTest {
             val pool = BufferPool.io
             val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
-            val source = PieceSource(pool, data, 1, asSegments = false)
+            val source = PieceSource(pool, shortData, 1, asSegments = false)
             val kept = ArrayList<ReadBuffer>()
             while (!source.done) {
                 source.feed(processor)
@@ -308,7 +330,7 @@ class StreamProcessorSmallPiecesTest {
                         for (asSegments in listOf(true, false)) {
                             val where = "$name $capacity pieces of $size segments=$asSegments"
                             val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
-                            val source = PieceSource(pool, data, size, asSegments, capacity)
+                            val source = PieceSource(pool, dataFor(size), size, asSegments, capacity)
                             val limit = allowance(pool)
                             val kept = ArrayList<ReadBuffer>()
                             while (!source.done) {
@@ -340,7 +362,7 @@ class StreamProcessorSmallPiecesTest {
                         repeat(ALTERNATIONS) { i ->
                             val size = if (i % 2 == 0) 1 else large
                             val piece = BufferFactory.Default.allocate(size.bytes)
-                            repeat(size) { piece.writeByte(i.toByte()) }
+                            piece.writeBytes(ByteArray(size) { i.toByte() }, 0, size)
                             piece.resetForRead()
                             held += piece
                             if (asSegments) processor.append(byteSegmentsOfChunk(piece)) else processor.append(piece)
@@ -396,7 +418,7 @@ class StreamProcessorSmallPiecesTest {
                 // a 64 KiB run and 64 bytes for the object: 16400 bytes is the least that pins at most 4 x its bytes
                 val inRun = { size: Int ->
                     (pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer).also { b ->
-                        repeat(size) { b.writeByte(2) }
+                        b.writeBytes(ByteArray(size) { 2 }, 0, size)
                         b.resetForRead()
                     }
                 }
@@ -427,7 +449,7 @@ class StreamProcessorSmallPiecesTest {
             processor.append(exact(1, 1))
             var released = 0
             val run = BufferFactory.managed().allocate(PIECE_CAPACITY.bytes)
-            repeat(PIECE_CAPACITY) { run.writeByte(it.toByte()) }
+            run.writeBytes(ByteArray(PIECE_CAPACITY) { it.toByte() }, 0, PIECE_CAPACITY)
             run.resetForRead()
             val source = foreignByteSegments(listOf(run)) { released++ }
             val slices = PIECE_CAPACITY / SLICE
@@ -464,7 +486,7 @@ class StreamProcessorSmallPiecesTest {
         value: Byte,
     ): PlatformBuffer {
         val buffer = BufferFactory.Default.allocate(size.bytes)
-        repeat(size) { buffer.writeByte(value) }
+        buffer.writeBytes(ByteArray(size) { value }, 0, size)
         buffer.resetForRead()
         return buffer
     }
@@ -476,7 +498,7 @@ class StreamProcessorSmallPiecesTest {
                 for (size in splits) {
                     for (asSegments in listOf(true, false)) {
                         val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
-                        val source = PieceSource(pool, data, size, asSegments)
+                        val source = PieceSource(pool, dataFor(size), size, asSegments)
                         val kept = ArrayList<ReadBuffer>()
                         while (!source.done) {
                             source.feed(processor)
@@ -515,6 +537,7 @@ class StreamProcessorSmallPiecesTest {
         const val LARGE = 5000
         const val ENOUGH_IN_RUN = (PIECE_CAPACITY + 64) / 4
         const val CYCLES = 8
+        const val TINY_PIECE = 64
         const val READ_EVERY = 2048
 
         /** Each step counts all that is held, so the work grows with the square: enough steps for a block wasted per step to break the bound. */
