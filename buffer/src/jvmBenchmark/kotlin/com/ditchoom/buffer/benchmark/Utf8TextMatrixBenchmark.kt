@@ -7,6 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.Utf8TextDecoder
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readText
@@ -64,6 +65,7 @@ open class Utf8TextMatrixBenchmark {
     private lateinit var target: PlatformBuffer
     private lateinit var encoded: PlatformBuffer
     private var byteCount = 0
+    private lateinit var encodedBytes: ByteArray
     private var lone = false
 
     @Setup
@@ -82,6 +84,7 @@ open class Utf8TextMatrixBenchmark {
         encoded = allocate(size)
         encoded.writeText(text, Utf8.Lenient)
         byteCount = encoded.position()
+        encodedBytes = ByteArray(byteCount).also { out -> encoded.resetForRead(); for (i in 0 until byteCount) out[i] = encoded.get(i) }
     }
 
     @Benchmark
@@ -115,6 +118,24 @@ open class Utf8TextMatrixBenchmark {
         encoded.resetForRead()
         return encoded.readText(byteCount, Utf8.Lenient)
     }
+
+    @Benchmark
+    fun decodeStrict(): String {
+        encoded.resetForRead()
+        return if (lone) "" else encoded.readText(byteCount, Utf8.Strict)
+    }
+
+    /** The default write: strict. */
+    @Benchmark
+    fun encodeDefault(): Int {
+        target.position(0)
+        if (!lone) target.writeText(text)
+        return target.position()
+    }
+
+    /** Validation of the encoded bytes without building a String: the scan the strict path runs before it decodes. */
+    @Benchmark
+    fun validateOnly(): Int = Utf8TextDecoder.firstMalformedOffset(encodedBytes, 0, byteCount)
 
     @Benchmark
     fun sizeLenient(): Int = Utf8.Lenient.size(text)

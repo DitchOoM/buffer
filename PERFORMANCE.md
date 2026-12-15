@@ -618,9 +618,22 @@ for each new transition: free vs `addRef`, free vs slice release, double free, o
 | objects per `BufferPool.io` acquire + free, single-threaded pool | 3.0069 | **1.0069** |
 | the same, multi-threaded pool | 3.0069 | **1.0069** |
 
-The remaining 1 is the handle itself (the 0.0069 is the amortised cost of the pooled storage). `compareAndSetField` is `internal` in the stdlib; the actual reaches it with
-`@file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")`, which is the fragile part: a stdlib that stops exposing it fails the build, not a test. The fallback (an `AtomicInt` when
-shared, two objects) is named in the KDoc of `PooledState.native.kt` and measured 2.0069.
+The remaining 1 is the handle itself (the 0.0069 is the amortised cost of the pooled storage). **Owner decision 12-14: no stdlib-internal API.** The first cut reached
+`compareAndSetField` through `@file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")`; it is replaced. On Kotlin/Native a handle's state is now a slot in `StateSlab`, a growable
+set of public `AtomicLongArray` words (generation in the high 32 bits, the refcount and freed flag in the low 32) with a stamped free stack of indices in `AtomicIntArray`s. The handle
+holds its slot (index and generation) and is still one object. A handle used after its last reference dropped reads a different generation, which every user treats as freed with no
+references, so the use-after-free guard survives the slot's reuse, and its stores and compare-and-sets fail instead of writing into the handle that got the index. Proof: `StateSlabTests`
+(a forced stale handle against a reused index, growth past a chunk), `StateSlabLincheckTest` (two threads cycling alloc / cas / retire, model-checked with two-slot chunks so growth is
+explored), and the existing `PooledBufferStateTests`, Lincheck models and `PooledBufferHeapCountTest`. The slab is commonMain code, so it is model-checked on the JVM.
+
+| Kotlin/Native, macosArm64 debug binary, 5 rounds, ns per acquire + free of a 4 KiB pooled chunk | `compareAndSetField` | `StateSlab` |
+|---|---|---|
+| single-threaded pool | 857-909 | 860-909 |
+| multi-threaded pool | 910-962 | 902-972 |
+| single-threaded, with a slice taken and freed | 1808-1894 | 1814-1933 |
+| objects per acquire + free (both pools) | 1.0069 | 1.0069 |
+
+The slab costs one pop and one push of an index stack per handle, which is inside the spread of an acquire that also pops the chunk's own stack. Release-mode and Linux numbers were not taken.
 
 JVM A/B (alien, 5 rounds, interleaved, `-prof gc`, `new` = before, `pb` = one word; throughput rows are ops/s so ratio < 1 means `pb` is slower, time rows the opposite):
 
@@ -674,7 +687,7 @@ Measured per platform, 3 interleaved rounds (old tree and new tree alternate wit
 policy dispatch). It writes U+FFFD for an unpaired surrogate where `writeString` threw, so the old path's throw is gone by design and `Utf8.Strict` keeps it. Decode: `readText(length)` is 1.5-2.8x faster on ASCII (heap), 1.1-1.2x on emoji,
 level on the FFM buffers (0.82-1.04; a first cut of the fold made FFM CJK 1.7x slower because the strict decode straight off the segment address was only on `readString`, so `readUtf8TextJvm`'s happy path takes it again through `decodeUtf8Native`),
 and **1.23x / 1.29x slower for CJK at 256 / 1024 chars on heap buffers** (458 -> 563 ns, 1740 -> 2240 ns): the array loop that `readText` already used for `Utf8.Lenient` is slower than the JDK decoder
-`readString` called when most bytes are 3-byte sequences. That regression is accepted and not fixed in this candidate: it is the loop the library's own lenient/strict reads have always used, a heap CJK read
+`readString` called when most bytes are 3-byte sequences. **Known, owner decision 12-14: ship it, fix it in the next alpha.** That regression is accepted and not fixed in this candidate: it is the loop the library's own lenient/strict reads have always used, a heap CJK read
 at 1 KiB costs 0.5 us more, and the decode strategy (`Utf8DecodeStrategy`) is where a CJK-aware choice would go; it needs its own A/B.
 
 **Apple (macosArm64, Kotlin/Native)**: the same bodies behind both names, so the only difference is the extra layer. The first fold put `writeText(text)` through `writeText(text, Utf8.Lenient)`
