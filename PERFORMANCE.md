@@ -654,8 +654,8 @@ a property of attaching `-prof gc` to this build (it compiles the benchmark loop
 ## One text name: `readText` / `writeText` (2026-12-14)
 
 `readString` / `writeString` are deleted; the survivors are `readText(length)` and `writeText(text)` and the policy forms. The first fold made the one-argument forms lenient; the owner decision of
-12-14 made them **strict** (`Utf8.Strict`), so the tables below, measured against the lenient one-argument form, are the cost of the policy path and of the stable encoder; the strict default adds
-one validating scan per write, measured under "Strict default" below. `writeText(text)` carries the stable guarantee (identical bytes on every platform, `utf8Size` exactly what it writes), not
+12-14 made them **strict** (`Utf8.Strict`), so the tables below, measured against the lenient one-argument form, are the cost of the policy path and of the stable encoder; the strict default first added
+one validating scan per write, which "The strict write is one pass" below removed. `writeText(text)` carries the stable guarantee (identical bytes on every platform, `utf8Size` exactly what it writes), not
 `writeString`'s platform-encoder path.
 
 Measured per platform, 3 interleaved rounds (old tree and new tree alternate within each round), `Utf8TextMatrixBenchmark` rows ascii / cjk / emoji at 16 / 256 / 1024 chars, `fresh` profile,
@@ -896,5 +896,53 @@ alien, JDK 21, `taskset -c 8-11`, `Utf8TextMatrixBenchmark`, fresh profile, 2 fo
 | cjk 1024 | heap / native | 655.0 / 898.0 | 926.3 / 1213.8 | 2218.0 / 1355.5 | 2210.6 / 1366.9 | 1643.6 |
 
 - **Decode:** strict costs nothing over lenient (equal within noise in every cell).
-- **Write:** the strict default is about 1.3x to 1.7x the lenient write, because it checks the text for unpaired surrogates before it encodes (ascii 1024 heap: 178 to 276 ns). A protocol that knows its text is well formed and wants the old speed sets `Utf8.Lenient` once through `TextPolicyKey`.
+- **Write (superseded by the fused strict write below):** the first cut checked the text for unpaired surrogates before it encoded, 1.3x to 1.7x the lenient write (ascii 1024 heap: 178 to 276 ns).
+  A protocol that knows its text is well formed and wants the old speed can still set `Utf8.Lenient` once through `TextPolicyKey`, but it no longer gains anything by it.
 - **Validate only:** there is no public `Utf8.validate`. The internal `Utf8TextDecoder.firstMalformedOffset(bytes, offset, length)` checks a `ByteArray` and builds no String. It is 3x to 4x faster than a strict decode on ascii (84 against 192 ns at 1024 chars on heap) but slower than the strict decode on cjk (1644 against 1367 ns native, 416 against 343 ns at 256), so it is not a public API candidate in this form. A public check would have to work on a `ReadBuffer` window without a copy.
+
+### The strict write is one pass (alpha05)
+
+`writeText(text)` and `writeText(text, Utf8.Strict / Checked)` used to scan the whole text for an unpaired surrogate, then encode it. They now validate while they encode: the encoder that already
+runs rejects where it meets a surrogate with no partner, and a rejected write leaves the position and limit as they were (bytes it stored past the position are not visible). Same bytes, same
+`MalformedTextException.UnpairedSurrogate` and index on every platform; a text that overflows and also holds an unpaired surrogate still reports the surrogate. Where each platform does it:
+
+| platform | the one pass |
+|---|---|
+| JVM heap, direct, FFM, `ByteBuffer` | the rejecting twin of the substituting encoder (`encodeUtf8RejectingToArray`, `encodeUtf8ToNative`, `encodeUtf8RejectingToByteBuffer`) throws where the surrogate is met |
+| Linux | simdutf's transcode refuses it (returns 0) |
+| Apple | Foundation's `dataUsingEncoding` returns null for it |
+| JS, wasm, `ByteArrayBuffer`, wrappers | the substituting write, then one look at the text only when it was not all ASCII (an ASCII text writes exactly one byte a char, nothing else does) |
+
+alien, JDK 21, `taskset -c 8-11`, `Utf8TextMatrixBenchmark` (`encodeLenient`, `encodeDefault`), polluted profile, `-prof gc`, 5 interleaved rounds (old, new alternating first), median ns per op, old = 5e5f15bd:
+
+| content, chars | buffer | old lenient | old default | old ratio | new lenient | new default | new ratio | new default / old default |
+|---|---|---|---|---|---|---|---|---|
+| ascii 16 | heap / native | 14.4 / 15.7 | 25.0 / 26.3 | 1.73 / 1.67 | 14.4 / 15.3 | 14.6 / 16.0 | 1.01 / 1.04 | 0.58 / 0.61 |
+| ascii 256 | heap / native | 57.4 / 79.5 | 86.1 / 112.8 | 1.50 / 1.42 | 55.8 / 81.9 | 53.4 / 79.5 | 0.96 / 0.97 | 0.62 / 0.70 |
+| ascii 1024 | heap / native | 175.3 / 288.4 | 279.2 / 399.0 | 1.59 / 1.38 | 176.0 / 295.4 | 174.0 / 301.1 | 0.99 / 1.02 | 0.62 / 0.75 |
+| cjk 16 | heap / native | 24.1 / 26.6 | 38.8 / 40.5 | 1.61 / 1.52 | 24.6 / 26.6 | 23.2 / 26.5 | 0.95 / 1.00 | 0.60 / 0.65 |
+| cjk 256 | heap / native | 170.4 / 242.9 | 248.7 / 312.7 | 1.46 / 1.29 | 172.8 / 238.0 | 170.9 / 238.1 | 0.99 / 1.00 | 0.69 / 0.76 |
+| cjk 1024 | heap / native | 662.2 / 912.5 | 910.3 / 1132.7 | 1.37 / 1.24 | 658.9 / 911.6 | 672.3 / 908.7 | 1.02 / 1.00 | 0.74 / 0.80 |
+| emoji 16 | heap / native | 22.5 / 23.9 | 37.0 / 38.8 | 1.65 / 1.62 | 22.3 / 23.5 | 21.6 / 22.8 | 0.97 / 0.97 | 0.58 / 0.59 |
+| emoji 256 | heap / native | 149.4 / 177.7 | 208.9 / 242.3 | 1.40 / 1.36 | 150.4 / 178.2 | 147.9 / 179.0 | 0.98 / 1.00 | 0.71 / 0.74 |
+| emoji 1024 | heap / native | 558.3 / 669.9 | 775.2 / 968.3 | 1.39 / 1.45 | 554.0 / 660.0 | 557.0 / 678.7 | 1.01 / 1.03 | 0.72 / 0.70 |
+
+Allocation is 0 B per op in every cell, old and new. The strict write is within 1.04x of the lenient write in every cell (the old one was 1.24x to 1.73x).
+
+macosArm64 (Kotlin/Native debug test binary, in-process timing, Mac Studio, 5 interleaved invocations of 3 rounds, median ns per write), old = 5e5f15bd; ratio = strict / lenient:
+
+| content, chars | old lenient | old strict | old ratio | new lenient | new strict | new ratio |
+|---|---|---|---|---|---|---|
+| ascii 16 | 333 | 567 | 1.70 | 330 | 346 | 1.05 |
+| ascii 256 | 633 | 4716 | 7.45 | 650 | 657 | 1.01 |
+| ascii 1024 | 1569 | 21080 | 13.44 | 1615 | 1648 | 1.02 |
+| cjk 16 | 350 | 540 | 1.54 | 354 | 370 | 1.05 |
+| cjk 256 | 1011 | 2965 | 2.93 | 984 | 1014 | 1.03 |
+| cjk 1024 | 3031 | 11024 | 3.64 | 3061 | 3136 | 1.02 |
+| emoji 16 | 335 | 532 | 1.59 | 335 | 349 | 1.04 |
+| emoji 256 | 748 | 3322 | 4.44 | 725 | 754 | 1.04 |
+| emoji 1024 | 2036 | 13668 | 6.71 | 2044 | 1997 | 0.98 |
+
+The macOS native write ran the check as a per-character Kotlin loop (a debug binary makes that loop slow, so the old ratios overstate a release build); Foundation's own refusal replaces it. JS, wasm and Linux are
+covered by the conformance tests (`StrictWriteOnePassTests`, `Utf8TextMatrixTests`), not measured here. `utf8Size()` / `Utf8.Strict.size` stay one scan that returns the size and the first index together
+(`sizeStrict` equals `sizeLenient`); a codec that sizes then writes now pays that scan plus the one fused write, where it used to pay the scan twice.
