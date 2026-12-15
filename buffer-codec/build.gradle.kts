@@ -279,6 +279,9 @@ tasks.register<Test>("jvmJava8Test") {
         includeTestsMatching("com.ditchoom.buffer.*Stream*")
         // The encode path takes pooled io runs; here it runs as on a JDK 17 consumer who opens no module.
         includeTestsMatching("com.ditchoom.buffer.codec.*")
+        // lincheckTest runs the model checks on this very classpath and with this very -Djdk.util.jar.enableMultiRelease=false;
+        // a second run here is the same exploration again (two minutes of it) and proves nothing the first did not.
+        excludeTestsMatching("*Lincheck*")
     }
 }
 
@@ -289,6 +292,8 @@ tasks.register<Test>("lincheckTest") {
     group = "verification"
     dependsOn("compileTestKotlinJvm")
     jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
+    // A model check runs minutes with no output: name each test as it starts, so a long silence in a log says which one.
+    testLogging { events("started") }
 }
 
 // The chunk allocation gates again with escape analysis off: the gates warm and take the fewest bytes, which a JIT that

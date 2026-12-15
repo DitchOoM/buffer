@@ -56,7 +56,13 @@ jobs:
             # jvmFfmTest reruns the JVM suite against the JDK 21+ classes of the multi-release jar
             # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
             # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
-            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-pool:jvmFfmTest :buffer-codec:jvmJava8Test :buffer-pool:lincheckTest :buffer-codec:lincheckTest"
+            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-pool:jvmFfmTest :buffer-codec:jvmJava8Test :buffer-codec:lincheckTest"
+          # :buffer-pool's model checking is 13 of the 14 minutes of work the jvm entry used to hold, one test class
+          # after another in one JVM (a Lincheck run is single-threaded), so it is its own entry and its classes run in
+          # forks side by side. The same classes, with the same bounds: nothing here is lowered. Each test is named in
+          # the log as it starts (testLogging), so a quiet stretch says which class it is in.
+          - name: jvm-lincheck-pool
+            tasks: ":buffer-pool:lincheckTest"
           # The allocation gates again with C1 only (no C2, so no escape analysis). An
           # allocation that C2 happens to scalar-replace passes under jvmTest and still costs
           # a consumer on Android, an interpreter, or a C1-tiered JVM; this leg makes it fail.

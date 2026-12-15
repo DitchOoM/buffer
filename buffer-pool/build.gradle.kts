@@ -318,6 +318,11 @@ tasks.register<Test>("lincheckTest") {
     description = "Model checks concurrent data structures with Lincheck"
     group = "verification"
     dependsOn("compileTestKotlinJvm")
+    // Each class explores on one thread (13 minutes in a single JVM, the longest of them 4.5), so classes run in forks
+    // side by side: the same classes with the same bounds, in a quarter of the wall time on 4 cores.
+    maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+    // A model check runs minutes with no output: name each test as it starts, so a long silence in a log says which one.
+    testLogging { events("started") }
 }
 
 tasks.withType<Test>().configureEach {
