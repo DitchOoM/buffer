@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the [MutableDataBuffer.writeText] behavior for ill-formed UTF-16 input.
+ * Pins the lenient ([Utf8.Lenient]) [MutableDataBuffer.writeText] behavior for ill-formed UTF-16 input; the default is strict and throws.
  *
  * `NSString.dataUsingEncoding` returns `null` for any text containing an unpaired
  * surrogate (`allowLossyConversion` does not change this), which the previous `!!`
@@ -24,7 +24,7 @@ class WriteStringUnpairedSurrogateTest {
     @Test
     fun loneHighSurrogateSubstitutesReplacementChar() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeText("\uD800")
+        buffer.writeText("\uD800", Utf8.Lenient)
         assertEquals(3, buffer.position(), "U+FFFD is three UTF-8 bytes")
         buffer.resetForRead()
         assertEquals(replacementBytes.toList(), buffer.readByteArray(3).toList())
@@ -33,23 +33,23 @@ class WriteStringUnpairedSurrogateTest {
     @Test
     fun loneLowSurrogateSubstitutesReplacementChar() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeText("\uDC00")
+        buffer.writeText("\uDC00", Utf8.Lenient)
         assertEquals(3, buffer.position())
     }
 
     @Test
     fun charAfterUnpairedHighSurrogateIsStillWritten() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeText("\uD800€")
+        buffer.writeText("\uD800€", Utf8.Lenient)
         assertEquals(6, buffer.position(), "U+FFFD (3) + € (3)")
-        assertEquals("\uD800€".utf8Size(), 6, "utf8Size must size exactly what was written")
+        assertEquals(Utf8.Lenient.size("\uD800€"), 6, "utf8Size must size exactly what was written")
     }
 
     @Test
     fun sliceWriteStringSubstitutesToo() {
         val buffer = allocateNativeAppleBuffer(16)
         val slice = buffer.slice()
-        slice.writeText("\uD800A")
+        slice.writeText("\uD800A", Utf8.Lenient)
         assertEquals(4, slice.position(), "U+FFFD (3) + A (1)")
     }
 

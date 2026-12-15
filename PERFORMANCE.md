@@ -851,3 +851,30 @@ The macOS improvements are from pointer-based optimizations in native code paths
 3. Standard `ByteBuffer.getInt()/putInt()` methods are already intrinsified
 
 **Recommendation**: Use standard ByteBuffer methods for get/put operations on Android. MethodHandle for private field access (like `nativeAddress`) provides ~10x improvement over reflection, but requires minSdk 26+. This library currently uses cached reflection for `nativeAddress` to maintain minSdk 19 compatibility. MethodHandle optimization may be added in a future release with multi-version library support.
+
+
+## Sealing a chain: flat table, link objects in the slot (alpha05)
+
+Owner decision 12-14: attack the seal first. `sealHandle` was 21% of `ChainMqtt.chain` (the stamped free-list head read, `takeSlot`, two CAS). The seal now reaches its slot and links
+through objects held by the slot (`beginSlot`, `linkObjs`, `addLink`) and a flat table read, not a stamped lookup per link. The use-after-close generation and the cross-thread close
+are unchanged (Lincheck `ByteSegmentsLincheckTest`, `SegmentRunsLincheckTest`, `EncodedOwnershipLincheckTest`, `StateSlabLincheckTest` green).
+
+alien, JDK 21 FFM tier, `taskset -c 8-11`, `-prof gc`, interleaved rounds (4 complete rounds, the fifth was cut by the clock), medians, ns per op (lower is better):
+
+| row | before this change | after | ratio | per-round |
+|---|---|---|---|---|
+| `ChainMqtt.chain` payload=64 | 84.2 | 74.7 | 0.89 | 0.87 0.88 0.90 0.97 |
+| `ChainMqtt.chain` payload=512 | 87.3 | 78.5 | 0.90 | 0.89 0.92 0.90 0.99 |
+| `ChainCompact.heldThenClosed` 64 B | 75.7 | 72.7 | 0.96 | |
+| `ChainCompact.sendAtOnce` 4096 B, compact | 136.6 | 122.2 | 0.89 | |
+| `EncodeGather.encodeAndGather` 64 B | 92.5 | 87.6 | 0.95 | |
+| `EncodeGather.encodeOwnedAndGather` 64 B | 131.7 | 122.3 | 0.93 | |
+| `ChainPrefixSend` headroom / prepended / sizeFirst, 20 B to 64 KiB | | | 0.93 - 1.04 | noise |
+
+B/op is unchanged on every row (0 for chain, 144/400/320/176 for the prefix rows). The noise on the long rows is the alien spread, not a change.
+
+**Target missed, floor named.** The pre-ByteSegments base was 46.0 ns for the 64 B chain row; 1.2x of that is about 55 ns. The row is 74.7 ns, 1.62x. A second JFR after this change shows the
+cost spread over the seal itself: `takeSlot` + `beginSlot` + `close` + the `AtomicIntegerArray` and `AtomicLong` compare-and-sets are about a third of the samples, with `stripeHint` /
+`currentThreadHint` (a thread-id read) and `slotOf` behind them; the rest is the encode (`writeUtf8Substituting`, `encodeLatin1IntoCurrent`) and the drain. What is left is three atomic
+operations per sealed chain (take the stripe's cached slot, publish the generation, close it) that the use-after-close guarantee needs; a per-thread slot that skips them would need either
+a thread-owned slot table (a thread-local read costs about what the stripe hint does) or giving up cross-thread close safety, which the owner asked to keep. Not done in this candidate.

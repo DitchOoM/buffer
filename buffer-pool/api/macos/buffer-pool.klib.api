@@ -289,7 +289,7 @@ final fun com.ditchoom.buffer.pool/segmentsRunInSlab(kotlin/Long, kotlin/Int): k
 final fun com.ditchoom.buffer.pool/segmentsRunLength(kotlin/Long, kotlin/Int): kotlin/Int // com.ditchoom.buffer.pool/segmentsRunLength|segmentsRunLength(kotlin.Long;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunSlab(kotlin/Long, kotlin/Int): com.ditchoom.buffer.pool/Slab // com.ditchoom.buffer.pool/segmentsRunSlab|segmentsRunSlab(kotlin.Long;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunSlabOffset(kotlin/Long, kotlin/Int): kotlin/Int // com.ditchoom.buffer.pool/segmentsRunSlabOffset|segmentsRunSlabOffset(kotlin.Long;kotlin.Int){}[0]
-final fun com.ditchoom.buffer.pool/segmentsRunSlice(kotlin/Long, kotlin/Int, kotlin/Int, kotlin/Int): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/segmentsRunSlice|segmentsRunSlice(kotlin.Long;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+final fun com.ditchoom.buffer.pool/segmentsRunSlice(kotlin/Long, kotlin/Int, kotlin/Int, kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.pool/segmentsRunSlice|segmentsRunSlice(kotlin.Long;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunTotal(kotlin/Long): kotlin/Int // com.ditchoom.buffer.pool/segmentsRunTotal|segmentsRunTotal(kotlin.Long){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunView(kotlin/Long, kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.pool/segmentsRunView|segmentsRunView(kotlin.Long;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunWindow(kotlin/Long, kotlin/Int, kotlin/Int): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer.pool/segmentsRunWindow|segmentsRunWindow(kotlin.Long;kotlin.Int;kotlin.Int){}[0]

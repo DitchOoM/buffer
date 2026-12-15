@@ -84,7 +84,8 @@ open class Utf8TextMatrixBenchmark {
         encoded = allocate(size)
         encoded.writeText(text, Utf8.Lenient)
         byteCount = encoded.position()
-        encodedBytes = ByteArray(byteCount).also { out -> encoded.resetForRead(); for (i in 0 until byteCount) out[i] = encoded.get(i) }
+        encoded.resetForRead()
+        encodedBytes = ByteArray(byteCount) { encoded.get(it) }
     }
 
     @Benchmark
