@@ -6,6 +6,7 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
@@ -590,16 +591,25 @@ internal open class SegTable {
         run: Int,
         from: Int,
         length: Int,
-    ): PlatformBuffer {
+    ): ReadBuffer {
         val slot = live(handle)
         val id = slot.runLink[run]
         val link = slot.runLinkObj[run]!!
         val buffer = link.buffer
         // A run lent in place left its limit short; a slice needs the whole link (only this handle holds it if refs is 1).
         if (link.refs.load() == 1) buffer.setLimit(link.cap)
-        val inner = buffer.slice(slot.runStart[run] + from, length) as PlatformBuffer
+        val inner = buffer.slice(slot.runStart[run] + from, length)
         val _ = link.refs.fetchAndAdd(1)
-        return if (buffer.isPooledChunk()) PooledRunSlice(inner, id, this) else RunSlice(inner, id, this)
+        // The slice keeps what the run is: a writable platform buffer, or a read-only one (an Apple NW chunk), and native memory
+        // access when the run has it. Chosen once per slice, not per read.
+        val native = inner as? NativeMemoryAccess
+        return when {
+            inner !is PlatformBuffer ->
+                if (native != null) NativeReadRunSlice(inner, id, this, native) else ReadRunSlice(inner, id, this)
+            buffer.isPooledChunk() ->
+                if (native != null) NativePooledRunSlice(inner, id, this, native) else PooledRunSlice(inner, id, this)
+            else -> if (native != null) NativeRunSlice(inner, id, this, native) else RunSlice(inner, id, this)
+        }
     }
 
     /** Drops one reference of link [id], which a [RunSlice] held. */

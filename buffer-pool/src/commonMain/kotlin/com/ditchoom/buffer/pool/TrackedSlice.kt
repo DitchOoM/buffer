@@ -84,7 +84,10 @@ internal class TrackedSlice(
             } else {
                 (loadState() == 0).also { if (it) storeState(1) }
             }
-        if (claimed) parent.releaseRef()
+        if (claimed) {
+            parent.releaseRef()
+            retireState() // a late use of this slice reads released
+        }
     }
 
     // PlatformBuffer-by-delegation would resolve freeNativeMemory() to inner.slice()'s

@@ -21,4 +21,6 @@ internal actual abstract class PooledState actual constructor(
         word = value
         return true
     }
+
+    actual fun retireState() = Unit
 }

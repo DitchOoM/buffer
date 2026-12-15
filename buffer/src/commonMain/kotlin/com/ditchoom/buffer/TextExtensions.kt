@@ -19,7 +19,7 @@ package com.ditchoom.buffer
  *
  * Each platform decodes natively where it can, byte-for-byte equal to the reference decoder.
  * A custom policy runs its author's decoder on this buffer itself, never on what it wraps.
- * The one-argument lenient form is [readText].
+ * The one-argument form is strict: `readText(length, Utf8.Strict)`.
  */
 expect fun <D> ReadBuffer.readText(
     length: Int,
@@ -36,7 +36,7 @@ expect fun <D> ReadBuffer.readText(
  * - insufficient remaining capacity throws [BufferOverflowException], unreachable when the
  *   buffer was sized from the same policy.
  *
- * The one-argument lenient form is [writeText].
+ * The one-argument form is strict: `writeText(text, Utf8.Strict)`.
  */
 fun <W> WriteBuffer.writeText(
     text: CharSequence,

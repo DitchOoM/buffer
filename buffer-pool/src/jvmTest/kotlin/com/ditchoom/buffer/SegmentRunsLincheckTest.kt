@@ -1,5 +1,6 @@
 package com.ditchoom.buffer
 
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.pool.ForeignRelease
 import com.ditchoom.buffer.pool.RunKind
 import com.ditchoom.buffer.pool.SegTable
@@ -50,7 +51,7 @@ class SegmentRunsLincheckTest {
     }
 
     @Operation
-    fun freeSlice() = slice.freeNativeMemory()
+    fun freeSlice() = slice.freeIfNeeded()
 
     private fun opened(length: Int): Long {
         val buffer = BufferFactory.managed().allocate(length.bytes)
@@ -65,7 +66,7 @@ class SegmentRunsLincheckTest {
     @Validate
     fun eachLinkWentBackExactlyOnce() {
         while (passed < 2) table.releasePassed(handle, passed++)
-        slice.freeNativeMemory()
+        slice.freeIfNeeded()
         check(released.get(0) == 1 && released.get(1) == 1) { "releases ${released.get(0)}, ${released.get(1)}" }
         check(table.openCount() == 0) { "open handles ${table.openCount()}" }
         // The links that went back (to the slot that passed them or to the stack) serve the next values, each its own.

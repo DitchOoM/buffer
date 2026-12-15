@@ -228,17 +228,22 @@ val size = codec.wireSize(value, EncodeContext.Empty)
 | `buffer.writeString(s, Charset.UTF16LittleEndian)` | `buffer.writeText(s, Charset.UTF16LittleEndian)` (`com.ditchoom.buffer.text`) |
 | a throwing UTF-8 read | `buffer.readText(n, Utf8.Strict)` (or `Utf8.Checked` for a result instead of an exception) |
 
-`writeText(text)` is `writeText(text, Utf8.Lenient)`, `readText(length)` is `readText(length, Utf8.Lenient)`; the policy forms are unchanged.
+**The default is strict.** `writeText(text)` is `writeText(text, Utf8.Strict)` and `readText(length)` is `readText(length, Utf8.Strict)`:
+ill-formed input throws `MalformedTextException` on every platform and leaves the position where it was (nothing written, nothing consumed).
+Substituting U+FFFD (or a custom replacement) is opt-in through a policy: `writeText(text, Utf8.Lenient)` / `readText(length, Utf8.Lenient)`.
+`text.utf8Size()` is the size of the plain `writeText` (it throws where the write would); `Utf8.Lenient.size(text)` is the size of a lenient write.
 **Behaviour that differs from the names they replace**, so check call sites that relied on the old one:
 
-- `readString` threw on malformed UTF-8 on the JVM (`CharacterCodingException`). `readText(length)` substitutes U+FFFD per the WHATWG
-  maximal-subpart rule, the same characters on every platform. A reader that must reject (MQTT and WebSocket text frames) uses
-  `readText(length, Utf8.Strict)`, which throws `MalformedTextException` and leaves the position where it was.
-- `writeString` threw on an unpaired surrogate on the JVM (and wrote U+FFFD on every other platform). `writeText(text)` writes U+FFFD
-  everywhere, so the bytes are identical on every platform and `text.utf8Size()` is exactly what it writes. `writeText(text, Utf8.Strict)`
-  throws instead.
-- The return types are the same (`String` / `WriteBuffer`). The charset forms keep their non-UTF-8 behaviour (malformed input throws, nothing consumed);
-  with `Charset.UTF8` they are strict, `readText(length, Utf8.Strict)` / `writeText(text, Utf8.Strict)`: a malformed or unpairable text throws `MalformedTextException` on every platform (it threw on the JVM only before), which is what protocol codecs (MQTT, WebSocket) rely on.
+- `readString` threw on malformed UTF-8 on the JVM (`CharacterCodingException`) and substituted on the other platforms. `readText(length)`
+  throws `MalformedTextException.IllFormedBytes` everywhere. A reader that wants the old non-JVM behaviour uses `readText(length, Utf8.Lenient)`.
+- `writeString` threw on an unpaired surrogate on the JVM (`MalformedInputException`) and wrote U+FFFD on the other platforms. `writeText(text)`
+  throws `MalformedTextException.UnpairedSurrogate` everywhere; `writeText(text, Utf8.Lenient)` writes U+FFFD, the same bytes on every platform.
+- The return types are the same (`String` / `WriteBuffer`). The charset forms in `buffer-text` throw on malformed input in every charset, UTF-8
+  included (`readText(length, Charset.UTF8)` is `readText(length, Utf8.Strict)`).
+- **Codecs.** A generated codec reads and writes its String fields with the policy of the context it is called with: `context[TextPolicyKey]`,
+  `Utf8.Strict` when the context sets none. A protocol that must tolerate ill-formed text sets it once, `context.with(TextPolicyKey, Utf8.Lenient)`;
+  `@UseTextPolicy` on a field or message still pins one policy at compile time and wins over the context. Hand-written codecs call
+  `context.textPolicy()`. Wire-size bounds are the same under every policy.
 
 The rename is mechanical: `scripts/migrate/text-rename-migrate.py [--dry-run] [--list] --root <repo>` renames every call and import in the files
 that use this library's names and prints the files it leaves to you (a file that also imports kotlinx.io's or okio's `writeString`, or declares
@@ -272,7 +277,7 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Replace `encodeToChain` / `ChainedWriteBuffer` sealed-chain reads (`forEachLink`, `buffers()`, `copyTo`) with `encodeToSegments` / `ByteSegments.forEachRun`, and `close()` the segments
 - [ ] `StreamProcessor`: import `com.ditchoom.buffer.stream.append` for chunk appends; replace `TransformSpec` / `addTransform` with `StreamTransform` / `transform`; replace `StreamProcessor by inner` wrappers with a `StreamTransform`
 - [ ] Move one-argument `wireSize(value)` overrides to `wireSize(value, context)`; pass a context to callers
-- [ ] Rename `readString` / `writeString` to `readText` / `writeText` (`scripts/migrate/text-rename-migrate.py`); use `Utf8.Strict` where malformed text must be rejected
+- [ ] Rename `readString` / `writeString` to `readText` / `writeText` (`scripts/migrate/text-rename-migrate.py`); use `Utf8.Lenient` only where ill-formed text must be repaired, and `context.with(TextPolicyKey, ...)` to set that for a whole protocol
 - [ ] Drop `macosX64`, `tvosX64`, `watchosX64` and `watchosArm64` from your own targets if they depend on this library
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 

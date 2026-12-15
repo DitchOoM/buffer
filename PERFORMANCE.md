@@ -640,9 +640,10 @@ a property of attaching `-prof gc` to this build (it compiles the benchmark loop
 
 ## One text name: `readText` / `writeText` (2026-12-14)
 
-`readString` / `writeString` are deleted; the survivors are `readText(length)` and `writeText(text)` (lenient UTF-8, no policy dispatch for the one-argument forms) and the policy forms.
-`writeText(text)` carries the stable guarantee (identical bytes on every platform, `utf8Size` exactly what it writes), not `writeString`'s platform-encoder path. The JVM `writeString` threw on
-an unpaired surrogate and `readString` threw on malformed input; the other platforms substituted in both, so the behaviour that changed is JVM-only and `Utf8.Strict` keeps the throw.
+`readString` / `writeString` are deleted; the survivors are `readText(length)` and `writeText(text)` and the policy forms. The first fold made the one-argument forms lenient; the owner decision of
+12-14 made them **strict** (`Utf8.Strict`), so the tables below, measured against the lenient one-argument form, are the cost of the policy path and of the stable encoder; the strict default adds
+one validating scan per write, measured under "Strict default" below. `writeText(text)` carries the stable guarantee (identical bytes on every platform, `utf8Size` exactly what it writes), not
+`writeString`'s platform-encoder path.
 
 Measured per platform, 3 interleaved rounds (old tree and new tree alternate within each round), `Utf8TextMatrixBenchmark` rows ascii / cjk / emoji at 16 / 256 / 1024 chars, `fresh` profile,
 `taskset` to four cores on alien (JDK 21 FFM tier; "native" is the FFM buffer, "heap" the array buffer). Each cell is the median of 3 rounds x 2 forks x 5 iterations, ns per call.

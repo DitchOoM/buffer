@@ -102,7 +102,10 @@ internal class PooledBuffer(
                 (current and STATE_REFS) - 1
             }
         // Exactly one caller observes the 1 -> 0 transition, so the chunk is returned once.
-        if (remaining == 0) pool.release(inner)
+        if (remaining == 0) {
+            pool.release(inner)
+            retireState() // the word's slot goes back (Kotlin/Native); a late use of this handle reads freed
+        }
     }
 
     override fun freeNativeMemory() {

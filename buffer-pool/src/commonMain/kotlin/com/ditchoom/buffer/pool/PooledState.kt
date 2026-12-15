@@ -10,7 +10,8 @@ package com.ditchoom.buffer.pool
  * `MultiThreaded` pool's handle uses ([shared]). The word lives in a field of this class and is reached through the
  * platform's field-level atomic: `AtomicIntegerFieldUpdater` on JVM and Android (no object beside the handle), a plain
  * field where there is one thread (JS, wasmJs). Kotlin/Native has no public field-level atomic (`compareAndSetField` is
- * internal to its stdlib), so a `shared` handle there carries one `AtomicInt` and an unshared one none.
+ * internal to its stdlib), so its word is a slot in a public `AtomicLongArray` ([StateSlab]) and the handle keeps the slot's index
+ * and generation.
  */
 internal expect abstract class PooledState(
     initial: Int,
@@ -24,4 +25,10 @@ internal expect abstract class PooledState(
         expected: Int,
         value: Int,
     ): Boolean
+
+    /**
+     * The handle will not be used again (its last reference dropped): a platform that keeps the word outside the handle gives the
+     * slot back. Reads after it see a freed handle with no references. Called once.
+     */
+    fun retireState()
 }

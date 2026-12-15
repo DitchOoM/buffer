@@ -3,6 +3,7 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import kotlin.concurrent.atomics.AtomicInt
@@ -51,7 +52,8 @@ fun releaseSegmentsRun(
 
 /**
  * Bytes `[from, from + length)` of run [run] as a buffer of its own: it keeps the run's memory out of the pool until
- * it is freed ([PlatformBuffer.freeNativeMemory]), whatever the handle does meanwhile.
+ * it is freed (`freeIfNeeded()`: [PlatformBuffer.freeNativeMemory] for a platform run, [PoolReleasable.releaseToPool] for a read-only one such as an
+ * Apple NW chunk), whatever the handle does meanwhile. It exposes [NativeMemoryAccess] when the run does.
  */
 @InternalBufferApi
 fun segmentsRunSlice(
@@ -59,7 +61,7 @@ fun segmentsRunSlice(
     run: Int,
     from: Int,
     length: Int,
-): PlatformBuffer = SegmentTable.retainedSlice(handle, run, from, length)
+): ReadBuffer = SegmentTable.retainedSlice(handle, run, from, length)
 
 /**
  * Segments whose runs are the unread bytes `[position, limit)` of each of [runs], for memory somebody else owns (a
@@ -115,10 +117,54 @@ internal open class RunSlice(
  * A slice of a pooled chunk ([PooledBuffer]): the slice itself holds a count on the chunk, which it drops when freed, so
  * the chunk goes back to its pool once the link and every slice are gone.
  */
-internal class PooledRunSlice(
+internal open class PooledRunSlice(
     inner: PlatformBuffer,
     linkId: Int,
     table: SegTable,
 ) : RunSlice(inner, linkId, table) {
     override fun dropInner() = inner.freeNativeMemory()
 }
+
+/** [RunSlice] over native memory: the address and size of the run's slice are the slice's own. */
+internal class NativeRunSlice(
+    inner: PlatformBuffer,
+    linkId: Int,
+    table: SegTable,
+    native: NativeMemoryAccess,
+) : RunSlice(inner, linkId, table),
+    NativeMemoryAccess by native
+
+/** [PooledRunSlice] over native memory. */
+internal class NativePooledRunSlice(
+    inner: PlatformBuffer,
+    linkId: Int,
+    table: SegTable,
+    native: NativeMemoryAccess,
+) : PooledRunSlice(inner, linkId, table),
+    NativeMemoryAccess by native
+
+/**
+ * A slice of a run that is not a [PlatformBuffer] (an Apple NW chunk is read-only): a [ReadBuffer] that holds its run's link until
+ * released ([PoolReleasable.releaseToPool], which `freeIfNeeded()` calls), once.
+ */
+internal open class ReadRunSlice(
+    protected val inner: ReadBuffer,
+    private val linkId: Int,
+    private val table: SegTable,
+) : ReadBuffer by inner,
+    PoolReleasable {
+    private val freed = AtomicInt(0)
+
+    override fun releaseToPool() {
+        if (freed.compareAndSet(0, 1)) table.dropRetained(linkId)
+    }
+}
+
+/** [ReadRunSlice] over native memory. */
+internal class NativeReadRunSlice(
+    inner: ReadBuffer,
+    linkId: Int,
+    table: SegTable,
+    native: NativeMemoryAccess,
+) : ReadRunSlice(inner, linkId, table),
+    NativeMemoryAccess by native

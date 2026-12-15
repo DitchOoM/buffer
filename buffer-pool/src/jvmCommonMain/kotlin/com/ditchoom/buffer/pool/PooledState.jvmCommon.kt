@@ -21,6 +21,8 @@ internal actual abstract class PooledState actual constructor(
         value: Int,
     ): Boolean = UPDATER.compareAndSet(this, expected, value)
 
+    actual fun retireState() = Unit
+
     private companion object {
         val UPDATER: AtomicIntegerFieldUpdater<PooledState> =
             AtomicIntegerFieldUpdater.newUpdater(PooledState::class.java, "word")

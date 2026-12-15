@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  * Reads [length] bytes in [charset] and advances the position.
  *
  * [length] is a count of **bytes**, not characters. Malformed input throws and consumes nothing, in UTF-8 too
- * (`MalformedTextException`, as `readText(length, Utf8.Strict)`): the charset form never substitutes, unlike the one-argument core `readText(length)`.
+ * (`MalformedTextException`, as `readText(length, Utf8.Strict)`): the charset form never substitutes, and neither does the one-argument core `readText(length)`.
  *
  * | Charset | JVM | Android | Apple | JS | WASM | Linux |
  * |---------|-----|---------|-------|----|----|----|
