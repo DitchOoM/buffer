@@ -171,15 +171,11 @@ class StreamProcessorSmallPiecesTest {
         assertEquals(source.total / cycleBytes * frameCycle.size, kept.size, "frames parsed")
         if (source.pooled) kept.forEachIndexed { i, body -> checkFrame(i, body) }
         if (source.pooled) kept.forEach { free(it) }
-        // Every pooled piece went back to its pool: a pooled buffer refuses use once freed.
-        // Refusing is an exception, which costs a stack trace on JS and Native: every piece when there are few, otherwise the
-        // first and last 64 and every 97th (prime, so it does not line up with the frame or split sizes).
+        // Every pooled piece went back to its pool: a pooled buffer refuses use once freed. Refusing throws, which is slow on
+        // JS and Native, so the data for tiny pieces is kept short instead of checking only some of them.
         if (source.pooled) {
-            val pieces = source.pieces
-            for (i in pieces.indices) {
-                if (pieces.size <= 256 || i < 64 || i >= pieces.size - 64 || i % 97 == 0) {
-                    assertFailsWith<IllegalStateException>("piece $i is returned") { pieces[i].writeByte(0) }
-                }
+            source.pieces.forEachIndexed { i, piece ->
+                assertFailsWith<IllegalStateException>("piece $i is returned") { piece.writeByte(0) }
             }
         }
     }
