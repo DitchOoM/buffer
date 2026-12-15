@@ -878,3 +878,23 @@ cost spread over the seal itself: `takeSlot` + `beginSlot` + `close` + the `Atom
 `currentThreadHint` (a thread-id read) and `slotOf` behind them; the rest is the encode (`writeUtf8Substituting`, `encodeLatin1IntoCurrent`) and the drain. What is left is three atomic
 operations per sealed chain (take the stripe's cached slot, publish the generation, close it) that the use-after-close guarantee needs; a per-thread slot that skips them would need either
 a thread-owned slot table (a thread-local read costs about what the stripe hint does) or giving up cross-thread close safety, which the owner asked to keep. Not done in this candidate.
+
+## The strict default (alpha05)
+
+Owner decision 12-14: plain `writeText(text)` and `readText(length)` are strict on every platform; lenient is `Utf8.Lenient`, a policy argument. In a codec the policy comes from the codec context
+(`TextPolicyKey`, default strict, `context.textPolicy()`).
+
+alien, JDK 21, `taskset -c 8-11`, `Utf8TextMatrixBenchmark`, fresh profile, 2 forks, ns per op:
+
+| content, chars | buffer | write lenient | write default (strict) | decode lenient | decode strict | validate only |
+|---|---|---|---|---|---|---|
+| ascii 16 | heap / native | 14.8 / 15.8 | 25.3 / 26.1 | 14.3 / 17.0 | 12.5 / 17.0 | 3.2 |
+| ascii 256 | heap / native | 54.0 / 87.2 | 86.9 / 116.8 | 59.7 / 101.0 | 59.6 / 101.8 | 20.4 |
+| ascii 1024 | heap / native | 178.2 / 294.4 | 276.2 / 389.7 | 194.3 / 329.8 | 192.3 / 337.4 | 84.2 |
+| cjk 16 | heap / native | 24.4 / 28.9 | 38.7 / 39.8 | 32.4 / 35.9 | 32.6 / 35.8 | 33.6 |
+| cjk 256 | heap / native | 176.0 / 250.0 | 255.1 / 330.3 | 565.0 / 342.6 | 559.2 / 343.8 | 416.2 |
+| cjk 1024 | heap / native | 655.0 / 898.0 | 926.3 / 1213.8 | 2218.0 / 1355.5 | 2210.6 / 1366.9 | 1643.6 |
+
+- **Decode:** strict costs nothing over lenient (equal within noise in every cell).
+- **Write:** the strict default is about 1.3x to 1.7x the lenient write, because it checks the text for unpaired surrogates before it encodes (ascii 1024 heap: 178 to 276 ns). A protocol that knows its text is well formed and wants the old speed sets `Utf8.Lenient` once through `TextPolicyKey`.
+- **Validate only:** there is no public `Utf8.validate`. The internal `Utf8TextDecoder.firstMalformedOffset(bytes, offset, length)` checks a `ByteArray` and builds no String. It is 3x to 4x faster than a strict decode on ascii (84 against 192 ns at 1024 chars on heap) but slower than the strict decode on cjk (1644 against 1367 ns native, 416 against 343 ns at 256), so it is not a public API candidate in this form. A public check would have to work on a `ReadBuffer` window without a copy.
