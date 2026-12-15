@@ -85,9 +85,9 @@ internal fun WriteBuffer.writeUtf8StrictFallback(text: CharSequence): Int {
     return if (bad >= 0) bad.inv() else writeUtf8SubstitutingFallback(text)
 }
 
-/** What a wrapper (a pooled buffer or slice) wraps, or this buffer itself; the wrapper checks it is still live. */
+/** What a wrapper (a pooled buffer or slice, a borrowed view) wraps, or this buffer itself; the wrapper checks it is still live. */
 @OptIn(InternalBufferApi::class)
-internal fun ReadBuffer.textTarget(): ReadBuffer = if (this is BufferWrapper) wrapped().unwrapFully() else this
+internal fun ReadBuffer.textTarget(): ReadBuffer = unwrapFully()
 
 /** Same as [textTarget] for [writeText]. */
 @OptIn(InternalBufferApi::class)
