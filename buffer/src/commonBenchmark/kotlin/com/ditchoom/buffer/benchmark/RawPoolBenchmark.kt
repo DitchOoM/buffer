@@ -35,17 +35,19 @@ open class RawPoolBenchmark {
 
     private lateinit var multiThreaded: BufferPool
     private lateinit var singleThreaded: BufferPool
+    private lateinit var io: BufferPool
 
     @Setup
     fun setup() {
         multiThreaded = BufferPool(ThreadingMode.MultiThreaded, factory = BufferFactory.Default)
         singleThreaded = BufferPool(ThreadingMode.SingleThreaded, factory = BufferFactory.Default)
+        io = BufferPool.io
     }
 
     @TearDown
     fun tearDown() {
-        multiThreaded.clear()
-        singleThreaded.clear()
+        multiThreaded.trim()
+        singleThreaded.trim()
     }
 
     @Benchmark
@@ -53,6 +55,12 @@ open class RawPoolBenchmark {
 
     @Benchmark
     fun rawMultiThreaded(): Int = raw(multiThreaded)
+
+    @Benchmark
+    fun handleIo(): Int = handle(io)
+
+    @Benchmark
+    fun rawIo(): Int = raw(io)
 
     @Benchmark
     fun handleSingleThreaded(): Int = handle(singleThreaded)

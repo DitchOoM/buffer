@@ -1,7 +1,6 @@
 package com.ditchoom.buffer
 
 import java.nio.ByteBuffer
-import java.nio.charset.MalformedInputException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -10,7 +9,7 @@ import kotlin.test.assertFailsWith
 /**
  * Every UTF-8 write path on the JVM (heap, native, and a direct buffer with no resolvable address)
  * writes the reference bytes: the JDK's for well-formed text, U+FFFD per unpaired surrogate for
- * [Utf8.Lenient]. `writeString` and [Utf8.Strict] refuse an unpaired surrogate wherever it sits, and a
+ * [Utf8.Lenient]. `writeText` and [Utf8.Strict] refuse an unpaired surrogate wherever it sits, and a
  * refused or overflowing write leaves the position where it was. The cases put every sequence length,
  * and a lone surrogate, at the start, middle and end, and on both sides of the 512-char window edge and
  * of an ASCII run.
@@ -87,7 +86,7 @@ class Utf8WriteParityTest {
                         add("Lenient" to { writeText(text, Utf8.Lenient) })
                         if (wellFormed(text)) {
                             add("Strict" to { writeText(text, Utf8.Strict) })
-                            add("writeString" to { writeString(text) })
+                            add("writeText" to { writeText(text) })
                         }
                     }
                 for ((name, writeOnce) in writes) {
@@ -105,14 +104,12 @@ class Utf8WriteParityTest {
     }
 
     @Test
-    fun anUnpairedSurrogateIsRefusedWhereverItIs() {
+    fun anUnpairedSurrogateIsRefusedByStrictWhereverItIs() {
         for (text in texts.filterNot(::wellFormed)) {
             for ((kind, allocate) in kinds) {
                 val label = "$kind ${describe(text)}"
                 val buffer = allocate(reference(text).size + 2)
                 buffer.writeByte(7)
-                assertFailsWith<MalformedInputException>(label) { buffer.writeString(text) }
-                assertEquals(1, buffer.position(), "a refused writeString moved the position: $label")
                 assertFailsWith<MalformedTextException.UnpairedSurrogate>(label) { buffer.writeText(text, Utf8.Strict) }
                 assertEquals(1, buffer.position(), "a refused Strict write moved the position: $label")
             }
@@ -131,10 +128,11 @@ class Utf8WriteParityTest {
                 assertFailsWith<BufferOverflowException>("Lenient $label") { buffer.writeText(text, Utf8.Lenient) }
                 assertEquals(1, buffer.position(), "Lenient $label")
                 if (wellFormed(text)) {
-                    assertFailsWith<BufferOverflowException>("writeString $label") {
-                        buffer.writeString(text)
-                    }
-                    assertEquals(1, buffer.position(), "writeString $label")
+                    assertFailsWith<BufferOverflowException>("writeText $label") { buffer.writeText(text) }
+                    assertEquals(1, buffer.position(), "writeText $label")
+                } else {
+                    assertFailsWith<MalformedTextException.UnpairedSurrogate>("writeText $label") { buffer.writeText(text) }
+                    assertEquals(1, buffer.position(), "writeText $label")
                 }
             }
         }

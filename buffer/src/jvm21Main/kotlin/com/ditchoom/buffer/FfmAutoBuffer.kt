@@ -29,14 +29,15 @@ class FfmAutoBuffer(
     override val nativeSize: Long
         get() = segment.byteSize()
 
+    // Strict decode straight off the segment's native address.
+    override fun decodeUtf8Native(
+        start: Int,
+        length: Int,
+    ): String? = if (canReadUtf8FromNative(start, length)) decodeUtf8FromNative(segment.address(), start, start + length) else null
+
     /** No-op — memory is GC-managed via [java.lang.foreign.Arena.ofAuto]. */
     override fun freeNativeMemory() {
         // no-op: GC-managed memory has no explicit free.
-    }
-
-    override fun tryWriteUtf8ToNative(text: CharSequence): Boolean {
-        position(encodeUtf8ToNative(text, position(), limit(), segment.address()))
-        return true
     }
 
     override fun tryWriteUtf8LenientToNative(text: CharSequence): Boolean {
@@ -44,20 +45,9 @@ class FfmAutoBuffer(
         return true
     }
 
-    // Read mirror of tryWriteUtf8ToNative: decode UTF-8 straight off the segment's native address
-    // instead of the direct-ByteBuffer decode loop; a freed segment (closed address) is never read.
-    override fun decodeUtf8String(length: Int): String {
-        val start = position()
-        // The native decode reads raw memory with no per-byte bounds check, so an out-of-range length
-        // would read past the segment: garbage, or a SIGSEGV once it crosses an unmapped page. Only
-        // take the fast path when the whole [start, start+length) range is in bounds; otherwise the
-        // base ByteBuffer path throws for the over-read exactly as it always has.
-        if (canReadUtf8FromNative(start, length)) {
-            val decoded = decodeUtf8FromNative(segment.address(), start, start + length)
-            position(start + length)
-            return decoded
-        }
-        return super.decodeUtf8String(length)
+    override fun tryWriteUtf8StrictToNative(text: CharSequence): Boolean {
+        position(encodeUtf8ToNative(text, position(), limit(), segment.address()))
+        return true
     }
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {

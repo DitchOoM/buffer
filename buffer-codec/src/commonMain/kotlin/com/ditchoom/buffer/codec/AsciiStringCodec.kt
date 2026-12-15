@@ -4,8 +4,8 @@ import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 
 /**
  * Built-in [Codec] for 7-bit ASCII text (US-ASCII, RFC 20). One byte per
@@ -29,11 +29,11 @@ import com.ditchoom.buffer.writeString
  *   character outside that range raises [EncodeException] with the offending
  *   index and codepoint — the codec refuses to silently emit `?` substitutes
  *   or platform-specific lossy fallbacks. After validation, encoding routes
- *   through [WriteBuffer.writeString] with [Charset.UTF8]: ASCII is a strict
+ *   through [WriteBuffer.writeText] with [Charset.UTF8]: ASCII is a strict
  *   subset of UTF-8 (each `0x00..0x7F` codepoint encodes to a single byte
  *   with the same value), so the wire form is identical and the codec
  *   inherits the platform's fast path (e.g. `TextEncoder.encodeInto` on JS).
- * - **Decode**: routed through [ReadBuffer.readString] with [Charset.UTF8].
+ * - **Decode**: routed through [ReadBuffer.readText] with [Charset.UTF8].
  *   ASCII-conformant input produces the same codepoints; bytes ≥ 0x80 are
  *   either replaced or rejected per the platform's UTF-8 decoder (JS uses
  *   `{fatal: true}` and throws). Producers conforming to RFC 20 will not
@@ -63,7 +63,7 @@ object AsciiStringCodec : Codec<String> {
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
-    ): String = buffer.readString(buffer.remaining())
+    ): String = buffer.readText(buffer.remaining())
 
     override fun encode(
         buffer: WriteBuffer,
@@ -82,10 +82,13 @@ object AsciiStringCodec : Codec<String> {
                 )
             }
         }
-        buffer.writeString(value)
+        buffer.writeText(value)
     }
 
     override val wireSize: WireSize = WireSize.atLeast(0.bytes) // phase 4: bounded by the enclosing length, not by this codec
 
-    override fun wireSize(value: String): WireSize = WireSize.exact(value.length.bytes)
+    override fun wireSize(
+        value: String,
+        context: EncodeContext,
+    ): WireSize = WireSize.exact(value.length.bytes)
 }

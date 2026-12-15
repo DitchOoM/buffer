@@ -45,7 +45,7 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public fun close ()V
 	public fun compact ()V
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
-	protected fun decodeUtf8String (I)Ljava/lang/String;
+	protected fun decodeUtf8Native (II)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
 	public fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
@@ -99,7 +99,7 @@ public abstract class com/ditchoom/buffer/BaseJvmBuffer : com/ditchoom/buffer/Pl
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public fun toString ()Ljava/lang/String;
 	protected fun tryWriteUtf8LenientToNative (Ljava/lang/CharSequence;)Z
-	protected fun tryWriteUtf8ToNative (Ljava/lang/CharSequence;)Z
+	protected fun tryWriteUtf8StrictToNative (Ljava/lang/CharSequence;)Z
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
 	public fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
 	public fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;
@@ -187,9 +187,7 @@ public final class com/ditchoom/buffer/BufferOverflowException : java/nio/Buffer
 }
 
 public final class com/ditchoom/buffer/BufferText {
-	public static final fun readString (Lcom/ditchoom/buffer/ReadBuffer;I)Ljava/lang/String;
 	public static final fun readText (Lcom/ditchoom/buffer/ReadBuffer;ILcom/ditchoom/buffer/TextPolicy;)Ljava/lang/Object;
-	public static final fun writeString (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
 public final class com/ditchoom/buffer/BufferUnderflowException : java/nio/BufferUnderflowException {
@@ -373,6 +371,42 @@ public final class com/ditchoom/buffer/Charset : java/lang/Enum {
 	public static fun values ()[Lcom/ditchoom/buffer/Charset;
 }
 
+public abstract class com/ditchoom/buffer/CheckedView : com/ditchoom/buffer/ReadBuffer, com/ditchoom/buffer/ViewWrapper {
+	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
+	public fun equals (Ljava/lang/Object;)Z
+	public fun get (I)B
+	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
+	public fun getDouble (I)D
+	public fun getFloat (I)F
+	public fun getGeneration ()I
+	public fun getInt (I)I
+	public fun getLong (I)J
+	public fun getLongUnchecked (I)J
+	public fun getShort (I)S
+	public fun getUnchecked (I)B
+	public fun hasRemaining ()Z
+	public fun hashCode ()I
+	public fun indexOf (B)I
+	public fun limit ()I
+	public fun mismatch (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun position ()I
+	public fun position (I)V
+	public fun readByte ()B
+	public fun readByteArray (I)[B
+	public fun readDouble ()D
+	public fun readFloat ()F
+	public fun readInt ()I
+	public fun readInto ([BII)V
+	public fun readLong ()J
+	public fun readShort ()S
+	public fun remaining ()I
+	public fun resetForRead ()V
+	public fun setLimit (I)V
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public fun viewed ()Lcom/ditchoom/buffer/ReadBuffer;
+}
+
 public abstract interface class com/ditchoom/buffer/CloseableBuffer {
 	public abstract fun isFreed ()Z
 }
@@ -551,6 +585,14 @@ public final class com/ditchoom/buffer/LengthPrefixedStringKt {
 	public static final fun writeLengthPrefixedUtf8String (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/String;)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
+public final class com/ditchoom/buffer/LoopView : com/ditchoom/buffer/CheckedView {
+	public fun <init> ()V
+	public final fun end ()V
+	public final fun lend (Lcom/ditchoom/buffer/ReadBuffer;)V
+	public fun toString ()Ljava/lang/String;
+	public final fun valueOf (Ljava/lang/Object;)Ljava/lang/Object;
+}
+
 public abstract class com/ditchoom/buffer/MalformedTextException : java/lang/Exception {
 }
 
@@ -626,6 +668,11 @@ public final class com/ditchoom/buffer/NulTerminatedKt {
 	public static synthetic fun nulTerminatedSize$default (Ljava/lang/CharSequence;Lcom/ditchoom/buffer/FluentTextPolicy;ILjava/lang/Object;)I
 	public static final fun writeNulTerminated (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/FluentTextPolicy;)Lcom/ditchoom/buffer/WriteBuffer;
 	public static synthetic fun writeNulTerminated$default (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;Lcom/ditchoom/buffer/FluentTextPolicy;ILjava/lang/Object;)Lcom/ditchoom/buffer/WriteBuffer;
+}
+
+public final class com/ditchoom/buffer/OpenedHere : java/lang/Throwable {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun getEpoch ()I
 }
 
 public final class com/ditchoom/buffer/ParcelableSharedMemoryBuffer : com/ditchoom/buffer/JvmBuffer, android/os/Parcelable, com/ditchoom/buffer/SharedMemoryAccess {
@@ -896,6 +943,10 @@ public final class com/ditchoom/buffer/ReadWriteBuffer$DefaultImpls {
 	public static synthetic fun xorMaskCopy$default (Lcom/ditchoom/buffer/ReadWriteBuffer;Lcom/ditchoom/buffer/ReadBuffer;IIILjava/lang/Object;)V
 }
 
+public final class com/ditchoom/buffer/ReleasedWhileInUse : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
 public final class com/ditchoom/buffer/RequiringFactory : com/ditchoom/buffer/BufferFactory {
 	public fun <init> (Lcom/ditchoom/buffer/BufferFactory;Lkotlin/reflect/KClass;)V
 	public fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
@@ -1044,6 +1095,14 @@ public final class com/ditchoom/buffer/StreamingStringDecoder_jvmCommonKt {
 	public static synthetic fun StreamingStringDecoder$default (Lcom/ditchoom/buffer/StreamingStringDecoderConfig;ILjava/lang/Object;)Lcom/ditchoom/buffer/StreamingStringDecoder;
 }
 
+public final class com/ditchoom/buffer/StrictBorrows {
+	public static final field INSTANCE Lcom/ditchoom/buffer/StrictBorrows;
+	public static field enabled Z
+	public static field epoch I
+	public final fun failed (Ljava/lang/Throwable;)V
+	public final fun takeFailures ()Ljava/util/List;
+}
+
 public abstract interface class com/ditchoom/buffer/TextDecoder {
 	public abstract fun decodeFrom (Lcom/ditchoom/buffer/ReadBuffer;I)Ljava/lang/String;
 }
@@ -1064,7 +1123,6 @@ public final class com/ditchoom/buffer/TextExtensionsKt {
 }
 
 public abstract interface class com/ditchoom/buffer/TextForwarding {
-	public abstract fun stringDestination (Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 	public abstract fun textDestination (Ljava/lang/CharSequence;)Lcom/ditchoom/buffer/WriteBuffer;
 }
 
@@ -1183,6 +1241,13 @@ public final class com/ditchoom/buffer/VariableByteIntegerKt {
 	public static final fun variableByteSize (I)B
 	public static final fun variableByteSizeInt (I)I
 	public static final fun writeVariableByteInteger (Lcom/ditchoom/buffer/WriteBuffer;I)Lcom/ditchoom/buffer/WriteBuffer;
+}
+
+public final class com/ditchoom/buffer/ViewGone : java/lang/IllegalStateException {
+}
+
+public abstract interface class com/ditchoom/buffer/ViewWrapper {
+	public abstract fun viewed ()Lcom/ditchoom/buffer/ReadBuffer;
 }
 
 public abstract interface class com/ditchoom/buffer/WriteBuffer : com/ditchoom/buffer/PositionBuffer {

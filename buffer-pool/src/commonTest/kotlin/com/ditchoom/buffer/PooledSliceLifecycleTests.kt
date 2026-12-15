@@ -54,7 +54,7 @@ class PooledSliceLifecycleTests {
             "After both chunk and slice released, buffer must be back in pool",
         )
 
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -69,7 +69,7 @@ class PooledSliceLifecycleTests {
         // Now finish the lifecycle so we leave nothing pinned for the next test.
         slice.freeNativeMemory()
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -83,7 +83,7 @@ class PooledSliceLifecycleTests {
 
         chunk.freeNativeMemory()
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -101,7 +101,7 @@ class PooledSliceLifecycleTests {
 
         s3.freeNativeMemory()
         assertEquals(1, pool.stats().currentPoolSize, "After all references released, buffer recycles exactly once")
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -117,7 +117,7 @@ class PooledSliceLifecycleTests {
 
         innerSlice.freeNativeMemory()
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -132,7 +132,7 @@ class PooledSliceLifecycleTests {
         // Double-free on the slice must NOT spuriously decrement and re-pool.
         slice.freeNativeMemory()
         assertEquals(1, pool.stats().currentPoolSize, "Double-free on slice must be idempotent")
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -153,7 +153,7 @@ class PooledSliceLifecycleTests {
 
         secondChunk.freeNativeMemory()
         assertEquals(1, pool.stats().currentPoolSize)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -178,7 +178,7 @@ class PooledSliceLifecycleTests {
         assertEquals((iterations - 1).toLong(), stats.poolHits)
         assertEquals(1.0, stats.poolHits.toDouble() / iterations, 0.01)
         assertNotEquals(0, stats.currentPoolSize, "Pool must hold the recycled buffer between iterations")
-        pool.clear()
+        pool.trim()
     }
 
     /**
@@ -195,7 +195,7 @@ class PooledSliceLifecycleTests {
         chunk.use { it.writeInt(0xCAFEBABE.toInt()) }
 
         assertEquals(1, pool.stats().currentPoolSize, "use {} must release the pooled chunk back to the pool")
-        pool.clear()
+        pool.trim()
     }
 
     /** [use] on a pooled slice must decrement the parent refcount, same as an explicit free. */
@@ -210,7 +210,7 @@ class PooledSliceLifecycleTests {
 
         slice.use { /* read/inspect */ }
         assertEquals(1, pool.stats().currentPoolSize, "use {} on the last slice must recycle the chunk")
-        pool.clear()
+        pool.trim()
     }
 
     /** Release must happen even when the block throws (and the original exception propagates). */
@@ -228,6 +228,6 @@ class PooledSliceLifecycleTests {
             }
         assertEquals(marker, thrown, "Original exception must propagate")
         assertEquals(1, pool.stats().currentPoolSize, "use {} must release the chunk even on a thrown block")
-        pool.clear()
+        pool.trim()
     }
 }

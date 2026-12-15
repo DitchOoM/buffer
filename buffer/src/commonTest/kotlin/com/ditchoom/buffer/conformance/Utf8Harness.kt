@@ -13,11 +13,9 @@ import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.use
 import com.ditchoom.buffer.writeBytes
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -212,23 +210,23 @@ fun checkEncode(
             }
         }
         factory.allocate((expected.size + 6).bytes).use { buffer ->
-            // writeString(text) is the older member; its handling of an unpaired surrogate is platform-defined
+            // writeText(text) is the older member; its handling of an unpaired surrogate is platform-defined
             // (the JVM reports, the others substitute). Well-formed text is exact; an unpaired surrogate either
             // raises or is the same substitution writeText emits.
             val wrote =
                 try {
-                    buffer.writeString(text)
+                    buffer.writeText(text)
                     true
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Throwable,
                 ) {
-                    if (unpairedAt < 0) fail("writeString(UTF8) rejected well-formed text [$name]: $e")
+                    if (unpairedAt < 0) fail("writeText(UTF8) rejected well-formed text [$name]: $e")
                     false
                 }
             if (wrote) {
-                assertEquals(expected.size, buffer.position(), "writeString(UTF8) length [$name]")
+                assertEquals(expected.size, buffer.position(), "writeText(UTF8) length [$name]")
                 buffer.resetForRead()
-                assertContentEquals(expected, buffer.readByteArray(expected.size), "writeString(UTF8) bytes [$name]")
+                assertContentEquals(expected, buffer.readByteArray(expected.size), "writeText(UTF8) bytes [$name]")
             }
         }
     }
@@ -236,7 +234,7 @@ fun checkEncode(
 }
 
 /**
- * readString(length) is the older member. Its handling of ill-formed bytes is platform-defined (the
+ * readText(length) is the older member. Its handling of ill-formed bytes is platform-defined (the
  * JVM reports, the others substitute), so the contract held here is the weakest that still catches a wrong
  * substitution: well-formed input decodes exactly; ill-formed input either raises or equals the maximal-subpart text.
  * readText is the member with a cross-platform contract for ill-formed bytes.
@@ -251,12 +249,12 @@ fun checkReadStringUtf8(
     buffer.position(0)
     val got =
         try {
-            buffer.readString(n)
+            buffer.readText(n)
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Throwable, // a JS TypeError is not an Exception
         ) {
-            if (malformedAt < 0) fail("readString(UTF8) rejected well-formed bytes [$label]: $e")
+            if (malformedAt < 0) fail("readText(UTF8) rejected well-formed bytes [$label]: $e")
             return
         }
-    assertEquals(expected, got, "readString(UTF8) [$label]")
+    assertEquals(expected, got, "readText(UTF8) [$label]")
 }

@@ -6,8 +6,8 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 import kotlinx.serialization.json.Json
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
@@ -61,7 +61,7 @@ class KotlinxCodecAllocationTest {
             val viaString =
                 bytesPerCall {
                     destination.resetForWrite()
-                    destination.writeString(json.encodeToString(Order.serializer(), order))
+                    destination.writeText(json.encodeToString(Order.serializer(), order))
                 }
             report("encode $label", documentBytes, streamed, viaString)
             val toExactBuffer = bytesPerCall { codec.encodeToPlatformBuffer(order).freeNativeMemory() }
@@ -92,7 +92,7 @@ class KotlinxCodecAllocationTest {
             val viaString =
                 bytesPerCall {
                     destination.resetForWrite()
-                    destination.writeString(json.encodeToString(Drawing.serializer(), drawing))
+                    destination.writeText(json.encodeToString(Drawing.serializer(), drawing))
                 }
             report("encode sealed $label", documentBytes, streamed, viaString)
             results += streamed
@@ -107,7 +107,7 @@ class KotlinxCodecAllocationTest {
             val text = json.encodeToString(Order.serializer(), order)
             val documentBytes = text.encodeToByteArray().size
             val source = BufferFactory.Default.allocate(documentBytes.bytes)
-            source.writeString(text)
+            source.writeText(text)
             source.resetForRead()
             val streamed =
                 bytesPerCall {
@@ -118,11 +118,11 @@ class KotlinxCodecAllocationTest {
             val viaString =
                 bytesPerCall {
                     source.position(0)
-                    val body = source.readString(documentBytes)
+                    val body = source.readText(documentBytes)
                     assertEquals(order.id, json.decodeFromString(Order.serializer(), body).id)
                 }
             report("decode $label", documentBytes, streamed, floor)
-            println("KXS-ALLOC decode $label: via readString+decodeFromString=$viaString B/op")
+            println("KXS-ALLOC decode $label: via readText+decodeFromString=$viaString B/op")
             assertTrue(streamed <= floor + DECODE_BRIDGE_BUDGET_BYTES, "decode $label: $streamed B/op, floor $floor")
             // A small document costs the bridge's few objects (about 40 B more than the String route);
             // a large one is where the String route's whole-document String shows.

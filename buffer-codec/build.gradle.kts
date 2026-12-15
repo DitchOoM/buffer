@@ -99,18 +99,14 @@ kotlin {
     if (isRunningOnGithub) {
         // CI: register targets based on host OS (must match :buffer module)
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64()
             iosArm64()
             iosSimulatorArm64()
             iosX64()
-            watchosArm64()
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             linuxX64()
@@ -121,8 +117,6 @@ kotlin {
             val osArch = System.getProperty("os.arch")
             if (osArch == "aarch64") {
                 macosArm64()
-            } else {
-                macosX64()
             }
         } else if (HostManager.hostIsLinux) {
             linuxX64()
@@ -275,7 +269,7 @@ mavenPublishing {
 // downstream `compileAppleMainKotlinMetadata` needs.
 
 // jvmTest runs on what :buffer's multi-release jar gives a JDK 21+ consumer (FFM buffers); this runs the stream
-// suites on its JDK 8 classes too.
+// and codec suites on its JDK 8 classes too.
 tasks.register<Test>("jvmJava8Test") {
     description = "Runs the stream tests with the JDK 8 BufferFactory"
     group = "verification"
@@ -283,6 +277,8 @@ tasks.register<Test>("jvmJava8Test") {
     jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
     filter {
         includeTestsMatching("com.ditchoom.buffer.*Stream*")
+        // The encode path takes pooled io runs; here it runs as on a JDK 17 consumer who opens no module.
+        includeTestsMatching("com.ditchoom.buffer.codec.*")
     }
 }
 
@@ -292,11 +288,31 @@ tasks.register<Test>("lincheckTest") {
     description = "Model checks the single-owner release of an Encoded message with Lincheck"
     group = "verification"
     dependsOn("compileTestKotlinJvm")
-    jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED", "-Djdk.util.jar.enableMultiRelease=false")
+    jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
+}
+
+// The chunk allocation gates again with escape analysis off: the gates warm and take the fewest bytes, which a JIT that
+// scalar-replaces a lease wrapper in some forks and not in others passes in the forks where it does. With escape analysis
+// off a zero holds by construction, in every fork.
+tasks.register<Test>("jvmTestNoEscapeAnalysis") {
+    description = "StreamProcessorChunkAllocationTest with -XX:-DoEscapeAnalysis"
+    group = "verification"
+    dependsOn("compileTestKotlinJvm")
+    jvmArgs("-XX:-DoEscapeAnalysis")
 }
 
 afterEvaluate {
     val jvmTestTask = tasks.named<Test>("jvmTest").get()
+    tasks.named<Test>("jvmTestNoEscapeAnalysis") {
+        testClassesDirs = jvmTestTask.testClassesDirs
+        classpath = jvmTestTask.classpath
+        javaLauncher.set(jvmTestTask.javaLauncher)
+        filter { includeTestsMatching("com.ditchoom.buffer.StreamProcessorChunkAllocationTest") }
+    }
+    jvmTestTask.finalizedBy("jvmTestNoEscapeAnalysis")
+    // A lane `check` waits for, not only a finalizer of jvmTest: the gates above pass when ANY of 8 rounds allocates 0 B, so a
+    // fork whose JIT left the allocation in place can pass them; with escape analysis off the zero holds in every fork.
+    tasks.named("check") { dependsOn("jvmTestNoEscapeAnalysis") }
     tasks.named<Test>("jvmJava8Test") {
         testClassesDirs = jvmTestTask.testClassesDirs
         classpath = jvmTestTask.classpath

@@ -31,7 +31,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name freed pooled asOkioSource must fail fast") {
                 source.read(Buffer(), 64L)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -47,7 +47,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name freed pooled asOkioSink must fail fast") {
                 sink.write(src, src.size)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -101,7 +101,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name released slice asOkioSource must fail fast") {
                 source.read(Buffer(), 64L)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -120,7 +120,7 @@ class LifetimeNegativeTest {
             assertFailsWith<IllegalStateException>("$name released slice asOkioSink must fail fast") {
                 sink.write(src, src.size)
             }
-            p.clear()
+            p.trim()
         }
     }
 
@@ -146,7 +146,7 @@ class LifetimeNegativeTest {
                 source.read(Buffer(), 64L)
             }
             chunk.freeNativeMemory()
-            p.clear()
+            p.trim()
         }
     }
 
@@ -189,7 +189,7 @@ class LifetimeNegativeTest {
             assertTrue(sink.size == 0L, "$name no bytes may be exposed before the fail-fast throw")
 
             reused.freeNativeMemory()
-            p.clear()
+            p.trim()
         }
     }
 
@@ -225,7 +225,7 @@ class LifetimeNegativeTest {
             )
 
             reused.freeNativeMemory()
-            p.clear()
+            p.trim()
         }
     }
 }

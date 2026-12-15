@@ -5,7 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,7 +62,7 @@ class ContextTakeoverTests {
 
         if (chunks.size == 1) {
             val chunk = chunks[0]
-            return chunk.readString(chunk.remaining())
+            return chunk.readText(chunk.remaining())
         }
 
         var totalSize = 0
@@ -73,7 +73,7 @@ class ContextTakeoverTests {
             combined.write(chunk)
         }
         combined.resetForRead()
-        return combined.readString(totalSize)
+        return combined.readText(totalSize)
     }
 
     /**
@@ -279,7 +279,7 @@ class ContextTakeoverTests {
 
         if (chunks.size == 1) {
             val chunk = chunks[0]
-            return chunk.readString(chunk.remaining())
+            return chunk.readText(chunk.remaining())
         }
         var totalSize = 0
         for (chunk in chunks) totalSize += chunk.remaining()
@@ -289,7 +289,7 @@ class ContextTakeoverTests {
             combined.write(chunk)
         }
         combined.resetForRead()
-        return combined.readString(totalSize)
+        return combined.readText(totalSize)
     }
 
     @Test
@@ -345,7 +345,7 @@ class ContextTakeoverTests {
 
             if (chunks.size == 1) {
                 val chunk = chunks[0]
-                return chunk.readString(chunk.remaining())
+                return chunk.readText(chunk.remaining())
             }
             var totalSize = 0
             for (chunk in chunks) totalSize += chunk.remaining()
@@ -355,7 +355,7 @@ class ContextTakeoverTests {
                 combined.write(chunk)
             }
             combined.resetForRead()
-            return combined.readString(totalSize)
+            return combined.readText(totalSize)
         }
 
         try {

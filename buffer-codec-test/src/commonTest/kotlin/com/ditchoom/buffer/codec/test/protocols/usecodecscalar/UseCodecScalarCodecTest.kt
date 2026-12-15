@@ -12,6 +12,7 @@ import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -75,7 +76,7 @@ class UseCodecScalarCodecTest {
             assertNotAFrameDetector(ZigZagFrameCodec)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -171,7 +172,7 @@ class UseCodecScalarCodecTest {
             assertEquals(9, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -215,7 +216,7 @@ class UseCodecScalarCodecTest {
             assertEquals(8, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -243,7 +244,7 @@ class UseCodecScalarCodecTest {
             }
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

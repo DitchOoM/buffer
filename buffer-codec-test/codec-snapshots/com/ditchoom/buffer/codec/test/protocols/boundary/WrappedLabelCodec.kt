@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -29,7 +30,7 @@ public object WrappedLabelCodec : BoundedCodec<WrappedLabel>, FrameDetector {
     val labelPrefixRaw = buffer.readShort()
     val labelPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) labelPrefixRaw else swapBytes(labelPrefixRaw)).toUShort().toUInt()
     val labelLength = labelPrefix.toInt()
-    val label = buffer.readText(labelLength, Utf8.Strict)
+    val label = buffer.readText(labelLength, context.textPolicy())
     return WrappedLabel(label = label)
   }
 
@@ -41,7 +42,7 @@ public object WrappedLabelCodec : BoundedCodec<WrappedLabel>, FrameDetector {
     val labelSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val labelBodyStart = buffer.position()
-    buffer.writeText(value.label, Utf8.Strict)
+    buffer.writeText(value.label, context.textPolicy())
     val labelEndPosition = buffer.position()
     val labelByteCount = labelEndPosition - labelBodyStart
     if (labelByteCount > 65_535) {

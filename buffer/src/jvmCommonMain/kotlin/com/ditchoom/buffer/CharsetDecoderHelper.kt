@@ -8,9 +8,9 @@ import java.nio.charset.CodingErrorAction
 
 /**
  * Per-thread [CharsetDecoder]. Mirrors [DefaultEncoder]: constructing a decoder per
- * [ReadBuffer.readString] call allocated a fresh decoder plus a `HeapCharBuffer` sized to the
+ * [ReadBuffer.readText] call allocated a fresh decoder plus a `HeapCharBuffer` sized to the
  * whole payload — the dominant JVM allocation on the WebSocket receive path. A thread-local
- * decoder is safe because `readString` is non-suspend and decodes synchronously start to finish,
+ * decoder is safe because `readText` is non-suspend and decodes synchronously start to finish,
  * so the decoder is never shared across a suspension point. The REPORT actions are configured once
  * here (they survive [CharsetDecoder.reset]) instead of on every call.
  */

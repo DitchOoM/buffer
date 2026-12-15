@@ -9,7 +9,7 @@ import kotlin.test.fail
 /**
  * The oracle copy in `lent/mqtt` is mqtt b9134f6's `mqtt-core`, `mqtt-v5` and `mqtt-v311` code with only the package
  * and import qualifiers changed. Each file, with its package line, its `com.ditchoom.mqtt` imports and
- * every package qualifier removed and its whitespace collapsed, hashes to the committed
+ * every package qualifier removed, `readText` / `writeText` read back as `readString` / `writeString` (the one text name) and its whitespace collapsed, hashes to the committed
  * `lent-baseline/oracle-b9134f6.sha256`. The other changes, part of the hashed text, are [ADDED_IMPORTS] and the `ByteCount` arguments buffer 7's `allocate`, `acquire` and `WireSize` take (`.bytes`). Anything that serves the generator lives beside the schemas,
  * never in the oracle.
  *
@@ -66,7 +66,19 @@ class LentOracleDriftTest {
                 .associate { it.substringBefore(' ') to it.substringAfter(' ') }
         assertEquals(FILES.keys, expected.keys, "the oracle's files")
         val drifted = FILES.keys.filter { sha256(normalize(File(oracle, it).readText())) != expected[it] }
-        if (drifted.isNotEmpty()) fail("oracle files differ from mqtt b9134f6 beyond package and import qualifiers: $drifted")
+        // An unexplained pass here once went red on one run and green on the next; the failure carries each drifted file's
+        // hashes, sizes and last-modified time, and the baseline's own, so the next one explains itself.
+        if (drifted.isNotEmpty()) {
+            fail(
+                "oracle files differ from mqtt b9134f6 beyond package and import qualifiers: $drifted\n" +
+                    drifted.joinToString("\n") {
+                        val file = File(oracle, it)
+                        "  $it: expected ${expected[it]} actual ${sha256(normalize(file.readText()))} " +
+                            "bytes=${file.length()} modified=${file.lastModified()} oracleDir=${oracle.path} baseline=${hashes.path} " +
+                            "baselineBytes=${hashes.length()} baselineModified=${hashes.lastModified()}"
+                    },
+            )
+        }
     }
 
     private fun mqttSource(
@@ -88,6 +100,9 @@ class LentOracleDriftTest {
             .sortedImports()
             .joinToString("\n")
             .replace(Regex("""com\.ditchoom\.(mqtt\.(core|v5|v311)|buffer\.codec\.test\.lent\.mqtt)\s*\."""), "")
+            // The oracle follows buffer 7's one text name; mqtt b9134f6 still says readString / writeString.
+            .replace("readText", "readString")
+            .replace("writeText", "writeString")
             .replace(Regex("""\s+"""), " ")
             .trim()
 

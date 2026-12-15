@@ -13,7 +13,8 @@ import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.stream.append
+import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import com.ditchoom.buffer.writeUInt
 import kotlin.test.Test
@@ -64,7 +65,7 @@ class WideLengthDeferredFramePeekTest {
         val buf = BufferFactory.Default.allocate(16.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUInt(2u)
         buf.writeUByte(0u)
-        buf.writeString("hi")
+        buf.writeText("hi")
         val stream = streamOf(buf)
         try {
             assertEquals(PeekOutcome.Complete(7), WideLengthDeferredFrameCodec.peekOutcome(stream))

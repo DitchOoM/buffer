@@ -15,6 +15,7 @@ import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.PoolReleasable
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -121,7 +122,7 @@ class ForwardCompatibleOpCodecTest {
             assertEquals(PeekOutcome.Complete(unknownWire.size), ForwardCompatibleOpCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -135,7 +136,7 @@ class ForwardCompatibleOpCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, ForwardCompatibleOpCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -161,7 +162,7 @@ class ForwardCompatibleOpCodecTest {
             assertContentEquals(byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte()), readAll(unknown.raw.slice()))
             assertContentEquals(unknownWire, wireOf(decoded))
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -178,7 +179,7 @@ class ForwardCompatibleOpCodecTest {
             assertContentEquals(unknownWire, wireOf(decoded))
         } finally {
             pool.release(pooled)
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -197,7 +198,7 @@ class ForwardCompatibleOpCodecTest {
             (slice as? PoolReleasable)?.releaseToPool()
         } finally {
             pool.release(pooled)
-            pool.clear()
+            pool.trim()
         }
     }
 }

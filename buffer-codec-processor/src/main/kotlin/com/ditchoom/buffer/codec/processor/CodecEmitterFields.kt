@@ -2,6 +2,7 @@ package com.ditchoom.buffer.codec.processor
 
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
+import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.TypeName
 
@@ -22,8 +23,19 @@ import com.squareup.kotlinpoet.TypeName
  * verified by the snapshot suite.
  */
 
-/** The policy expression a String field's read/write uses: a static reference, no runtime lookup. */
+/** The policy expression a String field's read/write uses: the context's policy for the default, a static reference when pinned. */
 internal fun textPolicyExpr(ref: TextPolicyRef): CodeBlock =
+    when (ref) {
+        is TextPolicyRef.Pinned ->
+            if (ref.fromContext) {
+                CodeBlock.of("context.%M()", MemberName("com.ditchoom.buffer.codec", "textPolicy"))
+            } else {
+                staticTextPolicyExpr(ref)
+            }
+    }
+
+/** The policy a wire-size range names: static, because a codec's size bounds are fixed (the char width is the same under any policy). */
+internal fun staticTextPolicyExpr(ref: TextPolicyRef): CodeBlock =
     when (ref) {
         is TextPolicyRef.Pinned ->
             if (ref.isProvider) CodeBlock.of("%T.policy", ref.className) else CodeBlock.of("%T", ref.className)
@@ -1320,8 +1332,8 @@ internal fun appendLengthPrefixedStringEncode(
     // BackPatch pattern: reserve prefix slot, write
     // the body via the runtime's UTF-8 path, measure byte count from the
     // position delta, patch the prefix in place, restore position past the
-    // body. The runtime's `writeString(text, Charset.UTF8)` is zero-`ByteArray`
-    // on JVM / Apple / JS; the WASM and nonJvm `writeString` paths still
+    // body. The runtime's `writeText(text, Charset.UTF8)` is zero-`ByteArray`
+    // on JVM / Apple / JS; the WASM and nonJvm `writeText` paths still
     // allocate one ByteArray per call (, deferred to a
     // separate runtime task).
     val sizePosVar = "${name}SizePosition"
@@ -1375,7 +1387,7 @@ internal fun appendLengthPrefixedStringEncode(
  * ```
  * <Int.MAX_VALUE guard for sibling kinds whose range exceeds Int>
  * val <name>Length = <sibling>.toInt()
- * val <name> = buffer.readString(<name>Length, Charset.UTF8)
+ * val <name> = buffer.readText(<name>Length, Charset.UTF8)
  * ```
  *
  * The guard is skipped for `Byte` / `Short` / `Int` / `UByte` /

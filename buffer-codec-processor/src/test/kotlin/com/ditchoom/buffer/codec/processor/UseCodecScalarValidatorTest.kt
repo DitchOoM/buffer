@@ -318,8 +318,8 @@ class UseCodecScalarValidatorTest {
 
                 import com.ditchoom.buffer.ReadBuffer
                 import com.ditchoom.buffer.WriteBuffer
-                import com.ditchoom.buffer.readString
-                import com.ditchoom.buffer.writeString
+                import com.ditchoom.buffer.readText
+                import com.ditchoom.buffer.writeText
                 import com.ditchoom.buffer.codec.Codec
                 import com.ditchoom.buffer.codec.DecodeContext
                 import com.ditchoom.buffer.codec.EncodeContext
@@ -332,9 +332,9 @@ class UseCodecScalarValidatorTest {
                 object IdentityStringCodec : Codec<String> {
                     override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): String =
-                        buffer.readString(buffer.remaining())
+                        buffer.readText(buffer.remaining())
                     override fun encode(buffer: WriteBuffer, value: String, context: EncodeContext) {
-                        buffer.writeString(value)
+                        buffer.writeText(value)
                     }
                     override fun wireSize(value: String, context: EncodeContext): WireSize =
                         WireSize.exact(value.length.bytes)

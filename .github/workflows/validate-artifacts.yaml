@@ -75,7 +75,7 @@ jobs:
           # disabled on macOS + hand-injected .module variants) — exactly the failure that
           # silently shipped Apple-less PSMs before. Detection alone can't catch it because
           # such a module never appears in APPLE_MODULES; this cross-check makes it loud.
-          APPLE_TARGET_SUFFIXES="iosarm64 iossimulatorarm64 iosx64 macosarm64 macosx64 tvosarm64 tvossimulatorarm64 tvosx64 watchosarm64 watchossimulatorarm64 watchosx64 watchosdevicearm64"
+          APPLE_TARGET_SUFFIXES="iosarm64 iossimulatorarm64 iosx64 macosarm64 tvosarm64 tvossimulatorarm64 watchossimulatorarm64 watchosdevicearm64"
           EXPECTED_APPLE_MODULES=""
           for dir in "$APPLE_BASE"/*/; do
             [ -d "$dir" ] || continue
@@ -244,7 +244,7 @@ jobs:
           # Expected platform variants per module — an intentional assertion, not derived.
           # The apple+linux+jvm+js set is shared; buffer and buffer-crypto additionally
           # publish a wasmJs variant in their root .module.
-          COMMON_PLATFORMS="jvm js linuxx64 linuxarm64 macosarm64 macosx64 iosarm64 iossimulatorarm64"
+          COMMON_PLATFORMS="jvm js linuxx64 linuxarm64 macosarm64 iosarm64 iossimulatorarm64"
 
           for module in $APPLE_MODULES; do
             echo "--- ${module} module metadata ---"
@@ -331,7 +331,7 @@ jobs:
 
           # 4. Apple klibs
           echo "--- Apple klibs ---"
-          for target in macosarm64 macosx64 iosarm64 iossimulatorarm64; do
+          for target in macosarm64 iosarm64 iossimulatorarm64; do
             KLIB=$(find "${BASE}/buffer-${target}" -name "buffer-${target}-${version}.klib" 2>/dev/null | head -1)
             if [ -z "$KLIB" ]; then
               echo "FAIL: ${target} klib not found"
@@ -405,7 +405,9 @@ jobs:
               echo "  WARN: ${module} missing kotlin-project-structure-metadata.json in JAR"
               continue
             fi
-            for ss in appleMain iosMain macosMain tvosMain watchosMain; do
+            # No macosMain: macosArm64 is the only macOS target, and Kotlin publishes shared metadata only for a
+            # source set two or more targets share, so its code and dependents resolve through appleMain.
+            for ss in appleMain iosMain tvosMain watchosMain; do
               if echo "$PSM_JSON" | jq -e ".projectStructure.sourceSets[] | select(.name == \"$ss\")" > /dev/null 2>&1; then
                 echo "  ${module}: ${ss} present"
               else

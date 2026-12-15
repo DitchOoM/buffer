@@ -47,7 +47,7 @@ class NSDataBufferTest {
         writeBuffer.writeShort(SHORT_0203)
         writeBuffer.writeInt(INT_04050607)
         writeBuffer.writeLong(LONG_SEQ)
-        writeBuffer.writeString("Hi")
+        writeBuffer.writeText("Hi")
         writeBuffer.resetForRead()
 
         val readBuffer = PlatformBuffer.wrapReadOnly(mutableData as NSData, ByteOrder.BIG_ENDIAN)
@@ -57,7 +57,7 @@ class NSDataBufferTest {
         assertEquals(SHORT_0203, readBuffer.readShort())
         assertEquals(INT_04050607, readBuffer.readInt())
         assertEquals(LONG_SEQ, readBuffer.readLong())
-        assertEquals("Hi", readBuffer.readString(TWO))
+        assertEquals("Hi", readBuffer.readText(TWO))
 
         // Absolute reads (reset position first)
         readBuffer.position(0)

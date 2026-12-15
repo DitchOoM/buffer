@@ -1,8 +1,12 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import kotlin.jvm.JvmInline
 
 /**
@@ -75,14 +79,14 @@ public class UnitTooLargeException(
  *   across only if it fits; else [Fit] says too large. Nothing partial is left in [buffer], and no exception is
  *   raised or allocated for the overflow.
  *
- * The range is [Codec.wireSize] of [value], so it costs O(1) and allocates nothing.
+ * The range is [Encoder.wireSize] of [value], so it costs O(1) and allocates nothing.
  */
 public fun <T> Codec<T>.encodeIfFits(
     buffer: WriteBuffer,
     value: T,
     context: EncodeContext = EncodeContext.Empty,
 ): Fit {
-    val range = wireSize(value)
+    val range = wireSize(value, context)
     val room = buffer.remaining()
     val min = range.min.inWholeBytes
     if (min > room) return Fit.tooLarge(min, room)
@@ -104,22 +108,28 @@ private fun <T> Codec<T>.encodeAmbiguous(
     room: Int,
     min: Long,
 ): Fit {
-    val scratch = acquireChain(DEFAULT_MESSAGE_BUDGET_BYTES)
+    val scratch = acquireScratchChain()
     try {
         encode(scratch, value, context)
-        scratch.endValue()
-        val needed = scratch.position()
-        if (needed > room) return Fit.tooLarge(min, room)
-        if (needed.bytes <= scratch.maxBytes) {
-            scratch.copyTo(buffer)
-            return Fit.written(needed)
+        val handle = scratch.sealHandle()
+        if (handle >= 0L) {
+            val segments = byteSegmentsOf(handle)
+            try {
+                val needed = segments.size.toIntOrThrow()
+                if (needed > room) return Fit.tooLarge(min, room)
+                segments.forEachRun { buffer.write(it) }
+                return Fit.written(needed)
+            } finally {
+                segments.close()
+            }
         }
+        if (-handle > room) return Fit.tooLarge(min, room)
         // Past the scratch bound the bytes were counted, not kept: the count is exact and fits the room (a room beyond
         // the bound), so the value is encoded again, directly, where it cannot overflow.
         val start = buffer.position()
         encode(buffer, value, context)
         return Fit.written(buffer.position() - start)
     } finally {
-        returnChain(scratch)
+        returnScratchChain(scratch)
     }
 }

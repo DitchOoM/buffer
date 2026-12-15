@@ -39,11 +39,11 @@ package com.ditchoom.buffer
  * ```kotlin
  * val buffer = BufferFactory.Default.allocate(100.bytes)
  * buffer.writeInt(42)
- * buffer.writeString("Hello")
+ * buffer.writeText("Hello")
  * buffer.resetForRead()
  *
  * val number = buffer.readInt()     // 42
- * val text = buffer.readString(5)   // "Hello"
+ * val text = buffer.readText(5)   // "Hello"
  * ```
  *
  * @see WriteBuffer for write operations
@@ -407,23 +407,29 @@ interface ReadBuffer : PositionBuffer {
 }
 
 /**
- * Follows [BufferWrapper.wrapped] from wrapper to wrapper (a pooled buffer or slice, a secure buffer, your own wrapper)
- * to reach the concrete buffer that holds the bytes, which is this one when it wraps nothing. A released pooled wrapper
+ * Follows [BufferWrapper.wrapped] from wrapper to wrapper (a pooled buffer or slice, a secure buffer, your own wrapper),
+ * and [ViewWrapper.viewed] through a borrowed view, to reach the concrete buffer that holds the bytes, which is this one when it wraps nothing. A released pooled wrapper
  * throws when unwrapped. A wrapper that returns itself ends the walk at that wrapper. A chain longer than
  * [MAX_UNWRAP_DEPTH], which only a cycle can be, throws [IllegalStateException].
  */
+@OptIn(InternalBufferApi::class)
 fun ReadBuffer.unwrapFully(): ReadBuffer {
     var current: ReadBuffer = this
     var depth = 0
-    while (current is BufferWrapper) {
-        val next: ReadBuffer = current.wrapped()
+    while (true) {
+        val next: ReadBuffer =
+            when (current) {
+                is BufferWrapper -> current.wrapped()
+                // A borrowed view checks it is still lent, then hands over the buffer it reads.
+                is ViewWrapper -> current.viewed()
+                else -> return current
+            }
         if (next === current) return current
         check(++depth <= MAX_UNWRAP_DEPTH) {
             "BufferWrapper chain longer than $MAX_UNWRAP_DEPTH: wrapped() leads back to a wrapper already visited"
         }
         current = next
     }
-    return current
 }
 
 /**

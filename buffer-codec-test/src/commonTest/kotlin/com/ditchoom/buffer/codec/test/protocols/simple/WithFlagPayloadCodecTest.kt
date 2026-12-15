@@ -12,7 +12,8 @@ import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.stream.append
+import com.ditchoom.buffer.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -86,7 +87,7 @@ class WithFlagPayloadCodecTest {
         val buf = BufferFactory.Default.allocate(8.bytes)
         buf.writeByte(0x01.toByte())
         buf.writeShort(3.toShort())
-        buf.writeString("hey")
+        buf.writeText("hey")
         buf.resetForRead()
         val decoded = WithFlagPayloadCodec.decode(buf, DecodeContext.Empty)
         assertEquals(SmallFlags.WANT, decoded.flags)
@@ -112,7 +113,7 @@ class WithFlagPayloadCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, WithFlagPayloadCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -128,7 +129,7 @@ class WithFlagPayloadCodecTest {
             assertEquals(PeekOutcome.Complete(1), WithFlagPayloadCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -169,7 +170,7 @@ class WithFlagPayloadCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

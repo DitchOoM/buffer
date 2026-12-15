@@ -7,11 +7,10 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.Utf8TextDecoder
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readText
-import com.ditchoom.buffer.utf8Size
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -66,6 +65,7 @@ open class Utf8TextMatrixBenchmark {
     private lateinit var target: PlatformBuffer
     private lateinit var encoded: PlatformBuffer
     private var byteCount = 0
+    private lateinit var encodedBytes: ByteArray
     private var lone = false
 
     @Setup
@@ -84,6 +84,7 @@ open class Utf8TextMatrixBenchmark {
         encoded = allocate(size)
         encoded.writeText(text, Utf8.Lenient)
         byteCount = encoded.position()
+        encodedBytes = ByteArray(byteCount) { encoded.get(it) } // absolute reads: the position stays at the end for the decode rows
     }
 
     @Benchmark
@@ -104,11 +105,11 @@ open class Utf8TextMatrixBenchmark {
         return target.position()
     }
 
-    /** `writeString(UTF-8)`, which throws on lone surrogates: those cells write nothing. */
+    /** `writeText(UTF-8)`, which throws on lone surrogates: those cells write nothing. */
     @Benchmark
     fun encodeWriteString(): Int {
         target.position(0)
-        if (!lone) target.writeString(text)
+        if (!lone) target.writeText(text)
         return target.position()
     }
 
@@ -119,7 +120,25 @@ open class Utf8TextMatrixBenchmark {
     }
 
     @Benchmark
-    fun sizeLenient(): Int = text.utf8Size()
+    fun decodeStrict(): String {
+        encoded.resetForRead()
+        return if (lone) "" else encoded.readText(byteCount, Utf8.Strict)
+    }
+
+    /** The default write: strict. */
+    @Benchmark
+    fun encodeDefault(): Int {
+        target.position(0)
+        if (!lone) target.writeText(text)
+        return target.position()
+    }
+
+    /** Validation of the encoded bytes without building a String: the scan the strict path runs before it decodes. */
+    @Benchmark
+    fun validateOnly(): Int = Utf8TextDecoder.firstMalformedOffset(encodedBytes, 0, byteCount)
+
+    @Benchmark
+    fun sizeLenient(): Int = Utf8.Lenient.size(text)
 
     @Benchmark
     fun sizeStrict(): Int =

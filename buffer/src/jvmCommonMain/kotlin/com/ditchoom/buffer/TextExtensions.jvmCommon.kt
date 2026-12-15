@@ -6,26 +6,19 @@ package com.ditchoom.buffer
 // a parameter's null check takes 6: the checks stay in the public function and the dispatch in a private one, which has
 // none, so a text call costs C1 one real call, as the member it replaced did. Whatever is not a BaseJvmBuffer is out of line.
 
-actual fun ReadBuffer.readString(length: Int): String = readStringJvm(length)
-
 actual fun <D> ReadBuffer.readText(
     length: Int,
     policy: TextPolicy<*, D>,
 ): D = readTextJvm(length, policy)
-
-actual fun WriteBuffer.writeString(text: CharSequence): WriteBuffer {
-    writeStringJvm(text)
-    return this
-}
 
 internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int {
     if (this is BaseJvmBuffer) return writeUtf8SubstitutingJvm(text)
     return writeUtf8SubstitutingWrapped(text)
 }
 
-private fun ReadBuffer.readStringJvm(length: Int): String {
-    if (this is BaseJvmBuffer) return readUtf8StringJvm(length)
-    return readStringWrapped(length)
+internal actual fun WriteBuffer.writeUtf8StrictPlatform(text: CharSequence): Int {
+    if (this is BaseJvmBuffer) return writeUtf8StrictJvm(text)
+    return writeUtf8StrictWrapped(text)
 }
 
 private fun <D> ReadBuffer.readTextJvm(
@@ -36,17 +29,7 @@ private fun <D> ReadBuffer.readTextJvm(
     return readTextWrapped(length, policy)
 }
 
-private fun WriteBuffer.writeStringJvm(text: CharSequence) {
-    if (this is BaseJvmBuffer) return writeUtf8StringJvm(text)
-    writeStringWrapped(text)
-}
-
 // A wrapper resolves to the buffer it wraps; a receiver nothing claims takes the generic body.
-
-private fun ReadBuffer.readStringWrapped(length: Int): String {
-    val target = textTarget()
-    return if (target === this) readUtf8StringCommon(length) else target.readString(length)
-}
 
 private fun <D> ReadBuffer.readTextWrapped(
     length: Int,
@@ -57,16 +40,12 @@ private fun <D> ReadBuffer.readTextWrapped(
     return if (target === this) readTextCommon(length, policy) else target.readText(length, policy)
 }
 
-private fun WriteBuffer.writeStringWrapped(text: CharSequence) {
-    val target = stringWriteTarget(text)
-    if (target !== this) {
-        target.writeString(text)
-        return
-    }
-    writeUtf8SubstitutingFallback(text)
-}
-
 private fun WriteBuffer.writeUtf8SubstitutingWrapped(text: CharSequence): Int {
     val target = textWriteTarget(text)
     return if (target === this) writeUtf8SubstitutingFallback(text) else target.writeUtf8SubstitutingPlatform(text)
+}
+
+private fun WriteBuffer.writeUtf8StrictWrapped(text: CharSequence): Int {
+    val target = textWriteTarget(text)
+    return if (target === this) writeUtf8StrictFallback(text) else target.writeUtf8StrictPlatform(text)
 }

@@ -271,7 +271,7 @@ sealed interface WsFrame<out P : Payload> {
     /**
      * Text frame (opcode 0x1). RFC 6455 §5.6 — payload bytes are UTF-8 application data.
      * Per-frame UTF-8 validation is the consumer-codec's responsibility (a
-     * `Codec<TextPayload>` that calls `buffer.readString(remaining)`
+     * `Codec<TextPayload>` that calls `buffer.readText(remaining, Utf8.Strict)`
      * throws on malformed input); fragmented-text reassembly across [Continuation]
      * frames lives in the consumer's assembler, not at the codec layer.
      */

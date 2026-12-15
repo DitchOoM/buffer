@@ -232,7 +232,7 @@ buffer.xorMask(0x12345678)      // XOR remaining bytes with repeating 4-byte mas
 
 ### Text (`TextPolicy` / `writeText` / `readText`)
 
-**Prefer `writeText`/`readText` over `writeString`/`readString`** (deprecated toward them). One
+**Prefer `writeText`/`readText` over `writeText`/`readText`** (deprecated toward them). One
 sealed policy object governs BOTH directions, and the policy picks each direction's result type:
 
 ```kotlin
@@ -284,12 +284,12 @@ data class Publish(
 Guarantees (pinned by `TextPolicyTests`/`ReadTextTests` across Default/managed/deterministic
 factories on every platform): fluent `size == bytes written`; identical bytes/characters for
 identical inputs; rejection is atomic; overflow throws and is unreachable when sized from the
-same policy. Measured: `writeText` at parity with `writeString` on all five platforms
+same policy. Measured: `writeText` at parity with `writeText` on all five platforms
 (0.86–1.14x, same-run A/B).
 
 Removed in 7.0: `utf8Length()` (use `utf8Size()`) and `maxBufferSize()` (use `SizeHint`).
-Deprecated toward this API: `writeString`/`readString` → `writeText`/`readText` (once non-UTF-8 policies reach
-parity). NOTE: `readString`'s failure type is platform-dependent (7 distinct identities measured);
+Deprecated toward this API: `writeText`/`readText` → `writeText`/`readText` (once non-UTF-8 policies reach
+parity). NOTE: `readText`'s failure type is platform-dependent (7 distinct identities measured);
 `readText` is the typed, consistent path.
 
 ### Buffer Pool (`com.ditchoom.buffer.pool`, artifact `buffer-pool`)
@@ -324,7 +324,7 @@ val length = processor.readInt()
 
 // Preferred: readBufferScoped auto-releases the buffer back to the pool
 val message = processor.readBufferScoped(length) {
-    MyMessage(readInt(), readString(remaining()))
+    MyMessage(readInt(), readText(remaining()))
 }
 
 // Alternative: readBuffer returns a buffer you must manage yourself
@@ -511,7 +511,7 @@ Context is forwarded automatically by generated code through sealed dispatch, `@
 Other zero-copy / no-copy primitives:
 - `toNativeData()` / `toMutableNativeData()` for platform interop instead of converting to `ByteArray` first.
 - `BufferFactory.wrapNativeAddress()` to write directly into externally-owned memory (HardwareBuffer, mmap, Skia surface).
-- `writeString()` directly instead of `payload.encodeToByteArray()` + `writeBytes()`.
+- `writeText()` directly instead of `payload.encodeToByteArray()` + `writeBytes()`.
 - `BufferPool` in hot paths to reuse buffers instead of allocating per request.
 - Accept `ReadBuffer` / `WriteBuffer` in function signatures, not `ByteArray`.
 

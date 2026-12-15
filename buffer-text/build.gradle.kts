@@ -5,7 +5,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.HostManager
-import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -87,18 +86,14 @@ kotlin {
     if (isRunningOnGithub) {
         // CI: register targets based on host OS (must match :buffer module)
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64()
             iosArm64()
             iosSimulatorArm64()
             iosX64()
-            watchosArm64()
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             linuxX64()
@@ -109,8 +104,6 @@ kotlin {
             val osArch = System.getProperty("os.arch")
             if (osArch == "aarch64") {
                 macosArm64()
-            } else {
-                macosX64()
             }
         } else if (HostManager.hostIsLinux) {
             linuxX64()
@@ -159,18 +152,6 @@ kotlin {
     }
 
     applyDefaultHierarchyTemplate()
-
-    // The 64-bit half of `decodeWithFoundation`; `NSUInteger` is 32 bits on watchosArm64 (arm64_32), so
-    // the Foundation call needs one body per pointer width. Same routing as :buffer: membership comes
-    // from the Konan target, so a new Apple target sorts itself.
-    sourceSets.findByName("appleMain")?.let { appleMain ->
-        val appleLp64Main = sourceSets.create("appleLp64Main") { dependsOn(appleMain) }
-        targets.withType<KotlinNativeTarget>().configureEach {
-            if (konanTarget.family.isAppleFamily && konanTarget != KonanTarget.WATCHOS_ARM64) {
-                compilations.getByName("main").defaultSourceSet.dependsOn(appleLp64Main)
-            }
-        }
-    }
 
     sourceSets {
         commonMain.dependencies {

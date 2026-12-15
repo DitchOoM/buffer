@@ -15,7 +15,7 @@ class PlatformInteropDocTests {
     fun toByteArrayBasicUsage() {
         val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(42)
-        buffer.writeString("Hello")
+        buffer.writeText("Hello")
         buffer.resetForRead()
 
         // Convert remaining bytes to ByteArray
@@ -190,7 +190,7 @@ class PlatformInteropDocTests {
     fun multipleConversionsDontAffectBuffer() {
         val buffer = BufferFactory.managed().allocate(100.bytes)
         buffer.writeInt(42)
-        buffer.writeString("Hello")
+        buffer.writeText("Hello")
         buffer.resetForRead()
 
         val initialPosition = buffer.position()

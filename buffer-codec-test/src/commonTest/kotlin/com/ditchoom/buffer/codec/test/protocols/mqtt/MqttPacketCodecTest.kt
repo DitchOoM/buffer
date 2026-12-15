@@ -16,6 +16,7 @@ import com.ditchoom.buffer.codec.test.protocols.payload.JpegImageCodec
 import com.ditchoom.buffer.codec.test.protocols.payload.PacketId
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -294,7 +295,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.Complete(2), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -306,7 +307,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -341,7 +342,7 @@ class MqttPacketCodecTest {
             )
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -379,7 +380,7 @@ class MqttPacketCodecTest {
             assertEquals(0, stream.available(), "frame consumed exactly")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -406,7 +407,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.Complete(2), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -449,7 +450,7 @@ class MqttPacketCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), jpegDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

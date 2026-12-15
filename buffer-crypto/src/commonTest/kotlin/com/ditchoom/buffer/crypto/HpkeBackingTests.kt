@@ -69,7 +69,7 @@ class HpkeBackingTests {
                     }
                 }
             }
-            pool.clear()
+            pool.trim()
         }
 
     private data class Vec(

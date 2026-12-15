@@ -12,6 +12,7 @@ import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -134,7 +135,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
             assertEquals(availableBefore, processor.available(), "peek must be non-consuming")
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -172,7 +173,7 @@ class Slice15aLengthPrefixedPayloadCodecTest {
             assertEquals(totalBytes, peek.bytes)
         } finally {
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

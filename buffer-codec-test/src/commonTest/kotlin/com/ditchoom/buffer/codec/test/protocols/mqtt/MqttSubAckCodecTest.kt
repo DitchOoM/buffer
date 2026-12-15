@@ -20,6 +20,7 @@ import com.ditchoom.buffer.codec.test.protocols.mqtt.suback.MqttV3SubAckReturnCo
 import com.ditchoom.buffer.codec.test.protocols.mqtt.suback.MqttV3SubAckReturnCodeSuccessMaximumQoS2Codec
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -291,7 +292,7 @@ class MqttSubAckCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketSubAckCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -351,7 +352,7 @@ class MqttSubAckCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), MqttPacketSubAckCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -450,7 +451,7 @@ class MqttSubAckCodecTest {
                 )
             } finally {
                 stream.release()
-                pool.clear()
+                pool.trim()
             }
         }
     }

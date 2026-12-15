@@ -4,7 +4,7 @@ import java.nio.ByteBuffer
 
 // Reflective field lookup; failure is an intentional degrade path (no native address), so the
 // caught exception is deliberately not propagated.
-@Suppress("SwallowedException")
+@Suppress("SwallowedException", "TooGenericExceptionCaught")
 private val addressField by lazy {
     try {
         java.nio.Buffer::class.java.getDeclaredField("address").apply {
@@ -13,8 +13,9 @@ private val addressField by lazy {
     } catch (e: ReflectiveOperationException) {
         // Buffer.address is inaccessible without --add-opens; degrade to no native address.
         null
-    } catch (e: SecurityException) {
-        // A SecurityManager forbids the reflective lookup; degrade to no native address.
+    } catch (e: RuntimeException) {
+        // InaccessibleObjectException (Java 9+, not nameable from Java 8 classes): java.nio is not opened to this module;
+        // or a SecurityManager forbids the reflective lookup. Degrade to no native address.
         null
     }
 }

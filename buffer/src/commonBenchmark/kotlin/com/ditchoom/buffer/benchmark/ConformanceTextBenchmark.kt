@@ -6,9 +6,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.readText
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -24,7 +22,7 @@ import kotlinx.benchmark.Warmup
 /**
  * Text decode/encode matrix measured with the JVM String.charAt profile POLLUTED: [pollute] runs a UTF-16 String
  * charAt loop before anything else, as every real application has (a lone Latin-1 profile flatters text loops).
- * Rows: readText Lenient and Strict, UTF-8 readString, streaming decode, writeText, each over
+ * Rows: readText Lenient and Strict, UTF-8 readText, streaming decode, writeText, each over
  * ASCII-only / mixed 2-3-byte / CJK / emoji at 16, 1024 and 65536 chars.
  *
  *   ./gradlew :buffer:jvmBenchmark -PbenchmarkConfig=conformance
@@ -78,7 +76,7 @@ open class ConformanceTextBenchmark {
     private fun readUtf8(i: Int): String {
         val s = sources[i]
         s.buffer.position(0)
-        return s.buffer.readString(s.length)
+        return s.buffer.readText(s.length)
     }
 
     // index = kind * 3 + size (0=16, 1=1K, 2=64K)
@@ -211,7 +209,7 @@ open class ConformanceTextBenchmark {
 
         private fun source(text: String): Source {
             val b = BufferFactory.Default.allocate((text.length * 4 + 8).bytes)
-            b.writeString(text)
+            b.writeText(text)
             val n = b.position()
             b.resetForRead()
             return Source(b, n)

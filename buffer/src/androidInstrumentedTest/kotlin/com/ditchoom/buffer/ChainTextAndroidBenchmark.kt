@@ -9,6 +9,7 @@ import androidx.test.filters.LargeTest
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.NativeLinkWrites
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,7 +19,7 @@ import org.junit.runners.Parameterized
  * UTF-8 text on ART: the chain's encoder and the contiguous writeText, and the two ways of reading
  * the chars (charAt per char vs a getChars window) on their own, for ascii/latin2/cjk3/emoji4.
  */
-@OptIn(ExperimentalBlackHoleApi::class)
+@OptIn(ExperimentalBlackHoleApi::class, InternalBufferApi::class)
 @RunWith(Parameterized::class)
 @LargeTest
 class ChainTextAndroidBenchmark(
@@ -68,10 +69,10 @@ class ChainTextAndroidBenchmark(
             chain.writeText(text)
             val length = chain.bytesAfter(slot)
             chain.settle(slot, 4) { it.writeInt(length) }
-            chain.seal()
+            val segments = byteSegmentsOf(chain.sealHandle())
             var sum = 0
-            chain.forEachLink { sum += it.remaining() }
-            chain.resetForWrite()
+            segments.forEachRun { sum += it.remaining() }
+            segments.close()
             BlackHole.consume(sum)
         }
         chain.release()

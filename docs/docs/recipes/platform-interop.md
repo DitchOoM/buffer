@@ -26,7 +26,7 @@ Converts the remaining bytes to a Kotlin `ByteArray`:
 ```kotlin
 val buffer = BufferFactory.Default.allocate(100.bytes)
 buffer.writeInt(42)
-buffer.writeString("Hello")
+buffer.writeText("Hello")
 buffer.resetForRead()
 
 // Convert remaining bytes to ByteArray

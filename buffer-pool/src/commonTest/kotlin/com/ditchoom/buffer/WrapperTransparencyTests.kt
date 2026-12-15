@@ -40,7 +40,7 @@ class WrapperTransparencyTests {
         assertEquals(0x12345678, dest.readInt(), "First int should match")
         assertEquals(0xDEADBEEF.toInt(), dest.readInt(), "Second int should match")
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -61,7 +61,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -85,7 +85,7 @@ class WrapperTransparencyTests {
         assertTrue(pooled.contentEquals(plain), "pooled.contentEquals(plain) should be true")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -108,7 +108,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -126,7 +126,7 @@ class WrapperTransparencyTests {
         assertFalse(pooled.contentEquals(plain), "Different buffers should not be equal (reverse)")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -148,7 +148,7 @@ class WrapperTransparencyTests {
         assertEquals(-1, pooled.mismatch(plain), "Identical contents should return -1 (reverse)")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -166,7 +166,7 @@ class WrapperTransparencyTests {
         assertEquals(3, pooled.mismatch(plain), "Mismatch should be at index 3 (reverse)")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -187,7 +187,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -208,7 +208,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -241,7 +241,7 @@ class WrapperTransparencyTests {
         assertContentEquals(expectedBytes, destBytes, "xorMaskCopy from PooledBuffer should match xorMask result")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -270,7 +270,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -288,7 +288,7 @@ class WrapperTransparencyTests {
         assertContentEquals(byteArrayOf(1, 2, 3, 4, 5), result, "toByteArray on PooledBuffer")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -304,7 +304,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -320,7 +320,7 @@ class WrapperTransparencyTests {
         assertContentEquals(byteArrayOf(3, 4, 5), result, "toByteArray should return remaining bytes")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -341,7 +341,7 @@ class WrapperTransparencyTests {
         assertEquals(positionBefore, pooled.position(), "toNativeData should not modify position")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -359,7 +359,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -382,7 +382,7 @@ class WrapperTransparencyTests {
         }
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -401,7 +401,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -416,7 +416,7 @@ class WrapperTransparencyTests {
         assertNotNull(mma, "Heap PooledBuffer should expose ManagedMemoryAccess")
 
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -432,7 +432,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -460,7 +460,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -483,7 +483,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -508,7 +508,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -527,7 +527,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -563,7 +563,7 @@ class WrapperTransparencyTests {
 
         (slice as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -600,7 +600,7 @@ class WrapperTransparencyTests {
 
         pool.release(pooled1)
         pool.release(pooled2)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -618,7 +618,7 @@ class WrapperTransparencyTests {
 
         pool.release(pooled1)
         pool.release(pooled2)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -651,7 +651,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -674,7 +674,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -699,7 +699,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -724,7 +724,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -751,7 +751,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -775,7 +775,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -810,7 +810,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -835,7 +835,7 @@ class WrapperTransparencyTests {
         (slice2 as? PoolReleasable)?.releaseToPool()
         (slice1 as? PoolReleasable)?.releaseToPool()
         pool.release(pooled)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -862,6 +862,6 @@ class WrapperTransparencyTests {
 
         pool.release(src)
         pool.release(dst)
-        pool.clear()
+        pool.trim()
     }
 }

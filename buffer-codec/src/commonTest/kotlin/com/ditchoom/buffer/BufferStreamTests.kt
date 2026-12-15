@@ -6,6 +6,7 @@ import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.BufferChunk
 import com.ditchoom.buffer.stream.BufferStream
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
 import com.ditchoom.buffer.stream.collectToBuffer
 import kotlin.test.Test
@@ -208,7 +209,7 @@ class BufferStreamTests {
 
         assertEquals(0, processor.available())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -229,7 +230,7 @@ class BufferStreamTests {
         assertEquals(10, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -252,7 +253,7 @@ class BufferStreamTests {
         }
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -268,7 +269,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -294,7 +295,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -313,7 +314,7 @@ class BufferStreamTests {
         assertEquals(128, processor.readUnsignedByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -343,7 +344,7 @@ class BufferStreamTests {
         assertEquals(0x33.toByte(), processor.peekByte(2))
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -364,7 +365,7 @@ class BufferStreamTests {
         assertEquals(8, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -383,7 +384,7 @@ class BufferStreamTests {
         assertEquals(4, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -403,7 +404,7 @@ class BufferStreamTests {
         assertFalse(processor.peekMatches(BufferFactory.Default.wrap(byteArrayOf(0x1f, 0x00))))
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -427,7 +428,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -451,7 +452,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -475,7 +476,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -548,7 +549,7 @@ class BufferStreamTests {
         assertEquals(5.toByte(), processor.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -573,7 +574,7 @@ class BufferStreamTests {
         assertEquals(7.toByte(), processor.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -598,7 +599,7 @@ class BufferStreamTests {
         processor.release()
 
         // Pool should have buffers available
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -622,7 +623,7 @@ class BufferStreamTests {
         assertEquals(1, pool.stats().currentPoolSize)
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -650,7 +651,7 @@ class BufferStreamTests {
         assertEquals(0x11223344, processor.readInt())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -672,7 +673,7 @@ class BufferStreamTests {
         assertEquals(0x1122.toShort(), processor.readShort())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -700,7 +701,7 @@ class BufferStreamTests {
         assertEquals(0x1122334455667788L, processor.readLong())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -723,7 +724,7 @@ class BufferStreamTests {
             assertEquals(i.toByte(), collected.readByte())
         }
 
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -745,7 +746,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -794,7 +795,7 @@ class BufferStreamTests {
         assertEquals(4, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -821,7 +822,7 @@ class BufferStreamTests {
         assertEquals(4, processor.available()) // Still available after peek
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -846,7 +847,7 @@ class BufferStreamTests {
         assertEquals(2, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -871,7 +872,7 @@ class BufferStreamTests {
         assertFalse(processor.peekMatches(BufferFactory.Default.wrap(byteArrayOf(0x1f, 0x8b.toByte(), 0x00))))
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -900,7 +901,7 @@ class BufferStreamTests {
             assertEquals(0x11223344, processor.readInt())
 
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -931,7 +932,7 @@ class BufferStreamTests {
             assertEquals(0x1122334455667788L, processor.readLong())
 
             processor.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -951,7 +952,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -970,7 +971,7 @@ class BufferStreamTests {
         assertEquals(10, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -994,7 +995,7 @@ class BufferStreamTests {
         assertEquals(5.toByte(), processor.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1011,7 +1012,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1041,7 +1042,7 @@ class BufferStreamTests {
         assertEquals(2, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1064,7 +1065,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1085,7 +1086,7 @@ class BufferStreamTests {
         // Buffer should be released back to pool
         // The exact pool size depends on implementation details
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1112,7 +1113,7 @@ class BufferStreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -1149,7 +1150,7 @@ class BufferStreamTests {
         }
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1201,7 +1202,7 @@ class BufferStreamTests {
         assertEquals(0x55.toByte(), payload.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1232,7 +1233,7 @@ class BufferStreamTests {
         assertEquals(6, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -1255,7 +1256,7 @@ class BufferStreamTests {
         assertEquals(0.toByte(), processor.readByte())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1265,7 +1266,7 @@ class BufferStreamTests {
 
         assertEquals(0, processor.available())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -1286,7 +1287,7 @@ class BufferStreamTests {
         assertEquals(0x12345678, result.readInt())
         assertEquals(0x9ABCDEF0.toInt(), result.readInt())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1303,7 +1304,7 @@ class BufferStreamTests {
         val second = processor.readBuffer(4)
         assertEquals(0x55667788, second.readInt())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -1326,7 +1327,7 @@ class BufferStreamTests {
         assertEquals(0x12345678, a)
         assertEquals(0x9ABCDEF0.toInt(), b)
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1343,7 +1344,7 @@ class BufferStreamTests {
         val second = processor.readBufferScoped(4) { readInt() }
         assertEquals(0x55667788, second)
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1365,7 +1366,7 @@ class BufferStreamTests {
         assertEquals(0x11223344, a)
         assertEquals(0x55667788, b)
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -1401,7 +1402,7 @@ class BufferStreamTests {
         }
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1414,7 +1415,7 @@ class BufferStreamTests {
         val text = "Hello"
         val buffer = BufferFactory.managed().allocate((header.size + text.length).bytes)
         buffer.writeBytes(header)
-        buffer.writeString(text)
+        buffer.writeText(text)
         buffer.resetForRead()
         processor.append(buffer)
 
@@ -1422,13 +1423,13 @@ class BufferStreamTests {
         processor.skip(2)
 
         // readBuffer the 5-byte text — this is the exact failure mode from websocket:
-        // the returned buffer has position=2, and readString must work from there
+        // the returned buffer has position=2, and readText must work from there
         val payload = processor.readBuffer(5)
         assertEquals(5, payload.remaining())
-        assertEquals("Hello", payload.readString(5))
+        assertEquals("Hello", payload.readText(5))
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1453,7 +1454,7 @@ class BufferStreamTests {
         }
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -1481,6 +1482,6 @@ class BufferStreamTests {
         assertEquals(10, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 }

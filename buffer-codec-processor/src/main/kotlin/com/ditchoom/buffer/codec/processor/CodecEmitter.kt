@@ -56,7 +56,7 @@ import com.squareup.kotlinpoet.TypeVariableName
  * ** — `@LengthPrefixed val: String` terminal.** A
  *     trailing `String` field with a `LengthPrefix.{Byte|Short|Int}`
  *     prefix in the message wire order. Encode reserves the prefix
- *     slot, writes the body via the runtime's `writeString(text,
+ *     slot, writes the body via the runtime's `writeText(text,
  *     Charset.UTF8)`, measures the byte count from the position
  *     delta, and patches the prefix in place (`WireSize.Unknown` —
  *     locked decision row 15). Encode emits an `EncodeException`
@@ -2169,8 +2169,8 @@ private val bufferExtensionNames =
         "readFloats",
         "readDoubles",
         "writeBytes",
-        "readString",
-        "writeString",
+        "readText",
+        "writeText",
         "readText",
         "writeText",
         "writeUByte",

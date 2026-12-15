@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
  * safe direction for a size used in length prefixes.
  *
  * These tests assert counts directly and deliberately do NOT round-trip through
- * `writeString`: on rejecting platforms such a round-trip would pass by throwing and
+ * `writeText`: on rejecting platforms such a round-trip would pass by throwing and
  * prove nothing about the count.
  */
 class Utf8LengthTests {
@@ -35,7 +35,7 @@ class Utf8LengthTests {
         text: String,
         message: String,
     ) {
-        assertEquals(expected, text.utf8Size(), message)
+        assertEquals(expected, Utf8.Lenient.size(text), message)
     }
 
     @Test

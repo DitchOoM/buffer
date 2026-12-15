@@ -6,11 +6,11 @@ import kotlin.test.Test
 import kotlin.time.TimeSource
 
 /**
- * Nanosecond-resolution micro-benchmark for the production [NativeBuffer.writeString] hot path.
+ * Nanosecond-resolution micro-benchmark for the production [NativeBuffer.writeText] hot path.
  *
  * Complements the kotlinx-benchmark [WriteStringBenchmark] / [Utf8LengthBenchmark], which cannot run
  * on Kotlin/Native here (the plugin's native source generator can't resolve the simdutf cinterop
- * klib). This test drives the *real* `writeString` so the effort-vs-win #1/#3 change — replacing the
+ * klib). This test drives the *real* `writeText` so the effort-vs-win #1/#3 change — replacing the
  * `str.utf8Length()` scalar char loop with simdutf `utf8_length_from_utf16le` computed from the same
  * pinned CharArray — is measurable on the K/N target it actually changes.
  *
@@ -61,10 +61,10 @@ class WriteStringMicroBenchTest {
         // Warmup.
         repeat(WARMUP_ITERS) {
             dst.position(0)
-            dst.writeString(text)
+            dst.writeText(text)
         }
         dst.position(0)
-        dst.writeString(text)
+        dst.writeText(text)
         val byteLen = dst.position()
 
         var iters = 0L
@@ -73,7 +73,7 @@ class WriteStringMicroBenchTest {
             // Run a batch between clock reads so the timer check isn't the bottleneck.
             repeat(BATCH) {
                 dst.position(0)
-                dst.writeString(text)
+                dst.writeText(text)
             }
             iters += BATCH
         }

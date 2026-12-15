@@ -4,7 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -17,7 +17,7 @@ import kotlinx.benchmark.State
 import kotlinx.benchmark.Warmup
 
 /**
- * Benchmarks for [PlatformBuffer.writeString] — the UTF-16 -> UTF-8 encode hot path.
+ * Benchmarks for [PlatformBuffer.writeText] — the UTF-16 -> UTF-8 encode hot path.
  *
  * This is the baseline for optimizations #1 (kill the native `utf8Length` double-walk by
  * binding simdutf `utf8_length_from_utf16le`) and #3 (drop the redundant `toCharArray()` copy)
@@ -78,7 +78,7 @@ open class WriteStringBenchmark {
 
     private fun write(text: String): Int {
         destination.position(0)
-        destination.writeString(text)
+        destination.writeText(text)
         return destination.position()
     }
 

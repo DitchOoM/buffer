@@ -9,7 +9,7 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Encoder
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
 import com.ditchoom.buffer.codec.UnsignedVarIntCodec
-import com.ditchoom.buffer.text.writeString
+import com.ditchoom.buffer.text.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -21,7 +21,7 @@ class GrowableCharsetTest {
             value: String,
             context: EncodeContext,
         ) {
-            buffer.writeString(value, Charset.ISOLatin1)
+            buffer.writeText(value, Charset.ISOLatin1)
         }
     }
 

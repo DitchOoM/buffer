@@ -4,7 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 
 /**
  * Append-only arena of station-name bytes.
@@ -51,7 +51,7 @@ internal class KeyArena(
         len: Int,
     ): String {
         buffer.position(offset)
-        return buffer.readString(len)
+        return buffer.readText(len)
     }
 
     fun close() {

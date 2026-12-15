@@ -8,8 +8,8 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.text.readString
-import com.ditchoom.buffer.text.writeString
+import com.ditchoom.buffer.text.readText
+import com.ditchoom.buffer.text.writeText
 
 /** What a UTF-8 string field must also satisfy beyond §1.5.4. */
 enum class TextKind {
@@ -111,7 +111,7 @@ object MqttText {
         val saved = input.position()
         input.position(start)
         try {
-            return input.readString(length, Charset.UTF8)
+            return input.readText(length, Charset.UTF8)
         } finally {
             input.position(saved)
         }
@@ -187,7 +187,7 @@ object MqttText {
         size: Int,
     ) {
         out.writeShort(size.toShort())
-        if (size > 0) out.writeString(text, Charset.UTF8)
+        if (size > 0) out.writeText(text, Charset.UTF8)
     }
 
     /** The size of binary [data] without its two length bytes; refuses more than [MAX_BYTES]. */

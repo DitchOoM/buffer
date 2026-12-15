@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Cross-platform contract test for writeString / readString with a charset.
+ * Cross-platform contract test for writeText / readText with a charset.
  *
  * The [Charset] enum exposes nine values, but per-platform support is uneven:
  * the JS/WasmJs backends encode UTF-8 only and decode a subset, while JVM /
@@ -57,19 +57,19 @@ class StringCharsetParityTest {
 
         val bytesWritten =
             try {
-                buffer.writeString(sample, charset)
+                buffer.writeText(sample, charset)
                 buffer.position()
             } catch (_: UnsupportedOperationException) {
                 // Acceptable: platform openly rejects writing this charset.
                 return
             }
 
-        assertTrue(bytesWritten > 0, "writeString($label) wrote zero bytes for a non-empty string")
+        assertTrue(bytesWritten > 0, "writeText($label) wrote zero bytes for a non-empty string")
         buffer.resetForRead()
 
         val readBack =
             try {
-                buffer.readString(bytesWritten, charset)
+                buffer.readText(bytesWritten, charset)
             } catch (_: UnsupportedOperationException) {
                 // Acceptable: write supported, read not — asymmetric but loud.
                 return
@@ -83,15 +83,15 @@ class StringCharsetParityTest {
         for ((factoryName, factory) in factories()) {
             val buffer = factory.allocate(256.bytes)
             try {
-                buffer.writeString(sample, Charset.UTF8)
+                buffer.writeText(sample, Charset.UTF8)
             } catch (e: UnsupportedOperationException) {
-                fail("UTF-8 writeString must be supported on every platform ($factoryName): ${e.message}")
+                fail("UTF-8 writeText must be supported on every platform ($factoryName): ${e.message}")
             }
             val bytesWritten = buffer.position()
             buffer.resetForRead()
             assertEquals(
                 sample,
-                buffer.readString(bytesWritten, Charset.UTF8),
+                buffer.readText(bytesWritten, Charset.UTF8),
                 "UTF-8 round-trip failed ($factoryName)",
             )
         }
@@ -104,11 +104,11 @@ class StringCharsetParityTest {
         Charset.values().forEach {
             val stringBuffer = BufferFactory.managed().allocate(80.bytes)
             try {
-                stringBuffer.writeString(string, it)
+                stringBuffer.writeText(string, it)
                 stringBuffer.resetForRead()
                 assertEquals(
                     string,
-                    stringBuffer.readString(stringBuffer.remaining(), it),
+                    stringBuffer.readText(stringBuffer.remaining(), it),
                     it.toString(),
                 )
                 successfulCount++

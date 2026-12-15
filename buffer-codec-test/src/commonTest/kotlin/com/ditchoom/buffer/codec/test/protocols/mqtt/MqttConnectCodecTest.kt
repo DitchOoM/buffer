@@ -12,6 +12,7 @@ import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -331,7 +332,7 @@ class MqttConnectCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -366,7 +367,7 @@ class MqttConnectCodecTest {
             assertEquals(PeekOutcome.Complete(expectedTotal), MqttPacketConnectCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -12,6 +12,7 @@ import com.ditchoom.buffer.codec.test.assertRange
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -78,7 +79,7 @@ class WithOptionalCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, WithOptionalCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -94,7 +95,7 @@ class WithOptionalCodecTest {
             assertEquals(PeekOutcome.Complete(1), WithOptionalCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -135,7 +136,7 @@ class WithOptionalCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

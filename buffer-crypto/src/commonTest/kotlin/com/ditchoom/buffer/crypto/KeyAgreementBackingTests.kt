@@ -46,6 +46,6 @@ class KeyAgreementBackingTests {
                 b.close()
             }
         }
-        pool.clear()
+        pool.trim()
     }
 }

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.EndOfStreamException
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -39,7 +40,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(127, result)
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -58,7 +59,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(128, result)
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -79,7 +80,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(268435455, result)
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -102,7 +103,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(16383, result)
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -139,14 +140,14 @@ class StreamProcessorDownstreamTests {
         // Parse topic from payload
         val topicLength = payloadBuffer.readShort().toInt() and 0xFFFF
         assertEquals(1, topicLength)
-        val topic = payloadBuffer.readString(topicLength)
+        val topic = payloadBuffer.readText(topicLength)
         assertEquals("A", topic)
 
         // Remaining is the payload
         assertEquals(2, payloadBuffer.remaining())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -179,7 +180,7 @@ class StreamProcessorDownstreamTests {
 
         assertEquals(0, processor.available())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -207,7 +208,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(0x01020304, processor.readInt())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -232,7 +233,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(0x11223344, processor.readInt())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -254,7 +255,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(0xABCD.toShort(), processor.readShort())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -274,7 +275,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(0x0102030405060708L, processor.readLong())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -319,7 +320,7 @@ class StreamProcessorDownstreamTests {
         assertEquals(0, processor.available())
 
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================
@@ -348,7 +349,7 @@ class StreamProcessorDownstreamTests {
         val buf = pool.acquire(64.bytes)
         assertTrue(buf.capacity >= 64)
         pool.release(buf)
-        pool.clear()
+        pool.trim()
     }
 
     // ============================================================================

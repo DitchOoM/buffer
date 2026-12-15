@@ -247,7 +247,7 @@ class IndexOfEdgeCaseTests {
     @Test
     fun indexOfStringAtBeginning() {
         val buf = BufferFactory.Default.allocate(32.bytes)
-        buf.writeString("Hello World")
+        buf.writeText("Hello World")
         buf.resetForRead()
         assertEquals(0, buf.indexOf("Hello"))
     }
@@ -255,7 +255,7 @@ class IndexOfEdgeCaseTests {
     @Test
     fun indexOfStringInMiddle() {
         val buf = BufferFactory.Default.allocate(32.bytes)
-        buf.writeString("Hello World")
+        buf.writeText("Hello World")
         buf.resetForRead()
         assertEquals(6, buf.indexOf("World"))
     }
@@ -263,7 +263,7 @@ class IndexOfEdgeCaseTests {
     @Test
     fun indexOfStringNotPresent() {
         val buf = BufferFactory.Default.allocate(32.bytes)
-        buf.writeString("Hello World")
+        buf.writeText("Hello World")
         buf.resetForRead()
         assertEquals(-1, buf.indexOf("Goodbye"))
     }
@@ -271,7 +271,7 @@ class IndexOfEdgeCaseTests {
     @Test
     fun indexOfEmptyStringReturnsZero() {
         val buf = BufferFactory.Default.allocate(8.bytes)
-        buf.writeString("test")
+        buf.writeText("test")
         buf.resetForRead()
         assertEquals(0, buf.indexOf(""))
     }

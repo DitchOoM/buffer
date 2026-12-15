@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -30,11 +31,11 @@ public object TwoStringsCodec : BoundedCodec<TwoStrings>, FrameDetector {
     val firstPrefixRaw = buffer.readShort()
     val firstPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) firstPrefixRaw else swapBytes(firstPrefixRaw)).toUShort().toUInt()
     val firstLength = firstPrefix.toInt()
-    val first = buffer.readText(firstLength, Utf8.Strict)
+    val first = buffer.readText(firstLength, context.textPolicy())
     val secondPrefixRaw = buffer.readShort()
     val secondPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) secondPrefixRaw else swapBytes(secondPrefixRaw)).toUShort().toUInt()
     val secondLength = secondPrefix.toInt()
-    val second = buffer.readText(secondLength, Utf8.Strict)
+    val second = buffer.readText(secondLength, context.textPolicy())
     return TwoStrings(first = first, second = second)
   }
 
@@ -46,7 +47,7 @@ public object TwoStringsCodec : BoundedCodec<TwoStrings>, FrameDetector {
     val firstSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val firstBodyStart = buffer.position()
-    buffer.writeText(value.first, Utf8.Strict)
+    buffer.writeText(value.first, context.textPolicy())
     val firstEndPosition = buffer.position()
     val firstByteCount = firstEndPosition - firstBodyStart
     if (firstByteCount > 65_535) {
@@ -59,7 +60,7 @@ public object TwoStringsCodec : BoundedCodec<TwoStrings>, FrameDetector {
     val secondSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val secondBodyStart = buffer.position()
-    buffer.writeText(value.second, Utf8.Strict)
+    buffer.writeText(value.second, context.textPolicy())
     val secondEndPosition = buffer.position()
     val secondByteCount = secondEndPosition - secondBodyStart
     if (secondByteCount > 65_535) {

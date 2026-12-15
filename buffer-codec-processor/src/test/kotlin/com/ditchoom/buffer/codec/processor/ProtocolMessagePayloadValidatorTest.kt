@@ -386,8 +386,8 @@ import com.ditchoom.buffer.bytes
 
                 import com.ditchoom.buffer.ReadBuffer
                 import com.ditchoom.buffer.WriteBuffer
-                import com.ditchoom.buffer.readString
-                import com.ditchoom.buffer.writeString
+                import com.ditchoom.buffer.readText
+                import com.ditchoom.buffer.writeText
                 import com.ditchoom.buffer.codec.Codec
                 import com.ditchoom.buffer.codec.DecodeContext
                 import com.ditchoom.buffer.codec.EncodeContext
@@ -403,9 +403,9 @@ import com.ditchoom.buffer.bytes
                 object TextCodec : Codec<TextPayload> {
                     override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): TextPayload =
-                        TextPayload(buffer.readString(buffer.remaining()))
+                        TextPayload(buffer.readText(buffer.remaining()))
                     override fun encode(buffer: WriteBuffer, value: TextPayload, context: EncodeContext) {
-                        buffer.writeString(value.text)
+                        buffer.writeText(value.text)
                     }
                     override fun wireSize(value: TextPayload, context: EncodeContext): WireSize =
                         WireSize.exact(value.text.length.bytes)

@@ -64,11 +64,11 @@ import com.ditchoom.buffer.BufferFactory
 
 val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(42)
-buffer.writeString("Hello, Buffer!")
+buffer.writeText("Hello, Buffer!")
 buffer.resetForRead()
 
 val number = buffer.readInt()      // 42
-val text = buffer.readString(14)   // "Hello, Buffer!"
+val text = buffer.readText(14)   // "Hello, Buffer!"
 ```
 
 ## Buffer Pooling
@@ -85,7 +85,7 @@ withPool(defaultBufferSize = 8192) { pool ->
         buffer.resetForRead()
         buffer.readInt()
     } // buffer returned to pool
-} // pool cleared
+} // pool trimmed
 ```
 
 See [Buffer Pooling](./recipes/buffer-pooling) for threading modes, statistics, and production patterns.
@@ -213,7 +213,7 @@ buffer.writeInt(123456)
 buffer.writeLong(9876543210L)
 buffer.writeFloat(3.14f)
 buffer.writeDouble(2.71828)
-buffer.writeString("Hello, World!")
+buffer.writeText("Hello, World!")
 
 buffer.resetForRead()
 
@@ -224,7 +224,7 @@ val int = buffer.readInt()
 val long = buffer.readLong()
 val float = buffer.readFloat()
 val double = buffer.readDouble()
-val text = buffer.readString(13)
+val text = buffer.readText(13)
 ```
 
 See [Basic Operations](./recipes/basic-operations) for absolute reads/writes, slicing, and byte arrays.
@@ -233,7 +233,7 @@ See [Basic Operations](./recipes/basic-operations) for absolute reads/writes, sl
 
 ```kotlin
 val buffer = BufferFactory.Default.allocate(100.bytes)
-buffer.writeString("Hello, World!")
+buffer.writeText("Hello, World!")
 buffer.resetForRead()
 
 buffer.indexOf(','.code.toByte())  // 5

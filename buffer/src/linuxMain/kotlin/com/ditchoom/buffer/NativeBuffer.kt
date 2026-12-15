@@ -439,6 +439,17 @@ class NativeBuffer private constructor(
         return position() - start
     }
 
+    // simdutf's transcode refuses an unpaired surrogate, so the one pass is also the check: the bytes, or the first index.
+    internal fun writeUtf8Strict(text: CharSequence): Int {
+        checkOpen()
+        val str = text.toString()
+        if (str.isEmpty()) return 0
+        val written = encodeUtf16AsUtf8Strict(str, nativeAddress + positionValue, remaining()) { checkWriteBounds(it) }
+        if (written < 0) return Utf8TextEncoder.firstMalformedIndex(text).inv()
+        positionValue += written
+        return written
+    }
+
     internal fun <D> readTextNative(
         length: Int,
         policy: TextPolicy<*, D>,
@@ -977,6 +988,17 @@ internal class NativeBufferSlice(
         return position() - start
     }
 
+    // simdutf's transcode refuses an unpaired surrogate, so the one pass is also the check: the bytes, or the first index.
+    internal fun writeUtf8Strict(text: CharSequence): Int {
+        checkOpen()
+        val str = text.toString()
+        if (str.isEmpty()) return 0
+        val written = encodeUtf16AsUtf8Strict(str, baseAddress + positionValue, remaining()) { checkWriteBounds(it) }
+        if (written < 0) return Utf8TextEncoder.firstMalformedIndex(text).inv()
+        positionValue += written
+        return written
+    }
+
     internal fun <D> readTextNative(
         length: Int,
         policy: TextPolicy<*, D>,
@@ -1050,6 +1072,30 @@ private fun simdutfDecodeUtf8(
             ).toInt()
         }
     return if (written > 0) charArray.concatToString(0, written) else ""
+}
+
+/**
+ * [encodeUtf16AsUtf8] that refuses an unpaired surrogate: the bytes written, or -1 when the text has one (a byte count is never
+ * negative). One simdutf length pass and one transcoding pass; the transcoder's refusal is the check.
+ */
+private inline fun encodeUtf16AsUtf8Strict(
+    str: String,
+    dstAddr: Long,
+    remaining: Int,
+    checkBounds: (Int) -> Unit,
+): Int {
+    val chars = str.toCharArray()
+    val len = chars.size
+    return chars.usePinned { pinned ->
+        val src = pinned.addressOf(0).reinterpret<UShortVar>()
+        val estimate = buf_simdutf_utf8_length_from_utf16le(src, len.convert()).toInt()
+        if (estimate <= remaining) {
+            buf_simdutf_convert_utf16le_to_utf8(src, len.convert(), dstAddr.toCPointer()!!).toInt().let { if (it == 0) -1 else it }
+        } else {
+            if (buf_simdutf_validate_utf16le(src, len.convert()) != 0) checkBounds(estimate)
+            -1
+        }
+    }
 }
 
 /**

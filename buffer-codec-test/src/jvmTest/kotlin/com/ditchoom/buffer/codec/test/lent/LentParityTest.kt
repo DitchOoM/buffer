@@ -22,7 +22,7 @@ import com.ditchoom.buffer.codec.test.lent.mqtt.bufferOf
 import com.ditchoom.buffer.codec.test.lent.mqtt.bytesOf
 import com.ditchoom.buffer.codec.test.lent.mqtt.hex
 import com.ditchoom.buffer.codec.test.lent.mqtt.toHex
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -206,7 +206,7 @@ class LentParityTest {
         assertEquals(Delivery.exactlyOnce(PacketId.of(77)).redelivered(), head.delivery)
         assertEquals(Retain.Retained, head.retain)
         assertEquals(3, head.topicLength)
-        assertEquals("s/x", head.withTopic(input) { it.readString(it.remaining()) })
+        assertEquals("s/x", head.withTopic(input) { it.readText(it.remaining()) })
         assertEquals(TopicAlias.of(9), head.topicAlias(input))
         assertEquals(7, head.payloadLength(input))
         assertEquals(0, input.position())

@@ -28,7 +28,7 @@ class BufferBackingTests {
                 assertEquals(sha256Abc, out.toHex(), "sha256 input=$ik dest=$dk")
             }
         }
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -41,6 +41,6 @@ class BufferBackingTests {
             val message = CryptoBackings.place(Backing.DIRECT, ascii("what do ya want for nothing?"), pool)
             assertEquals(hmacJefe, hmacSha256(key, message).toHex(), "hmac key=$keyKind")
         }
-        pool.clear()
+        pool.trim()
     }
 }

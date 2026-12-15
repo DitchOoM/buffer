@@ -28,11 +28,11 @@ import com.ditchoom.buffer.BufferFactory
 // Works identically on all platforms
 val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(42)
-buffer.writeString("Hello, Buffer!")
+buffer.writeText("Hello, Buffer!")
 buffer.resetForRead()
 
 val number = buffer.readInt()      // 42
-val text = buffer.readString(14)   // "Hello, Buffer!"
+val text = buffer.readText(14)   // "Hello, Buffer!"
 ```
 
 ### High-Value Patterns
@@ -43,7 +43,7 @@ val text = buffer.readString(14)   // "Hello, Buffer!"
 withPool(defaultBufferSize = 8192) { pool ->
     pool.withBuffer(1024) { buffer ->
         buffer.writeInt(requestId)
-        buffer.writeString(payload)
+        buffer.writeText(payload)
         buffer.resetForRead()
         sendToNetwork(buffer)
     } // buffer returned to pool

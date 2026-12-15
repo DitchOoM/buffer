@@ -60,7 +60,7 @@ class NodeBuffersTests {
         val node = pooled("hello")
         val wrapped = PlatformBuffer.wrapNodeBuffer(node)
         assertEquals(5, wrapped.remaining())
-        assertEquals("hello", wrapped.readString(5))
+        assertEquals("hello", wrapped.readText(5))
         node[0] = 'X'.code // zero-copy: the producer's write is visible
         assertEquals('X'.code.toByte(), wrapped.get(0))
     }

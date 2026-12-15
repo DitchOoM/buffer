@@ -69,7 +69,6 @@ kotlin {
                 associateWith(this@macosArm64.compilations.getByName("main"))
             }
         }
-        macosX64()
         iosArm64()
         iosSimulatorArm64()
     }

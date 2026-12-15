@@ -74,9 +74,9 @@ class DeterministicBufferTest {
     @Test
     fun deterministicBufferStringOperations() {
         BufferFactory.deterministic().allocate(256.bytes).use { buffer ->
-            buffer.writeString("Hello, World!")
+            buffer.writeText("Hello, World!")
             buffer.resetForRead()
-            assertEquals("Hello, World!", buffer.readString(13))
+            assertEquals("Hello, World!", buffer.readText(13))
         }
     }
 
@@ -321,13 +321,13 @@ class DeterministicBufferTest {
         assertFailsWith<IllegalStateException> { buffer.readInt() }
         assertFailsWith<IllegalStateException> { buffer.readLong() }
         assertFailsWith<IllegalStateException> { buffer.readByteArray(1) }
-        assertFailsWith<IllegalStateException> { buffer.readString(1) }
+        assertFailsWith<IllegalStateException> { buffer.readText(1) }
         assertFailsWith<IllegalStateException> { buffer.writeByte(0) }
         assertFailsWith<IllegalStateException> { buffer.writeShort(0) }
         assertFailsWith<IllegalStateException> { buffer.writeInt(0) }
         assertFailsWith<IllegalStateException> { buffer.writeLong(0) }
         assertFailsWith<IllegalStateException> { buffer.writeBytes(byteArrayOf(1)) }
-        assertFailsWith<IllegalStateException> { buffer.writeString("x") }
+        assertFailsWith<IllegalStateException> { buffer.writeText("x") }
 
         // Metadata operations still work (for diagnostics)
         assertFalse(buffer.position() < 0) // doesn't throw

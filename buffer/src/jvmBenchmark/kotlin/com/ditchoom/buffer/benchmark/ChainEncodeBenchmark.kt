@@ -1,9 +1,11 @@
+@file:OptIn(InternalBufferApi::class)
 @file:Suppress("MagicNumber", "TooManyFunctions")
 
 package com.ditchoom.buffer.benchmark
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -11,6 +13,8 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.runCountOf
 import com.ditchoom.buffer.utf8Size
 import com.ditchoom.buffer.variableByteSizeInt
 import com.ditchoom.buffer.writeText
@@ -83,15 +87,16 @@ internal class GrowingScratch(
 
 internal fun ChainSeal.links(): Int =
     when (this) {
-        is ChainSeal.Fits -> linkCount
+        is ChainSeal.Fits -> segments.runCountOf().also { segments.close() }
         is ChainSeal.TooLarge -> error("too large")
     }
 
 /** Consumes a sealed chain as a gather write would: one look at each link. */
 internal fun ChainedWriteBuffer.drain(): Int {
-    var sum = seal().links()
-    forEachLink { sum += it.remaining() }
-    resetForWrite()
+    val segments = byteSegmentsOf(sealHandle())
+    var sum = segments.runCountOf()
+    segments.forEachRun { sum += it.remaining() }
+    segments.close()
     return sum
 }
 
@@ -123,7 +128,7 @@ open class ChainMqttBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
     }
 
     private fun body(out: WriteBuffer) {
@@ -233,7 +238,7 @@ open class ChainTextBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
     }
 
     /** The M3 bar's reference: one writeText into one buffer already big enough, no prefix. */
@@ -317,8 +322,8 @@ open class ChainLargeBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
-        linkPool.clear()
+        pool.trim()
+        linkPool.trim()
     }
 
     private inline fun stream(emit: (Int) -> Unit) {
@@ -405,7 +410,7 @@ open class ChainNestedBenchmark {
     fun tearDown() {
         closing.release()
         splitting.release()
-        pool.clear()
+        pool.trim()
     }
 
     /** Each level encoded into its own scratch, then copied whole into the level outside it. */

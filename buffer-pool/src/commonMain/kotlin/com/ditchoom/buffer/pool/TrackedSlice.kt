@@ -8,8 +8,6 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bufferEquals
 import com.ditchoom.buffer.bufferHashCode
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * Slice of a pooled buffer that tracks parent lifetime via reference counting.
@@ -44,11 +42,12 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * [remaining]) are intentionally left to delegation: they touch no backing bytes,
  * so reading them on a released slice cannot corrupt memory.
  */
-@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
+@OptIn(InternalBufferApi::class)
 internal class TrackedSlice(
     internal val inner: PlatformBuffer,
     private val parent: PooledBuffer,
-) : PlatformBuffer by inner,
+) : PooledState(0, parent.shared),
+    PlatformBuffer by inner,
     BufferWrapper,
     PoolReleasable {
     // Mirrors [PooledBuffer]'s atomic-exactly-when-needed choice, and for the same reason: a
@@ -58,18 +57,14 @@ internal class TrackedSlice(
     // its own reference. That is a use-after-free, and it is not hypothetical: it is what
     // `TrackedSliceDoubleReleaseLincheckTest` reproduces.
     //
-    // As in [PooledBuffer], both fields are always allocated and exactly one is live — an
-    // `AtomicInt` is a heap object and a slice is constructed per `slice()` call, so making the
-    // atomic conditional would trade a branch for an allocation.
+    // The flag is the slice's own [PooledState] word (0 live, 1 released), so no `AtomicInt` object is made beside the slice.
     private val shared = parent.shared
 
     /** The chunk's handout: a slice is stale exactly when its chunk is. */
     override val generation: Int get() = parent.generation
-    private var plainReleased = false
-    private val sharedReleased = AtomicInt(0)
 
     private val isReleased: Boolean
-        get() = if (shared) sharedReleased.load() != 0 else plainReleased
+        get() = loadState() != 0
 
     /**
      * Fails fast if this slice has been released back to the pool. Mirrors
@@ -83,13 +78,16 @@ internal class TrackedSlice(
 
     override fun releaseToPool() {
         // Claim the release before acting on it, so exactly one caller ever reaches releaseRef().
-        val alreadyReleased =
+        val claimed =
             if (shared) {
-                sharedReleased.exchange(1) != 0
+                casState(0, 1)
             } else {
-                plainReleased.also { plainReleased = true }
+                (loadState() == 0).also { if (it) storeState(1) }
             }
-        if (!alreadyReleased) parent.releaseRef()
+        if (claimed) {
+            parent.releaseRef()
+            retireState() // a late use of this slice reads released
+        }
     }
 
     // PlatformBuffer-by-delegation would resolve freeNativeMemory() to inner.slice()'s

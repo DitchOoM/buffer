@@ -43,7 +43,7 @@ val buffer = BufferFactory.Default.allocate(10.bytes)
 ### After Writing
 
 ```kotlin
-buffer.writeString("HELLO")
+buffer.writeText("HELLO")
 // position=5, limit=10, capacity=10
 ```
 
@@ -54,7 +54,7 @@ buffer.writeString("HELLO")
   initialLimit={10}
   initialMode="write"
   showChars
-  title="After writeString('HELLO'): position advanced to 5"
+  title="After writeText('HELLO'): position advanced to 5"
 />
 
 ### After resetForRead() (Read Mode)
@@ -141,7 +141,7 @@ Create a view into a buffer without copying:
 
 ```kotlin
 val original = BufferFactory.Default.allocate(10.bytes)
-original.writeString("HELLOWORLD")
+original.writeText("HELLOWORLD")
 original.resetForRead()
 
 // Create a slice of bytes 2-7 ("LLOWO")

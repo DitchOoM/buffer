@@ -4,7 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 
 /**
  * JS/WASM [MappedFile]: no mmap available, so the file is read once (as UTF-8 text via node `fs`)
@@ -21,7 +21,7 @@ private class WebMappedFile(
         // content.length is UTF-16 units; *4 over-allocates enough for any UTF-8 encoding.
         // managed() = GC heap; Default on WASM is a bounded 256MB bump allocator that never frees.
         val staging = BufferFactory.managed().allocate((content.length * 4 + 8).bytes)
-        staging.writeString(content)
+        staging.writeText(content)
         size = staging.position().toLong()
         buffer = staging
     }

@@ -7,8 +7,8 @@ import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.StreamingStringDecoderConfig
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.text.readString
-import com.ditchoom.buffer.text.writeString
+import com.ditchoom.buffer.text.readText
+import com.ditchoom.buffer.text.writeText
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -16,14 +16,14 @@ import kotlin.test.assertEquals
 import kotlin.test.fail
 
 /**
- * The non-UTF-8 charsets `readString` / `writeString` / `StreamingStringDecoder` offer: ISO-8859-1, US-ASCII, and
+ * The non-UTF-8 charsets `readText` / `writeText` / `StreamingStringDecoder` offer: ISO-8859-1, US-ASCII, and
  * UTF-16 BE / LE / BOM-detecting (RFC 2781), with the UTF-16 surrogate cases of the WHATWG tests
  * (web-platform-tests `encoding/textdecoder-utf16-surrogates.any.js`, (c) web-platform-tests contributors, 3-Clause
  * BSD licence, https://github.com/web-platform-tests/wpt/blob/master/LICENSE.md; the vectors are reproduced as data).
  *
  * The contract split matches the one `StringCharsetParityTest` already holds: UTF-8, UTF-16 BE/LE, ISO-8859-1 and
  * US-ASCII must work on every platform; UTF-16 with a BOM and UTF-32 may be absent (`UnsupportedOperationException`),
- * and an absent charset is counted as skipped, not passed. `readString` over bytes that are ill-formed for the charset
+ * and an absent charset is counted as skipped, not passed. `readText` over bytes that are ill-formed for the charset
  * is platform-defined (the JVM raises, the others substitute), so such rows accept a raise or the exact substitution;
  * `StreamingStringDecoder` in REPLACE mode is exact everywhere.
  */
@@ -65,7 +65,7 @@ class CharsetTable {
     ): ByteArray? {
         val b = factory.allocate(((charset.maxBytesPerChar * text.length).toInt() + 8).bytes)
         try {
-            b.writeString(text, charset)
+            b.writeText(text, charset)
         } catch (e: UnsupportedOperationException) {
             if (charset in requiredWrite) fail("$charset must be encodable on every platform: $e")
             skipped += "write $charset"
@@ -85,7 +85,7 @@ class CharsetTable {
         b.writeBytes(bytes)
         b.resetForRead()
         return try {
-            b.readString(bytes.size, charset)
+            b.readText(bytes.size, charset)
         } catch (e: UnsupportedOperationException) {
             if (charset in required) fail("$charset must be offered on every platform: $e")
             skipped += "read $charset"
@@ -93,7 +93,7 @@ class CharsetTable {
         }
     }
 
-    /** readString over [bytes] ill-formed for the charset: a raise, or exactly [lenient]. */
+    /** readText over [bytes] ill-formed for the charset: a raise, or exactly [lenient]. */
     private fun readIllFormed(
         bytes: ByteArray,
         charset: Charset,
@@ -106,14 +106,14 @@ class CharsetTable {
             b.resetForRead()
             val got =
                 try {
-                    b.readString(bytes.size, charset)
+                    b.readText(bytes.size, charset)
                 } catch (e: UnsupportedOperationException) {
                     if (charset in required) fail("$charset must be offered everywhere: $e")
                     return
                 } catch (e: Throwable) {
                     continue // the platform reports ill-formed bytes
                 }
-            assertEquals(lenient, got, "$label readString($charset) [$fname]")
+            assertEquals(lenient, got, "$label readText($charset) [$fname]")
         }
     }
 
@@ -217,7 +217,7 @@ class CharsetTable {
         row("latin1-all-bytes", "latin1-decode-all-256", "every byte value decodes to the code point of the same number") {
             val all = ByteArray(256) { it.toByte() }
             val want = CharArray(256) { it.toChar() }.concatToString()
-            for ((n, f) in factories) assertEquals(want, read(all, Charset.ISOLatin1, f), "readString [$n]")
+            for ((n, f) in factories) assertEquals(want, read(all, Charset.ISOLatin1, f), "readText [$n]")
             streamAll(all, Charset.ISOLatin1, intArrayOf(0, 100, 256))?.let { assertEquals(want, it, "streaming") }
             streamEverySplit(all.copyOfRange(120, 140), Charset.ISOLatin1, want.substring(120, 140))
         }
@@ -225,7 +225,7 @@ class CharsetTable {
             val text = CharArray(256) { it.toChar() }.concatToString()
             for ((n, f) in factories) {
                 val got = write(text, Charset.ISOLatin1, f) ?: return@row
-                assertContentEquals(ByteArray(256) { it.toByte() }, got, "writeString [$n]")
+                assertContentEquals(ByteArray(256) { it.toByte() }, got, "writeText [$n]")
             }
         }
         row(
@@ -402,7 +402,7 @@ class CharsetTable {
         row(
             "rfc2781-3.3-write-bom",
             "utf16-write-reads-back",
-            "writeString(UTF16) is a BOM-led stream in either byte order, or big-endian without a BOM, and reads back",
+            "writeText(UTF16) is a BOM-led stream in either byte order, or big-endian without a BOM, and reads back",
         ) {
             for ((n, f) in factories) {
                 val bytes = write(sample + pair, Charset.UTF16, f) ?: return@row

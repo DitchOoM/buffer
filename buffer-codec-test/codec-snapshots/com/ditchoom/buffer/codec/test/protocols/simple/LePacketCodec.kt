@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -13,6 +12,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -27,7 +27,7 @@ public object LePacketCodec : Codec<LePacket>, FrameDetector {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): LePacket {
     val headerRaw = buffer.readShort()
     val header = LeHeader((if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) headerRaw else swapBytes(headerRaw)).toUShort())
-    val payload = buffer.readText(header.length, Utf8.Strict)
+    val payload = buffer.readText(header.length, context.textPolicy())
     return LePacket(header = header, payload = payload)
   }
 
@@ -38,7 +38,7 @@ public object LePacketCodec : Codec<LePacket>, FrameDetector {
   ) {
     val headerRaw = value.header.raw.toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.LITTLE_ENDIAN) headerRaw else swapBytes(headerRaw))
-    buffer.writeText(value.payload, Utf8.Strict)
+    buffer.writeText(value.payload, context.textPolicy())
   }
 
   override fun sizeHint(`value`: LePacket, context: EncodeContext): Int = 2 + value.payload.length

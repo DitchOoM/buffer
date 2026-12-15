@@ -8,9 +8,9 @@ import com.ditchoom.buffer.decodeHexInto
 import com.ditchoom.buffer.encodeHexInto
 import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toHexString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -145,7 +145,7 @@ open class HexBenchmark {
         val dest = managed.allocate((stringSize * 2).bytes)
         raw.encodeHexInto(dest, 0, stringSize)
         dest.resetForRead()
-        return dest.readString(stringSize * 2).length
+        return dest.readText(stringSize * 2).length
     }
 
     @Benchmark
@@ -154,7 +154,7 @@ open class HexBenchmark {
     @Benchmark
     fun fromHexStringStaged(): Int {
         val ascii = managed.allocate(hexText.length.bytes)
-        ascii.writeString(hexText)
+        ascii.writeText(hexText)
         ascii.resetForRead()
         val out = managed.allocate((hexText.length / 2).bytes)
         ascii.decodeHexInto(out, 0, hexText.length)

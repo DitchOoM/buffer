@@ -6,7 +6,6 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 import org.jetbrains.kotlin.konan.target.HostManager
-import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -174,7 +173,6 @@ kotlin {
     if (isRunningOnGithub) {
         // CI: register all targets for the current host OS
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64 {
                 if (isArm64) {
                     compilations.create("benchmark") {
@@ -185,13 +183,10 @@ kotlin {
             iosArm64()
             iosSimulatorArm64()
             iosX64()
-            watchosArm64()
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             linuxX64()
@@ -203,12 +198,6 @@ kotlin {
                 macosArm64 {
                     compilations.create("benchmark") {
                         associateWith(this@macosArm64.compilations.getByName("main"))
-                    }
-                }
-            } else {
-                macosX64 {
-                    compilations.create("benchmark") {
-                        associateWith(this@macosX64.compilations.getByName("main"))
                     }
                 }
             }
@@ -287,23 +276,6 @@ kotlin {
     }
 
     applyDefaultHierarchyTemplate()
-
-    // The 64-bit half of `decodeWithFoundation` (see StringDecoding.apple.kt for why that function
-    // cannot simply live in appleMain). `NSUInteger` is 32 bits on watchosArm64 — the arm64_32 ABI —
-    // and 64 bits on every other Apple target, so the Foundation call needs one body per width, not
-    // one per target. This source set holds the LP64 body; watchosArm64Main holds the other.
-    //
-    // Membership is derived from the Konan target instead of listing source sets by name, so
-    // registering a new Apple target sorts it onto the correct side with no edit here and no new
-    // actual. Guarded on appleMain existing because Apple targets are only registered on Mac hosts.
-    sourceSets.findByName("appleMain")?.let { appleMain ->
-        val appleLp64Main = sourceSets.create("appleLp64Main") { dependsOn(appleMain) }
-        targets.withType<KotlinNativeTarget>().configureEach {
-            if (konanTarget.family.isAppleFamily && konanTarget != KonanTarget.WATCHOS_ARM64) {
-                compilations.getByName("main").defaultSourceSet.dependsOn(appleLp64Main)
-            }
-        }
-    }
 
     sourceSets {
         // Create nonJvmMain source set shared by nativeMain and wasmJsMain
@@ -801,7 +773,6 @@ afterEvaluate {
     val metadataCinteropTarget =
         when {
             isArm64 -> "macosArm64"
-            HostManager.hostIsMac -> "macosX64"
             else -> "linuxX64"
         }
     val metadataCinteropKlib =
@@ -858,7 +829,6 @@ afterEvaluate {
             val targetName =
                 when {
                     name.contains("MacosArm64", ignoreCase = true) -> "macosArm64"
-                    name.contains("MacosX64", ignoreCase = true) -> "macosX64"
                     name.contains("LinuxX64", ignoreCase = true) -> "linuxX64"
                     name.contains("LinuxArm64", ignoreCase = true) -> "linuxArm64"
                     else -> return@configureEach

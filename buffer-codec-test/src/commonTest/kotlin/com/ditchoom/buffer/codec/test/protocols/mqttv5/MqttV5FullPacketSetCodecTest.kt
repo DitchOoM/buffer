@@ -20,6 +20,7 @@ import com.ditchoom.buffer.codec.test.protocols.payload.JpegImageCodec
 import com.ditchoom.buffer.codec.test.protocols.payload.PacketId
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -239,7 +240,7 @@ class MqttV5FullPacketSetCodecTest {
             )
         } finally {
             fullStream.release()
-            pool.clear()
+            pool.trim()
         }
 
         // (3) Drip-fed peekFrameSize → NeedsMoreData until the final byte.
@@ -269,7 +270,7 @@ class MqttV5FullPacketSetCodecTest {
             )
         } finally {
             dripStream.release()
-            dripPool.clear()
+            dripPool.trim()
         }
     }
 

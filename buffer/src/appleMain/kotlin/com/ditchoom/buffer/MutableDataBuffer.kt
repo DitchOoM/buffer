@@ -19,6 +19,7 @@ import kotlinx.cinterop.set
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.toLong
 import kotlinx.cinterop.usePinned
+import platform.Foundation.NSData
 import platform.Foundation.NSMakeRange
 import platform.Foundation.NSMutableData
 import platform.Foundation.create
@@ -381,9 +382,9 @@ class MutableDataBuffer private constructor(
         buffer.position(buffer.position() + bytesToCopy)
     }
 
-    internal fun writeUtf8String(text: CharSequence) {
-        val stringData = encodeUtf8ToNSData(text)
+    internal fun writeUtf8String(text: CharSequence) = writeUtf8Data(encodeUtf8ToNSData(text))
 
+    private fun writeUtf8Data(stringData: NSData) {
         @Suppress("UNCHECKED_CAST")
         val stringBytes = stringData.bytes as CPointer<ByteVar>
         val stringLength = stringData.length.toInt()
@@ -398,6 +399,20 @@ class MutableDataBuffer private constructor(
     internal fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
         writeUtf8String(text)
+        return position() - start
+    }
+
+    // Foundation refuses an unpaired surrogate (null), so the one encode is also the check: the bytes, or the first index.
+    internal fun writeUtf8Strict(text: CharSequence): Int {
+        val start = position()
+        val data = encodeUtf8ToNSDataOrNull(text)
+        if (data == null) {
+            val bad = Utf8TextEncoder.firstMalformedIndex(text)
+            if (bad >= 0) return bad.inv()
+            writeUtf8String(text)
+        } else {
+            writeUtf8Data(data)
+        }
         return position() - start
     }
 
@@ -916,9 +931,9 @@ class MutableDataBufferSlice(
         buffer.position(buffer.position() + bytesToCopy)
     }
 
-    internal fun writeUtf8String(text: CharSequence) {
-        val stringData = encodeUtf8ToNSData(text)
+    internal fun writeUtf8String(text: CharSequence) = writeUtf8Data(encodeUtf8ToNSData(text))
 
+    private fun writeUtf8Data(stringData: NSData) {
         @Suppress("UNCHECKED_CAST")
         val stringBytes = stringData.bytes as CPointer<ByteVar>
         val stringLength = stringData.length.toInt()
@@ -933,6 +948,20 @@ class MutableDataBufferSlice(
     internal fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
         writeUtf8String(text)
+        return position() - start
+    }
+
+    // Foundation refuses an unpaired surrogate (null), so the one encode is also the check: the bytes, or the first index.
+    internal fun writeUtf8Strict(text: CharSequence): Int {
+        val start = position()
+        val data = encodeUtf8ToNSDataOrNull(text)
+        if (data == null) {
+            val bad = Utf8TextEncoder.firstMalformedIndex(text)
+            if (bad >= 0) return bad.inv()
+            writeUtf8String(text)
+        } else {
+            writeUtf8Data(data)
+        }
         return position() - start
     }
 

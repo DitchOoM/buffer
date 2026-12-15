@@ -58,7 +58,7 @@ sealed class LinearMemoryFault(
     /**
      * The Kotlin/Wasm runtime's interop scratch grew across the pool's base.
      *
-     * Every top-level `withScopedMemoryAllocator` scope bump-allocates upward from address 0, so a
+     * Every top-level `withScopedMemoryAllocator` scope bump-allocates upward from the bottom of memory, so a
      * scope whose total allocation exceeds
      * [runtimeScratchReserveBytes][LinearMemoryAllocator.runtimeScratchReserveBytes] writes through
      * memory the pool has handed out. The canary at the pool's base is what notices.

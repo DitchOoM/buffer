@@ -15,6 +15,7 @@ import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -105,7 +106,7 @@ class GrpcLengthPrefixedMessageCodecTest {
             assertEquals(total, decodeBuffer.position(), "decode consumed exactly the peeked frame size")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

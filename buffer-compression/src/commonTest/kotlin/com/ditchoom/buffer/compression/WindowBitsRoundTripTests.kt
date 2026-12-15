@@ -5,7 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toReadBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -213,7 +213,7 @@ class WindowBitsRoundTripTests {
         val out = combineBuffers(decompressed)
         assertEquals(
             sample,
-            out.readString(out.remaining()),
+            out.readText(out.remaining()),
             "round-trip mismatch (algorithm=$algorithm windowBits=$windowBits)",
         )
     }

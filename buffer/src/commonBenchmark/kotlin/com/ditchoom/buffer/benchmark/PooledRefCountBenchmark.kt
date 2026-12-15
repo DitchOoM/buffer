@@ -58,8 +58,8 @@ open class PooledRefCountBenchmark {
     fun tearDown() {
         singleThreadedChunk.freeNativeMemory()
         multiThreadedChunk.freeNativeMemory()
-        singleThreadedPool.clear()
-        multiThreadedPool.clear()
+        singleThreadedPool.trim()
+        multiThreadedPool.trim()
     }
 
     /** Slice + release against a chunk whose own reference is held for the whole run. */

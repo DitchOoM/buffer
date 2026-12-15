@@ -174,7 +174,7 @@ com.ditchoom.buffer.codec.test.protocols.slice14cgeneric.Slice14cGenericFramedDi
 com.ditchoom.buffer.codec.test.protocols.slice15a.Slice15aLengthPrefixedPayload: field data: LengthPrefixedUseCodecPayload
 com.ditchoom.buffer.codec.test.protocols.slice7c.RepeatedBlocks: field blocks: RemainingBytesProtocolMessageList
 com.ditchoom.buffer.codec.test.protocols.tcp.TcpSegmentByFlags: a sealed dispatcher
-com.ditchoom.buffer.codec.test.protocols.textpolicy.TextPolicyMessage: field note: text under @UseTextPolicy
+com.ditchoom.buffer.codec.test.protocols.textpolicy.TextPolicyMessage: field topic: text under @UseTextPolicy
 com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshake: field length: UInt narrowed to @WireBytes(3)
 com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshakeBody: field random: DeferredPayload
 com.ditchoom.buffer.codec.test.protocols.tls.TlsHandshakeSealedBody.EndOfEarlyData: an object (no fields)

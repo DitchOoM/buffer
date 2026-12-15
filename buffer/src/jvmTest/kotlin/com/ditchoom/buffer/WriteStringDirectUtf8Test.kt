@@ -1,5 +1,7 @@
 package com.ditchoom.buffer
 
+import com.ditchoom.buffer.MalformedTextException
+import com.ditchoom.buffer.Utf8
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -13,10 +15,10 @@ class WriteStringDirectUtf8Test {
     private fun roundTrip(text: String) {
         val bytes = text.encodeToByteArray()
         val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
-        buffer.writeString(text)
+        buffer.writeText(text)
         assertEquals(bytes.size, buffer.position(), "encoded byte count for \"$text\"")
         buffer.resetForRead()
-        assertEquals(text, buffer.readString(bytes.size))
+        assertEquals(text, buffer.readText(bytes.size))
     }
 
     @Test
@@ -37,34 +39,34 @@ class WriteStringDirectUtf8Test {
         val text = "é世😀 deterministic"
         val bytes = text.encodeToByteArray()
         BufferFactory.deterministic().allocate(bytes.size.bytes).use { buffer ->
-            buffer.writeString(text)
+            buffer.writeText(text)
             assertEquals(bytes.size, buffer.position())
             buffer.resetForRead()
-            assertEquals(text, buffer.readString(bytes.size))
+            assertEquals(text, buffer.readText(bytes.size))
         }
     }
 
     @Test
     fun `lone high surrogate throws`() {
         val buffer = BufferFactory.Default.allocate(8.bytes)
-        assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("a\uD83Db") // high surrogate not followed by a low one
+        assertFailsWith<MalformedTextException.UnpairedSurrogate> {
+            buffer.writeText("a\uD83Db", Utf8.Strict) // high surrogate not followed by a low one
         }
     }
 
     @Test
     fun `lone low surrogate throws`() {
         val buffer = BufferFactory.Default.allocate(8.bytes)
-        assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("a\uDE00b") // unpaired low surrogate
+        assertFailsWith<MalformedTextException.UnpairedSurrogate> {
+            buffer.writeText("a\uDE00b", Utf8.Strict) // unpaired low surrogate
         }
     }
 
     @Test
     fun `trailing high surrogate at end of input throws`() {
         val buffer = BufferFactory.Default.allocate(8.bytes)
-        assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("ab\uD83D")
+        assertFailsWith<MalformedTextException.UnpairedSurrogate> {
+            buffer.writeText("ab\uD83D", Utf8.Strict)
         }
     }
 
@@ -92,7 +94,7 @@ class WriteStringDirectUtf8Test {
         val bytes = text.encodeToByteArray()
         for (input in listOf<CharSequence>(text, StringBuilder(text))) {
             val buffer = BufferFactory.Default.allocate(bytes.size.bytes) // exact fit: runs end at the limit
-            buffer.writeString(input)
+            buffer.writeText(input)
             assertEquals(bytes.size, buffer.position(), "lead=$lead")
             buffer.resetForRead()
             assertEquals(bytes.toList(), buffer.readByteArray(bytes.size).toList(), "lead=$lead")
@@ -115,8 +117,8 @@ class WriteStringDirectUtf8Test {
     @Test
     fun `long text with an unpaired surrogate past the first window throws`() {
         val buffer = BufferFactory.Default.allocate(4096.bytes)
-        assertFailsWith<java.nio.charset.MalformedInputException> {
-            buffer.writeString("a".repeat(600) + "\uDE00" + "b".repeat(10))
+        assertFailsWith<MalformedTextException.UnpairedSurrogate> {
+            buffer.writeText("a".repeat(600) + "\uDE00" + "b".repeat(10), Utf8.Strict)
         }
         assertEquals(0, buffer.position())
     }
@@ -126,7 +128,7 @@ class WriteStringDirectUtf8Test {
         for (short in 1..9) {
             val text = "q".repeat(700)
             val buffer = BufferFactory.Default.allocate((text.length - short).bytes)
-            assertFailsWith<BufferOverflowException> { buffer.writeString(text) }
+            assertFailsWith<BufferOverflowException> { buffer.writeText(text) }
             assertEquals(0, buffer.position())
         }
     }

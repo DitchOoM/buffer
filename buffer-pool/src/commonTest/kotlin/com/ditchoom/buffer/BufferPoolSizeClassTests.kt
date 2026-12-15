@@ -34,7 +34,7 @@ class BufferPoolSizeClassTests {
                 val stats = pool.stats()
                 assertEquals(1L, stats.poolMisses, "$mode $size: only the first acquire allocates")
                 assertEquals(4L, stats.poolHits, "$mode $size: the rest are hits")
-                pool.clear()
+                pool.trim()
             }
         }
     }
@@ -52,7 +52,7 @@ class BufferPoolSizeClassTests {
                 }
                 assertEquals(1L, counting.allocationCount, "$mode $size: only the first acquire allocates")
                 assertEquals(4L, pool.stats().poolHits, "$mode $size: the rest are hits")
-                pool.clear()
+                pool.trim()
             }
         }
     }
@@ -69,7 +69,7 @@ class BufferPoolSizeClassTests {
             pool.release(larger)
             pool.release(pool.acquire((17 * mib).bytes))
             assertEquals(2L, counting.allocationCount, "$mode: both sizes are served from the pool afterwards")
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -87,7 +87,7 @@ class BufferPoolSizeClassTests {
         assertEquals(7 * mib, buffer.capacity)
         assertEquals(1L, pool.stats().poolHits)
         pool.release(buffer)
-        pool.clear()
+        pool.trim()
     }
 
     @Test

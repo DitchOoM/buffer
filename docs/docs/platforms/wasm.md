@@ -200,7 +200,7 @@ LinearBuffer enables zero-copy data sharing between Kotlin/WASM and JavaScript:
 // Kotlin side: allocate in linear memory and get offset for JS
 val buffer = BufferFactory.Default.allocate(1024.bytes) as LinearBuffer
 buffer.writeInt(42)
-buffer.writeString("Hello from WASM")
+buffer.writeText("Hello from WASM")
 
 // Pass this offset to JavaScript
 val jsOffset = buffer.linearMemoryOffset  // current read/write position offset
@@ -275,12 +275,12 @@ Kotlin/WASM Module    SSL WASM Module     Compression Module
 val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(42)
 buffer.writeLong(123456789L)
-buffer.writeString("Hello WASM")
+buffer.writeText("Hello WASM")
 
 buffer.resetForRead()
 val i = buffer.readInt()
 val l = buffer.readLong()
-val s = buffer.readString(10)
+val s = buffer.readText(10)
 ```
 
 ## Native Data Conversion
@@ -318,7 +318,7 @@ WASM has two memory spaces: WasmGC heap (where `ByteArray` lives) and linear mem
 // Kotlin side
 val buffer = BufferFactory.Default.allocate(1024.bytes) as LinearBuffer
 buffer.writeInt(42)
-buffer.writeString("Hello from WASM")
+buffer.writeText("Hello from WASM")
 buffer.resetForRead()
 
 val nativeData = buffer.toNativeData()

@@ -12,6 +12,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -27,7 +28,7 @@ public object BytePrefixedStringCodec : BoundedCodec<BytePrefixedString>, FrameD
   override fun decode(buffer: ReadBuffer, context: DecodeContext): BytePrefixedString {
     val namePrefix = buffer.readUByte().toUInt()
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, Utf8.Strict)
+    val name = buffer.readText(nameLength, context.textPolicy())
     return BytePrefixedString(name = name)
   }
 
@@ -39,7 +40,7 @@ public object BytePrefixedStringCodec : BoundedCodec<BytePrefixedString>, FrameD
     val nameSizePosition = buffer.position()
     repeat(1) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, Utf8.Strict)
+    buffer.writeText(value.name, context.textPolicy())
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     if (nameByteCount > 255) {

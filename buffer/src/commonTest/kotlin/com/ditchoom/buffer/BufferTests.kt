@@ -42,13 +42,13 @@ class BufferTests {
     @Test
     fun sharedMemoryReadString() {
         // Regression: JS browser TextDecoder.decode() rejects SharedArrayBuffer-backed
-        // views (concurrent-mutation hazard) — JsBuffer.readString must copy out first.
+        // views (concurrent-mutation hazard) — JsBuffer.readText must copy out first.
         val text = "Hello, shared world!"
         val bytes = text.encodeToByteArray()
         val buffer = BufferFactory.shared().allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
-        assertEquals(text, buffer.readString(bytes.size))
+        assertEquals(text, buffer.readText(bytes.size))
     }
 
     @Test
@@ -171,7 +171,7 @@ class BufferTests {
         val platformBuffer = BufferFactory.managed().allocate(bytes.size.bytes)
         platformBuffer.writeBytes(bytes)
         platformBuffer.position(2)
-        assertEquals(expected, platformBuffer.readString(4))
+        assertEquals(expected, platformBuffer.readText(4))
     }
 
     @Test
@@ -542,7 +542,7 @@ class BufferTests {
         assertEquals(input.position(), text.length)
         assertEquals(output.position(), text.length)
         output.position(0)
-        assertEquals(output.readString(text.length), text)
+        assertEquals(output.readText(text.length), text)
     }
 
     @Test
@@ -550,9 +550,9 @@ class BufferTests {
         val string = "yolo swag lyfestyle"
         assertEquals(19, string.utf8Size())
         val platformBuffer = BufferFactory.managed().allocate(19.bytes)
-        platformBuffer.writeString(string)
+        platformBuffer.writeText(string)
         platformBuffer.resetForRead()
-        val actual = platformBuffer.readString(19)
+        val actual = platformBuffer.readText(19)
         assertEquals(string.length, actual.length)
         assertEquals(string, actual)
     }
@@ -714,7 +714,7 @@ class BufferTests {
     fun invalidCharacterInBufferThrows() {
         assertFails {
             val buffer = BufferFactory.Default.wrap(byteArrayOf(2, 126, 33, -66, -100, 4, -39, 108))
-            buffer.readString(buffer.remaining())
+            buffer.readText(buffer.remaining(), Utf8.Strict)
         }
     }
 
@@ -1215,7 +1215,7 @@ class BufferTests {
     @Test
     fun indexOfStringFound() {
         val buf = BufferFactory.managed().allocate(100.bytes)
-        buf.writeString("Hello, World!")
+        buf.writeText("Hello, World!")
         buf.resetForRead()
         assertEquals(7, buf.indexOf("World"))
     }
@@ -1223,7 +1223,7 @@ class BufferTests {
     @Test
     fun indexOfStringNotFound() {
         val buf = BufferFactory.managed().allocate(100.bytes)
-        buf.writeString("Hello, World!")
+        buf.writeText("Hello, World!")
         buf.resetForRead()
         assertEquals(-1, buf.indexOf("Goodbye"))
     }
@@ -1231,7 +1231,7 @@ class BufferTests {
     @Test
     fun indexOfStringAtStart() {
         val buf = BufferFactory.managed().allocate(100.bytes)
-        buf.writeString("Hello, World!")
+        buf.writeText("Hello, World!")
         buf.resetForRead()
         assertEquals(0, buf.indexOf("Hello"))
     }
@@ -1239,7 +1239,7 @@ class BufferTests {
     @Test
     fun indexOfStringEmpty() {
         val buf = BufferFactory.managed().allocate(100.bytes)
-        buf.writeString("Hello, World!")
+        buf.writeText("Hello, World!")
         buf.resetForRead()
         assertEquals(0, buf.indexOf(""))
     }
@@ -1247,7 +1247,7 @@ class BufferTests {
     @Test
     fun indexOfStringUnicode() {
         val buf = BufferFactory.managed().allocate(100.bytes)
-        buf.writeString("Hello, 世界!")
+        buf.writeText("Hello, 世界!")
         buf.resetForRead()
         assertEquals(7, buf.indexOf("世界"))
     }
@@ -1502,7 +1502,7 @@ class BufferTests {
     fun copyHeapToHeap() {
         val source = BufferFactory.managed().allocate(100.bytes)
         source.writeInt(0x12345678)
-        source.writeString("Hello")
+        source.writeText("Hello")
         source.resetForRead()
 
         val dest = BufferFactory.managed().allocate(100.bytes)
@@ -1510,14 +1510,14 @@ class BufferTests {
         dest.resetForRead()
 
         assertEquals(0x12345678, dest.readInt())
-        assertEquals("Hello", dest.readString(5))
+        assertEquals("Hello", dest.readText(5))
     }
 
     @Test
     fun copyDirectToDirect() {
         val source = BufferFactory.Default.allocate(100.bytes)
         source.writeInt(0x12345678)
-        source.writeString("Hello")
+        source.writeText("Hello")
         source.resetForRead()
 
         val dest = BufferFactory.Default.allocate(100.bytes)
@@ -1525,7 +1525,7 @@ class BufferTests {
         dest.resetForRead()
 
         assertEquals(0x12345678, dest.readInt())
-        assertEquals("Hello", dest.readString(5))
+        assertEquals("Hello", dest.readText(5))
     }
 
     @Test
@@ -1533,7 +1533,7 @@ class BufferTests {
         val source = BufferFactory.managed().allocate(100.bytes)
         source.writeInt(0xDEADBEEF.toInt())
         source.writeLong(0x123456789ABCDEF0L)
-        source.writeString("Test")
+        source.writeText("Test")
         source.resetForRead()
 
         val dest = BufferFactory.Default.allocate(100.bytes)
@@ -1542,7 +1542,7 @@ class BufferTests {
 
         assertEquals(0xDEADBEEF.toInt(), dest.readInt())
         assertEquals(0x123456789ABCDEF0L, dest.readLong())
-        assertEquals("Test", dest.readString(4))
+        assertEquals("Test", dest.readText(4))
     }
 
     @Test
@@ -1550,7 +1550,7 @@ class BufferTests {
         val source = BufferFactory.Default.allocate(100.bytes)
         source.writeInt(0xCAFEBABE.toInt())
         source.writeLong(0xFEDCBA9876543210UL.toLong())
-        source.writeString("Copy")
+        source.writeText("Copy")
         source.resetForRead()
 
         val dest = BufferFactory.managed().allocate(100.bytes)
@@ -1559,7 +1559,7 @@ class BufferTests {
 
         assertEquals(0xCAFEBABE.toInt(), dest.readInt())
         assertEquals(0xFEDCBA9876543210UL.toLong(), dest.readLong())
-        assertEquals("Copy", dest.readString(4))
+        assertEquals("Copy", dest.readText(4))
     }
 
     @Test
@@ -1612,11 +1612,11 @@ class BufferTests {
         val direct = BufferFactory.Default.allocate(100.bytes)
 
         heap.writeInt(0x12345678)
-        heap.writeString("Hello")
+        heap.writeText("Hello")
         heap.resetForRead()
 
         direct.writeInt(0x12345678)
-        direct.writeString("Hello")
+        direct.writeText("Hello")
         direct.resetForRead()
 
         assertTrue(heap.contentEquals(direct))
@@ -1678,11 +1678,11 @@ class BufferTests {
     @Test
     fun indexOfBufferHeapInDirect() {
         val haystack = BufferFactory.Default.allocate(100.bytes)
-        haystack.writeString("Hello, World!")
+        haystack.writeText("Hello, World!")
         haystack.resetForRead()
 
         val needle = BufferFactory.managed().allocate(10.bytes)
-        needle.writeString("World")
+        needle.writeText("World")
         needle.resetForRead()
 
         assertEquals(7, haystack.indexOf(needle))
@@ -1691,11 +1691,11 @@ class BufferTests {
     @Test
     fun indexOfBufferDirectInHeap() {
         val haystack = BufferFactory.managed().allocate(100.bytes)
-        haystack.writeString("Hello, World!")
+        haystack.writeText("Hello, World!")
         haystack.resetForRead()
 
         val needle = BufferFactory.Default.allocate(10.bytes)
-        needle.writeString("World")
+        needle.writeText("World")
         needle.resetForRead()
 
         assertEquals(7, haystack.indexOf(needle))
@@ -1708,14 +1708,14 @@ class BufferTests {
         for (i in 0 until 100) {
             haystack.writeByte(0x00)
         }
-        haystack.writeString("PATTERN_TO_FIND")
+        haystack.writeText("PATTERN_TO_FIND")
         for (i in 0 until 100) {
             haystack.writeByte(0xFF.toByte())
         }
         haystack.resetForRead()
 
         val needle = BufferFactory.managed().allocate(20.bytes)
-        needle.writeString("PATTERN_TO_FIND")
+        needle.writeText("PATTERN_TO_FIND")
         needle.resetForRead()
 
         assertEquals(100, haystack.indexOf(needle))
@@ -2211,10 +2211,10 @@ class BufferTests {
     @Test
     fun writeStringWithCharset() {
         val buffer = BufferFactory.managed().allocate(50.bytes)
-        buffer.writeString("Hello, World!")
+        buffer.writeText("Hello, World!")
         buffer.resetForRead()
 
-        assertEquals("Hello, World!", buffer.readString(13))
+        assertEquals("Hello, World!", buffer.readText(13))
     }
 
     // endregion

@@ -4,7 +4,7 @@ package com.ditchoom.buffer
  * Thrown when a read operation exceeds the buffer's available bytes.
  *
  * Thrown consistently across all platforms when a relative read (`readByte`,
- * `readInt`, `readString`, etc.) would require more bytes than
+ * `readInt`, `readText`, etc.) would require more bytes than
  * [ReadBuffer.remaining], or when the caller passes a negative length.
  *
  * On JVM/Android the actual is a subclass of `java.nio.BufferUnderflowException`,

@@ -1,14 +1,17 @@
+@file:OptIn(InternalBufferApi::class)
 @file:Suppress("MagicNumber")
 
 package com.ditchoom.buffer.benchmark
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.toNativeData
 import com.ditchoom.buffer.variableByteSizeInt
 import com.ditchoom.buffer.writeVariableByteInteger
@@ -121,7 +124,7 @@ open class ChainPrefixSendBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
         net.close()
     }
 
@@ -139,9 +142,9 @@ open class ChainPrefixSendBenchmark {
             it.writeByte(0x30)
             it.writeVariableByteInteger(n)
         }
-        chain.seal()
-        chain.forEachLink { net.write(it.byteBuffer()) }
-        chain.resetForWrite()
+        val segments = byteSegmentsOf(chain.sealHandle())
+        segments.forEachRun { net.write(it.byteBuffer()) }
+        segments.close()
     }
 
     @Benchmark
@@ -152,11 +155,11 @@ open class ChainPrefixSendBenchmark {
         prefix.writeByte(0x30)
         prefix.writeVariableByteInteger(n)
         prefix.resetForRead()
-        chain.seal()
+        val segments = byteSegmentsOf(chain.sealHandle())
         net.write(prefix.byteBuffer())
-        chain.forEachLink { net.write(it.byteBuffer()) }
+        segments.forEachRun { net.write(it.byteBuffer()) }
         pool.release(prefix)
-        chain.resetForWrite()
+        segments.close()
     }
 
     @Benchmark
@@ -167,13 +170,13 @@ open class ChainPrefixSendBenchmark {
         prefix.writeByte(0x30)
         prefix.writeVariableByteInteger(n)
         prefix.resetForRead()
-        chain.seal()
+        val segments = byteSegmentsOf(chain.sealHandle())
         pair[0] = prefix.byteBuffer()
-        chain.forEachLink { pair[1] = it.byteBuffer() }
+        segments.forEachRun { pair[1] = it.byteBuffer() }
         @Suppress("UNCHECKED_CAST")
         net.writeGathered(pair as Array<ByteBuffer>, 2)
         pool.release(prefix)
-        chain.resetForWrite()
+        segments.close()
     }
 
     @Benchmark
@@ -265,17 +268,17 @@ open class ChainLinkThresholdBenchmark {
     @TearDown
     fun tearDown() {
         chain.release()
-        pool.clear()
+        pool.trim()
         net.close()
     }
 
     private fun send(): Int {
-        chain.seal()
+        val segments = byteSegmentsOf(chain.sealHandle())
         var n = 0
-        chain.forEachLink { views[n++] = it.byteBuffer() }
+        segments.forEachRun { views[n++] = it.byteBuffer() }
         @Suppress("UNCHECKED_CAST")
         net.writeGathered(views as Array<ByteBuffer>, n)
-        chain.release()
+        segments.close()
         return n
     }
 

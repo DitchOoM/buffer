@@ -310,7 +310,7 @@ class BufferSliceByteOrderBehaviorTests {
             // Wrapper-transparency check: the returned slice IS a TrackedSlice.
             assertTrue(slice is TrackedSlice, "PooledBuffer.slice() returns TrackedSlice")
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -328,7 +328,7 @@ class BufferSliceByteOrderBehaviorTests {
             assertNotEquals(parentOrder, slice.byteOrder, "override disagrees with parent")
             assertTrue(slice is TrackedSlice, "still a TrackedSlice")
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -345,7 +345,7 @@ class BufferSliceByteOrderBehaviorTests {
             assertEquals(ByteOrder.LITTLE_ENDIAN, secondSlice.byteOrder, "slice-of-slice LE override")
             assertTrue(secondSlice is TrackedSlice, "slice-of-TrackedSlice still TrackedSlice")
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -364,7 +364,7 @@ class BufferSliceByteOrderBehaviorTests {
             assertEquals(0xBA.toByte(), pooled[2], "pool slice write must propagate to pooled[2]")
             assertEquals(0xBE.toByte(), pooled[3], "pool slice write must propagate to pooled[3]")
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -385,7 +385,7 @@ class BufferSliceByteOrderBehaviorTests {
             assertEquals(0x12345678, beSlice.readInt(), "BE slice reads BE")
             assertEquals(0x78563412, leSlice.readInt(), "LE slice reads LE")
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 }

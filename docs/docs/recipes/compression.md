@@ -31,7 +31,7 @@ val compressed = compressAsync(data, CompressionAlgorithm.Gzip)
 
 // Decompress
 val decompressed = decompressAsync(compressed, CompressionAlgorithm.Gzip)
-val text = decompressed.readString(decompressed.remaining())
+val text = decompressed.readText(decompressed.remaining())
 ```
 
 ### Round-Trip Example
@@ -40,7 +40,7 @@ val text = decompressed.readString(decompressed.remaining())
 suspend fun roundTrip(input: String): String {
     val compressed = compressAsync(input.toReadBuffer())
     val decompressed = decompressAsync(compressed)
-    return decompressed.readString(decompressed.remaining())
+    return decompressed.readText(decompressed.remaining())
 }
 ```
 
@@ -242,9 +242,9 @@ suspend fun fetchAndDecompress(url: String): String {
 
     return if (contentEncoding == "gzip") {
         val decompressed = decompressAsync(body, CompressionAlgorithm.Gzip)
-        decompressed.readString(decompressed.remaining())
+        decompressed.readText(decompressed.remaining())
     } else {
-        body.readString(body.remaining())
+        body.readText(body.remaining())
     }
 }
 ```

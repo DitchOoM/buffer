@@ -1,11 +1,15 @@
 package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.pool.ByteSegments
+import com.ditchoom.buffer.stream.SegmentSink
 import com.ditchoom.buffer.stream.StreamProcessorBuilder
-import com.ditchoom.buffer.stream.SuspendingStreamProcessor
-import com.ditchoom.buffer.stream.TransformSpec
+import com.ditchoom.buffer.stream.StreamTransform
+import com.ditchoom.buffer.stream.SuspendingSegmentSink
+import com.ditchoom.buffer.stream.append
 
 /**
  * Adds decompression to the StreamProcessor pipeline.
@@ -18,6 +22,7 @@ import com.ditchoom.buffer.stream.TransformSpec
  *
  * processor.append(compressedChunk1)
  * processor.append(compressedChunk2)
+ * processor.finish()
  * val data = processor.readBuffer(processor.available())
  * ```
  *
@@ -27,45 +32,44 @@ import com.ditchoom.buffer.stream.TransformSpec
 fun StreamProcessorBuilder.decompress(
     algorithm: CompressionAlgorithm = CompressionAlgorithm.Gzip,
     bufferFactory: BufferFactory = pool,
-): StreamProcessorBuilder = addTransform(DecompressionSpec(algorithm, bufferFactory))
+): StreamProcessorBuilder = transform(StreamTransform.decompression(algorithm, bufferFactory))
 
 /**
- * TransformSpec implementation for decompression.
+ * The transform that decompresses what is appended: each run is decompressed where it lies (nothing is copied before
+ * the decompressor) and the plain bytes go on to the next stage. Compose it: `StreamTransform.observing { crc(it) } then
+ * StreamTransform.decompression(Gzip)` checks the compressed bytes, then decompresses them.
+ *
+ * ```kotlin
+ * val stream = StreamProcessor.create(pool, transform = StreamTransform.decompression(CompressionAlgorithm.Gzip))
+ * stream.append(compressedChunk)      // a ReadBuffer
+ * stream.append(compressedSegments)   // owned ByteSegments
+ * stream.finish()                     // flushes the decompressor's tail; it throws when the stream is incomplete
+ * val data = stream.readBuffer(stream.available())
+ * stream.release()
+ * ```
  */
-internal class DecompressionSpec(
+fun StreamTransform.Companion.decompression(
+    algorithm: CompressionAlgorithm = CompressionAlgorithm.Gzip,
+    bufferFactory: BufferFactory = BufferFactory.Default,
+): StreamTransform = DecompressionTransform(algorithm, bufferFactory)
+
+private class DecompressionTransform(
     private val algorithm: CompressionAlgorithm,
     private val bufferFactory: BufferFactory,
-) : TransformSpec {
-    override fun wrapSync(inner: StreamProcessor) = DecompressingStreamProcessor(inner, algorithm, bufferFactory)
+) : StreamTransform {
+    override fun applyTo(downstream: SegmentSink): SegmentSink = DecompressingSink(downstream, algorithm, bufferFactory)
 
-    override fun wrapSuspending(inner: SuspendingStreamProcessor): SuspendingStreamProcessor =
-        SuspendingDecompressingStreamProcessor(inner, algorithm, bufferFactory)
+    override fun applyTo(downstream: SuspendingSegmentSink): SuspendingSegmentSink =
+        SuspendingDecompressingSink(downstream, algorithm, bufferFactory)
 }
 
-/**
- * StreamProcessor wrapper that decompresses data as it's appended.
- *
- * Usage:
- * ```kotlin
- * processor.append(compressedChunk1)
- * processor.append(compressedChunk2)
- * processor.finish()  // Signal no more data, flush buffers
- * val data = processor.readBuffer(processor.available())
- * processor.release()
- * ```
- *
- * Or use [appendLast] for the final chunk which auto-finishes:
- * ```kotlin
- * processor.append(compressedChunk1)
- * processor.appendLast(compressedChunk2)  // Appends and finishes
- * val data = processor.readBuffer(processor.available())
- * ```
- */
-internal class DecompressingStreamProcessor(
-    private val inner: StreamProcessor,
+/** The stage of [DecompressionTransform]: decompresses each run of what is appended, and gives the run back. */
+@OptIn(InternalBufferApi::class)
+private class DecompressingSink(
+    private val downstream: SegmentSink,
     algorithm: CompressionAlgorithm,
     bufferFactory: BufferFactory,
-) : StreamProcessor by inner {
+) : SegmentSink {
     private val decompressor =
         StreamingDecompressor.create(
             algorithm = algorithm,
@@ -73,56 +77,41 @@ internal class DecompressingStreamProcessor(
         )
     private var finished = false
 
-    override fun append(chunk: ReadBuffer) {
-        require(!finished) { "Cannot append after finish()" }
-        decompressor.decompress(chunk) { decompressedChunk ->
-            inner.append(decompressedChunk)
-        }
-    }
+    // Made once: a lambda built per append would be allocated whenever the JIT does not inline it away.
+    private val emit: (ReadBuffer) -> Unit = { decompressedChunk -> downstream.append(decompressedChunk) }
 
-    /**
-     * Appends the final chunk of compressed data and finishes decompression.
-     * After this call, all decompressed data is available for reading.
-     */
-    fun appendLast(chunk: ReadBuffer) {
-        append(chunk)
-        finish()
+    override fun append(segments: ByteSegments) {
+        require(!finished) { "Cannot append after finish()" }
+        val owned = segments.giveAway()
+        try {
+            owned.forEachRun { run -> decompressor.decompress(run, emit) }
+        } finally {
+            owned.close()
+        }
     }
 
     override fun finish() {
         if (!finished) {
-            decompressor.finish { decompressedChunk ->
-                inner.append(decompressedChunk)
-            }
+            decompressor.finish(emit)
             finished = true
         }
+        downstream.finish()
     }
 
     override fun release() {
         if (!finished) finish()
         decompressor.close()
-        inner.release()
+        downstream.release()
     }
 }
 
-/**
- * Suspending StreamProcessor wrapper that decompresses data as it's appended.
- * Works on all platforms including browser JavaScript.
- *
- * Usage:
- * ```kotlin
- * processor.append(compressedChunk1)
- * processor.append(compressedChunk2)
- * processor.finish()  // Signal no more data, flush buffers
- * val data = processor.readBuffer(processor.available())
- * processor.release()
- * ```
- */
-internal class SuspendingDecompressingStreamProcessor(
-    private val inner: SuspendingStreamProcessor,
+/** The suspending stage of [DecompressionTransform]; works on every platform, including browser JavaScript. */
+@OptIn(InternalBufferApi::class)
+private class SuspendingDecompressingSink(
+    private val downstream: SuspendingSegmentSink,
     algorithm: CompressionAlgorithm,
     bufferFactory: BufferFactory,
-) : SuspendingStreamProcessor {
+) : SuspendingSegmentSink {
     private val decompressor =
         SuspendingStreamingDecompressor.create(
             algorithm = algorithm,
@@ -130,68 +119,32 @@ internal class SuspendingDecompressingStreamProcessor(
         )
     private var finished = false
 
-    override suspend fun append(chunk: ReadBuffer) {
+    override suspend fun append(segments: ByteSegments) {
         require(!finished) { "Cannot append after finish()" }
-        val decompressedChunks = decompressor.decompress(chunk)
-        for (decompressed in decompressedChunks) {
-            inner.append(decompressed)
+        val owned = segments.giveAway()
+        try {
+            owned.forEachRun { run ->
+                for (decompressed in decompressor.decompress(run)) {
+                    downstream.append(decompressed)
+                }
+            }
+        } finally {
+            owned.close()
         }
-    }
-
-    /**
-     * Appends the final chunk of compressed data and finishes decompression.
-     * After this call, all decompressed data is available for reading.
-     */
-    suspend fun appendLast(chunk: ReadBuffer) {
-        append(chunk)
-        finish()
     }
 
     override suspend fun finish() {
         if (!finished) {
-            val finalChunks = decompressor.finish()
-            for (chunk in finalChunks) {
-                inner.append(chunk)
+            for (chunk in decompressor.finish()) {
+                downstream.append(chunk)
             }
             finished = true
         }
+        downstream.finish()
     }
-
-    override fun available(): Int = inner.available()
-
-    override suspend fun peekByte(offset: Int): Byte = inner.peekByte(offset)
-
-    override suspend fun peekShort(offset: Int): Short = inner.peekShort(offset)
-
-    override suspend fun peekInt(offset: Int): Int = inner.peekInt(offset)
-
-    override suspend fun peekLong(offset: Int): Long = inner.peekLong(offset)
-
-    override suspend fun peekMismatch(pattern: ReadBuffer): Int = inner.peekMismatch(pattern)
-
-    override suspend fun peekMatches(pattern: ReadBuffer): Boolean = inner.peekMatches(pattern)
-
-    override suspend fun readByte(): Byte = inner.readByte()
-
-    override suspend fun readUnsignedByte(): Int = inner.readUnsignedByte()
-
-    override suspend fun readShort(): Short = inner.readShort()
-
-    override suspend fun readInt(): Int = inner.readInt()
-
-    override suspend fun readLong(): Long = inner.readLong()
-
-    override suspend fun readBuffer(size: Int): ReadBuffer = inner.readBuffer(size)
-
-    override suspend fun <T> readBufferScoped(
-        size: Int,
-        block: ReadBuffer.() -> T,
-    ): T = inner.readBufferScoped(size, block)
-
-    override suspend fun skip(count: Int) = inner.skip(count)
 
     override fun release() {
         decompressor.close()
-        inner.release()
+        downstream.release()
     }
 }

@@ -21,7 +21,7 @@ class HexCodecTest {
 
     private fun textBuffer(text: String): PlatformBuffer {
         val b = BufferFactory.Default.allocate(maxOf(text.length, 1).bytes)
-        b.writeString(text)
+        b.writeText(text)
         b.resetForRead()
         return b
     }
@@ -34,7 +34,7 @@ class HexCodecTest {
         val dest = BufferFactory.Default.allocate(12.bytes)
         src.encodeHexInto(dest)
         dest.resetForRead()
-        assertEquals("000ff0ff12ab", dest.readString(12))
+        assertEquals("000ff0ff12ab", dest.readText(12))
     }
 
     @Test
@@ -43,7 +43,7 @@ class HexCodecTest {
         val dest = BufferFactory.Default.allocate(8.bytes)
         src.encodeHexInto(dest, upperCase = true)
         dest.resetForRead()
-        assertEquals("DEADBEEF", dest.readString(8))
+        assertEquals("DEADBEEF", dest.readText(8))
     }
 
     @Test
@@ -60,7 +60,7 @@ class HexCodecTest {
         val dest = BufferFactory.Default.allocate(4.bytes)
         src.encodeHexInto(dest, offset = 1, length = 2)
         dest.resetForRead()
-        assertEquals("3456", dest.readString(4))
+        assertEquals("3456", dest.readText(4))
         assertEquals(0, src.position())
     }
 
@@ -72,7 +72,7 @@ class HexCodecTest {
         val dest = BufferFactory.Default.allocate(8.bytes, ByteOrder.LITTLE_ENDIAN)
         src.encodeHexInto(dest)
         dest.resetForRead()
-        assertEquals("deadbeef", dest.readString(8))
+        assertEquals("deadbeef", dest.readText(8))
     }
 
     @Test
@@ -142,7 +142,7 @@ class HexCodecTest {
             for (destOrder in ByteOrder.entries) {
                 for (n in 0..40) {
                     val src = BufferFactory.Default.allocate(maxOf(n * 2, 1).bytes, srcOrder)
-                    src.writeString((0 until n).joinToString("") { (it * 37 and 0xFF).toString(16).padStart(2, '0') })
+                    src.writeText((0 until n).joinToString("") { (it * 37 and 0xFF).toString(16).padStart(2, '0') })
                     src.resetForRead()
                     val dest = BufferFactory.Default.allocate(maxOf(n, 1).bytes, destOrder)
                     src.decodeHexInto(dest)
@@ -237,11 +237,11 @@ class HexCodecTest {
             val dest = pool.acquire(4.bytes)
             src.encodeHexInto(dest)
             dest.resetForRead()
-            assertEquals("abcd", dest.readString(4))
+            assertEquals("abcd", dest.readText(4))
 
             pool.release(src)
             pool.release(dest)
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -249,7 +249,7 @@ class HexCodecTest {
     fun decodesThroughPooledBufferWrappers() {
         BufferPool().let { pool ->
             val src = pool.acquire(4.bytes)
-            src.writeString("00ff")
+            src.writeText("00ff")
             src.resetForRead()
 
             val dest = pool.acquire(2.bytes)
@@ -260,7 +260,7 @@ class HexCodecTest {
 
             pool.release(src)
             pool.release(dest)
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -276,7 +276,7 @@ class HexCodecTest {
         viaBuffer.resetForRead()
 
         assertEquals(
-            viaBuffer.readString(bytes.size * 2),
+            viaBuffer.readText(bytes.size * 2),
             bytesBuffer(bytes).toHexString(),
             "the String form must agree with the buffer-to-buffer primitive",
         )

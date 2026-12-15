@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 class Crc32Test {
     private fun bufferOf(text: String): PlatformBuffer {
         val buffer = BufferFactory.Default.allocate(maxOf(1, text.length).bytes)
-        if (text.isNotEmpty()) buffer.writeString(text)
+        if (text.isNotEmpty()) buffer.writeText(text)
         buffer.resetForRead()
         buffer.setLimit(text.length)
         return buffer
@@ -43,10 +43,10 @@ class Crc32Test {
         // 13 bytes exercises one bulk word + a 5-byte tail.
         val text = "123456789ABCD"
         val be = BufferFactory.Default.allocate(text.length.bytes, ByteOrder.BIG_ENDIAN)
-        be.writeString(text)
+        be.writeText(text)
         be.resetForRead()
         val le = BufferFactory.Default.allocate(text.length.bytes, ByteOrder.LITTLE_ENDIAN)
-        le.writeString(text)
+        le.writeText(text)
         le.resetForRead()
         assertEquals(be.crc32(), le.crc32())
     }

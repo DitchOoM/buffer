@@ -32,6 +32,7 @@ internal class FileKeyStorage(
     private val dir: Path =
         (location?.let { Path.of(it) } ?: defaultRoot().resolve(name)).also(::ensureDir)
 
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     override suspend fun put(
         alias: String,
         pkcs8: ReadBuffer,
@@ -46,7 +47,8 @@ internal class FileKeyStorage(
             // Atomic-ish replace so a concurrent read never sees a half-written file.
             Files.move(tmp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         } catch (e: IOException) {
-            runCatching { Files.deleteIfExists(tmp) }
+            // Best-effort cleanup of the temp file: the StorageFailure below is the error that matters.
+            val _ = runCatching { Files.deleteIfExists(tmp) }
             throw KeyStoreException.StorageFailure(retryable = true)
         }
     }

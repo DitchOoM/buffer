@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -32,7 +33,7 @@ public object IntPrefixedStringCodec : Codec<IntPrefixedString>, FrameDetector {
       throw FrameTooLargeException(declaredBytes = namePrefix.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
     val nameLength = namePrefix.toInt()
-    val name = buffer.readText(nameLength, Utf8.Strict)
+    val name = buffer.readText(nameLength, context.textPolicy())
     return IntPrefixedString(name = name)
   }
 
@@ -44,7 +45,7 @@ public object IntPrefixedStringCodec : Codec<IntPrefixedString>, FrameDetector {
     val nameSizePosition = buffer.position()
     repeat(4) { buffer.writeUByte(0u) }
     val nameBodyStart = buffer.position()
-    buffer.writeText(value.name, Utf8.Strict)
+    buffer.writeText(value.name, context.textPolicy())
     val nameEndPosition = buffer.position()
     val nameByteCount = nameEndPosition - nameBodyStart
     buffer.position(nameSizePosition)

@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -15,8 +16,8 @@ import com.ditchoom.buffer.codec.annotations.ProtocolMessage
 import com.ditchoom.buffer.codec.annotations.UseCodec
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 
 /**
  * Issue #293 vector — a deferred payload sized by a **sibling length
@@ -116,7 +117,7 @@ object ShortReadPayloadCodec : Codec<TextPayload> {
         context: DecodeContext,
     ): TextPayload {
         val short = (buffer.remaining() - 1).coerceAtLeast(0)
-        return TextPayload(buffer.readString(short))
+        return TextPayload(buffer.readText(short, Utf8.Strict))
     }
 
     override fun encode(
@@ -124,7 +125,7 @@ object ShortReadPayloadCodec : Codec<TextPayload> {
         value: TextPayload,
         context: EncodeContext,
     ) {
-        buffer.writeString(value.text)
+        buffer.writeText(value.text)
     }
 
     override fun wireSize(

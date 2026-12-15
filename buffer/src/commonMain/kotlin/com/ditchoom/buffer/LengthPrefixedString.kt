@@ -9,7 +9,7 @@ fun WriteBuffer.writeLengthPrefixedUtf8String(string: String): WriteBuffer {
     val sizePosition = position()
     position(sizePosition + UShort.SIZE_BYTES)
     val startStringPosition = position()
-    writeString(string)
+    writeText(string)
     val stringLength = position() - startStringPosition
     require(stringLength <= UShort.MAX_VALUE.toInt()) {
         "String UTF-8 byte length $stringLength exceeds maximum length-prefixed size of ${UShort.MAX_VALUE}"
@@ -25,6 +25,6 @@ fun WriteBuffer.writeLengthPrefixedUtf8String(string: String): WriteBuffer {
  */
 fun ReadBuffer.readLengthPrefixedUtf8String(): Pair<Int, String> {
     val length = readUShort().toInt()
-    val decoded = readString(length)
+    val decoded = readText(length)
     return Pair(length, decoded)
 }

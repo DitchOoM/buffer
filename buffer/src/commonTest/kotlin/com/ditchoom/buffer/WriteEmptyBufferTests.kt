@@ -68,7 +68,7 @@ class WriteEmptyBufferTests {
         combined.resetForRead()
         assertEquals(20, combined.remaining())
         assertEquals(1, combined.readByte())
-        pool.clear()
+        pool.trim()
     }
 
     /** Same test with Default (native) factory to ensure cross-platform consistency. */
@@ -87,7 +87,7 @@ class WriteEmptyBufferTests {
         combined.resetForRead()
         assertEquals(20, combined.remaining())
         assertEquals(1, combined.readByte())
-        pool.clear()
+        pool.trim()
     }
 
     /** Same test with deterministic factory. */
@@ -108,7 +108,7 @@ class WriteEmptyBufferTests {
         combined.resetForRead()
         assertEquals(20, combined.remaining())
         assertEquals(1, combined.readByte())
-        pool.clear()
+        pool.trim()
     }
 
     /** Write an empty default-allocated buffer (not EMPTY_BUFFER singleton) into each factory type. */

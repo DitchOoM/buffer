@@ -15,8 +15,9 @@ import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.utf8Size
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUShort
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -96,7 +97,7 @@ class SmpFrameCodecTest {
             assertEquals(0, stream.available(), "frame consumed exactly")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -127,7 +128,7 @@ class SmpFrameCodecTest {
             assertEquals(0, stream.available())
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -162,7 +163,7 @@ class SmpFrameCodecTest {
     fun underReadingPayloadCodecIsRejected() {
         val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeUShort(4u)
-        buf.writeString("abcd")
+        buf.writeText("abcd")
         buf.resetForRead()
         val failure =
             assertFailsWith<DecodeException> {
@@ -212,7 +213,7 @@ class SmpFrameCodecTest {
             assertEquals(0, stream.available(), "frame consumed exactly")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -230,7 +231,7 @@ class SmpFrameCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), codec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -262,7 +263,7 @@ class SmpFrameCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), detector.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -299,7 +300,7 @@ class SmpFrameCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, SmpGenericFrameCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -392,7 +393,7 @@ class SmpFrameCodecTest {
     fun completeRejectsAnUnderReadingPayloadCodec() {
         val buf = BufferFactory.Default.allocate(32.bytes)
         buf.writeUShort(4u)
-        buf.writeString("abcd")
+        buf.writeText("abcd")
         buf.resetForRead()
         val partial = ShortReadFrameCodec.partial(buf, DecodeContext.Empty)
         val failure = assertFailsWith<DecodeException> { partial.complete() }
@@ -435,7 +436,7 @@ class SmpFrameCodecTest {
             assertEquals(original, decoded)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

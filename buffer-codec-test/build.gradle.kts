@@ -58,18 +58,14 @@ kotlin {
         // CI: register the same Apple / Linux target list that downstream
         // consumers (the modules that depend on it) declare.
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64()
             iosArm64()
             iosSimulatorArm64()
             iosX64()
-            watchosArm64()
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             linuxX64 {
@@ -82,7 +78,7 @@ kotlin {
     } else {
         if (HostManager.hostIsMac) {
             val osArch = System.getProperty("os.arch")
-            if (osArch == "aarch64") macosArm64() else macosX64()
+            if (osArch == "aarch64") macosArm64()
         } else if (HostManager.hostIsLinux) {
             linuxX64 {
                 compilations.create("benchmark") {
@@ -231,6 +227,8 @@ val jvmTestNoEscapeAnalysis by tasks.registering(Test::class) {
     filter { includeTestsMatching("com.ditchoom.buffer.codec.test.alloc.FrameSizeAllocationTest") }
 }
 tasks.named<Test>("jvmTest") { finalizedBy(jvmTestNoEscapeAnalysis) }
+// check waits for the lane itself, so a gate that passes only where C2 scalar-replaced a box cannot go green.
+tasks.named("check") { dependsOn(jvmTestNoEscapeAnalysis) }
 
 // JVM tests use JFR allocation tracking (see SimpleHeaderAllocationTest) to
 // enforce Locked Decision row 16: zero `[B` allocations attributable to the

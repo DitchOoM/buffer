@@ -58,7 +58,7 @@ Without these headers, falls back to regular `ArrayBuffer`.
 ```kotlin
 // Works with Node.js Buffer
 val buffer = BufferFactory.Default.allocate(1024.bytes)
-buffer.writeString("Hello from Kotlin/JS!")
+buffer.writeText("Hello from Kotlin/JS!")
 ```
 
 ### Browser
@@ -135,7 +135,7 @@ webSocket.onmessage = { event ->
 // Send via WebSocket
 val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(messageId)
-buffer.writeString(payload)
+buffer.writeText(payload)
 buffer.resetForRead()
 webSocket.send(buffer.toNativeData().arrayBuffer)
 ```

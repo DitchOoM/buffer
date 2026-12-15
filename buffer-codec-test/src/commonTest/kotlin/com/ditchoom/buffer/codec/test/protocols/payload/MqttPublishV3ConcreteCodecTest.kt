@@ -154,7 +154,7 @@ class MqttPublishV3ConcreteCodecTest {
             assertNotAFrameDetector(MqttPublishV3ConcreteCodec)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

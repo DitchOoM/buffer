@@ -15,7 +15,7 @@ import com.ditchoom.buffer.WriteBuffer
  *
  * This replaces an earlier emit that staged the body into a **fixed 64-byte** buffer:
  * once the encoded section exceeded 64 bytes the scratch overflowed and — on platforms
- * whose `writeString`/`write` silently truncated instead of throwing — produced a
+ * whose `writeText`/`write` silently truncated instead of throwing — produced a
  * structurally-valid frame carrying truncated data (the truncated count is what got
  * length-prefixed, so nothing downstream could detect the corruption).
  */

@@ -11,6 +11,7 @@ import com.ditchoom.buffer.codec.test.PeekOutcome
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -114,7 +115,7 @@ class FlvTagHeaderCodecTest {
             assertEquals(PeekOutcome.Complete(frameSize), FlvTagHeaderCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }

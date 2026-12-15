@@ -6,6 +6,7 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ChainTextSink
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.TextSinks
@@ -19,6 +20,13 @@ import com.ditchoom.buffer.reverseBytes
 import kotlin.jvm.JvmInline
 
 /**
+ * The `compactBelow` for a value that will be held: a queue of encoded messages awaiting an ack. Up to this many bytes
+ * a value is copied once, at seal, into a buffer of its own size, so holding it costs its size and not a pool run.
+ * A value that is sent at once is not compacted (the copy would be pure cost): the default `compactBelow` is zero.
+ */
+val HELD_COMPACT_BELOW: ByteCount = 4.KiB
+
+/**
  * A [WriteBuffer] over fixed-size links acquired from [pool], for a value whose size is not known
  * until it has been encoded.
  *
@@ -29,19 +37,28 @@ import kotlin.jvm.JvmInline
  *   [settle] writes the real one flush against the body. At the front of a link the gap becomes
  *   headroom; inside a link the bytes after it are moved back to close it (up to
  *   [gapCloseLimit] bytes, otherwise the link is split). Prefixes nest, innermost settled first.
- * - [seal] ends the value: [ChainSeal.Fits], after which [forEachLink] lends each contiguous run
- *   for a gather write and [copyTo] coalesces for a transport without one; or
- *   [ChainSeal.TooLarge] when more than [maxBytes] were written (the excess is counted, not kept).
- * - [release] returns every link to [pool] exactly once and makes the chain writable again.
+ * - [seal] ends the value: [ChainSeal.Fits] carries the links as a [ByteSegments] the caller owns (the chain is then
+ *   empty and writable again), or [ChainSeal.TooLarge] when more than [maxBytes] were written (the excess is counted,
+ *   not kept, and the chain is empty again).
+ * - [release] abandons an unsealed value: every link goes back to [pool] exactly once and the chain is writable again.
  *
- * One owner, one writer. Links lent by [forEachLink] are valid only during the call.
+ * [pool] defaults to [BufferPool.io], so sealed bytes sit in memory every transport can hand to the OS.
+ *
+ * One owner, one writer.
  */
+
 @OptIn(InternalBufferApi::class)
 @Suppress("TooManyFunctions", "LargeClass") // the member count is WriteBuffer's, not a design choice
 class ChainedWriteBuffer(
-    private val pool: BufferPool,
+    private val pool: BufferPool = BufferPool.io,
     override val byteOrder: ByteOrder = ByteOrder.BIG_ENDIAN,
     val maxBytes: ByteCount = Int.MAX_VALUE.bytes,
+    /**
+     * A value of at most this many bytes that sits in pool runs at least twice its size is copied once, at [seal], into
+     * one buffer of exactly its size and the runs go back at once, so a held small value costs about its own size and not
+     * a whole run (see [HELD_COMPACT_BELOW]). The default, zero, keeps every value in its runs.
+     */
+    private val compactBelow: ByteCount = ByteCount.ZERO,
 ) : WriteBuffer {
     init {
         // The text extensions reach a chain only through this, so a program that never builds one never links it.
@@ -52,6 +69,8 @@ class ChainedWriteBuffer(
     private val maxBytesInt = maxBytes.toIntClamped()
 
     // Links in order: pooled chunks this chain owns, or slices of borrowed buffers ([linkBorrowed]).
+    private val pooledKind = RunKind.Pooled(pool)
+
     private val links = ArrayList<ReadBuffer>()
 
     // Which links are borrowed slices; every other link is a raw chunk this chain owns and returns.
@@ -105,9 +124,7 @@ class ChainedWriteBuffer(
     private var segStart = IntArray(INITIAL_SEGMENTS)
     private var segEnd = IntArray(INITIAL_SEGMENTS)
 
-    @PublishedApi
-    internal var segments: Int = 0
-        private set
+    private var segments: Int = 0
 
     // Bytes in every segment before the tail.
     private var closedBytes = 0
@@ -120,8 +137,6 @@ class ChainedWriteBuffer(
     private var slotOffset = IntArray(INITIAL_SLOTS)
     private var depth = 0
 
-    private var runEnd = 0
-
     /** Largest move [settle] makes to close a gap inside a link; above it the link is split. */
     internal var gapCloseLimit = DEFAULT_GAP_CLOSE_LIMIT
 
@@ -130,14 +145,14 @@ class ChainedWriteBuffer(
         when (phase) {
             Phase.Patching -> patchAt + pos
             Phase.Prefix -> pos - prefixStart
-            Phase.Writing, Phase.Sealed -> valueEnd()
+            Phase.Writing -> valueEnd()
         }
 
     // The tail's write index, wherever the cursor is lent.
     private fun tailPos(): Int =
         when (phase) {
             Phase.Patching, Phase.Prefix -> savedTailPos
-            Phase.Writing, Phase.Sealed -> pos
+            Phase.Writing -> pos
         }
 
     private fun valueEnd(): Int = if (segments == 0) 0 else closedBytes + tailPos() - segStart[segments - 1]
@@ -147,10 +162,9 @@ class ChainedWriteBuffer(
      * overwrite and may not pass the end. Seeking to the end resumes appending. Past the end is a
      * [com.ditchoom.buffer.BufferOverflowException]; a negative position an [IllegalArgumentException].
      */
-    @Suppress("ThrowsCount") // sealed, negative, past the end: three distinct refusals
+    @Suppress("ThrowsCount") // mid-prefix, negative, past the end: three distinct refusals
     override fun position(newPosition: Int) {
         when (phase) {
-            Phase.Sealed -> throw ChainStateException.SealedChain()
             Phase.Prefix -> throw ChainStateException.NotAtEnd(valueEnd(), valueEnd())
             Phase.Writing, Phase.Patching -> Unit
         }
@@ -194,33 +208,91 @@ class ChainedWriteBuffer(
         if (limit != maxBytesInt) throw UnsupportedOperationException("the chain's bound is fixed at construction")
     }
 
-    /** Ends the value. Writes are refused until [release] or [resetForWrite]. */
+    /**
+     * Ends the value. [ChainSeal.Fits]: the runs move into the returned [ByteSegments] and the chain is empty and
+     * writable again. [ChainSeal.TooLarge]: nothing is kept, and the chain is empty and writable again.
+     */
     fun seal(): ChainSeal {
-        endValue()
-        val written = position()
-        return if (written > maxBytesInt) {
-            ChainSeal.TooLarge(written, maxBytesInt)
+        val handle = sealHandle()
+        return if (handle >= 0L) {
+            ChainSeal.Fits(ByteSegments(handle))
         } else {
-            ChainSeal.Fits(written, linkCount())
+            ChainSeal.TooLarge(-handle.toInt(), maxBytesInt)
         }
     }
 
     /**
-     * [seal] without a result object, for a caller that must not allocate: afterwards [position] is the bytes written
-     * (past [maxBytes] means too large, and the excess was counted, not kept) and [runCount] the contiguous runs.
+     * [seal] without a result object, for a caller that must not allocate: the handle of the [ByteSegments] (never
+     * negative), or, when more than [maxBytes] were written, the negative of the bytes written (the excess was counted,
+     * not kept, and every link is back in the pool). Either way the chain is empty and writable again.
      */
-    fun endValue() {
+    @InternalBufferApi
+    fun sealHandle(): Long {
         if (depth != 0) throw ChainStateException.PrefixOpen(depth)
         if (phase == Phase.Patching) position(patchEnd)
-        if (phase == Phase.Writing) {
-            phase = Phase.Sealed
-            if (segments > 0) segEnd[segments - 1] = pos
-            end = pos // every further write reaches advance(), which refuses it
+        val written = position()
+        if (written > maxBytesInt) {
+            release()
+            return -written.toLong()
         }
+        if (segments > 0) segEnd[segments - 1] = pos
+        val slot = SegmentTable.beginSlot()
+        if (shouldCompact(written) && compactInto(slot, written)) {
+            release()
+            return SegmentTable.handleOf(slot)
+        }
+        for (i in links.indices) {
+            val link = links[i]
+            if (borrowed[i]) {
+                slot.link(link, DropReference)
+            } else {
+                (link as PlatformBuffer).setLimit(link.capacity)
+                slot.link(link, pooledKind)
+            }
+        }
+        var k = nextNonEmpty(0)
+        while (k < segments) {
+            val runEnd = runEndFrom(k)
+            slot.run(slot.linkObjs[segLink[k]]!!, segStart[k], segEnd[runEnd - 1])
+            k = nextNonEmpty(runEnd)
+        }
+        links.clear() // the runs have moved: the chain no longer holds them
+        clearState()
+        return SegmentTable.handleOf(slot)
     }
 
-    /** How many contiguous runs [forEachLink] lends once the value is ended. */
-    fun runCount(): Int = linkCount()
+    // Worth a copy when the value is small, every run is this chain's own, and the pool has a class that is a good deal
+    // smaller than the runs the value sits in.
+    private fun shouldCompact(written: Int): Boolean {
+        if (written == 0 || written > compactBelow.toIntClamped() || pool !is IoBufferPool) return false
+        var capacity = 0L
+        for (i in links.indices) {
+            if (borrowed[i]) return false
+            capacity += (links[i] as PlatformBuffer).capacity
+        }
+        return capacity >= 2L * written
+    }
+
+    // Copies the value's runs, in order, into one run of the smallest class that holds it, and makes that the handle's
+    // only link. False (nothing changed) when the pool has no class that large.
+    private fun compactInto(
+        slot: SegSlot,
+        written: Int,
+    ): Boolean {
+        val copy = (pool as IoBufferPool).takeSmall(written) ?: return false
+        var k = nextNonEmpty(0)
+        while (k < segments) {
+            val link = links[segLink[k]] as PlatformBuffer
+            link.setLimit(link.capacity)
+            link.position(segStart[k])
+            link.setLimit(segEnd[k])
+            copy.write(link)
+            k = nextNonEmpty(k + 1)
+        }
+        copy.setLimit(copy.capacity) // a link is held whole; the run is its first [written] bytes
+        slot.run(slot.addLink(copy, pooledKind), 0, written)
+        return true
+    }
 
     /** Empties the chain, keeping its first link for the next value and returning the rest. */
     override fun resetForWrite() {
@@ -341,7 +413,7 @@ class ChainedWriteBuffer(
     internal fun linkBorrowed(buffer: ReadBuffer) {
         val length = buffer.remaining()
         if (length == 0) return
-        if (phase != Phase.Writing) throw ChainStateException.SealedChain()
+        refuseUnlessWriting()
         if (segments == 0) advance()
         if (position() + length > maxBytesInt || discardLink >= 0) {
             closedBytes += length // counted, not kept: the value is already too large
@@ -359,12 +431,11 @@ class ChainedWriteBuffer(
         openSegment(currentLink, resumeAt)
     }
 
-    @Suppress("ThrowsCount") // sealed, out of range, borrowed: three distinct refusals
+    @Suppress("ThrowsCount") // out of range, borrowed, mid-prefix: three distinct refusals
     override fun set(
         index: Int,
         byte: Byte,
     ): WriteBuffer {
-        if (phase == Phase.Sealed) throw ChainStateException.SealedChain()
         if (phase == Phase.Patching) flushStage()
         setWritten(index, byte)
         return this
@@ -514,13 +585,12 @@ class ChainedWriteBuffer(
         end = tail.capacity
     }
 
-    @Suppress("ThrowsCount") // patching, settling, sealed: three distinct refusals
+    @Suppress("ThrowsCount") // patching, settling: two distinct refusals
     private fun refuseUnlessWriting() {
         when (phase) {
             Phase.Writing -> Unit
             Phase.Patching -> throw ChainStateException.NotAtEnd(patchAt + pos, patchEnd)
             Phase.Prefix -> throw ChainStateException.NotAtEnd(valueEnd(), valueEnd())
-            Phase.Sealed -> throw ChainStateException.SealedChain()
         }
     }
 
@@ -606,62 +676,9 @@ class ChainedWriteBuffer(
         }
     }
 
-    // ===== Hand-out =====
-
-    private fun linkCount(): Int {
-        if (segments == 0) return 0
-        var count = 0
-        var k = nextNonEmpty(0)
-        while (k < segments) {
-            count++
-            k = nextNonEmpty(runEndFrom(k))
-        }
-        return count
-    }
-
-    /**
-     * Lends each contiguous run of a sealed chain to [action], in order, for a gather write. The
-     * view is valid only during the call.
-     */
-    inline fun forEachLink(action: (ReadBuffer) -> Unit) {
-        var k = beginHandOut()
-        while (k < segments) {
-            action(runView(k))
-            k = nextRun()
-        }
-    }
-
-    /** Copies a sealed chain's bytes into [destination]: the coalescing path for a transport with no gather write. */
-    fun copyTo(destination: WriteBuffer) {
-        forEachLink { destination.write(it) }
-    }
-
-    @PublishedApi
-    internal fun beginHandOut(): Int {
-        when (phase) {
-            Phase.Writing, Phase.Patching, Phase.Prefix -> throw ChainStateException.NotSealed()
-            Phase.Sealed ->
-                if (position() > maxBytesInt) throw ChainStateException.SealedTooLarge(position(), maxBytesInt)
-        }
-        return nextNonEmpty(0)
-    }
-
-    @PublishedApi
-    internal fun runView(k: Int): ReadBuffer {
-        runEnd = runEndFrom(k)
-        val link = links[segLink[k]]
-        link.setLimit(if (borrowed[segLink[k]]) segEnd[runEnd - 1] else (link as PlatformBuffer).capacity)
-        link.position(segStart[k])
-        link.setLimit(segEnd[runEnd - 1])
-        return link
-    }
-
-    @PublishedApi
-    internal fun nextRun(): Int = nextNonEmpty(runEnd)
-
     // ===== Internals =====
 
-    private enum class Phase { Writing, Patching, Prefix, Sealed }
+    private enum class Phase { Writing, Patching, Prefix }
 
     // Array: the link's backing array. Address: its native memory, a byte per Unsafe store.
     // Generic: the link's own indexed set. Staged: as Generic, but text goes through textStage.
@@ -695,7 +712,6 @@ class ChainedWriteBuffer(
 
     private fun advance() {
         when (phase) {
-            Phase.Sealed -> throw ChainStateException.SealedChain()
             Phase.Patching -> {
                 flushStage() // the stage is full: its bytes go to their place, and it takes the next ones
                 return
@@ -715,10 +731,26 @@ class ChainedWriteBuffer(
             openSegment(discardLink, 0)
             return
         }
-        val chunk = pool.acquireLink(MIN_LINK_BYTES)
+        val chunk =
+            (if (links.isEmpty() && firstLinkBytes > 0) (pool as? IoBufferPool)?.takeSmall(firstLinkBytes) else null)
+                ?: pool.acquireLink(MIN_LINK_BYTES)
         addLink(chunk, isBorrowed = false)
         useChunk(chunk, links.size - 1, 0)
         openSegment(links.size - 1, 0)
+    }
+
+    // The size the next value is expected to have, for its first link; cleared when the value ends.
+    private var firstLinkBytes = 0
+
+    /**
+     * Says the next value is expected to be [bytes] long (a codec's exact or maximum size). On `BufferPool.io` the first
+     * link is then the smallest small-class run that holds it (256 B to 16 KiB), so a held value of that size pins
+     * about its own size and not a 64 KiB run, with no copy. A value that turns out longer simply continues in full runs.
+     * The hint is for one value: sealing or releasing the chain clears it.
+     */
+    @InternalBufferApi
+    fun expectBytes(bytes: Int) {
+        firstLinkBytes = bytes
     }
 
     // Makes [chunk] (link [index]) the tail and points the cursor at [at] in it.
@@ -834,6 +866,7 @@ class ChainedWriteBuffer(
         segments = 0
         closedBytes = 0
         depth = 0
+        firstLinkBytes = 0
     }
 
     /**
@@ -1056,10 +1089,9 @@ private inline fun encodeUtf8(
 
 /** The outcome of [ChainedWriteBuffer.seal]. */
 sealed interface ChainSeal {
-    /** [byteCount] bytes in [linkCount] contiguous runs, ready to hand out. */
+    /** The value, as [segments] the caller owns: close it, or give it away. */
     class Fits(
-        val byteCount: Int,
-        val linkCount: Int,
+        val segments: ByteSegments,
     ) : ChainSeal
 
     /** [needed] bytes were written against a bound of [max]; nothing past the bound was kept. */
@@ -1107,23 +1139,11 @@ sealed class ChainStateException(
         val written: Int,
     ) : ChainStateException("prefix declared $declared byte(s), wrote $written")
 
-    /** A write after [ChainedWriteBuffer.seal]; release or reset the chain first. */
-    class SealedChain : ChainStateException("chain is sealed")
-
     /** A prefix was reserved or settled at [position] while seeked back from the [end]. */
     class NotAtEnd(
         val position: Int,
         val end: Int,
     ) : ChainStateException("at $position, not at the end $end")
-
-    /** Links were requested before [ChainedWriteBuffer.seal]. */
-    class NotSealed : ChainStateException("chain is not sealed")
-
-    /** Links were requested from a chain that sealed [ChainSeal.TooLarge]. */
-    class SealedTooLarge(
-        val needed: Int,
-        val max: Int,
-    ) : ChainStateException("chain needed $needed byte(s) against a bound of $max")
 }
 
 /** The chain's end of [TextSinks]: lenient UTF-8 written straight into the chain's own links. */

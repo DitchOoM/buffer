@@ -9,10 +9,10 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
-import com.ditchoom.buffer.codec.encodeToChain
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.codec.encodeToSegments
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -45,12 +45,12 @@ class KotlinxCodecTest {
     private fun bufferOf(text: String): PlatformBuffer {
         val size = text.encodeToByteArray().size
         val buffer = BufferFactory.Default.allocate(size.bytes)
-        buffer.writeString(text)
+        buffer.writeText(text)
         buffer.resetForRead()
         return buffer
     }
 
-    private fun textOf(buffer: PlatformBuffer): String = buffer.readString(buffer.remaining())
+    private fun textOf(buffer: PlatformBuffer): String = buffer.readText(buffer.remaining())
 
     @Test
     fun roundTripsAndWritesTheJsonTheFormatWrites() {
@@ -63,7 +63,7 @@ class KotlinxCodecTest {
     @Test
     fun encodeWritesIntoTheCallersBufferAtItsPosition() {
         val buffer = BufferFactory.Default.allocate(256.bytes)
-        buffer.writeString("HDR:")
+        buffer.writeText("HDR:")
         strict.encode(buffer, small, EncodeContext.Empty)
         buffer.resetForRead()
         assertEquals("HDR:" + Json.encodeToString(Order.serializer(), small), textOf(buffer))
@@ -83,10 +83,20 @@ class KotlinxCodecTest {
     fun theChainFormHoldsTheSameBytes() {
         val big = Order(1, "x".repeat(30_000), List(100) { "tag-$it" })
         val flat = strict.encodeToPlatformBuffer(big)
-        strict.encodeToChain(big).use { chain ->
-            assertEquals(flat.remaining(), chain.byteCount)
-            assertEquals(chain.byteCount, chain.buffers().sumOf { it.remaining() })
-            assertEquals(big, strict.decode(chain.toPlatformBuffer(), DecodeContext.Empty))
+        val segments = strict.encodeToSegments(big)
+        try {
+            assertEquals(flat.remaining().toLong(), segments.size.inWholeBytes)
+            var runBytes = 0L
+            val joined = BufferFactory.Default.allocate(flat.remaining().bytes)
+            segments.forEachRun {
+                runBytes += it.remaining()
+                joined.write(it)
+            }
+            assertEquals(segments.size.inWholeBytes, runBytes)
+            joined.resetForRead()
+            assertEquals(big, strict.decode(joined, DecodeContext.Empty))
+        } finally {
+            segments.close()
         }
     }
 

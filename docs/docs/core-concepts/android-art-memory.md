@@ -116,7 +116,7 @@ now has a built-in recovery path for the miss case, added in
 [buffer#266](https://github.com/DitchOoM/buffer/pull/266): when the seed factory's `allocate()`
 throws `OutOfMemoryError`, the pool
 
-1. drains its own cached buffers via `clear()` — freeing memory the pool itself was pinning, and
+1. drains its own cached buffers via `trim()` — freeing memory the pool itself was pinning, and
 2. on **JVM/Android**, additionally hints `System.gc()` before retrying. ART exposes no direct
    cleaner hook, so simply dropping the reference during `clear()` frees nothing by itself — a GC
    cycle has to actually run for the (now unreachable) `DirectByteBuffer`s to be collected.

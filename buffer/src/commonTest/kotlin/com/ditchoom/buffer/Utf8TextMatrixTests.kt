@@ -159,7 +159,7 @@ class Utf8TextMatrixTests {
     @Test
     fun sizesMatchTheReferenceLength() =
         forEveryCell { name, _, text, expected ->
-            assertEquals(expected.size, text.utf8Size(), "$name: lenient size")
+            assertEquals(expected.size, Utf8.Lenient.size(text), "$name: lenient size")
             if (firstUnpaired(text) < 0) {
                 assertEquals(expected.size, Utf8.Strict.size(text), "$name: strict size")
                 assertEquals(TextOutcome.Bytes(expected.size), Utf8.Checked.size(text), "$name: checked size")

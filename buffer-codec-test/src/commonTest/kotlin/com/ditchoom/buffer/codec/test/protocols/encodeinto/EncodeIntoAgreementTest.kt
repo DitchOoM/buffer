@@ -43,6 +43,7 @@ import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cTinyHeader
 import com.ditchoom.buffer.copyToByteArray
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.readBytes
 import com.ditchoom.buffer.writeText
@@ -174,9 +175,13 @@ class EncodeIntoAgreementTest {
         val chain = ChainedWriteBuffer(pool)
         try {
             write(chain)
-            chain.seal()
+            val sealed = (chain.seal() as ChainSeal.Fits).segments
             val out = heap.allocate(expected.size.bytes)
-            chain.copyTo(out)
+            try {
+                sealed.forEachRun { out.write(it) }
+            } finally {
+                sealed.close()
+            }
             out.resetForRead()
             assertContentEquals(expected, out.bytes(), "$label: chained destination")
         } finally {

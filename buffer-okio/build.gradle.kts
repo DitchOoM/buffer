@@ -76,18 +76,14 @@ kotlin {
     }
     if (isRunningOnGithub) {
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64()
             iosArm64()
             iosSimulatorArm64()
             iosX64()
-            watchosArm64()
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             linuxX64()
@@ -102,8 +98,6 @@ kotlin {
                         associateWith(this@macosArm64.compilations.getByName("main"))
                     }
                 }
-            } else {
-                macosX64()
             }
         } else if (HostManager.hostIsLinux) {
             linuxX64 {

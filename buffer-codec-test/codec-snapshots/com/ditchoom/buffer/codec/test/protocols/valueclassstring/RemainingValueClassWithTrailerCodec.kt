@@ -9,6 +9,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUInt
 import com.ditchoom.buffer.writeText
@@ -22,7 +23,7 @@ public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWit
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): RemainingValueClassWithTrailer {
     val kind = buffer.readByte()
-    val id = SessionId(buffer.readText(buffer.remaining() - 4, Utf8.Strict))
+    val id = SessionId(buffer.readText(buffer.remaining() - 4, context.textPolicy()))
     val crc = buffer.readUInt()
     return RemainingValueClassWithTrailer(kind = kind, id = id, crc = crc)
   }
@@ -33,7 +34,7 @@ public object RemainingValueClassWithTrailerCodec : Codec<RemainingValueClassWit
     context: EncodeContext,
   ) {
     buffer.writeByte(value.kind)
-    buffer.writeText(value.id.value, Utf8.Strict)
+    buffer.writeText(value.id.value, context.textPolicy())
     buffer.writeUInt(value.crc)
   }
 

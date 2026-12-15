@@ -5,6 +5,7 @@ import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.AutoFillingSuspendingStreamProcessor
 import com.ditchoom.buffer.stream.EndOfStreamException
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -73,7 +74,7 @@ class AutoFillingSuspendingStreamProcessorTest {
                 val processor = buildAutoFilling(pool, chunks)
                 try {
                     val buf = processor.readBuffer(data.size)
-                    assertEquals("Hello, AutoFill!", buf.readString(buf.remaining()))
+                    assertEquals("Hello, AutoFill!", buf.readText(buf.remaining()))
                 } finally {
                     processor.release()
                 }

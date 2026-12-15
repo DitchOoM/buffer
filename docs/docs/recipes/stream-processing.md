@@ -192,7 +192,7 @@ class HttpChunkedParser(private val pool: BufferPool) {
 
                 val line = processor.readBuffer(i)
                 processor.skip(2)  // Skip CRLF
-                return line.readString(i)
+                return line.readText(i)
             }
         }
         return null
@@ -221,6 +221,14 @@ processor.finish()  // Signal no more input
 // Read decompressed data
 val data = processor.readBuffer(processor.available())
 processor.release()
+```
+
+A transform is a `StreamTransform`: it is applied by the processor to what is appended, composes with `then`, and never wraps the processor. There is one ingress, `append(ByteSegments)`; a `ReadBuffer` chunk is appended with the `append(chunk)` extension (`import com.ditchoom.buffer.stream.append`), which wraps it without allocating, so a transform sees every byte whichever way it comes in:
+
+```kotlin
+val look = StreamTransform.observing { run -> checksum.update(run) }   // your own running checksum
+val unzip = StreamTransform.decompression(CompressionAlgorithm.Gzip)
+val processor = StreamProcessor.create(pool, transform = look then unzip)
 ```
 
 See [Compression](/recipes/compression#streamprocessor-integration) for full details.

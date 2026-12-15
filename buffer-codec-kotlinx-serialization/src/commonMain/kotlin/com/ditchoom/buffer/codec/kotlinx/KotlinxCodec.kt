@@ -64,11 +64,11 @@ import kotlinx.serialization.serializer
  *   document is never held contiguously on the heap; only the decoded value grows with the payload.
  *
  * Measured on the JVM (`KotlinxCodecAllocationTest`), heap bytes per call: encoding allocates about
- * 380 B for a 56 B document and 440 B for a 65 KB one, where `encodeToString` plus `writeString`
+ * 380 B for a 56 B document and 440 B for a 65 KB one, where `encodeToString` plus `writeText`
  * allocates the whole document again (about 65 KB); through `encodeToPlatformBuffer` they are about
  * 730 B and 790 B, the pooled links and the exact copy being native memory. Decoding allocates the
  * decoded value plus about 150 B of bridge for a small document, and for a 65 KB one about 65 KB
- * less than `readString` plus `decodeFromString`.
+ * less than `readText` plus `decodeFromString`.
  *
  * ## Contract
  *
@@ -78,7 +78,7 @@ import kotlinx.serialization.serializer
  *   contract is synchronous, so a body arriving in pieces is assembled by the caller first.
  * - The size is an open-ended [com.ditchoom.buffer.codec.WireSize]: [com.ditchoom.buffer.codec.encodeToPlatformBuffer]
  *   encodes once into pooled links and copies once into a buffer of exactly the document's size;
- *   [com.ditchoom.buffer.codec.encodeToChain] hands the links over without that copy.
+ *   [com.ditchoom.buffer.codec.encodeToSegments] hands the runs over without that copy.
  * - A malformed document, a value the format cannot represent or a serializer's own rejection is
  *   reported as [KotlinxDecodeException] / [KotlinxEncodeException], never as the library's
  *   exception.

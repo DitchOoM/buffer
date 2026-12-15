@@ -1,15 +1,15 @@
 package com.ditchoom.buffer
 
+import com.ditchoom.buffer.MalformedTextException
 import java.lang.management.ManagementFactory
 import java.nio.ByteBuffer
-import java.nio.charset.MalformedInputException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * `writeText` and `writeString(UTF-8)` allocate nothing in steady state, on heap, default and
+ * `writeText` and `writeText(UTF-8)` allocate nothing in steady state, on heap, default and
  * address-less direct buffers, in every script. Every path but the native one used to wrap the text
  * in a `CharBuffer` (56 B) on every call.
  */
@@ -69,8 +69,8 @@ class WriteTextAllocationTest {
                     val bytes = steadyStateBytes(text, allocate, case) { writeText(text, policy) }
                     if (bytes != 0L) failures += "$bytes B/call [$case]"
                 }
-                val case = "$label/$kind/writeString"
-                val bytes = steadyStateBytes(text, allocate, case) { writeString(text) }
+                val case = "$label/$kind/writeText"
+                val bytes = steadyStateBytes(text, allocate, case) { writeText(text) }
                 if (bytes != 0L) failures += "$bytes B/call [$case]"
             }
         }
@@ -127,7 +127,7 @@ class WriteTextAllocationTest {
     @Test
     fun addresslessDirectWritesTheSameBytesAsTheHeap() {
         // Lone surrogates anywhere (last included: Android's encoder once dropped a trailing one's
-        // U+FFFD), pairs, every UTF-8 length; Lenient substitutes, writeString and Strict refuse
+        // U+FFFD), pairs, every UTF-8 length; Lenient substitutes, Strict refuses
         // without moving the position.
         val cases = listOf("a", "é", "中", "😀", "\uD800", "x\uDBFF", "\uDC00\uD800", "a\uD800b", "😀é中a")
         for (text in cases) {
@@ -144,10 +144,10 @@ class WriteTextAllocationTest {
             val strict = AddresslessDirectBuffer(ByteBuffer.allocateDirect(expected.size + 2))
             strict.writeByte(7)
             if (Utf8TextEncoder.firstMalformedIndex(text) >= 0) {
-                assertFailsWith<MalformedInputException> { strict.writeString(text) }
+                assertFailsWith<MalformedTextException.UnpairedSurrogate> { strict.writeText(text, Utf8.Strict) }
                 assertEquals(1, strict.position(), "a refused write moved the position")
             } else {
-                strict.writeString(text)
+                strict.writeText(text, Utf8.Strict)
                 strict.resetForRead()
                 strict.readByte()
                 assertContentEquals(expected, strict.readByteArray(expected.size), "strict bytes of $codes")
@@ -159,7 +159,7 @@ class WriteTextAllocationTest {
     fun addresslessDirectOverflowThrowsBeforeWritingPastTheLimit() {
         val buffer = AddresslessDirectBuffer(ByteBuffer.allocateDirect(4))
         buffer.writeByte(7)
-        assertFailsWith<BufferOverflowException> { buffer.writeString("abcd") }
+        assertFailsWith<BufferOverflowException> { buffer.writeText("abcd") }
         assertFailsWith<BufferOverflowException> { buffer.writeText("ab中", Utf8.Lenient) }
         assertEquals(1, buffer.position())
     }
@@ -170,6 +170,7 @@ class WriteTextAllocationTest {
     ) : WriteBuffer by inner
 
     @Test
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     fun aPlainWrapperWritesTextWithoutAllocating() {
         val failures = mutableListOf<String>()
         val texts = texts.flatMap { (script, unit) -> listOf(1, 12, 400).map { "$script x$it" to unit.repeat(it) } }
@@ -178,21 +179,21 @@ class WriteTextAllocationTest {
                 val expected = text.encodeToByteArray()
                 val inner = allocate(expected.size)
                 val wrapper = PlainWrapper(inner)
-                for (case in listOf("writeString", "Strict", "Lenient")) {
+                for (case in listOf("writeText", "Strict", "Lenient")) {
                     val write = {
                         inner.position(0)
                         when (case) {
-                            "writeString" -> wrapper.writeString(text)
+                            "writeText" -> wrapper.writeText(text)
                             "Strict" -> wrapper.writeText(text, Utf8.Strict)
                             else -> wrapper.writeText(text, Utf8.Lenient)
                         }
                     }
-                    write()
+                    val _ = write()
                     inner.resetForRead()
                     assertContentEquals(expected, inner.readByteArray(expected.size), "$label/$kind/$case")
                     inner.resetForWrite()
-                    repeat(20_000) { write() }
-                    val bytes = bytesPerCall { write() }
+                    repeat(20_000) { val _ = write() }
+                    val bytes = bytesPerCall { val _ = write() }
                     if (bytes != 0L) failures += "$bytes B/call [$label/$kind/$case through a plain wrapper]"
                 }
             }

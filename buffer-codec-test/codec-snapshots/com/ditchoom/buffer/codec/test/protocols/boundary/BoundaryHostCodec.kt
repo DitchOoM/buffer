@@ -10,6 +10,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.swapBytes
 import com.ditchoom.buffer.writeText
@@ -26,7 +27,7 @@ public object BoundaryHostCodec : BoundedCodec<BoundaryHost> {
     val hostPrefixRaw = buffer.readShort()
     val hostPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) hostPrefixRaw else swapBytes(hostPrefixRaw)).toUShort().toUInt()
     val hostLength = hostPrefix.toInt()
-    val host = buffer.readText(hostLength, Utf8.Strict)
+    val host = buffer.readText(hostLength, context.textPolicy())
     val disp = BoundaryDispCodec.decode(buffer, context)
     return BoundaryHost(host = host, disp = disp)
   }
@@ -39,7 +40,7 @@ public object BoundaryHostCodec : BoundedCodec<BoundaryHost> {
     val hostSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val hostBodyStart = buffer.position()
-    buffer.writeText(value.host, Utf8.Strict)
+    buffer.writeText(value.host, context.textPolicy())
     val hostEndPosition = buffer.position()
     val hostByteCount = hostEndPosition - hostBodyStart
     if (hostByteCount > 65_535) {

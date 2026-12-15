@@ -16,6 +16,7 @@ import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.RegionPastLimitException
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUShort
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -59,7 +60,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetect
     val notePrefixRaw = buffer.readShort()
     val notePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefixRaw else swapBytes(notePrefixRaw)).toUShort().toUInt()
     val noteLength = notePrefix.toInt()
-    val note = buffer.readText(noteLength, Utf8.Strict)
+    val note = buffer.readText(noteLength, context.textPolicy())
     return SmpFrameWithTrailer(payloadLength = payloadLength, payload = payload, checksum = checksum, note = note)
   }
 
@@ -74,7 +75,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetect
     val noteSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val noteBodyStart = buffer.position()
-    buffer.writeText(value.note, Utf8.Strict)
+    buffer.writeText(value.note, context.textPolicy())
     val noteEndPosition = buffer.position()
     val noteByteCount = noteEndPosition - noteBodyStart
     if (noteByteCount > 65_535) {
@@ -126,7 +127,7 @@ public object SmpFrameWithTrailerCodec : Codec<SmpFrameWithTrailer>, FrameDetect
     val notePrefixRaw = buffer.readShort()
     val notePrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) notePrefixRaw else swapBytes(notePrefixRaw)).toUShort().toUInt()
     val noteLength = notePrefix.toInt()
-    val note = buffer.readText(noteLength, Utf8.Strict)
+    val note = buffer.readText(noteLength, context.textPolicy())
     return Partial(payloadLength = payloadLength, checksum = checksum, note = note, payloadStart = __payloadStart, payloadEnd = __payloadEnd, buffer = buffer, context = context)
   }
 

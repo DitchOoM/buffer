@@ -14,6 +14,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalSerializationApi::class)
 class KxProtoAllocProbe {
     @Test
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     fun probe() {
         val mx = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
         val o = bcOrder(1, Text.ASCII)
@@ -25,12 +26,12 @@ class KxProtoAllocProbe {
                 "noLists" to o.copy(items = emptyList(), tags = emptyList()).toFull().toByteArray(),
             )
         for ((name, bytes) in variants) {
-            repeat(20_000) { ProtoBuf.decodeFromByteArray(KpOrder.serializer(), bytes) }
+            repeat(20_000) { val _ = ProtoBuf.decodeFromByteArray(KpOrder.serializer(), bytes) }
             val t = Thread.currentThread().id
             val before = mx.getThreadAllocatedBytes(t)
             val n = 20_000
             val t0 = System.nanoTime()
-            repeat(n) { ProtoBuf.decodeFromByteArray(KpOrder.serializer(), bytes) }
+            repeat(n) { val _ = ProtoBuf.decodeFromByteArray(KpOrder.serializer(), bytes) }
             val ns = (System.nanoTime() - t0) / n
             println("kx-probe $name: ${(mx.getThreadAllocatedBytes(t) - before) / n} B/msg, $ns ns/msg, ${bytes.size} B")
         }

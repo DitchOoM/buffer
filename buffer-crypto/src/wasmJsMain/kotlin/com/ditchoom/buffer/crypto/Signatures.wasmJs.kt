@@ -12,18 +12,21 @@ import kotlin.js.Promise
  * Awaits a [Promise] from a suspend function using only stdlib coroutine intrinsics — the crypto
  * module deliberately does not depend on kotlinx-coroutines, so we bridge `then` ourselves.
  */
+@Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
 private suspend fun <T : JsAny?> Promise<T>.awaitResult(): T =
     suspendCoroutine { cont ->
-        then(
-            onFulfilled = { value ->
-                cont.resume(value)
-                null
-            },
-            onRejected = { error ->
-                cont.resumeWithException(JsException(error))
-                null
-            },
-        )
+        // The derived promise is not needed: the continuation is resumed from the callbacks.
+        val _ =
+            then(
+                onFulfilled = { value ->
+                    cont.resume(value)
+                    null
+                },
+                onRejected = { error ->
+                    cont.resumeWithException(JsException(error))
+                    null
+                },
+            )
     }
 
 private class JsException(

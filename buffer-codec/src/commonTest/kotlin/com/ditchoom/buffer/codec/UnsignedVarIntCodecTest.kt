@@ -7,6 +7,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -75,7 +76,7 @@ class UnsignedVarIntCodecTest {
                 assertEquals(PeekedInteger.of(value.toLong()), UnsignedVarIntCodec.peekInteger(stream, 0))
             } finally {
                 stream.release()
-                pool.clear()
+                pool.trim()
             }
         }
     }
@@ -114,7 +115,7 @@ class UnsignedVarIntCodecTest {
             assertFailsWith<DecodeException> { UnsignedVarIntCodec.frameSize(stream) }
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -11,6 +11,7 @@ import com.ditchoom.buffer.codec.test.PeekOutcome
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -119,7 +120,7 @@ class RiffChunkHeaderCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -142,7 +143,7 @@ class RiffChunkHeaderCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, RiffChunkHeaderCodec.peekOutcome(stream, baseOffset = 5))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

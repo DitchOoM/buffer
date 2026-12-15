@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -30,7 +31,7 @@ public object MqttTopicFilterCodec : BoundedCodec<MqttTopicFilter>, FrameDetecto
     val filterPrefixRaw = buffer.readShort()
     val filterPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) filterPrefixRaw else swapBytes(filterPrefixRaw)).toUShort().toUInt()
     val filterLength = filterPrefix.toInt()
-    val filter = buffer.readText(filterLength, Utf8.Strict)
+    val filter = buffer.readText(filterLength, context.textPolicy())
     val qos = buffer.readUByte()
     return MqttTopicFilter(filter = filter, qos = qos)
   }
@@ -43,7 +44,7 @@ public object MqttTopicFilterCodec : BoundedCodec<MqttTopicFilter>, FrameDetecto
     val filterSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val filterBodyStart = buffer.position()
-    buffer.writeText(value.filter, Utf8.Strict)
+    buffer.writeText(value.filter, context.textPolicy())
     val filterEndPosition = buffer.position()
     val filterByteCount = filterEndPosition - filterBodyStart
     if (filterByteCount > 65_535) {

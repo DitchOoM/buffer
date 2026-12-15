@@ -91,7 +91,7 @@ class HeapLenientSubstitutionTest {
     @Test
     fun utf8Size_equals_what_the_heap_path_writes() {
         for (text in listOf(hi, lo, "a$hi", "😀$lo", "a${hi}b", "ping", "😀", "日本語")) {
-            assertEquals(text.utf8Size(), bytesWritten(text), "utf8Size disagrees with the heap write")
+            assertEquals(Utf8.Lenient.size(text), bytesWritten(text), "utf8Size disagrees with the heap write")
         }
     }
 

@@ -98,18 +98,14 @@ kotlin {
     if (isRunningOnGithub) {
         // CI: register targets based on host OS (must match :buffer module)
         if (HostManager.hostIsMac) {
-            macosX64()
             macosArm64()
             iosArm64()
             iosSimulatorArm64()
             iosX64()
-            watchosArm64()
             watchosDeviceArm64()
             watchosSimulatorArm64()
-            watchosX64()
             tvosArm64()
             tvosSimulatorArm64()
-            tvosX64()
         }
         if (HostManager.hostIsLinux) {
             linuxX64()
@@ -120,8 +116,6 @@ kotlin {
             val osArch = System.getProperty("os.arch")
             if (osArch == "aarch64") {
                 macosArm64()
-            } else {
-                macosX64()
             }
         } else if (HostManager.hostIsLinux) {
             linuxX64()
@@ -181,6 +175,9 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.lincheck)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.startup.runtime)
         }
 
         // AGP 9 no longer auto-provides the default instrumentation runner;
@@ -324,7 +321,9 @@ tasks.register<Test>("lincheckTest") {
 }
 
 tasks.withType<Test>().configureEach {
-    jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED", "-ea")
+    // No --add-opens for java.nio: the pool must work for a consumer who passes no JVM flag, and jvmTest (the JDK 8 classes)
+    // and the Android unit tests are where that shows.
+    jvmArgs("-ea")
     if (name == "jvmTest" || name == "lincheckTest") jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
     // Extra test-JVM flags, e.g. -PbufferTestJvmArgs=-XX:TieredStopAtLevel=1 (as in :buffer).
     providers.gradleProperty("bufferTestJvmArgs").orNull?.let { jvmArgs(it.split(' ')) }

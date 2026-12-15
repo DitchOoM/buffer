@@ -9,12 +9,14 @@ import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryDataCodec
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
+import com.ditchoom.buffer.readText
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * Full-frame round-trip vectors from RFC 6455 §5.7 ("Examples"), plus a few extras for
@@ -297,7 +299,7 @@ class WsFrameDispatchCodecTest {
      * if the payload contains malformed UTF-8. With `<P : Payload>` the codec layer
      * itself is payload-shape-agnostic; UTF-8 validation lives in the consumer's
      * `Codec<TextPayload>`. `TextPayloadCodec` calls
-     * `buffer.readString(remaining)` which throws on malformed input —
+     * `buffer.readText(remaining)` which throws on malformed input —
      * so a `WsFrameCodec(TextPayloadCodec)` decode of an invalid-UTF-8 Text payload
      * propagates that failure. Decoding the same wire bytes through
      * `WsFrameCodec(BinaryDataCodec)` would succeed (raw bytes are always legal);
@@ -310,8 +312,17 @@ class WsFrameDispatchCodecTest {
         val wire = byteArrayOf(0x81.toByte(), 0x01, 0x80.toByte())
         val buf = BufferFactory.Default.wrap(wire)
         buf.setLimit(wire.size)
-        assertFails("malformed UTF-8 in Text payload must reject") {
-            codec.decode(buf, DecodeContext.Empty)
+        // An unexplained pass here once went red on one run and green on the next; when it does again, the failure carries what the
+        // decode saw and returned rather than only that it did not throw.
+        val decoded = runCatching { codec.decode(buf, DecodeContext.Empty) }
+        decoded.onSuccess { frame ->
+            fail(
+                "malformed UTF-8 in Text payload must reject, but decode returned $frame; buffer ${buf::class.simpleName} " +
+                    "position=${buf.position()} limit=${buf.limit()} wire=${wire.joinToString(
+                        " ",
+                    ) { (it.toInt() and 0xFF).toString(16) }} " +
+                    "readText(1) strict now: ${runCatching { BufferFactory.Default.wrap(byteArrayOf(0x80.toByte())).readText(1) }}",
+            )
         }
     }
 

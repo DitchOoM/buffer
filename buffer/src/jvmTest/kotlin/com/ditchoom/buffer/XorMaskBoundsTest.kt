@@ -25,6 +25,7 @@ class XorMaskBoundsTest {
     }
 
     @Test
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     fun freedDeterministicBufferNeverReachesFreedMemory() {
         val source = BufferFactory.deterministic().allocate(64.bytes)
         val destination = BufferFactory.deterministic().allocate(64.bytes)
@@ -37,7 +38,7 @@ class XorMaskBoundsTest {
         destination.freeNativeMemory()
         // A freed buffer either throws or has nothing left to touch; reaching freed memory through the
         // cached address would crash the JVM here instead.
-        runCatching { destination.xorMask(0x11223344) }
-        runCatching { destination.xorMaskCopy(source, 0x11223344) }
+        val _ = runCatching { destination.xorMask(0x11223344) }
+        val _ = runCatching { destination.xorMaskCopy(source, 0x11223344) }
     }
 }

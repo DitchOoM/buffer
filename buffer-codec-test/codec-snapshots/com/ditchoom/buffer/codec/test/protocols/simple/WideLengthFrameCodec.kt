@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec.test.protocols.simple
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -13,6 +12,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -33,7 +33,7 @@ public object WideLengthFrameCodec : Codec<WideLengthFrame>, FrameDetector {
     if (length > Int.MAX_VALUE.toUInt()) {
       throw FrameTooLargeException(declaredBytes = length.toLong(), maxBytes = (Int.MAX_VALUE).bytes)
     }
-    val payload = buffer.readText(length.toInt(), Utf8.Strict)
+    val payload = buffer.readText(length.toInt(), context.textPolicy())
     return WideLengthFrame(length = length, flags = flags, payload = payload)
   }
 
@@ -45,7 +45,7 @@ public object WideLengthFrameCodec : Codec<WideLengthFrame>, FrameDetector {
     val lengthRaw = value.length.toInt()
     buffer.writeInt(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) lengthRaw else swapBytes(lengthRaw))
     buffer.writeUByte(value.flags)
-    buffer.writeText(value.payload, Utf8.Strict)
+    buffer.writeText(value.payload, context.textPolicy())
   }
 
   override fun sizeHint(`value`: WideLengthFrame, context: EncodeContext): Int = 5 + value.payload.length

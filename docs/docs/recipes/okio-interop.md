@@ -55,7 +55,7 @@ sink.writeUtf8("Hello, Okio!")
 sink.flush()
 
 buffer.resetForRead()
-val text = buffer.readString(buffer.remaining())
+val text = buffer.readText(buffer.remaining())
 ```
 
 ### Snapshot a buffer as an Okio `Buffer` or `ByteString`

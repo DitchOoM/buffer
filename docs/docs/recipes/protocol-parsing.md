@@ -133,7 +133,7 @@ fun readLine(): String? {
 
             val lineBuffer = processor.readBuffer(i)
             processor.skip(2)  // Skip CRLF
-            return lineBuffer.readString(i)
+            return lineBuffer.readText(i)
         }
     }
     return null  // No complete line yet
@@ -170,7 +170,7 @@ val text = bytes.decodeToString()
 
 // DO: Read directly as string
 val text = processor.readBuffer(length).let { buf ->
-    buf.readString(length)
+    buf.readText(length)
 }
 
 // DON'T: Assemble multi-byte values one byte at a time

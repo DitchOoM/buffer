@@ -198,9 +198,9 @@ class WrapNativeAddressTest {
         val wrapped = tryWrap(original) ?: return
 
         val testString = "Hello, wrapNativeAddress!"
-        wrapped.writeString(testString)
+        wrapped.writeText(testString)
         wrapped.resetForRead()
-        assertEquals(testString, wrapped.readString(testString.encodeToByteArray().size))
+        assertEquals(testString, wrapped.readText(testString.encodeToByteArray().size))
     }
 
     // ========== Multiple wraps of same memory ==========

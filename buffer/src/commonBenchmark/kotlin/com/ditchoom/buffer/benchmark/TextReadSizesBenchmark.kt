@@ -6,9 +6,8 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
 import com.ditchoom.buffer.readText
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -21,7 +20,7 @@ import kotlinx.benchmark.State
 
 /**
  * UTF-8 decode at the sizes a protocol header, a frame and a page are, for ASCII and for non-ASCII text:
- * `readText(Lenient)`, `readString(UTF8)` and the streaming decoder over one buffer.
+ * `readText(Lenient)`, `readText(UTF8)` and the streaming decoder over one buffer.
  *
  *   ./gradlew :buffer:macosArm64BenchmarkTextSizesBenchmark
  */
@@ -61,7 +60,7 @@ open class TextReadSizesBenchmark {
                 sb.toString()
             }
         source = BufferFactory.Default.allocate((size + 8).bytes)
-        source.writeString(text)
+        source.writeText(text)
         length = source.position()
         source.resetForRead()
         decoder = StreamingStringDecoder()
@@ -76,7 +75,7 @@ open class TextReadSizesBenchmark {
     @Benchmark
     fun readStringUtf8(): String {
         source.position(0)
-        return source.readString(length)
+        return source.readText(length)
     }
 
     @Benchmark

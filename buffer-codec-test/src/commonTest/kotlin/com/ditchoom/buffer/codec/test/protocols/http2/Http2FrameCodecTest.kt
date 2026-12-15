@@ -17,6 +17,7 @@ import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.readULong
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.writeBytes
 import com.ditchoom.buffer.writeULong
 import kotlin.test.Test
@@ -418,7 +419,7 @@ class Http2FrameCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, binaryDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -458,7 +459,7 @@ class Http2FrameCodecTest {
             assertEquals(PeekOutcome.Complete(totalBytes), binaryDispatcher().peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

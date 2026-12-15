@@ -87,7 +87,7 @@ a moved type do not change except where noted, so most call sites only need a ne
 |---|---|---|---|
 | `BufferPool`, `ThreadingMode`, `PoolStats`, `createBufferPool`, `withPool`, `withBuffer`, `ChainedWriteBuffer`, `ChainSeal`, `ChainStateException`, `PrefixSlot`, `RawPoolApi`, `RawReleaseException` (`com.ditchoom.buffer.pool`) | `buffer` | `buffer-pool` | same names; `buffer-codec`, `buffer-crypto` and `buffer-compression` bring it in |
 | `withPooling`, `counting`, `CountingBufferFactory` | `buffer` | `buffer-pool` | same names |
-| `StreamProcessor`, `StreamProcessorBuilder`, `SuspendingStreamProcessor`, `AutoFillingSuspendingStreamProcessor`, `BufferStream`, `BufferChunk`, `TransformSpec`, `EndOfStreamException` (`com.ditchoom.buffer.stream`) | `buffer` | `buffer-codec` | same names; `buffer-compression` brings it in |
+| `StreamProcessor`, `StreamProcessorBuilder`, `SuspendingStreamProcessor`, `AutoFillingSuspendingStreamProcessor`, `BufferStream`, `BufferChunk`, `StreamTransform` (was `TransformSpec`), `SegmentSink`, `EndOfStreamException` (`com.ditchoom.buffer.stream`) | `buffer` | `buffer-codec` | same names; `buffer-compression` brings it in |
 | `SecureBuffer`, `secure`, `toSecureBuffer`, `DEFAULT_MAX_SECURE_ALLOCATION_BYTES` | `buffer-crypto` (`com.ditchoom.buffer.crypto`) in 6.x | `buffer` (`com.ditchoom.buffer`) | `buffer-secure` (alpha-only, never on Central) is folded into `buffer`; `com.ditchoom.buffer.crypto.SecureBuffer` → `com.ditchoom.buffer.SecureBuffer`; `BufferFactory.secure()` is `import com.ditchoom.buffer.secure`; `buffer-crypto` depends on `buffer` as before |
 | `Parcelable` | `buffer` | removed | `PlatformBuffer` is no longer `Parcelable`; on Android `JvmBuffer` is an `android.os.Parcelable` |
 | `buffer-flow` | 6.x and 7.0.0-alpha01/02 | retired | not released at 7.0; those versions stay on Maven Central |
@@ -147,6 +147,118 @@ on it and return the inner buffer from `wrapped()`; `unwrapFully()` then follows
 
 `buffer-flow` (`Connection`, `ByteStream`, the flow operators) is not part of 7.0. Depend on 6.x if you still need it.
 
+### `ChainedWriteBuffer.seal()` and `encodeToChain` give `ByteSegments`
+
+A sealed chain is now a `ByteSegments` (`com.ditchoom.buffer.pool`): a value class over a handle, not an object per
+seal. `seal()` returns `ChainSeal.Fits(segments)`, the chain is empty and writable again afterwards, and the caller
+owns the segments: `forEachRun { }` lends each contiguous run, `share()` takes another reference, `close()` returns the
+runs to their pool. A stale handle throws `SegmentsGone`. A fresh `ChainedWriteBuffer` draws from `BufferPool.io`.
+`encodeToChain` / `EncodedChain` are replaced by `encodeToSegments`; `Encoded` holds a `ByteSegments`.
+
+| v6 | v7 |
+|----|----|
+| `chain.seal()` : `ChainSeal.Fits(chain)` or `SealedTooLarge` | `chain.seal()` : `ChainSeal.Fits(segments)` |
+| `sealed.forEachLink { }`, `buffers()` | `segments.forEachRun { }` |
+| `sealed.copyTo(...)`, `runCount`, `endValue` | removed; copy with `forEachRun`, count with `ByteSegments.runCountOf()` |
+| `ChainStateException.SealedChain` / `NotSealed` / `SealedTooLarge`, `Phase.Sealed` | removed: the chain never stays sealed |
+| `encoder.encodeToChain(value)` : `EncodedChain` | `encoder.encodeToSegments(value)` : `ByteSegments` |
+| `BufferPool.clear()` (tests, bridges) | `BufferPool.trim()` |
+
+Every encode now draws its links from `BufferPool.io` (64 KiB native runs), not from a private pool of 8 KiB links, so
+a transport can hand the runs to the OS as they are. A value that is **held**, which is what `encodeOwned` and
+`prepare` return (a retransmit queue, for one), is copied once at seal when it is 4 KiB or less
+(`HELD_COMPACT_BELOW`): it moves into the smallest of four small classes of `BufferPool.io` (256 B, 1 KiB, 4 KiB,
+16 KiB; a `ChainedWriteBuffer` built with a larger `compactBelow` reaches the bigger ones) and the 64 KiB run goes back
+at once, so a held value costs at most four times its size instead of a whole run. `encodeToSegments` is for a value
+that is sent at once and does not compact. Code that counted 8 KiB links should count bytes or runs (`ByteSegments.retainedBytesOf()`,
+`runCountOf()`).
+
+### `StreamProcessor`: one ingress, and transforms are not processors
+
+`StreamProcessor` (and `SuspendingStreamProcessor`) has exactly one way in, `append(segments: ByteSegments)`. The member `append(chunk: ReadBuffer)` is gone; `append(chunk)` is now an extension function (`SegmentSink.append(chunk)`), so it cannot be overridden and a wrapper cannot forward one ingress past a rule it keeps for the other. Add `import com.ditchoom.buffer.stream.append` where you call it; the call itself does not change and allocates nothing (the chunk becomes a one-run `ByteSegments`).
+
+`TransformSpec` (`wrapSync`/`wrapSuspending`) is replaced by `StreamTransform`, a function from where the output goes to where the input comes in. It composes (`a then b`) and holds no processor, so nothing wraps a `StreamProcessor` by delegation any more.
+
+```kotlin
+// before
+val processor = StreamProcessor.builder(pool).addTransform(MySpec()).build()
+class Mine(inner: StreamProcessor) : StreamProcessor by inner { /* had to override both append methods */ }
+
+// after
+import com.ditchoom.buffer.stream.append
+
+val processor = StreamProcessor.builder(pool).transform(MyTransform).build()   // or StreamProcessor.create(pool, transform = t)
+val stage = StreamTransform.of { next -> object : SegmentSink { /* append(segments), finish(), release() */ } }
+val checked = StreamTransform.observing { run -> crc.update(run) } then StreamTransform.decompression(Gzip)
+```
+
+`StreamProcessorBuilder.addTransform(TransformSpec)` is `transform(StreamTransform)`; transforms run in the order added (the old doc said "first added = outermost", which put the last added first). `appendRunsAsChunks` is removed: it was the default body of the second ingress.
+
+### `Codec.wireSize(value)` is gone: `wireSize(value, context)` is the only per-value size
+
+`Codec` no longer declares the one-argument `wireSize(value)`. The type's range is the property
+`Codec.wireSize`; the size of one value is `Encoder.wireSize(value, context)`, and for a codec it defaults
+to that range. A hand-written codec that overrode the one-argument form overrides the two-argument form
+instead, and a caller passes a context (`EncodeContext.Empty` when it has none).
+
+**Before**
+
+```kotlin
+override fun wireSize(value: Int): WireSize = WireSize.exact((1 + 8 * value).bytes)
+val size = codec.wireSize(value)
+```
+
+**After**
+
+```kotlin
+override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.exact((1 + 8 * value).bytes)
+val size = codec.wireSize(value, EncodeContext.Empty)
+```
+
+### One text name: `readString` / `writeString` are gone, `readText` / `writeText` replace them
+
+`ReadBuffer.readString(length)` and `WriteBuffer.writeString(text)` (in `buffer`) and `readString(length, charset)` /
+`writeString(text, charset)` (in `buffer-text`) are deleted, with no deprecation cycle. Each has one successor:
+
+| Before | After |
+|---|---|
+| `buffer.readString(n)` | `buffer.readText(n)` |
+| `buffer.writeString(s)` | `buffer.writeText(s)` |
+| `buffer.readString(n, Charset.ISOLatin1)` | `buffer.readText(n, Charset.ISOLatin1)` (`com.ditchoom.buffer.text`) |
+| `buffer.writeString(s, Charset.UTF16LittleEndian)` | `buffer.writeText(s, Charset.UTF16LittleEndian)` (`com.ditchoom.buffer.text`) |
+| a throwing UTF-8 read | `buffer.readText(n, Utf8.Strict)` (or `Utf8.Checked` for a result instead of an exception) |
+
+**The default is strict.** `writeText(text)` is `writeText(text, Utf8.Strict)` and `readText(length)` is `readText(length, Utf8.Strict)`:
+ill-formed input throws `MalformedTextException` on every platform and leaves the position where it was (nothing written, nothing consumed).
+Substituting U+FFFD (or a custom replacement) is opt-in through a policy: `writeText(text, Utf8.Lenient)` / `readText(length, Utf8.Lenient)`.
+`text.utf8Size()` is the size of the plain `writeText` (it throws where the write would); `Utf8.Lenient.size(text)` is the size of a lenient write.
+**Behaviour that differs from the names they replace**, so check call sites that relied on the old one:
+
+- `readString` threw on malformed UTF-8 on the JVM (`CharacterCodingException`) and substituted on the other platforms. `readText(length)`
+  throws `MalformedTextException.IllFormedBytes` everywhere. A reader that wants the old non-JVM behaviour uses `readText(length, Utf8.Lenient)`.
+- `writeString` threw on an unpaired surrogate on the JVM (`MalformedInputException`) and wrote U+FFFD on the other platforms. `writeText(text)`
+  throws `MalformedTextException.UnpairedSurrogate` everywhere; `writeText(text, Utf8.Lenient)` writes U+FFFD, the same bytes on every platform.
+- The return types are the same (`String` / `WriteBuffer`). The charset forms in `buffer-text` throw on malformed input in every charset, UTF-8
+  included (`readText(length, Charset.UTF8)` is `readText(length, Utf8.Strict)`).
+- **Codecs.** A generated codec reads and writes its String fields with the policy of the context it is called with: `context[TextPolicyKey]`,
+  `Utf8.Strict` when the context sets none. A protocol that must tolerate ill-formed text sets it once, `context.with(TextPolicyKey, Utf8.Lenient)`;
+  `@UseTextPolicy` on a field or message still pins one policy at compile time and wins over the context. Hand-written codecs call
+  `context.textPolicy()`. Wire-size bounds are the same under every policy.
+
+The rename is mechanical: `scripts/migrate/text-rename-migrate.py [--dry-run] [--list] --root <repo>` renames every call and import in the files
+that use this library's names and prints the files it leaves to you (a file that also imports kotlinx.io's or okio's `writeString`, or declares
+its own `readString`, such as socket's `Reader`) and the call sites that need a strictness decision (`STRICT-REVIEW`). Run it once per repository; a second run changes nothing.
+
+### Apple: the 32-bit watchOS device target and the Intel targets are gone
+
+**`watchosArm64` (arm64_32).** It is no longer built or published. Apple Watch Series 4 to 8 and SE devices are not supported; Series 9 and later and Ultra 2 (`watchosDeviceArm64`) and the `watchosSimulatorArm64` simulator are. An app that still builds for `watchosArm64` must drop that target or stay on the previous release.
+
+**`macosX64`, `tvosX64`, `watchosX64`.** Kotlin 2.5.0 drops these Intel Apple targets, so this release does not publish them. A Kotlin Multiplatform build that still declares one of them fails to resolve `com.ditchoom:buffer` for it: remove the target (an Intel Mac runs the JVM artifacts) or stay on the previous release. `iosX64`, the Intel iOS simulator, is still built.
+
+### `BufferPool.io`: size classes
+
+`BufferPool.io.acquire(size)` no longer returns a whole 64 KiB run for every request up to 64 KiB. It takes the smallest class that holds the request: 4 KiB or 16 KiB (never below a 2 KiB floor, so a 2 KiB connection buffer is a 4 KiB slice, not 64 KiB), a 64 KiB run, or a new class of 128 KiB runs for a request up to 128 KiB (a read adapted past one run used to be a standalone native allocation freed after every read). Nothing to change in code that only acquires and releases: `capacity` is at least the request, as it always was, but do not rely on it being 64 KiB. Code that needs to ask "is this buffer a run of the shared io pool" (a test, a transport deciding whether to copy) uses `ReadBuffer.isPooledIoRun()`; `unwrapFully() !== buffer` mislabels a run, which is itself a wrapper.
+
 ### Codec Gradle plugin id
 
 The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec`. The `buffer-codec-schema` artifact keeps its name.
@@ -162,6 +274,11 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Remove use of `buffer-flow`
 - [ ] Change `import com.ditchoom.buffer.crypto.SecureBuffer` / `.secure` / `.toSecureBuffer` to `com.ditchoom.buffer.SecureBuffer` / `com.ditchoom.buffer.secure` / `com.ditchoom.buffer.toSecureBuffer`; `buffer-secure` no longer exists
 - [ ] Rename the codec Gradle plugin id `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec` (the `buffer-codec-schema` artifact keeps its name)
+- [ ] Replace `encodeToChain` / `ChainedWriteBuffer` sealed-chain reads (`forEachLink`, `buffers()`, `copyTo`) with `encodeToSegments` / `ByteSegments.forEachRun`, and `close()` the segments
+- [ ] `StreamProcessor`: import `com.ditchoom.buffer.stream.append` for chunk appends; replace `TransformSpec` / `addTransform` with `StreamTransform` / `transform`; replace `StreamProcessor by inner` wrappers with a `StreamTransform`
+- [ ] Move one-argument `wireSize(value)` overrides to `wireSize(value, context)`; pass a context to callers
+- [ ] Rename `readString` / `writeString` to `readText` / `writeText` (`scripts/migrate/text-rename-migrate.py`); use `Utf8.Lenient` only where ill-formed text must be repaired, and `context.with(TextPolicyKey, ...)` to set that for a whole protocol
+- [ ] Drop `macosX64`, `tvosX64`, `watchosX64` and `watchosArm64` from your own targets if they depend on this library
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---

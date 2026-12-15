@@ -11,7 +11,8 @@ import com.ditchoom.buffer.codec.test.PeekOutcome
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.stream.append
+import com.ditchoom.buffer.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -94,7 +95,7 @@ class RemoteHeaderCodecTest {
         buf.writeShort(3.toShort())
         buf.writeByte(0x00.toByte())
         buf.writeInt(0)
-        buf.writeString("hey")
+        buf.writeText("hey")
         buf.resetForRead()
         val decoded = RemoteHeaderCodec.decode(buf, DecodeContext.Empty)
         assertEquals(3u.toUShort(), decoded.payloadLength)
@@ -116,7 +117,7 @@ class RemoteHeaderCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, RemoteHeaderCodec.peekOutcome(stream))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -163,7 +164,7 @@ class RemoteHeaderCodecTest {
             assertEquals(0, stream.available(), "stream should be drained")
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 

@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -32,7 +33,7 @@ public object OptionalValueClassIdCodec : BoundedCodec<OptionalValueClassId>, Fr
       val idPrefixRaw = buffer.readShort()
       val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()
       val idLength = idPrefix.toInt()
-      UserId(buffer.readText(idLength, Utf8.Strict))
+      UserId(buffer.readText(idLength, context.textPolicy()))
     } else {
       null
     }
@@ -50,7 +51,7 @@ public object OptionalValueClassIdCodec : BoundedCodec<OptionalValueClassId>, Fr
       val idSizePosition = buffer.position()
       repeat(2) { buffer.writeUByte(0u) }
       val idBodyStart = buffer.position()
-      buffer.writeText(idValue.value, Utf8.Strict)
+      buffer.writeText(idValue.value, context.textPolicy())
       val idEndPosition = buffer.position()
       val idByteCount = idEndPosition - idBodyStart
       if (idByteCount > 65_535) {

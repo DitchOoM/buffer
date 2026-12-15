@@ -1,6 +1,8 @@
 package com.ditchoom.buffer.codec
 
-import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.pool.ByteSegments
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
@@ -17,15 +19,14 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  *
  * The generation is 32 bits: a stale handle could pass only after 2^32 reuses of its own slot.
  */
-@OptIn(ExperimentalAtomicApi::class)
+@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 internal class LeaseSlot(
     val index: Int,
 ) {
     val state = AtomicLong(LeaseTable.RELEASED.toLong())
 
     // Written by the encoder after it took the slot, read by whoever holds a handle of that generation.
-    var chain: ChainedWriteBuffer? = null
-    var giveBack: (ChainedWriteBuffer) -> Unit = ReturnToSharedLinks
+    var segments: ByteSegments = byteSegmentsOf(0L)
     var size: Int = 0
     var linkCount: Int = 0
 }
@@ -55,11 +56,13 @@ internal object LeaseTable {
     }
 
     // A new slot is published free; the caller's next scan takes it (or another taker does, and the caller grows again).
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     private fun publishNewSlot(seen: Array<LeaseSlot?>) {
         var at = seen.indexOfFirst { it == null }
         val table = if (at < 0) seen.copyOf(seen.size * 2).also { at = seen.size } else seen.copyOf()
         table[at] = LeaseSlot(at)
-        slots.compareAndSet(seen, table)
+        // A lost race is fine: the caller rescans and grows again if it still finds no free slot.
+        val _ = slots.compareAndSet(seen, table)
     }
 
     fun slot(handle: Long): LeaseSlot = slots.load()[(handle ushr GENERATION_BITS).toInt()]!!

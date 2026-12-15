@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -29,7 +30,7 @@ public object CommandEchoCodec : BoundedCodec<Command.Echo>, FrameDetector {
     val msgPrefixRaw = buffer.readShort()
     val msgPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) msgPrefixRaw else swapBytes(msgPrefixRaw)).toUShort().toUInt()
     val msgLength = msgPrefix.toInt()
-    val msg = buffer.readText(msgLength, Utf8.Strict)
+    val msg = buffer.readText(msgLength, context.textPolicy())
     return Command.Echo(msg = msg)
   }
 
@@ -41,7 +42,7 @@ public object CommandEchoCodec : BoundedCodec<Command.Echo>, FrameDetector {
     val msgSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val msgBodyStart = buffer.position()
-    buffer.writeText(value.msg, Utf8.Strict)
+    buffer.writeText(value.msg, context.textPolicy())
     val msgEndPosition = buffer.position()
     val msgByteCount = msgEndPosition - msgBodyStart
     if (msgByteCount > 65_535) {

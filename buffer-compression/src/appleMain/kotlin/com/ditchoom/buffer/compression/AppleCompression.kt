@@ -111,7 +111,7 @@ internal fun applyInflateDictionary(
 /**
  * Helper to copy memory with platform-appropriate size_t conversion.
  * Uses UnsafeNumber to handle different bit widths across Apple platforms
- * (arm64 uses 64-bit size_t, arm64_32 like watchOS uses 32-bit size_t).
+ * (every supported Apple target has a 64-bit size_t).
  */
 @Suppress("NOTHING_TO_INLINE")
 @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)

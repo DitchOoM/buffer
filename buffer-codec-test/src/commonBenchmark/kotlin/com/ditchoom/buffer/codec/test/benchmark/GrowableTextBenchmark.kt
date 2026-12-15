@@ -11,7 +11,6 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.Encoder
 import com.ditchoom.buffer.codec.LengthPrefixedListEncoder
 import com.ditchoom.buffer.nativeMemoryAccess
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -95,7 +94,7 @@ open class GrowableTextBenchmark {
             value: String,
             context: EncodeContext,
         ) {
-            buffer.writeString(value)
+            buffer.writeText(value)
         }
     }
 

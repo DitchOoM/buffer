@@ -13,6 +13,7 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.FrameTooLargeException
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.swapBytes
@@ -30,11 +31,11 @@ public object WithVidCodec : BoundedCodec<WithVid>, FrameDetector {
     val padPrefixRaw = buffer.readShort()
     val padPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) padPrefixRaw else swapBytes(padPrefixRaw)).toUShort().toUInt()
     val padLength = padPrefix.toInt()
-    val pad = buffer.readText(padLength, Utf8.Strict)
+    val pad = buffer.readText(padLength, context.textPolicy())
     val idPrefixRaw = buffer.readShort()
     val idPrefix = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) idPrefixRaw else swapBytes(idPrefixRaw)).toUShort().toUInt()
     val idLength = idPrefix.toInt()
-    val id = BoundaryVid(buffer.readText(idLength, Utf8.Strict))
+    val id = BoundaryVid(buffer.readText(idLength, context.textPolicy()))
     return WithVid(pad = pad, id = id)
   }
 
@@ -46,7 +47,7 @@ public object WithVidCodec : BoundedCodec<WithVid>, FrameDetector {
     val padSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val padBodyStart = buffer.position()
-    buffer.writeText(value.pad, Utf8.Strict)
+    buffer.writeText(value.pad, context.textPolicy())
     val padEndPosition = buffer.position()
     val padByteCount = padEndPosition - padBodyStart
     if (padByteCount > 65_535) {
@@ -59,7 +60,7 @@ public object WithVidCodec : BoundedCodec<WithVid>, FrameDetector {
     val idSizePosition = buffer.position()
     repeat(2) { buffer.writeUByte(0u) }
     val idBodyStart = buffer.position()
-    buffer.writeText(value.id.value, Utf8.Strict)
+    buffer.writeText(value.id.value, context.textPolicy())
     val idEndPosition = buffer.position()
     val idByteCount = idEndPosition - idBodyStart
     if (idByteCount > 65_535) {

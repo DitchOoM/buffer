@@ -1,9 +1,13 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.withBuffer
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import java.lang.foreign.Arena
 import java.lang.foreign.MemorySegment
 import kotlin.test.Test
@@ -337,9 +341,9 @@ class FfmBufferTest {
     fun `string operations work`() =
         createFfmBuffer(256).use { buffer ->
             val text = "Hello, FFM Buffer!"
-            buffer.writeString(text)
+            buffer.writeText(text)
             buffer.resetForRead()
-            val result = buffer.readString(buffer.remaining())
+            val result = buffer.readText(buffer.remaining())
             assertEquals(text, result)
         }
 
@@ -435,7 +439,7 @@ class FfmBufferTest {
         val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
         val buffers = (1..4).map { pool.acquire(512.bytes) }
         buffers.forEach { pool.release(it) }
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -584,12 +588,13 @@ class FfmBufferTest {
         buffer.writeInt(0x12345678)
         buffer.writeInt(0x9ABCDEF0.toInt())
         buffer.resetForRead()
-        processor.append(buffer)
+        // The stream takes the buffer over as one run: releasing the processor frees it (FfmBuffer frees its arena).
+        processor.append(byteSegmentsOfChunk(buffer))
         val result = processor.readBuffer(8)
         assertEquals(0x12345678, result.readInt())
         assertEquals(0x9ABCDEF0.toInt(), result.readInt())
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 
     @Test
@@ -600,7 +605,8 @@ class FfmBufferTest {
         buffer.writeInt(0x12345678)
         buffer.writeInt(0x9ABCDEF0.toInt())
         buffer.resetForRead()
-        processor.append(buffer)
+        // The stream takes the buffer over as one run: releasing the processor frees it (FfmBuffer frees its arena).
+        processor.append(byteSegmentsOfChunk(buffer))
         val (a, b) =
             processor.readBufferScoped(8) {
                 Pair(readInt(), readInt())
@@ -608,6 +614,6 @@ class FfmBufferTest {
         assertEquals(0x12345678, a)
         assertEquals(0x9ABCDEF0.toInt(), b)
         processor.release()
-        pool.clear()
+        pool.trim()
     }
 }

@@ -1,9 +1,12 @@
 package com.ditchoom.buffer.codec
 
+import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.byteSegmentsOf
 
 /**
  * The parts of one generated `encodeInto` whose size is not known before writing them: each is
@@ -13,6 +16,7 @@ import com.ditchoom.buffer.pool.ChainedWriteBuffer
  * Generated code takes one with [acquire] only when a part could not report an exact size, and
  * returns it with [release] in a `finally`. One owner at a time.
  */
+@OptIn(InternalBufferApi::class)
 class StagedParts private constructor() {
     private val chains = ArrayList<ChainedWriteBuffer>()
     private var staged = 0
@@ -39,8 +43,9 @@ class StagedParts private constructor() {
     /** Copies the next staged part into [buffer]. */
     fun writeNext(buffer: WriteBuffer) {
         val chain = chains[written++]
-        chain.seal()
-        chain.copyTo(buffer)
+        val segments = byteSegmentsOf(chain.sealHandle())
+        segments.forEachRun { buffer.write(it) }
+        segments.close()
     }
 
     /** Returns every chain's links and this holder to the pool. */
@@ -55,9 +60,9 @@ class StagedParts private constructor() {
     internal fun nextChain(byteOrder: ByteOrder): ChainedWriteBuffer {
         val i = staged++
         if (i == chains.size) {
-            chains.add(ChainedWriteBuffer(LINKS, byteOrder))
+            chains.add(ChainedWriteBuffer(LINKS, byteOrder, compactBelow = ByteCount.ZERO))
         } else if (chains[i].byteOrder != byteOrder) {
-            chains[i] = ChainedWriteBuffer(LINKS, byteOrder)
+            chains[i] = ChainedWriteBuffer(LINKS, byteOrder, compactBelow = ByteCount.ZERO)
         }
         return chains[i]
     }
@@ -70,5 +75,5 @@ class StagedParts private constructor() {
     }
 }
 
-// Staged chains draw their links from the pool every encode shares.
-private val LINKS: BufferPool get() = EncodeLinks
+// Staged chains draw their links from the pool every encode shares; their parts are stitched, so they never compact.
+private val LINKS: BufferPool get() = BufferPool.io

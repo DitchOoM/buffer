@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec.test.protocols.payload
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -15,9 +16,9 @@ import com.ditchoom.buffer.codec.annotations.RemainingBytes
 import com.ditchoom.buffer.codec.annotations.UseCodec
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttFixedHeader
 import com.ditchoom.buffer.copyToByteArray
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.readUShort
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUShort
 import kotlin.jvm.JvmInline
 
@@ -125,14 +126,14 @@ object TextPayloadCodec : Codec<TextPayload> {
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
-    ): TextPayload = TextPayload(buffer.readString(buffer.remaining()))
+    ): TextPayload = TextPayload(buffer.readText(buffer.remaining(), Utf8.Strict))
 
     override fun encode(
         buffer: WriteBuffer,
         value: TextPayload,
         context: EncodeContext,
     ) {
-        buffer.writeString(value.text)
+        buffer.writeText(value.text)
     }
 
     override fun wireSize(

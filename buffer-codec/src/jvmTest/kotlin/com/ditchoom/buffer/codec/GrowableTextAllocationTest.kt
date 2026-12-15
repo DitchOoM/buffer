@@ -3,7 +3,6 @@ package com.ditchoom.buffer.codec
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
@@ -38,9 +37,9 @@ class GrowableTextAllocationTest {
                 val string =
                     bytesPerCall {
                         g.position(0)
-                        g.writeString(text)
+                        g.writeText(text)
                     }
-                assertEquals(0L to 0L, written to string, "$capacity bytes, ${text.length} chars (writeText to writeString)")
+                assertEquals(0L to 0L, written to string, "$capacity bytes, ${text.length} chars (writeText to writeText)")
                 g.freeAndDetach()
             }
         }

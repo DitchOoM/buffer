@@ -14,7 +14,7 @@ class WriteStringCharsetAppleTest {
     fun unrepresentableTextInNonUtf8CharsetThrowsInsteadOfCrashing() {
         val buffer = allocateNativeAppleBuffer(16)
         assertFailsWith<IllegalArgumentException> {
-            buffer.writeString("€", Charset.ASCII)
+            buffer.writeText("€", Charset.ASCII)
         }
     }
 }

@@ -88,9 +88,9 @@ class DeterministicBufferAndroidTest {
     fun deterministicStringRoundTrip() {
         BufferFactory.deterministic().allocate(256.bytes, ByteOrder.BIG_ENDIAN).use { buffer ->
             val text = "Hello from Android deterministic buffer!"
-            buffer.writeString(text)
+            buffer.writeText(text)
             buffer.resetForRead()
-            assertEquals(text, buffer.readString(text.encodeToByteArray().size))
+            assertEquals(text, buffer.readText(text.encodeToByteArray().size))
         }
     }
 

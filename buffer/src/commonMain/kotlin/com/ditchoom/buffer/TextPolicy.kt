@@ -307,15 +307,17 @@ sealed interface SizeHint {
 
 /**
  * Shared [WriteBuffer.writeText] dispatch: custom routing, policy selection, strict/checked
- * pre-validation (atomic rejection), and the outcome mapping. Platform overrides supply only
+ * validation (atomic rejection), and the outcome mapping. Platform overrides supply
  * [substitutingWrite] — their fastest "encode with U+FFFD substitution, return bytes written"
- * primitive. The sentinel Int (bytes written, or first-malformed `~index`) is internal to
- * implementations; the public surface is policy-typed.
+ * primitive — and [strictWrite], the same encode that rejects an unpaired surrogate in the one pass
+ * (bytes written, or the first unpaired index's `~index` with the position as it was). The sentinel
+ * Int is internal to implementations; the public surface is policy-typed.
  */
 internal inline fun <W> WriteBuffer.dispatchWriteText(
     text: CharSequence,
     policy: TextPolicy<W, *>,
     substitutingWrite: (CharSequence) -> Int,
+    strictWrite: (CharSequence) -> Int,
 ): W {
     if (policy is CustomTextPolicy) {
         // Custom transcoders bypass platform machinery entirely: the author's encode runs as
@@ -325,10 +327,7 @@ internal inline fun <W> WriteBuffer.dispatchWriteText(
     val outcome =
         when (policy) {
             Utf8.Lenient -> substitutingWrite(text)
-            Utf8.Strict, Utf8.Checked -> {
-                val bad = Utf8TextEncoder.firstMalformedIndex(text)
-                if (bad >= 0) bad.inv() else substitutingWrite(text)
-            }
+            Utf8.Strict, Utf8.Checked -> strictWrite(text)
             is CustomTextPolicy -> error("unreachable: handled above")
         }
     return if (outcome >= 0) policy.written(this, outcome) else policy.malformedWrite(outcome.inv())
@@ -398,14 +397,23 @@ internal fun <D> dispatchReadText(
     return policy.decoded(value)
 }
 
-/** Writes [text] as substituting UTF-8 — the drop-in replacement for `writeString(text)`. */
-fun WriteBuffer.writeText(text: CharSequence): WriteBuffer = writeText(text, Utf8.Lenient)
+/**
+ * Writes [text] as UTF-8 and advances the position by the encoded byte length. Strict: an unpaired surrogate throws
+ * [MalformedTextException.UnpairedSurrogate] and nothing is written (position unchanged), on every platform; [CharSequence.utf8Size]
+ * is exactly the byte count. Insufficient remaining capacity throws [BufferOverflowException]. Substituting U+FFFD, or any other
+ * handling of ill-formed text, is opt-in: [writeText] with [Utf8.Lenient] or another [TextPolicy]. Other charsets: `buffer-text`.
+ */
+fun WriteBuffer.writeText(text: CharSequence): WriteBuffer = writeText(text, Utf8.Strict)
 
-/** Reads [length] bytes as substituting UTF-8 — the drop-in replacement for `readString(length)`. */
-fun ReadBuffer.readText(length: Int): String = readText(length, Utf8.Lenient)
+/**
+ * Reads [length] **bytes** as UTF-8 and advances the position. Strict: ill-formed input throws [MalformedTextException.IllFormedBytes]
+ * and consumes nothing, on every platform. Substituting U+FFFD per the WHATWG maximal-subpart rule is opt-in: [readText] with
+ * [Utf8.Lenient]; [Utf8.Checked] returns a result instead of throwing. Other charsets: `buffer-text`.
+ */
+fun ReadBuffer.readText(length: Int): String = readText(length, Utf8.Strict)
 
-/** Exactly the bytes a lenient UTF-8 write of this text produces, on every platform. */
-fun CharSequence.utf8Size(): Int = Utf8.Lenient.size(this)
+/** Exactly the bytes a plain [writeText] of this text produces; throws [MalformedTextException.UnpairedSurrogate] where it would. */
+fun CharSequence.utf8Size(): Int = Utf8.Strict.size(this)
 
 /** UTF-8 bytes-per-char upper bound under substitution (a surrogate pair is 4 bytes / 2 chars). */
 internal const val UTF8_MAX_BYTES_PER_CHAR = 3

@@ -13,8 +13,15 @@ import platform.Foundation.dataUsingEncoding
  * does not change this). The fallback substitutes U+FFFD via Kotlin's encoder, matching
  * [ByteArrayBuffer], JS, and WASM, and what [CharSequence.utf8Size] sizes.
  */
+internal fun encodeUtf8ToNSData(text: CharSequence): NSData =
+    encodeUtf8ToNSDataOrNull(text) ?: text.toString().encodeToByteArray().toNSData()
+
+/**
+ * [encodeUtf8ToNSData] without the substitution: `null` exactly when Foundation refuses the text, which it does for an
+ * unpaired surrogate, so it is the strict write's one-pass check.
+ */
 @OptIn(UnsafeNumber::class)
-internal fun encodeUtf8ToNSData(text: CharSequence): NSData {
+internal fun encodeUtf8ToNSDataOrNull(text: CharSequence): NSData? {
     val string =
         if (text is String) {
             @Suppress("CAST_NEVER_SUCCEEDS")
@@ -23,5 +30,5 @@ internal fun encodeUtf8ToNSData(text: CharSequence): NSData {
             @Suppress("CAST_NEVER_SUCCEEDS")
             text.toString() as NSString
         }
-    return string.dataUsingEncoding(NSUTF8StringEncoding) ?: text.toString().encodeToByteArray().toNSData()
+    return string.dataUsingEncoding(NSUTF8StringEncoding)
 }

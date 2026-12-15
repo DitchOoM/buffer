@@ -10,6 +10,7 @@ import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.WireSize
+import com.ditchoom.buffer.codec.textPolicy
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.swapBytes
 import com.ditchoom.buffer.writeText
@@ -23,7 +24,7 @@ public object WsCloseBodyCodec : Codec<WsCloseBody> {
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsCloseBody {
     val statusCodeRaw = buffer.readShort()
     val statusCode = (if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) statusCodeRaw else swapBytes(statusCodeRaw)).toUShort()
-    val reason = buffer.readText(buffer.remaining(), Utf8.Strict)
+    val reason = buffer.readText(buffer.remaining(), context.textPolicy())
     return WsCloseBody(statusCode = statusCode, reason = reason)
   }
 
@@ -34,7 +35,7 @@ public object WsCloseBodyCodec : Codec<WsCloseBody> {
   ) {
     val statusCodeRaw = value.statusCode.toShort()
     buffer.writeShort(if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) statusCodeRaw else swapBytes(statusCodeRaw))
-    buffer.writeText(value.reason, Utf8.Strict)
+    buffer.writeText(value.reason, context.textPolicy())
   }
 
   override fun sizeHint(`value`: WsCloseBody, context: EncodeContext): Int = 2 + value.reason.length

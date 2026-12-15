@@ -50,8 +50,8 @@ open class LargeSizeClassChurnBenchmark {
     @TearDown
     fun tearDown() {
         println("hit-rate size=$size single=${single.stats()} multi=${multi.stats()}")
-        single.clear()
-        multi.clear()
+        single.trim()
+        multi.trim()
     }
 
     @Benchmark

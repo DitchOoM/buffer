@@ -37,7 +37,7 @@ class PositionLimitBoundsTests {
         try {
             pool.withBuffer(CAPACITY.bytes) { pooled -> block("pooled", pooled) }
         } finally {
-            pool.clear()
+            pool.trim()
         }
     }
 

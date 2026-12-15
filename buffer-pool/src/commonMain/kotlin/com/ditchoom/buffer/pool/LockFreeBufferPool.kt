@@ -78,20 +78,24 @@ internal class LockFreeBufferPool(
     private val rawOut = AtomicInt(0)
 
     @RawPoolApi
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     override fun acquireRaw(minSize: ByteCount): PlatformBuffer {
         val buffer = takeUnwrapped(minSize.toIntOrThrow())
-        if (rawPoolChecks) rawOut.fetchAndAdd(1)
+        if (rawPoolChecks) {
+            val _ = rawOut.fetchAndAdd(1)
+        }
         return buffer
     }
 
     @RawPoolApi
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     override fun releaseRaw(buffer: PlatformBuffer) {
         if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
         val bucket = BufferSizeClass.bucketForCapacity(buffer.capacity)
         if (rawPoolChecks) {
             if (slots.holds(bucket, buffer)) throw RawReleaseException.AlreadyCached()
             if (rawOut.fetchAndAdd(-1) <= 0) {
-                rawOut.fetchAndAdd(1)
+                val _ = rawOut.fetchAndAdd(1)
                 throw RawReleaseException.MoreReleasesThanAcquires()
             }
         }
@@ -99,6 +103,7 @@ internal class LockFreeBufferPool(
     }
 
     /** A pooled buffer with no wrapper, for an owner that returns it with [release] exactly once. */
+    @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     internal fun takeUnwrapped(minSize: Int): PlatformBuffer {
         val size = maxOf(minSize, defaultBufferSize)
 
@@ -107,11 +112,11 @@ internal class LockFreeBufferPool(
 
         val raw =
             if (buffer != null && buffer.capacity >= size) {
-                poolHits.fetchAndAdd(1L)
+                val _ = poolHits.fetchAndAdd(1L)
                 buffer.resetForWrite()
                 buffer
             } else {
-                poolMisses.fetchAndAdd(1L)
+                val _ = poolMisses.fetchAndAdd(1L)
                 // Only reachable via bucket 0's zero-capacity edge case; free the popped
                 // buffer's native memory before allocating fresh, otherwise it leaks
                 // (Arena.ofShared never closes, FfmAutoBuffer waits on GC).
@@ -160,12 +165,14 @@ internal class LockFreeBufferPool(
         )
     }
 
-    override fun clear() {
-        // Pop all elements and free their native memory, restarting the bucket scan
-        // every iteration: freeNativeMemory() could re-enter release() and push onto
-        // any bucket, including one that was already drained.
-        while (true) {
-            val buffer = popAny() ?: break
+    override fun trim(keep: ByteCount) {
+        // Pop from the largest class down and free each buffer, restarting the scan every time:
+        // freeNativeMemory() could re-enter release() and push onto any bucket, including one already drained.
+        var idle = slots.cachedBytes()
+        val limit = keep.inWholeBytes
+        while (idle > limit) {
+            val buffer = popLargest() ?: break
+            idle -= buffer.capacity
             buffer.freeNativeMemory()
         }
     }
@@ -196,9 +203,9 @@ internal class LockFreeBufferPool(
         return null
     }
 
-    /** Pops from any non-empty bucket, smallest class first. Used by [clear]. */
-    private fun popAny(): PlatformBuffer? {
-        for (bucket in 0 until BufferSizeClass.BUCKET_COUNT) {
+    /** Pops from the largest non-empty bucket. Used by [trim]. */
+    private fun popLargest(): PlatformBuffer? {
+        for (bucket in BufferSizeClass.BUCKET_COUNT - 1 downTo 0) {
             val buffer = slots.take(bucket)
             if (buffer != null) return buffer
         }

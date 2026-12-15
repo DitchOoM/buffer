@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class BufferHashTest {
     private fun bufferOf(text: String): PlatformBuffer {
         val buffer = BufferFactory.Default.allocate(text.length.bytes)
-        buffer.writeString(text)
+        buffer.writeText(text)
         buffer.resetForRead()
         return buffer
     }
@@ -147,7 +147,7 @@ class BufferHashTest {
         val big = BufferFactory.Default.allocate(16.bytes, byteOrder = ByteOrder.BIG_ENDIAN)
         val little = BufferFactory.Default.allocate(16.bytes, byteOrder = ByteOrder.LITTLE_ENDIAN)
         for (buf in listOf(big, little)) {
-            buf.writeString("HamburgBulawayo") // 15 bytes: one bulk word + 7-byte tail
+            buf.writeText("HamburgBulawayo") // 15 bytes: one bulk word + 7-byte tail
             buf.resetForRead()
         }
         assertEquals(bufferHashCode(big), bufferHashCode(little))

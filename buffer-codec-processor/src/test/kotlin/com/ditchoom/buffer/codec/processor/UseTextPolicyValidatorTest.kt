@@ -168,10 +168,9 @@ class UseTextPolicyValidatorTest {
         assertEquals(KotlinCompilation.ExitCode.OK, result.exitCode, result.messages)
         val generated = generatedCodecSource(result, "PublishCodec.kt")
         assertTrue("writeText(value.topic, Utf8.Lenient)" in generated, generated)
-        assertTrue("writeText(value.payload, Utf8.Strict)" in generated, generated)
-        assertTrue("context[" !in generated, "the text policy is fixed at compile time:\n$generated")
-        assertTrue("writeString" !in generated, "writeString must be fully replaced:\n$generated")
-        assertTrue("readString" !in generated, "readString must be fully replaced:\n$generated")
+        assertTrue("writeText(value.payload, context.textPolicy())" in generated, generated)
+        assertTrue("context[" !in generated, "the codec asks the context through textPolicy(), never a raw key lookup:\n$generated")
+        assertTrue("Charset.UTF8" !in generated, "the charset overloads must be fully replaced:\n$generated")
     }
 
     private fun generatedCodecSource(

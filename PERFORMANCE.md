@@ -104,6 +104,58 @@ untested.
 
 [KT-73452]: https://youtrack.jetbrains.com/issue/KT-73452
 
+##### Kotlin 2.5.0 against 2.4.21 (JVM)
+
+A compiler bump can move inlining, so the JVM benchmarks were run old against new: two builds of the same tree
+(`integrate/7.0` at db5a6bbe on Kotlin 2.4.21, and the Kotlin 2.5.0 branch), JDK 25 (Zulu 25.0.4.1, FFM backend),
+a Mac Studio with load averages of 8 to 13 from other jobs, **3 rounds interleaved old, new, old, new, old, new**.
+Median of the three rounds per cell. JMH 2 forks, 3 x 1 s warm-up, 5 x 1 s measurement for the codec and pool rows;
+the UTF-8 rows use the matrix benchmark's own settings with 1 fork per cell.
+
+- Codec (`MqttBenchmark`, ASCII; CONNECT and PUBLISH_1K): decode, hand-written decode, kotlinx decode, the four encode paths.
+- Pool churn (`PoolChurnBenchmark`): all 5 rows.
+- UTF-8 (`Utf8TextMatrixBenchmark`): content ascii/cjk/emoji x chars 16/256/1024 x heap/native buffers x fresh profile,
+  6 operations, 108 cells.
+
+| Benchmark | Params | 2.4.21 | 2.5.0 | Unit | 2.5.0 vs 2.4.21 (>1 = faster) | Worst/best round spread |
+|---|---|---|---|---|---|---|
+| decodeGenerated | CONNECT | 105.4 | 103.0 | ns/op | 1.023x | 1.04x |
+| decodeGenerated | PUBLISH_1K | 57.4 | 61.0 | ns/op | 0.940x | 1.28x |
+| decodeHand | CONNECT | 94.4 | 98.9 | ns/op | 0.954x | 1.12x |
+| decodeHand | PUBLISH_1K | 48.6 | 54.2 | ns/op | 0.897x | 1.22x |
+| decodeKotlinx | CONNECT | 192.4 | 190.6 | ns/op | 1.009x | 1.03x |
+| decodeKotlinx | PUBLISH_1K | 72.0 | 67.7 | ns/op | 1.064x | 1.03x |
+| encodeGeneratedDefault | CONNECT | 533.8 | 494.4 | ns/op | 1.080x | 1.29x |
+| encodeGeneratedDefault | PUBLISH_1K | 874.6 | 897.3 | ns/op | 0.975x | 1.22x |
+| encodeGeneratedInto | CONNECT | 142.0 | 148.4 | ns/op | 0.957x | 1.07x |
+| encodeGeneratedInto | PUBLISH_1K | 72.9 | 70.1 | ns/op | 1.040x | 1.06x |
+| encodeGeneratedPooled | CONNECT | 213.7 | 214.3 | ns/op | 0.997x | 1.10x |
+| encodeGeneratedPooled | PUBLISH_1K | 149.1 | 147.6 | ns/op | 1.010x | 1.04x |
+| encodeHand | CONNECT | 130.9 | 130.9 | ns/op | 0.999x | 1.10x |
+| encodeHand | PUBLISH_1K | 68.5 | 67.3 | ns/op | 1.018x | 1.07x |
+| encodeKotlinx | CONNECT | 112.3 | 111.0 | ns/op | 1.012x | 1.17x |
+| encodeKotlinx | PUBLISH_1K | 78.2 | 86.1 | ns/op | 0.907x | 1.28x |
+| interleavedChopAndLargeMultiThreaded | - | 11612144 | 11486401 | ops/s | 0.989x | 1.08x |
+| mixedSizeChurnMultiThreaded | - | 9571260 | 9579499 | ops/s | 1.001x | 1.07x |
+| mixedSizeChurnSingleThreaded | - | 14370723 | 13910608 | ops/s | 0.968x | 1.08x |
+| sameSizeHotLoopMultiThreaded | - | 90354770 | 93380475 | ops/s | 1.033x | 1.06x |
+| sameSizeHotLoopSingleThreaded | - | 220732985 | 222669221 | ops/s | 1.009x | 1.04x |
+
+UTF-8, 108 cells: geometric mean of 2.5.0 over 2.4.21 is 0.997x, median 1.002x, and by operation decodeLenient 1.000x,
+encodeLenient 1.010x, encodeStrict 0.997x, encodeWriteString 0.990x, sizeLenient 1.015x, sizeStrict 0.970x. Codec rows:
+geometric mean 0.991x. Pool rows: 1.000x.
+
+Every row sits inside the round-to-round spread of its own side (the last column of the table is the larger of the old
+and new best-to-worst round ratio) except one cell, which is a JIT fork artefact and not the compiler: `sizeStrict`,
+native buffer, 16 ASCII chars, 5.7 ns on 2.4.21 against 8.8 ns on 2.5.0 in the first run. With 1 fork per cell the
+cell is bimodal, a fork either compiles the 5.8 ns shape or a 9 ns one. Re-run with 16 forks per side, 8 on each of two
+occasions: 2.4.21 forks 5.94 5.89 6.04 6.58 6.20 6.78 9.52 6.13 and 5.90 5.71 5.84 6.24 9.44 5.86 5.76 5.74; 2.5.0 forks
+5.91 5.93 5.97 6.04 6.07 6.17 5.98 6.00 and 5.67 5.82 5.83 5.78 5.76 5.69 5.66 5.80. Both builds produce the 9 ns fork
+now and then (2.4.21 twice in 16, 2.5.0 not in these 16), so there is no 2.5.0 slowdown there.
+
+No row moves by more than its noise: Kotlin 2.5.0 does not change the JVM performance of the codec, pool or UTF-8
+paths. (JS and Wasm benchmarks were not part of this A/B; their tests pass on 2.5.0.)
+
 #### macOS ARM64 (Native)
 
 | Benchmark | ops/sec | Error |
@@ -141,7 +193,7 @@ that reason. Nothing is slower outside the rounds' own spread.
 
 Apple and Linux: `./gradlew :buffer:<platform>BenchmarkConformanceBenchmark` (config `conformance`: 3 warm-ups, 5 iterations of
 500 ms, JVM `String.charAt` profile polluted first; Mac Studio macosArm64, alien linuxX64). Rows: `len` = readText(Lenient),
-`str` = readText(Strict), `strRead` = readString(length), `stream` = StreamingStringDecoder, `enc` = writeText; ASCII / Mixed /
+`str` = readText(Strict), `strRead` = readText(length), `stream` = StreamingStringDecoder, `enc` = writeText; ASCII / Mixed /
 Cjk / Emoji at 16 / 1024 / 65536 chars.
 
 ### Apple (macosArm64)
@@ -196,7 +248,7 @@ unchanged code (noise).
 
 ### Linux x64
 
-`writeString` / `writeText` of a string with an unpaired surrogate writes U+FFFD (simdutf's transcoder wrote nothing). Valid
+`writeText` / `writeText` of a string with an unpaired surrogate writes U+FFFD (simdutf's transcoder wrote nothing). Valid
 UTF-16 stays on the one-pass simdutf path; only a string simdutf refuses is repaired first, so the `enc` rows are unchanged
 (noise). The decode rows are unchanged code.
 
@@ -296,7 +348,7 @@ touch; no row is slower. 3 interleaved rounds, medians.
 
 ### Kotlin/JS (Node)
 
-Non-UTF-8 reads in `buffer-text` (`readString(length, charset)`; there is no benchmark module there, so a throwaway
+Non-UTF-8 reads in `buffer-text` (`readText(length, charset)`; there is no benchmark module there, so a throwaway
 `jsNodeTest` timing loop, 5 x 500 ms, median, 3 interleaved rounds, ASCII text). `latin1Read*` uses `Buffer.latin1Slice`
 (exact, native; `TextDecoder("iso-8859-1")` is windows-1252). `asciiRead*` is the strict UTF-8 decode with a length check
 (exact; `TextDecoder("ascii")` is windows-1252 and accepted bytes above 0x7F). Both reuse one cached decoder per encoding;
@@ -352,6 +404,301 @@ Takeaways:
 - **Never pool key material in a large shared pool.** The wipe is O(capacity), so wiping a 64 KiB
   buffer to protect a 32-byte key is 211× (JVM) / 7× (Native) slower. `BufferPool.withSecureBuffer`
   is for convenience/correctness on an existing pool, not a hot path; reach for `secureFixedPool`.
+
+## `BufferPool.io` against `LockFreeBufferPool` (B1, 2026-12-14)
+
+`BufferPool.io` (native 64 KiB runs from 1 MiB slabs, four lock-free free stacks chosen by thread) against the
+multi-threaded pool over `BufferFactory.Default` (`LockFreeBufferPool`, one stack per size class),
+`PoolChurnBenchmark` and `RawPoolBenchmark` (`./gradlew :buffer:jmh`, JDK 21 FFM tier).
+
+**Rig: alien (Linux, 24 cores, mostly idle), JVM pinned to 4 cores (`taskset -c 4-7`), `-f 3 -wi 3 -i 5 -prof gc`,
+three rounds, the two sides interleaved and the order alternating per round.** Each cell is the median of the 45
+iteration scores (3 rounds x 3 forks x 5) with the min and max in brackets, ops/s.
+
+Four threads on one shared pool (`-t 4`):
+
+| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free | B/op lf / io |
+|---|---|---|---|---|
+| `sameSizeHotLoop` | 3.69M (3.08-4.17) | 7.27M (6.78-9.04) | 1.97x | 0 / 0 |
+| `mixedSizeChurn` | 1.37M (1.17-1.55) | 1.67M (1.56-2.03) | 1.22x | 344 / 344 |
+| `interleavedChopAndLarge` | 0.87M (0.70-0.98) | 1.33M (1.26-1.75) | 1.53x | 367 / 344 |
+| `RawPool.handle` | 3.07M (2.54-3.87) | 7.10M (6.50-9.82) | 2.32x | 32 / 32 |
+| `RawPool.raw` | 4.28M (3.43-4.68) | 7.13M (6.72-9.48) | 1.67x | 0 / 0 |
+
+One thread:
+
+| Benchmark | LockFree / Default | `BufferPool.io` | io / lock-free | B/op lf / io |
+|---|---|---|---|---|
+| `sameSizeHotLoop` | 34.15M (33.4-34.9) | 36.62M (36.1-37.5) | 1.07x | 0 / 0 |
+| `mixedSizeChurn` | 6.00M (5.70-6.10) | 5.90M (5.76-6.01) | 0.98x | 344 / 344 |
+| `interleavedChopAndLarge` | 5.10M (4.70-5.18) | 5.38M (5.25-5.48) | 1.06x | 344 / 344 |
+| `RawPool.handle` | 21.46M (20.3-21.9) | 22.36M (21.4-22.9) | 1.04x | 32 / 32 |
+| `RawPool.raw` | 38.83M (37.0-39.8) | 44.61M (43.6-45.3) | 1.15x | 0 / 0 |
+
+How the four-thread rows got here. The first version had **one** free stack. On the Mac Studio (loaded, 4 interleaved
+rounds, `-f 1`) one thread was 1.01x to 1.33x faster than lock-free, but four threads on one pool measured 0.47x
+(`mixedSizeChurn`, held in all four rounds), 0.69x (`sameSizeHotLoop`) and 0.83x (`interleavedChopAndLarge`). The
+same shape reproduced on alien (`mixedSizeChurn` 0.75x). A JFR run of 4-thread `mixedSizeChurnIo` on alien put the
+pool's own samples in `popRun`, the head `compareAndSet` and the head load: head contention on the one stack, where
+lock-free spreads the same load over a stack per size class. The fix is the smallest that spreads it: four stripes,
+each thread hashing to its own and stealing from the others when empty, with each stripe's head, idle count and hit
+count 128 B apart; `trim` drains every stripe. Rejected on the way: taking the idle and hit counters off the hot path
+(no measurable change on the one-stack version, so they were not the cause).
+
+Zero-allocation gates (`IoBufferPoolAllocationTest`, fewest bytes of 8 rounds, `-ea`): a warm `acquireRaw` + `releaseRaw`
+is 0 B on a private pool and on `BufferPool.io`, 64 runs out and back is 0 B, and the handle path costs exactly what
+`LockFreeBufferPool`'s costs (the `PooledBuffer`).
+
+## `ByteSegments`, held-value memory and the seal cost (B2, 2026-12-14)
+
+alien, JDK 21 FFM tier, pinned with taskset, old and new interleaved, `-f 3 -wi 3 -i 5`, median ns/op (old/new, above 1.00x = new faster).
+Old = the B1 base (`EncodeLinks`, 8 KiB links, `seal()`); new = `ByteSegments`, `BufferPool.io`, no `EncodeLinks`.
+
+### EncodeGatherBenchmark
+
+| bytes | encodeAndGather old / new | ratio | encodeOwnedAndGather old / new | ratio |
+|---|---|---|---|---|
+| 64 | 88.2 / 97.1 | 0.91x | 84.3 / 134.4 | 0.63x |
+| 512 | 173.4 / 180.9 | 0.96x | 175.0 / 229.9 | 0.76x |
+| 1 KiB | 263.9 / 267.0 | 0.99x | 271.8 / 283.6 | 0.96x |
+| 4 KiB | 812.8 / 847.2 | 0.96x | 827.7 / 831.6 | 1.00x |
+| 16 KiB | 3315 / 3075 | 1.08x | 3182 / 3112 | 1.02x |
+| 64 KiB | 36150 / 13600 | 2.66x | 36230 / 13020 | 2.78x |
+| 1 MiB | 345400 / 197000 | 1.75x | 353100 / 197000 | 1.79x |
+
+B/op: encodeAndGather 344 -> 0 (64 B to 4 KiB), 568 -> 0 (16 KiB), 1913 -> 0 (64 KiB), 54864 -> 1 (1 MiB); encodeOwnedAndGather 0 -> 0, 24100 -> 1 at 1 MiB.
+
+Not held (hold or improve): 64 KiB and above are 1.7x to 2.8x faster, 16 KiB is faster, 1 KiB to 4 KiB is within noise.
+Not met: 64 B / 512 B `encodeAndGather` are 4 to 9 ns slower (segment table slot and link pops), and **`encodeOwnedAndGather` at 64 B / 512 B is 50 ns slower**: a held value of 4 KiB or less is copied once at seal into a small-class run, so it pins about its own size instead of a 64 KiB run. That cost is the price of the owner's memory bound; it is not free. Sizes the codec can state exactly start in the small run with no copy (`expectBytes`), but text sized only "at least" still pays the copy (measured 130 ns at 64 B with the hint, so the hint alone does not close it).
+
+### ChainMqttBenchmark / ChainPrefixSendBenchmark (seal cost)
+
+`ChainMqtt.chain` / `chainPrependedSegment` 47-51 -> 84-89 ns (0.56x): the benchmark now seals into a `ByteSegments` handle, reads its runs and closes it, where the old one read the chain's links in place. The 37 ns is one slot pop, one link pop per run and their pushes (stamped CAS on four free lists), 0 B/op. Unresolved: closing it needs a per-thread slot cache or a cheaper slot layout, left for B3/B4. `ChainMqtt.copy` / `exact` and `ChainPrefixSend` rows hold (0.86x-1.12x; the 20 B and 200 B `headroom` rows are 10-14% slower, the 2 KiB rows 8-12% faster).
+
+### Retained memory: 10,000 held messages
+
+| payload | 8 KiB links (old EncodeLinks) | io, no compaction | io, compact below 4 KiB (chosen) |
+|---|---|---|---|
+| 64 B | 8192 B each | 65536 B each | 256 B each |
+| 512 B | 8192 B each | 65536 B each | 1024 B each |
+| 4 KiB | 8192 B each | 65536 B each | 4096 B each |
+| 16 KiB | 16384 B | 65536 B each | 65536 B each (above the threshold, not copied) |
+
+Throughput of the mechanism alone (`ChainCompactBenchmark`, send-at-once / held-then-closed, ns/op):
+
+| bytes | 8 KiB links | io, none | io, compact < 4 KiB | io, compact < 16 KiB |
+|---|---|---|---|---|
+| 64 | 70.7 / 76.7 | 73.3 / 80.8 | 94.5 / 106.6 | 93.5 / 104.6 |
+| 512 | 74.0 / 83.3 | 75.4 / 81.3 | 108.5 / 126.1 | 101.5 / 111.1 |
+| 4096 | 110.7 / 127.5 | 87.5 / 114.4 | 130.7 / 161.2 | 128.7 / 159.9 |
+| 16384 | 253.5 / 504.4 | 143.8 / 404.2 | 142.3 / 408.9 | 316.8 / 521.4 |
+
+Rejected, with numbers:
+- 8 KiB links (`EncodeLinks`): bounds a held 64 B value at 8 KiB (32x its size) and is 1.7x to 2.8x slower at 64 KiB and above.
+- `BufferPool.io` with no compaction: fastest small path but a held 64 B value pins a 64 KiB run (1000x); 10,000 messages hold 640 MiB.
+- Compaction into heap buffers: 4 KiB went 103 -> 444 ns and allocated per value, which broke the 0-alloc gates.
+- Compaction below 16 KiB: 16 KiB held rows 2.2x slower (316.8 vs 142.3 send-at-once) for a copy that saves 48 KiB; 4 KiB is the chosen threshold.
+
+## `StreamProcessor.append(ByteSegments)` (B3, 2026-12-14)
+
+`StreamParseChunksBenchmark` and `StreamParseSegmentsBenchmark` (`:buffer-codec-bench`): 16 frames of a 4-byte length and 100 body bytes appended, then parsed with `peekInt`, `skip` and `readBufferScoped`. alien (24 cores, shared with other runs), JDK 21, JMH `-f 3 -wi 3 -i 5 -prof gc`, pinned to cores 18-21, old and new interleaved in rounds (order swapped each round); the numbers are the median of the rounds.
+
+Chunks appended as `ReadBuffer`s (the path that exists before and after B3), old = `a3c76e18`, new = `a07/stream-segments`:
+
+| Frames | old ns/op | new ns/op | B/op old / new |
+|---|---|---|---|
+| inside one 4096-byte chunk (5 rounds) | 408 | 386 | 3360 / 3360 |
+| straddling 48-byte chunks (5 rounds) | 787 | 786 | 0 / 0 |
+
+Same bytes sealed into runs of a pool, appended as owned segments (new) against the old way, every run handed in as a `ReadBuffer` that holds its run (`appendRunsAsChunks`, the default body); the seal is in both sides (3 rounds):
+
+| Frames | as chunks ns/op | owned segments ns/op | B/op chunks / segments |
+|---|---|---|---|
+| inside one 4096-byte run | 1188 | 1063 (-11%) | 3624 / 0 |
+| straddling 48-byte runs | 5571 | 4361 (-22%) | 10320 / 0 |
+
+The 3360 B/op of the chunk rows is the slice `readBufferScoped` makes of a partly read chunk; a run is read through the processor's own window, so the segments rows allocate nothing. A frame that straddles runs is copied once into a raw pool buffer (no handle); that path also dropped from 384 B/op to 0 for chunks.
+
+## `StreamProcessor`: one ingress and transforms (B4, 2026-12-14)
+
+`append(ReadBuffer)` is now the `SegmentSink.append(chunk)` extension over the one member `append(ByteSegments)`; the decompression wrapper is a `StreamTransform`. Same rig as B3: alien (24 cores, shared), JDK 21, JMH `-f 3 -wi 3 -i 5 -prof gc`, pinned to cores 18-21, old and new interleaved in 3 rounds (order swapped each round), median of the rounds. old = `a07/stream-segments` (96df71e6), new = `a07/stream-ingress`.
+
+| Benchmark | old ns/op | new ns/op | B/op old / new |
+|---|---|---|---|
+| chunks, frames inside one 4096-byte chunk | 404 | 396 | 3360 / 3360 |
+| chunks, frames straddling 48-byte chunks | 811 | 804 | 384 / 0 |
+| owned segments, 4096-byte runs | 1054 | 1047 | 0 / 0 |
+| owned segments, 48-byte runs | 4375 | 4392 | 0 / 0 |
+| run-by-run chunks (the old default body, now a local helper), 4096 | 1260 | 1212 | 3624 / 3624 |
+| run-by-run chunks, 48 | 5311 | 5703 (rounds overlap) | 10320 / 10320 |
+| decompression (`StreamDecompressBenchmark`, 16 KiB raw deflate in 1024-byte chunks) | 32330 | 31497 | 36.3 / 36.2 |
+| decompression, 256-byte chunks | 31723 | 33370 (rounds overlap) | 36.3 / 36.2 |
+
+What it cost on the way, and the root:
+
+- The first cut made every chunk a one-run handle all the way down (the chunk deque deleted). 4096-byte chunks were 14% faster and 0 B, but 48-byte chunks went 866 -> 3165 ns (3.7x): a handle per chunk is about nine atomic operations in the shared segment table (slot and link pop and push, the open counter, the state word), 70 ns a chunk on alien, and JFR put the time in `FreeList.get`, `SegmentTable.close` and `releasePassed`. Caching the head window cut it to 2670 ns (Studio), not enough.
+- So the processor keeps its chunk deque for a chunk that arrives with no transform in front (`ChunkLane`, internal): the same bytes, no handle, B3's numbers. A class that wraps a processor, or a processor with a transform, is not a `ChunkLane`: the extension hands it the one-run `ByteSegments` (`byteSegmentsOfChunk`, 16 ns a chunk on an M-series Mac, 0 B once warm), so it sees every byte.
+- The decompression stage built a lambda per append; when the JIT did not inline it away a fork showed 356 B/op against 36 (2 of 3 forks of the first run). It is made once now (`emit`), and all 12 forks read 36.2.
+
+Zero-allocation gates (`StreamProcessorChunkAllocationTest`, fewest bytes of 8 rounds after warm-up settles, `-ea`): 50 appends of a wrapped 4096-byte chunk, of 48-byte chunks whose frames straddle, and through an observing transform are 0 B, and the `StreamProcessorSegmentsAllocationTest` gates from B3 are unchanged.
+
+## Assembly of the 7.0.0-alpha05 candidate: the stack against `integrate/7.0` + Kotlin 2.5 (2026-12-14)
+
+alien (24 cores, other projects' runners and agents on the box), JDK 21 FFM tier, `taskset` to four idle cores, JMH `-f 3 -wi 3 -i 5 -prof gc`,
+**5 interleaved rounds, the order alternating per round**. Each cell is the median of the 75 iteration scores (5 rounds x 3 forks x 5) with
+min and max in brackets; "per round" is the ratio of the two sides' per-round medians. old = `6b622e93` (`integrate/7.0` with Kotlin 2.5.0), new =
+the assembled branch. The two sides run different benchmark code on purpose where the workload changed: the old `ChainMqtt` / `ChainPrefixSend` benchmarks read
+the sealed chain's links in place, the new ones seal into a `ByteSegments` handle, read its runs and close it, which is what a sender now does.
+
+| Row | old ns/op | new ns/op | new / old | per round | B/op old / new |
+|---|---|---|---|---|---|
+| `ChainPrefixSend.sizeFirst` 20 B | 314.9 (304.8-408.7) | 315.1 (307.0-374.6) | 1.00 | 1.00 0.96 1.00 0.94 1.03 | 216 / 216 |
+| `sizeFirst` 200 B | 337.8 (324.1-399.2) | 337.3 (322.8-418.6) | 1.00 | 0.98 1.21 0.98 0.98 0.99 | 216 / 216 |
+| `sizeFirst` 2 KiB | 883.3 (838.5-1123.6) | 860.2 (818.7-23316.9) | 0.97 | 0.98 0.98 1.00 1.27 0.98 | 216 / 216 |
+| `sizeFirst` 64 KiB | 27344 (25617-45558) | 27122 (25327-39590) | 0.99 | 0.97 0.82 0.97 1.14 0.99 | 228 / 227 |
+| `prependedTwoWrites` 20 B | 646.4 (622.0-768.4) | 696.0 (675.9-897.0) | 1.08 | 1.07 1.04 1.18 1.10 0.97 | 360 / 360 |
+| `prependedTwoWrites` 200 B | 700.9 (665.6-812.3) | 792.1 (719.9-2363.0) | 1.13 | 1.25 1.02 1.13 1.12 1.01 | 360 / 360 |
+| `prependedTwoWrites` 2 KiB / 64 KiB | 896.3 / 26664 | 895.3 / 26363 | 1.00 / 0.99 | | 360 / 371 |
+| `prependedGathered` 20 B | 438.9 (408.6-538.8) | 473.7 (448.9-581.1) | 1.08 | 1.08 1.06 1.06 1.10 1.01 | 440 / 440 |
+| `prependedGathered` 200 B | 453.4 (431.2-561.6) | 502.7 (475.4-595.6) | 1.11 | 1.20 1.12 1.10 1.11 1.17 | 440 / 440 |
+| `prependedGathered` 2 KiB / 64 KiB | 865.1 / 26376 | 876.4 / 26709 | 1.01 / 1.01 | | 440 / 451 |
+| `headroom` 20 B / 200 B | 329.2 / 350.8 | 398.8 / 424.1 | 1.21 / 1.21 | 1.15-1.37 / 1.10-1.44 | 144 / 144 |
+| `ChainMqtt.copy` 64 B / 512 B | 69.6 / 73.2 | 69.9 / 73.1 | 1.00 / 1.00 | | 72 / 72 |
+| `ChainMqtt.chain` 64 B | 46.0 (45.0-55.9) | 84.6 (82.4-86.9) | 1.84 | 1.84 1.84 1.85 1.57 1.84 | 0 / 0 |
+| `ChainMqtt.chain` 512 B | 50.6 (48.0-59.8) | 88.2 (85.1-97.2) | 1.75 | 1.75 1.65 1.78 1.66 1.80 | 0 / 0 |
+
+Verdicts. `sizeFirst` (every size) and `prependedTwoWrites` / `prependedGathered` at 2 KiB and 64 KiB hold within the spread. **The earlier 1.08-1.16x on
+`sizeFirst` does not reproduce**: 0.97-1.00x here, and its spread covers 1.0 in every row. The small-body rows that do not hold are real, and the cause is the same in each:
+
+- `prependedTwoWrites` / `prependedGathered` / `headroom` at 20 and 200 B (1.08-1.21x) and `ChainMqtt.chain` (1.75-1.84x, steady in every round) pay for the handle. The new benchmark
+  seals into a `ByteSegments` handle and closes it, where the old one read the links of the chain it already owned. A handle is one slot pop and one link pop per run and their pushes
+  (stamped CAS on the stripes' free lists); at 20-200 B that is 6-9% of a 300-700 ns send and 38 ns of a 46 ns encode. JFR shows where in the section below. The cost buys what the old
+  design could not give: a sealed value that can be held, handed to another thread and closed there exactly once (`SegmentsGone`, `EncodedReleasedException`: the cross-thread race fixes),
+  and a held value of 4 KiB or less costing its own size instead of a 64 KiB run (retained-memory table above). 2 KiB and larger bodies are within the spread because the copy and
+  the write dominate.
+- Not a regression and not called noise: `headroom` 2 KiB / 64 KiB (1.11 / 1.08) have a spread that reaches 31 us and 86 us (another tenant's burst on the box); their per-round ratios straddle 1.0 (1.17 1.37 0.85 0.78 1.67).
+
+IoPoolClassesBenchmark, a pooled acquire + touch + release (`pre` = the tree before the size classes with the same benchmark added, `new` = assembled):
+
+| size | pre ns/op | new ns/op | B/op pre / new |
+|---|---|---|---|
+| 2 KiB | 41.1 | 40.6 | 72 / 72 |
+| 16 KiB | 41.0 | 40.9 | 72 / 72 |
+| 64 KiB | 41.0 | 41.2 | 72 / 72 |
+| **128 KiB** | **37,470** (29,185-42,481) | **41.1** (40.4-47.8) | **440 / 72** |
+
+A read adapted past one 64 KiB run used to be a standalone native allocation freed after every read (37 us); it is a pooled 128 KiB run now (41 ns, 912x faster, 368 B/op less).
+Memory of the small classes: a 2 KiB request is served from the 4 KiB class, never below the 2 KiB floor, so five 2 KiB connection buffers cost 20 KiB where the 64 KiB run
+cost 320 KiB (`IoBufferPoolTests`: no run is born). 2 KiB, 16 KiB and 64 KiB acquire cost is unchanged (0.99-1.01x, spreads overlap).
+
+`StreamParseSegmentsBenchmark.segmentsOwned` (mid = the stack before the single-ingress change, new = assembled): 4096-byte runs 1106.8 -> 1115.2 ns (1.008, per round 1.01 0.97 1.01 1.02 1.00),
+48-byte runs 4436.7 -> 4444.8 (1.002); 0 B/op both. The 1.04x seen before is inside this spread. `runsAsChunks` 48-byte: 5184 -> 4867 (0.94, 5 of 5 rounds), 10528 -> 9376 B/op.
+
+**Correction to the `runView` commit (`17f614f4`, "no cost measured on the 64 B rows").** That claim was wrong. The generation check `runView` now makes again before and after the write is two
+volatile loads on the 64 B path, and the 64 B `ChainMqtt.chain` row is 1.04x slower with it (88.2 vs 85.0 ns), which is the price of refusing a use that a close from another thread
+overtook with `SegmentsGone` instead of writing into a buffer that has gone back to the pool.
+
+**Named cause of the handle cost (JFR, `ChainMqttBenchmark.chain` 64 B, 1 fork, 1831 execution samples, `-XX:+DebugNonSafepoints`).** `ChainedWriteBuffer.sealHandle` is 21.2% of
+the samples inclusive; underneath it `FreeList.get` (the load of a stripe's stamped head in the slot / link pops) is the single hottest frame at 19.1% self, `SegTable.takeSlot` 4.6%,
+the two compare-and-sets (`VarHandle...compareAndSet` 4.6%, `AtomicLong.compareAndSet` 3.9%) 8.5%, and `segmentsRunView` (the generation checks) 9.9% inclusive. That is the 38 ns:
+two free-list pops, their pushes at close, and the checked view. It is a cost of the design (a handle that can be held and closed elsewhere), not a defect to fix; the 64 B / 512 B
+`ChainMqtt.chain` rows are listed here as a cost, with the prepend and headroom 20 / 200 B rows, and 2 KiB and larger bodies absorb it.
+
+## `PooledBuffer`: the reference count and the freed flag are one word in the handle (2026-12-14)
+
+`PooledBuffer` (and `TrackedSlice`) held two `AtomicInt` objects, one for the reference count and one for the freed flag; socket's pool adoption data measured
+`BufferPool.io.acquire` + free at 3.03 objects per operation on Kotlin/Native (linuxX64, 64 KiB), against 1.03 for `deterministic()` and 0.03 for `acquireRaw` / `releaseRaw`.
+Both are now bits of one word in the handle itself (`PooledState`, an `expect` base class: a `@Volatile` int with an `AtomicIntegerFieldUpdater` on the JVM, `compareAndSetField`
+on Kotlin/Native, a plain field on JS and Wasm). Bit 30 is FREED, bits 0-29 the count; `freeNativeMemory` claims FREED by CAS then drops the creating reference, a late `addRef` on a count of
+zero is refused, an over-release is `check`ed, and the use-after-free guard reads the same word. Proof: `PooledBufferStateTests` (the old behaviours, plus a forced-interleaving red test
+for each new transition: free vs `addRef`, free vs slice release, double free, over-release), the existing Lincheck models, and the K/N object count below.
+
+| Kotlin/Native (macosArm64, GC-account sweep count) | before | after |
+|---|---|---|
+| objects per `BufferPool.io` acquire + free, single-threaded pool | 3.0069 | **1.0069** |
+| the same, multi-threaded pool | 3.0069 | **1.0069** |
+
+The remaining 1 is the handle itself (the 0.0069 is the amortised cost of the pooled storage). **Owner decision 12-14: no stdlib-internal API.** The first cut reached
+`compareAndSetField` through `@file:Suppress("INVISIBLE_REFERENCE", "INVISIBLE_MEMBER")`; it is replaced. On Kotlin/Native a handle's state is now a slot in `StateSlab`, a growable
+set of public `AtomicLongArray` words (generation in the high 32 bits, the refcount and freed flag in the low 32) with a stamped free stack of indices in `AtomicIntArray`s. The handle
+holds its slot (index and generation) and is still one object. A handle used after its last reference dropped reads a different generation, which every user treats as freed with no
+references, so the use-after-free guard survives the slot's reuse, and its stores and compare-and-sets fail instead of writing into the handle that got the index. Proof: `StateSlabTests`
+(a forced stale handle against a reused index, growth past a chunk), `StateSlabLincheckTest` (two threads cycling alloc / cas / retire, model-checked with two-slot chunks so growth is
+explored), and the existing `PooledBufferStateTests`, Lincheck models and `PooledBufferHeapCountTest`. The slab is commonMain code, so it is model-checked on the JVM.
+
+| Kotlin/Native, macosArm64 debug binary, 5 rounds, ns per acquire + free of a 4 KiB pooled chunk | `compareAndSetField` | `StateSlab` |
+|---|---|---|
+| single-threaded pool | 857-909 | 860-909 |
+| multi-threaded pool | 910-962 | 902-972 |
+| single-threaded, with a slice taken and freed | 1808-1894 | 1814-1933 |
+| objects per acquire + free (both pools) | 1.0069 | 1.0069 |
+
+The slab costs one pop and one push of an index stack per handle, which is inside the spread of an acquire that also pops the chunk's own stack. Release-mode and Linux numbers were not taken.
+
+JVM A/B (alien, 5 rounds, interleaved, `-prof gc`, `new` = before, `pb` = one word; throughput rows are ops/s so ratio < 1 means `pb` is slower, time rows the opposite):
+
+| Row | new | pb | pb vs new | B/op new / pb |
+|---|---|---|---|---|
+| `IoPoolClassesBenchmark.acquireTouchRelease` 2 KiB / 16 KiB / 64 KiB / 128 KiB (ns) | 40.2 / 41.3 / 41.3 / 41.3 | 33.6 / 28.0 / 34.0 / 33.9 | 0.84 / 0.68 / 0.82 / 0.82 (faster) | 72 / 72 / 72 / 72 -> 32 / 0 / 32 / 32 |
+| `PooledRefCountBenchmark.sliceAndRelease` single / multi | 36.4M / 30.3M | 38.3M / 28.4M | 1.05 / 0.94 | 256 / 251 -> 229 / 256 |
+| `sliceReadAndRelease` single / multi | 46.7M / 29.5M | 44.9M / 30.0M | 0.96 / 1.02 | 224 / 240 -> 224 / 256 |
+| `RawPoolBenchmark.handleSingleThreaded` / `handleMultiThreaded` / `handleIo` | 133.7M / 21.4M / 22.1M | 129.8M / 20.9M / 23.1M | 1.03 / 1.02 / 0.96 in ops/s (new over pb) | 0 / 32 / 32 both |
+| `RawPoolBenchmark.rawMultiThreaded` / `rawIo` | 39.3M / 43.5M | 39.4M / 43.4M | 1.00 / 1.00 | 0 / 0 |
+| `RawPoolBenchmark.rawSingleThreaded` | 136.7M | 117.4M | **0.86** (slower) | 0 / 0 |
+
+The pooled acquire is 18-32% faster and allocates 40-72 B less per operation. The slice rows' spreads overlap 1.0 (per-round 0.89-1.21). `rawSingleThreaded` is the row to explain, because
+the raw path never touches a `PooledBuffer`: 5 forks x 4 rounds with `-prof gc` give 116 M ops/s for `pb` in 19 of 20 forks and 133-137 M for the old tree in all 20; the same row with the
+profiler off gives 135.7-137.4 M (`pb`) against 135.2-137.9 M (old), and a `-XX:+PrintInlining` fork prints the same inlining tree on both sides and 136.5 M on both. So the 14% is
+a property of attaching `-prof gc` to this build (it compiles the benchmark loop in a slower mode), not of the code a user runs; the cause inside the profiler's interaction was not isolated.
+
+## One text name: `readText` / `writeText` (2026-12-14)
+
+`readString` / `writeString` are deleted; the survivors are `readText(length)` and `writeText(text)` and the policy forms. The first fold made the one-argument forms lenient; the owner decision of
+12-14 made them **strict** (`Utf8.Strict`), so the tables below, measured against the lenient one-argument form, are the cost of the policy path and of the stable encoder; the strict default first added
+one validating scan per write, which "The strict write is one pass" below removed. `writeText(text)` carries the stable guarantee (identical bytes on every platform, `utf8Size` exactly what it writes), not
+`writeString`'s platform-encoder path.
+
+Measured per platform, 3 interleaved rounds (old tree and new tree alternate within each round), `Utf8TextMatrixBenchmark` rows ascii / cjk / emoji at 16 / 256 / 1024 chars, `fresh` profile,
+`taskset` to four cores on alien (JDK 21 FFM tier; "native" is the FFM buffer, "heap" the array buffer). Each cell is the median of 3 rounds x 2 forks x 5 iterations, ns per call.
+`decodeReadString` was added to the benchmark in the old tree for the baseline only.
+
+| content | chars | buffer | encode: writeString -> writeText (ns) | ratio | decode: readString -> readText (ns) | ratio |
+|---|---|---|---|---|---|---|
+| ascii | 16 | heap | 19.7 -> 14.4 | 0.73 | 31.1 -> 15.2 | 0.49 |
+| ascii | 256 | heap | 55.4 -> 53.7 | 0.97 | 172.4 -> 76.2 | 0.44 |
+| ascii | 1024 | heap | 188.3 -> 186.9 | 0.99 | 677.7 -> 240.8 | 0.36 |
+| ascii | 16 | native | 16.7 -> 15.4 | 0.93 | 17.5 -> 16.8 | 0.96 |
+| ascii | 256 | native | 81.2 -> 80.3 | 0.99 | 112.9 -> 100.6 | 0.89 |
+| ascii | 1024 | native | 292.7 -> 276.0 | 0.94 | 419.2 -> 343.0 | 0.82 |
+| cjk | 16 | heap | 28.3 -> 25.2 | 0.89 | 55.9 -> 32.7 | 0.58 |
+| cjk | 256 | heap | 174.5 -> 176.6 | 1.01 | 458.2 -> 563.1 | 1.23 |
+| cjk | 1024 | heap | 651.6 -> 666.0 | 1.02 | 1739.8 -> 2239.9 | 1.29 |
+| cjk | 16 | native | 26.4 -> 28.0 | 1.06 | 34.0 -> 35.4 | 1.04 |
+| cjk | 256 | native | 245.2 -> 241.6 | 0.99 | 363.9 -> 345.5 | 0.95 |
+| cjk | 1024 | native | 922.2 -> 954.6 | 1.04 | 1375.5 -> 1369.5 | 1.00 |
+| emoji | 16 | heap | 26.7 -> 22.9 | 0.86 | 51.8 -> 33.4 | 0.65 |
+| emoji | 256 | heap | 149.8 -> 150.2 | 1.00 | 342.2 -> 290.1 | 0.85 |
+| emoji | 1024 | heap | 560.2 -> 577.0 | 1.03 | 1341.5 -> 1139.4 | 0.85 |
+| emoji | 16 | native | 23.3 -> 24.5 | 1.05 | 32.9 -> 30.7 | 0.93 |
+| emoji | 256 | native | 180.6 -> 181.6 | 1.01 | 310.8 -> 263.6 | 0.85 |
+| emoji | 1024 | native | 693.1 -> 672.9 | 0.97 | 1208.4 -> 1045.8 | 0.87 |
+
+**JVM verdict.** Encode: `writeText(text)` is the same bytes at the same speed (0.86-1.06, every ratio inside the 5-10% fork spread; the 0.73 at 16 ascii heap is a 5 ns gain from the one-argument form skipping the
+policy dispatch). It writes U+FFFD for an unpaired surrogate where `writeString` threw, so the old path's throw is gone by design and `Utf8.Strict` keeps it. Decode: `readText(length)` is 1.5-2.8x faster on ASCII (heap), 1.1-1.2x on emoji,
+level on the FFM buffers (0.82-1.04; a first cut of the fold made FFM CJK 1.7x slower because the strict decode straight off the segment address was only on `readString`, so `readUtf8TextJvm`'s happy path takes it again through `decodeUtf8Native`),
+and **1.23x / 1.29x slower for CJK at 256 / 1024 chars on heap buffers** (458 -> 563 ns, 1740 -> 2240 ns): the array loop that `readText` already used for `Utf8.Lenient` is slower than the JDK decoder
+`readString` called when most bytes are 3-byte sequences. **Known, owner decision 12-14: ship it, fix it in the next alpha.** That regression is accepted and not fixed in this candidate: it is the loop the library's own lenient/strict reads have always used, a heap CJK read
+at 1 KiB costs 0.5 us more, and the decode strategy (`Utf8DecodeStrategy`) is where a CJK-aware choice would go; it needs its own A/B.
+
+**Apple (macosArm64, Kotlin/Native)**: the same bodies behind both names, so the only difference is the extra layer. The first fold put `writeText(text)` through `writeText(text, Utf8.Lenient)`
+(+65 ns at 16 chars, 22%); the one-argument form now calls the substituting primitive directly. Direct member call (a lower bound on the old `writeString`, which also type-dispatched) against the new name, 3 rounds, ns:
+ascii 16: 289-298 vs 312-317; ascii 1024: 1592-1684 vs 1631-1656; cjk 16: 317-328 vs 332-345; cjk 1024: 3237-3555 vs 3302-3601; emoji 1024: 2013-2251 vs 2107-2310; decode within 2-5% (ascii 16: 1915-1927 vs 1964-1978;
+cjk 1024: 6573-6855 vs 6596-6784). That is one type dispatch (about 20 ns) at the smallest size and unchanged from 256 chars up.
+
+**JS, Wasm, Linux**: not measured separately. `writeUtf8SubstitutingPlatform` on these ends in the same `writeUtf8String` body `writeString` called, and `readText(length)` goes through the same policy read the
+`readText(length, Utf8.Lenient)` form already used; there is no second encoder to choose between, so no platform-encoder exception was needed anywhere: every platform's one-argument `writeText` writes the stable bytes.
+The conformance suite (#463, `Utf8WriteParityTest`, lone surrogates anywhere) passes on JVM, macosArm64, JS Node and Wasm Node.
+
 
 ## Running Benchmarks
 
@@ -504,3 +851,98 @@ The macOS improvements are from pointer-based optimizations in native code paths
 3. Standard `ByteBuffer.getInt()/putInt()` methods are already intrinsified
 
 **Recommendation**: Use standard ByteBuffer methods for get/put operations on Android. MethodHandle for private field access (like `nativeAddress`) provides ~10x improvement over reflection, but requires minSdk 26+. This library currently uses cached reflection for `nativeAddress` to maintain minSdk 19 compatibility. MethodHandle optimization may be added in a future release with multi-version library support.
+
+
+## Sealing a chain: flat table, link objects in the slot (alpha05)
+
+Owner decision 12-14: attack the seal first. `sealHandle` was 21% of `ChainMqtt.chain` (the stamped free-list head read, `takeSlot`, two CAS). The seal now reaches its slot and links
+through objects held by the slot (`beginSlot`, `linkObjs`, `addLink`) and a flat table read, not a stamped lookup per link. The use-after-close generation and the cross-thread close
+are unchanged (Lincheck `ByteSegmentsLincheckTest`, `SegmentRunsLincheckTest`, `EncodedOwnershipLincheckTest`, `StateSlabLincheckTest` green).
+
+alien, JDK 21 FFM tier, `taskset -c 8-11`, `-prof gc`, interleaved rounds (5 rounds), medians, ns per op (lower is better):
+
+| row | before this change | after | ratio | per-round |
+|---|---|---|---|---|
+| `ChainMqtt.chain` payload=64 | 84.2 | 74.5 | 0.89 | 0.87 0.88 0.90 0.97 0.88 |
+| `ChainMqtt.chain` payload=512 | 87.3 | 78.5 | 0.90 | 0.89 0.92 0.90 0.99 |
+| `ChainCompact.heldThenClosed` 64 B | 75.7 | 72.7 | 0.96 | |
+| `ChainCompact.sendAtOnce` 4096 B, compact | 136.6 | 122.2 | 0.89 | |
+| `EncodeGather.encodeAndGather` 64 B | 92.5 | 87.6 | 0.95 | |
+| `EncodeGather.encodeOwnedAndGather` 64 B | 131.7 | 122.3 | 0.93 | |
+| `ChainPrefixSend` headroom / prepended / sizeFirst, 20 B to 64 KiB | | | 0.93 - 1.04 | noise |
+
+B/op is unchanged on every row (0 for chain, 144/400/320/176 for the prefix rows). The noise on the long rows is the alien spread, not a change.
+
+**Target missed, floor named.** The pre-ByteSegments base was 46.0 ns for the 64 B chain row; 1.2x of that is about 55 ns. The row is 74.5 ns, 1.62x. A second JFR after this change shows the
+cost spread over the seal itself: `takeSlot` + `beginSlot` + `close` + the `AtomicIntegerArray` and `AtomicLong` compare-and-sets are about a third of the samples, with `stripeHint` /
+`currentThreadHint` (a thread-id read) and `slotOf` behind them; the rest is the encode (`writeUtf8Substituting`, `encodeLatin1IntoCurrent`) and the drain. What is left is three atomic
+operations per sealed chain (take the stripe's cached slot, publish the generation, close it) that the use-after-close guarantee needs; a per-thread slot that skips them would need either
+a thread-owned slot table (a thread-local read costs about what the stripe hint does) or giving up cross-thread close safety, which the owner asked to keep. Not done in this candidate.
+
+## The strict default (alpha05)
+
+Owner decision 12-14: plain `writeText(text)` and `readText(length)` are strict on every platform; lenient is `Utf8.Lenient`, a policy argument. In a codec the policy comes from the codec context
+(`TextPolicyKey`, default strict, `context.textPolicy()`).
+
+alien, JDK 21, `taskset -c 8-11`, `Utf8TextMatrixBenchmark`, fresh profile, 2 forks, ns per op:
+
+| content, chars | buffer | write lenient | write default (strict) | decode lenient | decode strict | validate only |
+|---|---|---|---|---|---|---|
+| ascii 16 | heap / native | 14.8 / 15.8 | 25.3 / 26.1 | 14.3 / 17.0 | 12.5 / 17.0 | 3.2 |
+| ascii 256 | heap / native | 54.0 / 87.2 | 86.9 / 116.8 | 59.7 / 101.0 | 59.6 / 101.8 | 20.4 |
+| ascii 1024 | heap / native | 178.2 / 294.4 | 276.2 / 389.7 | 194.3 / 329.8 | 192.3 / 337.4 | 84.2 |
+| cjk 16 | heap / native | 24.4 / 28.9 | 38.7 / 39.8 | 32.4 / 35.9 | 32.6 / 35.8 | 33.6 |
+| cjk 256 | heap / native | 176.0 / 250.0 | 255.1 / 330.3 | 565.0 / 342.6 | 559.2 / 343.8 | 416.2 |
+| cjk 1024 | heap / native | 655.0 / 898.0 | 926.3 / 1213.8 | 2218.0 / 1355.5 | 2210.6 / 1366.9 | 1643.6 |
+
+- **Decode:** strict costs nothing over lenient (equal within noise in every cell).
+- **Write (superseded by the fused strict write below):** the first cut checked the text for unpaired surrogates before it encoded, 1.3x to 1.7x the lenient write (ascii 1024 heap: 178 to 276 ns).
+  A protocol that knows its text is well formed and wants the old speed can still set `Utf8.Lenient` once through `TextPolicyKey`, but it no longer gains anything by it.
+- **Validate only:** there is no public `Utf8.validate`. The internal `Utf8TextDecoder.firstMalformedOffset(bytes, offset, length)` checks a `ByteArray` and builds no String. It is 3x to 4x faster than a strict decode on ascii (84 against 192 ns at 1024 chars on heap) but slower than the strict decode on cjk (1644 against 1367 ns native, 416 against 343 ns at 256), so it is not a public API candidate in this form. A public check would have to work on a `ReadBuffer` window without a copy.
+
+### The strict write is one pass (alpha05)
+
+`writeText(text)` and `writeText(text, Utf8.Strict / Checked)` used to scan the whole text for an unpaired surrogate, then encode it. They now validate while they encode: the encoder that already
+runs rejects where it meets a surrogate with no partner, and a rejected write leaves the position and limit as they were (bytes it stored past the position are not visible). Same bytes, same
+`MalformedTextException.UnpairedSurrogate` and index on every platform; a text that overflows and also holds an unpaired surrogate still reports the surrogate. Where each platform does it:
+
+| platform | the one pass |
+|---|---|
+| JVM heap, direct, FFM, `ByteBuffer` | the rejecting twin of the substituting encoder (`encodeUtf8RejectingToArray`, `encodeUtf8ToNative`, `encodeUtf8RejectingToByteBuffer`) throws where the surrogate is met |
+| Linux | simdutf's transcode refuses it (returns 0) |
+| Apple | Foundation's `dataUsingEncoding` returns null for it |
+| JS, wasm, `ByteArrayBuffer`, wrappers | the substituting write, then one look at the text only when it was not all ASCII (an ASCII text writes exactly one byte a char, nothing else does) |
+
+alien, JDK 21, `taskset -c 8-11`, `Utf8TextMatrixBenchmark` (`encodeLenient`, `encodeDefault`), polluted profile, `-prof gc`, 5 interleaved rounds (old, new alternating first), median ns per op, old = 5e5f15bd:
+
+| content, chars | buffer | old lenient | old default | old ratio | new lenient | new default | new ratio | new default / old default |
+|---|---|---|---|---|---|---|---|---|
+| ascii 16 | heap / native | 14.4 / 15.7 | 25.0 / 26.3 | 1.73 / 1.67 | 14.4 / 15.3 | 14.6 / 16.0 | 1.01 / 1.04 | 0.58 / 0.61 |
+| ascii 256 | heap / native | 57.4 / 79.5 | 86.1 / 112.8 | 1.50 / 1.42 | 55.8 / 81.9 | 53.4 / 79.5 | 0.96 / 0.97 | 0.62 / 0.70 |
+| ascii 1024 | heap / native | 175.3 / 288.4 | 279.2 / 399.0 | 1.59 / 1.38 | 176.0 / 295.4 | 174.0 / 301.1 | 0.99 / 1.02 | 0.62 / 0.75 |
+| cjk 16 | heap / native | 24.1 / 26.6 | 38.8 / 40.5 | 1.61 / 1.52 | 24.6 / 26.6 | 23.2 / 26.5 | 0.95 / 1.00 | 0.60 / 0.65 |
+| cjk 256 | heap / native | 170.4 / 242.9 | 248.7 / 312.7 | 1.46 / 1.29 | 172.8 / 238.0 | 170.9 / 238.1 | 0.99 / 1.00 | 0.69 / 0.76 |
+| cjk 1024 | heap / native | 662.2 / 912.5 | 910.3 / 1132.7 | 1.37 / 1.24 | 658.9 / 911.6 | 672.3 / 908.7 | 1.02 / 1.00 | 0.74 / 0.80 |
+| emoji 16 | heap / native | 22.5 / 23.9 | 37.0 / 38.8 | 1.65 / 1.62 | 22.3 / 23.5 | 21.6 / 22.8 | 0.97 / 0.97 | 0.58 / 0.59 |
+| emoji 256 | heap / native | 149.4 / 177.7 | 208.9 / 242.3 | 1.40 / 1.36 | 150.4 / 178.2 | 147.9 / 179.0 | 0.98 / 1.00 | 0.71 / 0.74 |
+| emoji 1024 | heap / native | 558.3 / 669.9 | 775.2 / 968.3 | 1.39 / 1.45 | 554.0 / 660.0 | 557.0 / 678.7 | 1.01 / 1.03 | 0.72 / 0.70 |
+
+Allocation is 0 B per op in every cell, old and new. The strict write is within 1.04x of the lenient write in every cell (the old one was 1.24x to 1.73x).
+
+macosArm64 (Kotlin/Native debug test binary, in-process timing, Mac Studio, 5 interleaved invocations of 3 rounds, median ns per write), old = 5e5f15bd; ratio = strict / lenient:
+
+| content, chars | old lenient | old strict | old ratio | new lenient | new strict | new ratio |
+|---|---|---|---|---|---|---|
+| ascii 16 | 333 | 567 | 1.70 | 330 | 346 | 1.05 |
+| ascii 256 | 633 | 4716 | 7.45 | 650 | 657 | 1.01 |
+| ascii 1024 | 1569 | 21080 | 13.44 | 1615 | 1648 | 1.02 |
+| cjk 16 | 350 | 540 | 1.54 | 354 | 370 | 1.05 |
+| cjk 256 | 1011 | 2965 | 2.93 | 984 | 1014 | 1.03 |
+| cjk 1024 | 3031 | 11024 | 3.64 | 3061 | 3136 | 1.02 |
+| emoji 16 | 335 | 532 | 1.59 | 335 | 349 | 1.04 |
+| emoji 256 | 748 | 3322 | 4.44 | 725 | 754 | 1.04 |
+| emoji 1024 | 2036 | 13668 | 6.71 | 2044 | 1997 | 0.98 |
+
+The macOS native write ran the check as a per-character Kotlin loop (a debug binary makes that loop slow, so the old ratios overstate a release build); Foundation's own refusal replaces it. JS, wasm and Linux are
+covered by the conformance tests (`StrictWriteOnePassTests`, `Utf8TextMatrixTests`), not measured here. `utf8Size()` / `Utf8.Strict.size` stay one scan that returns the size and the first index together
+(`sizeStrict` equals `sizeLenient`); a codec that sizes then writes now pays that scan plus the one fused write, where it used to pay the scan twice.

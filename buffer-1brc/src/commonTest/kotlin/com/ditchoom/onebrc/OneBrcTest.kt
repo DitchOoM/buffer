@@ -1,6 +1,6 @@
 package com.ditchoom.onebrc
 
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import kotlin.math.floor
 import kotlin.math.round
 import kotlin.test.Test
@@ -57,7 +57,7 @@ class OneBrcTest {
         val file = openMappedFile(path)
         val text =
             try {
-                file.region(0, file.size.toInt()).readString(file.size.toInt())
+                file.region(0, file.size.toInt()).readText(file.size.toInt())
             } finally {
                 file.close()
             }

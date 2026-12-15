@@ -155,10 +155,13 @@ class TextPolicyTests {
     }
 
     @Test
-    fun oneArgWriteTextIsLenient() {
+    fun oneArgWriteTextIsStrict() {
         val buffer = BufferFactory.Default.allocate(16.bytes)
-        assertSame(buffer, buffer.writeText(loneHigh))
-        assertEquals(3, buffer.position())
+        assertFailsWith<MalformedTextException.UnpairedSurrogate> { buffer.writeText(loneHigh) }
+        assertEquals(0, buffer.position(), "a rejected write moves nothing")
+        assertSame(buffer, buffer.writeText("ok"))
+        assertSame(buffer, buffer.writeText(loneHigh, Utf8.Lenient))
+        assertEquals(5, buffer.position())
     }
 
     @Test
@@ -187,7 +190,7 @@ class TextPolicyTests {
         for (sizing in listOf(SizeHint.Exact, SizeHint.UpperBound, SizeHint.BytesPerChar(3f))) {
             val readBuffer = text.toReadBuffer(Utf8.Lenient, sizing)
             assertEquals(expectedBytes, readBuffer.remaining(), "sizing $sizing must expose exactly the text bytes")
-            assertEquals(text, readBuffer.readString(expectedBytes), "round-trip [$sizing]")
+            assertEquals(text, readBuffer.readText(expectedBytes), "round-trip [$sizing]")
         }
     }
 

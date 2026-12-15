@@ -15,7 +15,7 @@ import com.ditchoom.buffer.codec.test.protocols.count.CountFixedListCodec
 import com.ditchoom.buffer.codec.test.protocols.count.CountPoint
 import com.ditchoom.buffer.codec.test.protocols.simple.TwoStrings
 import com.ditchoom.buffer.codec.test.protocols.simple.TwoStringsCodec
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -42,7 +42,7 @@ import kotlinx.benchmark.Warmup
  *   floor the BackPatch rows should approach.
  *
  * Plus a micro pair isolating [AsciiStringCodec]'s validation scan from the
- * underlying bulk `writeString`, into a pre-allocated buffer (no sizing loop).
+ * underlying bulk `writeText`, into a pre-allocated buffer (no sizing loop).
  *
  * Sizes: SMALL fits the 64-byte initial estimate (zero retries — BackPatch's
  * best case), MEDIUM forces ~3 doublings, LARGE ~7.
@@ -116,7 +116,7 @@ open class EncodeSizingBenchmark {
     @Benchmark
     fun bareWriteStringIntoPreallocated(): Int {
         scratch.resetForWrite()
-        scratch.writeString(largeAsciiText)
+        scratch.writeText(largeAsciiText)
         return scratch.position()
     }
 

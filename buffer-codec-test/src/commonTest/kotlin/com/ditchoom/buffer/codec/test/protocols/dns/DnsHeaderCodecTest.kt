@@ -11,6 +11,7 @@ import com.ditchoom.buffer.codec.test.PeekOutcome
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -112,7 +113,7 @@ class DnsHeaderCodecTest {
             assertEquals(sampleHeader, decoded)
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 
@@ -133,7 +134,7 @@ class DnsHeaderCodecTest {
             assertEquals(PeekOutcome.NeedsMoreData, DnsHeaderCodec.peekOutcome(stream, baseOffset = 13))
         } finally {
             stream.release()
-            pool.clear()
+            pool.trim()
         }
     }
 }
