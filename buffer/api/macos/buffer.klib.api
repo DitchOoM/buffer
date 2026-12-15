@@ -388,6 +388,7 @@ final class com.ditchoom.buffer/InvalidCharWidthException : kotlin/IllegalArgume
 final class com.ditchoom.buffer/LoopView : com.ditchoom.buffer/CheckedView { // com.ditchoom.buffer/LoopView|null[0]
     constructor <init>() // com.ditchoom.buffer/LoopView.<init>|<init>(){}[0]
 
+    final fun <#A1: kotlin/Any?> valueOf(#A1): #A1 // com.ditchoom.buffer/LoopView.valueOf|valueOf(0:0){0§<kotlin.Any?>}[0]
     final fun end() // com.ditchoom.buffer/LoopView.end|end(){}[0]
     final fun lend(com.ditchoom.buffer/ReadBuffer) // com.ditchoom.buffer/LoopView.lend|lend(com.ditchoom.buffer.ReadBuffer){}[0]
     final fun toString(): kotlin/String // com.ditchoom.buffer/LoopView.toString|toString(){}[0]

@@ -553,6 +553,7 @@ public final class com/ditchoom/buffer/LoopView : com/ditchoom/buffer/CheckedVie
 	public final fun end ()V
 	public final fun lend (Lcom/ditchoom/buffer/ReadBuffer;)V
 	public fun toString ()Ljava/lang/String;
+	public final fun valueOf (Ljava/lang/Object;)Ljava/lang/Object;
 }
 
 public abstract class com/ditchoom/buffer/MalformedTextException : java/lang/Exception {
