@@ -294,6 +294,7 @@ final fun com.ditchoom.buffer.pool/segmentsAppendChunk(kotlin/Long, com.ditchoom
 final fun com.ditchoom.buffer.pool/segmentsAppendShared(kotlin/Long, kotlin/Long, kotlin/Int, kotlin/Int, kotlin/Int) // com.ditchoom.buffer.pool/segmentsAppendShared|segmentsAppendShared(kotlin.Long;kotlin.Long;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsBegin(): kotlin/Long // com.ditchoom.buffer.pool/segmentsBegin|segmentsBegin(){}[0]
 final fun com.ditchoom.buffer.pool/segmentsPin(kotlin/Long): kotlin/Boolean // com.ditchoom.buffer.pool/segmentsPin|segmentsPin(kotlin.Long){}[0]
+final fun com.ditchoom.buffer.pool/segmentsPinnedShare(kotlin/Long): kotlin/Int // com.ditchoom.buffer.pool/segmentsPinnedShare|segmentsPinnedShare(kotlin.Long){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunBytes(kotlin/Long, kotlin/Int): kotlin/Int // com.ditchoom.buffer.pool/segmentsRunBytes|segmentsRunBytes(kotlin.Long;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunCount(kotlin/Long): kotlin/Int // com.ditchoom.buffer.pool/segmentsRunCount|segmentsRunCount(kotlin.Long){}[0]
 final fun com.ditchoom.buffer.pool/segmentsRunInSlab(kotlin/Long, kotlin/Int): kotlin/Boolean // com.ditchoom.buffer.pool/segmentsRunInSlab|segmentsRunInSlab(kotlin.Long;kotlin.Int){}[0]

@@ -199,14 +199,32 @@ internal class NativeReadRunSlice(
     NativeMemoryAccess by native
 
 /**
- * A buffer for bytes a holder keeps for a while: from the io pool, the smallest of its classes (256 B up) that holds
- * [size]; from any other pool, what [BufferPool.acquire] gives. Freed like any acquired buffer.
+ * The memory the handle keeps from being reused: each link's capacity (a buffer that does not report one counts as
+ * 64 KiB) divided by the handles holding the link, so slices of one run that are all held share what the run pins.
+ * Allocates nothing.
+ */
+@InternalBufferApi
+fun segmentsPinnedShare(handle: Long): Int = SegmentTable.pinnedShare(handle)
+
+/**
+ * A buffer for bytes a holder keeps for a while, of capacity at most four times [size] (and at least [size]): from the
+ * io pool, the smallest of its classes (256 B up); from any other pool, what [BufferPool.acquire] gives when that is not
+ * larger, else the same from the io pool. Always pooled, so a slice of it outlives the holder's release. Freed like any
+ * acquired buffer.
  */
 @InternalBufferApi
 fun acquireKept(
     pool: BufferPool,
     size: Int,
-): ReadWriteBuffer = if (pool is IoBufferPool) pool.acquireSmall(size) else pool.acquire(size.bytes)
+): ReadWriteBuffer {
+    if (pool is IoBufferPool) return pool.acquireSmall(size)
+    val pooled = pool.acquire(size.bytes)
+    if (pooled.capacity <= size.toLong() * KEPT_MAX_RATIO) return pooled
+    pool.release(pooled)
+    return IoBufferPool.shared.acquireSmall(size)
+}
+
+private const val KEPT_MAX_RATIO = 4
 
 /** A new, empty handle to build segments run by run with [segmentsAppendShared] and [segmentsAppendChunk]. */
 @InternalBufferApi

@@ -20,6 +20,7 @@ import com.ditchoom.buffer.pool.isPooledChunk
 import com.ditchoom.buffer.pool.segmentsAppendChunk
 import com.ditchoom.buffer.pool.segmentsAppendShared
 import com.ditchoom.buffer.pool.segmentsBegin
+import com.ditchoom.buffer.pool.segmentsPinnedShare
 import com.ditchoom.buffer.pool.segmentsRunSlice
 import com.ditchoom.buffer.pool.segmentsRunTotal
 import com.ditchoom.buffer.pool.segmentsRunWindow
@@ -304,8 +305,17 @@ interface StreamProcessor : SegmentSink {
     }
 }
 
-/** A piece of at most this many bytes is copied into the tail block when something is held. */
-private const val SMALL_PIECE = 4096
+/**
+ * A piece arriving while something is held is kept as it is when it pins at most this many bytes of memory for each of
+ * its own, and copied into the tail block otherwise. The blocks themselves pin at most this many times what they hold.
+ */
+private const val MAX_PIN_RATIO = 4L
+
+/** What holding a piece as an object of its own costs besides its capacity: the buffer object and its place in the queue. */
+private const val PIECE_OVERHEAD = 64
+
+/** What a chunk that does not report its capacity is taken to pin: a read buffer's usual size. */
+private const val UNREPORTED_CAPACITY = 64 * 1024
 
 private const val MIN_BLOCK = 256
 private const val MAX_BLOCK = 16384
@@ -339,22 +349,20 @@ internal class DefaultStreamProcessor(
     private val held = SegmentQueue(chunks)
     private var totalAvailable = 0
 
-    /** The block small pieces are copied into: the last chunk while it is this one and has room. */
+    /** The block wasteful pieces are copied into: the last chunk while it is this one and has room. */
     private var tailBlock: ReadWriteBuffer = ReadBuffer.EMPTY_BUFFER
 
-    /** The bytes the chunks held pin: what a bound on held memory is stated over. */
+    /** Bytes copied into blocks since a piece was last held as it is: the next block is sized from it. */
+    private var copiedRun = 0
+
+    /** The memory the held pieces pin (a run's capacity counted once per handle holding it): what the bound is stated over. */
     internal fun heldCapacity(): Int {
-        if (held.count == 0) return chunks.sumOf { capacityOf(it) }
         var total = 0
-        held.walkStart()
-        repeat(held.groupCount()) {
-            total += capacityOf(held.walkView())
-            held.walkNext()
-        }
-        return total
+        held.forEachHandle { total += segmentsPinnedShare(it) }
+        return total + chunks.sumOf { capacityOf(it) }
     }
 
-    private fun capacityOf(piece: ReadBuffer): Int = (piece as? PlatformBuffer)?.capacity ?: piece.limit()
+    private fun capacityOf(piece: ReadBuffer): Int = (piece as? PlatformBuffer)?.capacity ?: UNREPORTED_CAPACITY
 
     /** Where the transform's output lands: this processor's own held bytes. */
     private val holding =
@@ -448,14 +456,15 @@ internal class DefaultStreamProcessor(
         val size = chunk.remaining()
         when {
             size == 0 -> freeConsumedChunk(chunk)
-            joinsTail(size) -> {
-                copyToTail(chunk)
-                freeConsumedChunk(chunk)
-            }
-            else -> {
+            keepsAsIs(size, capacityOf(chunk)) -> {
+                copiedRun = 0
                 chunks.addLast(chunk)
                 held.chunkAppended()
                 totalAvailable += size
+            }
+            else -> {
+                copyToTail(chunk)
+                freeConsumedChunk(chunk)
             }
         }
     }
@@ -469,21 +478,27 @@ internal class DefaultStreamProcessor(
             return
         }
         val size = owned.size.toIntOrThrow()
-        if (joinsTail(size)) {
-            for (run in 0 until runs) copyToTail(segmentsRunWindow(handle, run, 0))
-            owned.close()
+        if (keepsAsIs(size, segmentsPinnedShare(handle))) {
+            copiedRun = 0
+            totalAvailable += size
+            held.append(handle)
             return
         }
-        totalAvailable += size
-        held.append(handle)
+        for (run in 0 until runs) copyToTail(segmentsRunWindow(handle, run, 0))
+        owned.close()
     }
 
     /**
-     * Whether a piece of [size] bytes is copied into the tail block instead of held as it is. A small piece arriving
-     * while something is held is: it would pin a whole read buffer for a few bytes. The first piece after the stream
-     * ran dry is held as it is, so a message that arrives whole and is consumed at once is never copied.
+     * Whether a piece of [size] bytes that pins [pinned] bytes of memory is held as it is, not copied. The first piece
+     * after the stream ran dry is: it is read at once, or is the one piece the bound allows on top. Any other is when it
+     * pins at most [MAX_PIN_RATIO] times its bytes, counting [PIECE_OVERHEAD] for the object that holds it; one that
+     * wastes memory (a few bytes of a large read buffer, or of nothing but an object) is copied, so a peer cannot make
+     * the stream hold a read buffer for each few bytes.
      */
-    private fun joinsTail(size: Int): Boolean = size <= SMALL_PIECE && totalAvailable > 0
+    private fun keepsAsIs(
+        size: Int,
+        pinned: Int,
+    ): Boolean = totalAvailable == 0 || pinned + PIECE_OVERHEAD <= size * MAX_PIN_RATIO
 
     /** Appends [source]'s unread bytes to the tail block, moving to a new block each time one fills. */
     private fun copyToTail(source: ReadBuffer) {
@@ -503,21 +518,23 @@ internal class DefaultStreamProcessor(
             target.setLimit(written)
             target.position(readFrom)
             totalAvailable += take
+            copiedRun += take
             left -= take
         }
     }
 
     /**
      * The last chunk when it is a block of this processor with room, else a new block appended after everything held.
-     * A new block is the smallest the pool keeps that holds what is held (up to 16 KiB) or the piece, so blocks grow
-     * with the stream and the one being filled is never much more than the bytes before it.
+     * A new block holds the piece, or the bytes copied since a piece was last held as it is (up to 16 KiB), so blocks
+     * grow while copying goes on and a block cut short by a piece held as it is was never much more than the bytes
+     * before it.
      */
     private fun tailBlockWithRoom(want: Int): ReadWriteBuffer {
         val last = chunks.lastOrNull()
         if (last != null && last === tailBlock && held.tailIsChunk() && tailBlock.capacity > tailBlock.limit()) {
             return tailBlock
         }
-        val block = acquireKept(pool, maxOf(want, minOf(totalAvailable, MAX_BLOCK), MIN_BLOCK))
+        val block = acquireKept(pool, maxOf(want, minOf(copiedRun, MAX_BLOCK), MIN_BLOCK))
         block.setLimit(0)
         chunks.addLast(block)
         held.chunkAppended()

@@ -24,8 +24,8 @@ import kotlin.test.assertTrue
 class StreamProcessorSegmentsTests {
     private val total = 9
 
-    /** Past the size a stream copies into its tail block, so a run of it is shared as it is. */
-    private val bigRun = 5000
+    /** At least the size a stream holds a piece as it is, so a run of it is shared, not copied. */
+    private val bigRun = 40
     private val data = ByteArray(total) { (0x10 + it * 7).toByte() }
 
     /** Every way to cut [total] bytes into 1 to 4 runs of at least one byte: the run lengths. */

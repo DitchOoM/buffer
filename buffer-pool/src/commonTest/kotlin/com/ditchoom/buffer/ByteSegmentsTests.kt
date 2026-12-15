@@ -259,6 +259,7 @@ class ByteSegmentsTests {
 
     @Test
     fun aSmallValueIsCopiedIntoASmallRunAndTheBigRunGoesBack() {
+        val open = openSegmentCount()
         val pool = IoBufferPool()
         val chain = ChainedWriteBuffer(pool, compactBelow = HELD_COMPACT_BELOW)
         repeat(300) { chain.writeByte(it.toByte()) }
@@ -276,7 +277,7 @@ class ByteSegmentsTests {
         assertEquals(1, runs)
         assertEquals(300, at)
         segments.close()
-        assertEquals(0, openSegmentCount())
+        assertEquals(open, openSegmentCount())
     }
 
     @Test

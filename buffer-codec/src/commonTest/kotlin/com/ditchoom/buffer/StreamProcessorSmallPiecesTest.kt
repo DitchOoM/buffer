@@ -2,9 +2,13 @@ package com.ditchoom.buffer
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ThreadingMode
+import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.foreignByteSegments
+import com.ditchoom.buffer.pool.handleOf
 import com.ditchoom.buffer.pool.openSegmentCount
+import com.ditchoom.buffer.pool.segmentsAppendShared
+import com.ditchoom.buffer.pool.segmentsBegin
 import com.ditchoom.buffer.stream.AutoFillingSuspendingStreamProcessor
 import com.ditchoom.buffer.stream.DefaultStreamProcessor
 import com.ditchoom.buffer.stream.EndOfStreamException
@@ -21,16 +25,17 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * A stream bounds the capacity its held pieces pin, whatever the peer's piece sizes: a piece of at most 4 KiB that
- * arrives while something is held is copied into a small tail block and released, so a peer that sends a byte at a time
- * does not make the parser hold one read buffer a byte. The bound, for every pool:
- * held capacity <= 4 x held bytes + the first piece (held as it is when the stream was empty) + one block.
+ * A stream bounds the memory its held pieces pin, whatever the peer's piece sizes. A piece that arrives while something
+ * is held is kept as it is when it pins, with 64 bytes for the object holding it, at most 4 x its bytes; otherwise it is copied into a
+ * tail block and released. For every pool and every piece size:
+ * held capacity <= 16 x held bytes + the first piece (held as it is when the stream was empty) + two 16 KiB blocks.
  */
 @OptIn(InternalBufferApi::class)
 class StreamProcessorSmallPiecesTest {
-    private val frameLengths = listOf(3, 0, 100, 1, 600, 20, 7, 150, 5, 130)
+    private val frameCycle = listOf(3, 0, 100, 1, 600, 20, 7, 150, 5, 130)
+    private val frameLengths = List(CYCLES) { frameCycle }.flatten()
     private val data: ByteArray = frames()
-    private val splits = listOf(1, 2, 3, 7, 16, 100, 511, 512, 4096, 4097, 9000)
+    private val splits = listOf(1, 2, 3, 7, 16, 31, 32, 100, 511, 512, 1200, 1400, 4096, 4097, 9000)
 
     private fun frames(): ByteArray {
         val out = ArrayList<Byte>()
@@ -41,12 +46,18 @@ class StreamProcessorSmallPiecesTest {
         return out.toByteArray()
     }
 
+    /** What a piece pins: exactly its bytes, or the 64 KiB run a socket reads into. */
+    private enum class Capacity { Exact, Run }
+
     private class PieceSource(
         private val pool: BufferPool,
         private val bytes: ByteArray,
         private val pieceSize: Int,
         private val asSegments: Boolean,
+        private val capacity: Capacity = Capacity.Run,
     ) {
+        val pooled get() = capacity == Capacity.Run
+
         val pieces = ArrayList<PlatformBuffer>()
         var next = 0
             private set
@@ -54,7 +65,11 @@ class StreamProcessorSmallPiecesTest {
 
         fun nextPiece(): PlatformBuffer {
             val size = minOf(pieceSize, bytes.size - next)
-            val buffer = pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer
+            val buffer =
+                when (capacity) {
+                    Capacity.Run -> pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer
+                    Capacity.Exact -> BufferFactory.Default.allocate(size.bytes)
+                }
             for (i in 0 until size) buffer.writeByte(bytes[next + i])
             buffer.resetForRead()
             next += size
@@ -81,10 +96,10 @@ class StreamProcessorSmallPiecesTest {
         )
 
     private fun allowance(pool: BufferPool): Int {
-        val block = pool.acquire(MIN_PIECE.bytes)
+        val block = pool.acquire(1.bytes)
         val capacity = (block as PlatformBuffer).capacity
         pool.release(block)
-        return PIECE_CAPACITY + maxOf(capacity, MAX_BLOCK)
+        return PIECE_CAPACITY + 2 * maxOf(capacity, MAX_BLOCK)
     }
 
     private fun assertBounded(
@@ -95,8 +110,8 @@ class StreamProcessorSmallPiecesTest {
         val held = processor.available()
         val capacity = processor.heldCapacity()
         assertTrue(
-            capacity <= 4 * held + allowance,
-            "$where: $held bytes held pin $capacity bytes of capacity, more than 4 x held + $allowance",
+            capacity <= 16 * held + allowance,
+            "$where: $held bytes held pin $capacity bytes of capacity, more than 16 x held + $allowance",
         )
     }
 
@@ -115,12 +130,19 @@ class StreamProcessorSmallPiecesTest {
     private fun parse(
         processor: StreamProcessor,
         kept: MutableList<ReadBuffer>,
+        pooled: Boolean = true,
     ) {
         while (processor.available() >= Int.SIZE_BYTES) {
             val length = processor.peekInt()
             if (processor.available() < Int.SIZE_BYTES + length) return
             processor.skip(Int.SIZE_BYTES)
-            kept += processor.readBuffer(length)
+            if (pooled) {
+                kept += processor.readBuffer(length)
+            } else {
+                // A slice of a piece that is not pooled can be freed with the piece on some platforms: read it in place.
+                processor.readBufferScoped(length) { checkFrame(kept.size, this) }
+                kept += ReadBuffer.EMPTY_BUFFER
+            }
         }
     }
 
@@ -129,11 +151,13 @@ class StreamProcessorSmallPiecesTest {
         source: PieceSource,
     ) {
         assertEquals(frameLengths.size, kept.size, "frames parsed")
-        kept.forEachIndexed { i, body -> checkFrame(i, body) }
-        kept.forEach { free(it) }
-        // Every piece went back to its pool: a pooled buffer refuses use once freed.
+        if (source.pooled) kept.forEachIndexed { i, body -> checkFrame(i, body) }
+        if (source.pooled) kept.forEach { free(it) }
+        // Every pooled piece went back to its pool: a pooled buffer refuses use once freed.
         source.pieces.forEachIndexed { i, piece ->
-            assertFailsWith<IllegalStateException>("piece $i is returned") { piece.writeByte(0) }
+            if (source.pooled) {
+                assertFailsWith<IllegalStateException>("piece $i is returned") { piece.writeByte(0) }
+            }
         }
     }
 
@@ -150,7 +174,7 @@ class StreamProcessorSmallPiecesTest {
                     while (!source.done) {
                         source.feed(processor)
                         assertBounded(processor, limit, "sync $name segments=$asSegments at ${source.next}")
-                        parse(processor, kept)
+                        parse(processor, kept, source.pooled)
                     }
                     assertEquals(0, processor.available())
                     // Slices handed out stay valid after the processor is gone.
@@ -172,7 +196,7 @@ class StreamProcessorSmallPiecesTest {
                     assertEquals(data.size, processor.available())
                     assertBounded(processor, allowance(pool), "sync $name segments=$asSegments, nothing read")
                     val kept = ArrayList<ReadBuffer>()
-                    parse(processor, kept)
+                    parse(processor, kept, source.pooled)
                     processor.release()
                     finishChecks(kept, source)
                 }
@@ -248,7 +272,7 @@ class StreamProcessorSmallPiecesTest {
                     while (!source.done) {
                         source.feed(inner)
                         assertBounded(inner, limit, "transform $name segments=$asSegments at ${source.next}")
-                        parse(inner, kept)
+                        parse(inner, kept, source.pooled)
                     }
                     assertEquals(data.size, seen)
                     inner.release()
@@ -267,12 +291,182 @@ class StreamProcessorSmallPiecesTest {
             while (!source.done) {
                 source.feed(processor)
                 val blocks = processor.heldCapacity() - PIECE_CAPACITY
-                assertTrue(blocks <= 4 * processor.available() + MIN_BLOCK, "blocks pin $blocks for ${processor.available()} bytes")
+                assertTrue(blocks <= 5 * processor.available() + MIN_BLOCK, "blocks pin $blocks for ${processor.available()} bytes")
+                parse(processor, kept, source.pooled)
             }
-            parse(processor, kept)
             processor.release()
             finishChecks(kept, source)
         }
+
+    @Test
+    fun everyPieceSizeHoldsABoundedCapacity() =
+        runTest {
+            for ((name, pool) in pools()) {
+                for (capacity in Capacity.entries) {
+                    for (size in splits) {
+                        for (asSegments in listOf(true, false)) {
+                            val where = "$name $capacity pieces of $size segments=$asSegments"
+                            val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
+                            val source = PieceSource(pool, data, size, asSegments, capacity)
+                            val limit = allowance(pool)
+                            val kept = ArrayList<ReadBuffer>()
+                            while (!source.done) {
+                                source.feed(processor)
+                                assertBounded(processor, limit, "$where at ${source.next}")
+                                // Read only now and then, so a long stretch of pieces is held at once.
+                                if (source.next % READ_EVERY < size) parse(processor, kept, source.pooled)
+                            }
+                            parse(processor, kept, source.pooled)
+                            assertEquals(0, processor.available(), where)
+                            processor.release()
+                            finishChecks(kept, source)
+                        }
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun smallAndLargePiecesAlternatingHoldABoundedCapacity() =
+        runTest {
+            for ((name, pool) in pools()) {
+                for (large in listOf(MIN_HELD_MINUS_ONE, MIN_HELD, 32, 100, LARGE)) {
+                    for (asSegments in listOf(true, false)) {
+                        val where = "$name 1 byte and $large bytes alternating, segments=$asSegments"
+                        val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
+                        val limit = allowance(pool)
+                        val held = ArrayList<PlatformBuffer>()
+                        repeat(ALTERNATIONS) { i ->
+                            val size = if (i % 2 == 0) 1 else large
+                            val piece = BufferFactory.Default.allocate(size.bytes)
+                            repeat(size) { piece.writeByte(i.toByte()) }
+                            piece.resetForRead()
+                            held += piece
+                            if (asSegments) processor.append(byteSegmentsOfChunk(piece)) else processor.append(piece)
+                            assertBounded(processor, limit, "$where at $i")
+                        }
+                        assertEquals(ALTERNATIONS / 2 * (1 + large), processor.available(), where)
+                        processor.release()
+                    }
+                }
+            }
+        }
+
+    @Test
+    fun aPieceTooSmallForItsObjectIsCopiedAndTheSmallestWorthHoldingIsHeld() =
+        runTest {
+            for ((name, pool) in pools()) {
+                val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
+                processor.append(exact(1, 1))
+                val below = exact(MIN_HELD - 1, 2)
+                processor.append(below)
+                val at = exact(MIN_HELD, 3)
+                processor.append(at)
+                processor.skip(1)
+                val copied = processor.readBuffer(MIN_HELD - 1)
+                assertTrue(copied !== below, "$name: $MIN_HELD_MINUS_ONE bytes are copied")
+                assertSame(at, processor.readBuffer(MIN_HELD), "$name: $MIN_HELD bytes are held as they are")
+                processor.release()
+            }
+        }
+
+    @Test
+    fun anExactPieceIsHeldAsItIsAtEverySizeFromTheSmallestWorthHolding() =
+        runTest {
+            for ((name, pool) in pools()) {
+                for (size in listOf(MIN_HELD, 100, 512, 1200, 1400, 4096, 4097, 9000)) {
+                    val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
+                    processor.append(exact(1, 1))
+                    val piece = exact(size, 2)
+                    processor.append(piece)
+                    processor.skip(1)
+                    assertSame(piece, processor.readBuffer(size), "$name: $size exact bytes are not copied")
+                    processor.release()
+                }
+            }
+        }
+
+    @Test
+    fun aPieceInALargerRunIsHeldOnlyWhenItPinsAtMostFourTimesItsBytes() =
+        runTest {
+            for ((name, pool) in pools()) {
+                val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
+                processor.append(exact(1, 1))
+                // a 64 KiB run and 64 bytes for the object: 16400 bytes is the least that pins at most 4 x its bytes
+                val inRun = { size: Int ->
+                    (pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer).also { b ->
+                        repeat(size) { b.writeByte(2) }
+                        b.resetForRead()
+                    }
+                }
+                val justEnough = inRun(ENOUGH_IN_RUN)
+                processor.append(justEnough)
+                val justShort = inRun(ENOUGH_IN_RUN - 1)
+                processor.append(justShort)
+                val wasteful = inRun(4097)
+                processor.append(wasteful)
+                processor.skip(1)
+                assertSame(justEnough, processor.readBuffer(ENOUGH_IN_RUN), "$name: 16400 bytes in 64 KiB are held")
+                free(justEnough)
+                val copied = processor.readBuffer(ENOUGH_IN_RUN - 1)
+                assertTrue(copied !== justShort, "$name: 16399 bytes in 64 KiB are copied")
+                free(copied)
+                val copiedToo = processor.readBuffer(4097)
+                assertTrue(copiedToo !== wasteful, "$name: 4097 bytes in 64 KiB are copied")
+                free(copiedToo)
+                processor.release()
+            }
+        }
+
+    @Test
+    fun segmentsPinningALargeRunAreCopiedButSlicesThatShareItAreHeld() =
+        runTest {
+            val pool = BufferPool.io
+            val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
+            processor.append(exact(1, 1))
+            var released = 0
+            val run = BufferFactory.managed().allocate(PIECE_CAPACITY.bytes)
+            repeat(PIECE_CAPACITY) { run.writeByte(it.toByte()) }
+            run.resetForRead()
+            val source = foreignByteSegments(listOf(run)) { released++ }
+            val slices = PIECE_CAPACITY / SLICE
+            // One slice of a run only two handles share pins half the run for SLICE bytes: copied.
+            val first = sliceOf(source, 0)
+            processor.append(first)
+            assertEquals(0, released, "the source still holds the run")
+            assertTrue(processor.heldCapacity() <= 2 * SLICE + MIN_BLOCK + 1, "a lone slice of a 64 KiB run is copied, not held")
+            // Every slice of the run alive at once: together they justify the run, so they are all held.
+            val rest = (1 until slices).map { sliceOf(source, it) }
+            rest.forEach { processor.append(it) }
+            source.close()
+            assertEquals(0, released, "the held slices keep the run")
+            assertEquals(1 + slices * SLICE, processor.available())
+            processor.skip(1 + SLICE)
+            val back = processor.readBuffer(SLICE)
+            assertEquals(SLICE.toByte(), back.readByte())
+            free(back)
+            processor.release()
+            assertEquals(1, released, "the run is released once, after the last slice")
+        }
+
+    private fun sliceOf(
+        source: ByteSegments,
+        index: Int,
+    ): ByteSegments {
+        val target = segmentsBegin()
+        segmentsAppendShared(target, handleOf(source), 0, index * SLICE, SLICE)
+        return byteSegmentsOf(target)
+    }
+
+    private fun exact(
+        size: Int,
+        value: Byte,
+    ): PlatformBuffer {
+        val buffer = BufferFactory.Default.allocate(size.bytes)
+        repeat(size) { buffer.writeByte(value) }
+        buffer.resetForRead()
+        return buffer
+    }
 
     @Test
     fun theSameFramesParseAtEverySplit() =
@@ -285,7 +479,7 @@ class StreamProcessorSmallPiecesTest {
                         val kept = ArrayList<ReadBuffer>()
                         while (!source.done) {
                             source.feed(processor)
-                            parse(processor, kept)
+                            parse(processor, kept, source.pooled)
                         }
                         assertEquals(0, processor.available(), "$name split $size segments=$asSegments")
                         processor.release()
@@ -293,71 +487,6 @@ class StreamProcessorSmallPiecesTest {
                     }
                 }
             }
-        }
-
-    @Test
-    fun aLargePieceIsHeldAsItIsAndASmallOneIsCopied() =
-        runTest {
-            for ((name, pool) in pools()) {
-                val processor = StreamProcessor.create(pool) as DefaultStreamProcessor
-                val head = pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer
-                head.writeByte(1)
-                head.resetForRead()
-                processor.append(head)
-
-                val large = pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer
-                repeat(LARGE) { large.writeByte(2) }
-                large.resetForRead()
-                processor.append(large)
-
-                val small = pool.acquire(PIECE_CAPACITY.bytes) as PlatformBuffer
-                repeat(MIN_PIECE) { small.writeByte(3) }
-                small.resetForRead()
-                processor.append(small)
-
-                assertEquals(1 + LARGE + MIN_PIECE, processor.available(), name)
-                processor.skip(1)
-                // The large piece is the stream's own chunk, not a copy.
-                assertSame(large, processor.readBuffer(LARGE), "$name: a large piece keeps its identity")
-                // The small one was copied: what is read is not the piece.
-                val copied = processor.readBuffer(MIN_PIECE)
-                assertTrue(copied !== small, "$name: a small piece is copied")
-                assertEquals(3, copied.readByte())
-                free(copied)
-                free(large)
-                processor.release()
-            }
-        }
-
-    @Test
-    fun aLargeRunOfSegmentsIsSharedAndASmallOneIsCopied() =
-        runTest {
-            val processor = StreamProcessor.create(BufferPool.io) as DefaultStreamProcessor
-            var released = 0
-            val runOf = { size: Int, value: Byte ->
-                val buffer = BufferFactory.managed().allocate(size.bytes)
-                repeat(size) { buffer.writeByte(value) }
-                buffer.resetForRead()
-                buffer
-            }
-            processor.append(foreignByteSegments(listOf(runOf(1, 1))) { released++ })
-            val large = runOf(LARGE, 2)
-            processor.append(foreignByteSegments(listOf(large)) { released++ })
-            val small = runOf(MIN_PIECE, 3)
-            processor.append(foreignByteSegments(listOf(small)) { released++ })
-            // The small run is released at the append (its bytes are copied), the others when read past.
-            assertEquals(1, released, "only the small run is released at the append")
-            large.position(0)
-            large.writeByte(9)
-            processor.skip(1)
-            val segments = processor.readSegments(LARGE)
-            var first = 0.toByte()
-            segments.forEachRun { first = it.readByte() }
-            assertEquals(9, first, "a large run is read in place")
-            segments.close()
-            assertEquals(MIN_PIECE, processor.available())
-            processor.release()
-            assertEquals(3, released)
         }
 
     @Test
@@ -380,7 +509,13 @@ class StreamProcessorSmallPiecesTest {
         const val PIECE_CAPACITY = 64 * 1024
         const val MAX_BLOCK = 16 * 1024
         const val MIN_BLOCK = 256
-        const val MIN_PIECE = 64
+        const val MIN_HELD = 22
+        const val MIN_HELD_MINUS_ONE = MIN_HELD - 1
         const val LARGE = 5000
+        const val ENOUGH_IN_RUN = (PIECE_CAPACITY + 64) / 4
+        const val CYCLES = 8
+        const val READ_EVERY = 2048
+        const val ALTERNATIONS = 2000
+        const val SLICE = 1024
     }
 }

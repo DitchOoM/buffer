@@ -266,6 +266,7 @@ public final class com/ditchoom/buffer/pool/SegmentRunsKt {
 	public static final fun segmentsAppendChunk (JLcom/ditchoom/buffer/ReadBuffer;)V
 	public static final fun segmentsAppendShared (JJIII)V
 	public static final fun segmentsBegin ()J
+	public static final fun segmentsPinnedShare (J)I
 	public static final fun segmentsRunBytes (JI)I
 	public static final fun segmentsRunSlice (JIII)Lcom/ditchoom/buffer/ReadBuffer;
 	public static final fun segmentsRunTotal (J)I

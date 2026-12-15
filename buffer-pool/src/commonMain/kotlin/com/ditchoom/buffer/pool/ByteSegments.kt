@@ -408,6 +408,9 @@ private fun openState(generation: Long): Long = generation and GENERATION_MASK
 
 private fun freeState(generation: Long): Long = generation and GENERATION_MASK
 
+/** What a link over a buffer that does not report its capacity is taken to pin: a read buffer's usual size. */
+private const val UNREPORTED_CAPACITY = 64 * 1024
+
 private const val GENERATION_BITS = 36
 private const val GENERATION_MASK = (1L shl GENERATION_BITS) - 1
 
@@ -497,6 +500,18 @@ internal open class SegTable {
         var total = 0L
         for (i in 0 until slot.linkCount) total += slot.linkObjs[i]!!.cap
         return total
+    }
+
+    /** What the handle pins, each link's capacity shared by the handles holding it; see [segmentsPinnedShare]. */
+    fun pinnedShare(handle: Long): Int {
+        val slot = live(handle)
+        var total = 0L
+        for (i in 0 until slot.linkCount) {
+            val link = slot.linkObjs[i]!!
+            val capacity = (link.buffer as? PlatformBuffer)?.capacity ?: UNREPORTED_CAPACITY
+            total += capacity / maxOf(1, link.refs.load())
+        }
+        return minOf(total, Int.MAX_VALUE.toLong()).toInt()
     }
 
     fun runStartOf(
