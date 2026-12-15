@@ -23,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * A stream bounds the memory its held pieces pin, whatever the peer's piece sizes. A piece that arrives while something
@@ -109,10 +110,10 @@ class StreamProcessorSmallPiecesTest {
     ) {
         val held = processor.available()
         val capacity = processor.heldCapacity()
-        assertTrue(
-            capacity <= 16 * held + allowance,
-            "$where: $held bytes held pin $capacity bytes of capacity, more than 16 x held + $allowance",
-        )
+        // The message only when it is needed: this runs after every piece.
+        if (capacity > 16 * held + allowance) {
+            fail("$where: $held bytes held pin $capacity bytes of capacity, more than 16 x held + $allowance")
+        }
     }
 
     private fun checkFrame(
@@ -515,7 +516,9 @@ class StreamProcessorSmallPiecesTest {
         const val ENOUGH_IN_RUN = (PIECE_CAPACITY + 64) / 4
         const val CYCLES = 8
         const val READ_EVERY = 2048
-        const val ALTERNATIONS = 2000
+
+        /** Each step counts all that is held, so the work grows with the square: enough steps for a block wasted per step to break the bound. */
+        const val ALTERNATIONS = 200
         const val SLICE = 1024
     }
 }
