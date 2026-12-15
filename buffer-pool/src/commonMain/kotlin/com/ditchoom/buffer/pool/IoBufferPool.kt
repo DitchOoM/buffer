@@ -347,7 +347,7 @@ internal class IoBufferPool(
 
     private fun birthSlab(home: Int): IoRun {
         val backing = allocateOrReclaim { slabFactory.allocate((slabSize + slabAlign).bytes) }
-        val address = backing.nativeMemoryAccess?.nativeAddress ?: 0L
+        val address = reachableAddress(backing)
         val offset = ((slabAlign - (address and (slabAlign - 1L))) and (slabAlign - 1L)).toInt()
         val slab = IoSlab(backing, address + offset, slabSize)
         slab.runs =
@@ -365,6 +365,18 @@ internal class IoBufferPool(
         for (k in runsPerSlab - 1 downTo 1) push(home, slab.runs[k])
         return slab.runs[0]
     }
+
+    /**
+     * Where [backing] starts, or 0 where its address cannot be read: JS, and a JVM below 21 (or an Android unit test on the
+     * host's JVM) that does not open `java.nio`. The address only aligns the slab and tells a [SlabHook] where it is, so a
+     * pool without one works, with its runs at whatever alignment the allocation has.
+     */
+    private fun reachableAddress(backing: PlatformBuffer): Long =
+        try {
+            backing.nativeMemoryAccess?.nativeAddress ?: 0L
+        } catch (_: UnsupportedOperationException) {
+            0L
+        }
 
     private fun raisePeak(reached: Int) {
         while (true) {

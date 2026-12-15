@@ -321,7 +321,9 @@ tasks.register<Test>("lincheckTest") {
 }
 
 tasks.withType<Test>().configureEach {
-    jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED", "-ea")
+    // No --add-opens for java.nio: the pool must work for a consumer who passes no JVM flag, and jvmTest (the JDK 8 classes)
+    // and the Android unit tests are where that shows.
+    jvmArgs("-ea")
     if (name == "jvmTest" || name == "lincheckTest") jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
     // Extra test-JVM flags, e.g. -PbufferTestJvmArgs=-XX:TieredStopAtLevel=1 (as in :buffer).
     providers.gradleProperty("bufferTestJvmArgs").orNull?.let { jvmArgs(it.split(' ')) }

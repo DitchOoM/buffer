@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private const val LARGE: Int = 128 * 1024
@@ -77,11 +78,10 @@ class IoBufferPoolTests {
         val pool = IoBufferPool()
         val first = pool.acquireRaw(100_000.bytes)
         assertEquals(LARGE, first.capacity)
-        val address = first.nativeMemoryAccess?.nativeAddress
         pool.releaseRaw(first)
         val again = pool.acquireRaw((128 * 1024).bytes)
         assertEquals(LARGE, again.capacity)
-        assertEquals(address, again.nativeMemoryAccess?.nativeAddress, "the same 128 KiB run came back, nothing was allocated")
+        assertSame(first, again, "the same 128 KiB run came back, nothing was allocated")
         pool.releaseRaw(again)
         val past = pool.acquireRaw(200_000.bytes)
         assertEquals(200_000, past.capacity, "past the class it is a standalone buffer")

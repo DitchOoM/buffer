@@ -50,7 +50,7 @@ class Slab internal constructor(
     /** Stable while the slab lives: a registration-table slot. */
     val index: Int get() = slab.index
 
-    /** Native start, page-aligned. 0 where the platform has no address (JS). */
+    /** Native start, page-aligned. 0 where it cannot be read: JS, and a JVM below 21 that does not open `java.nio`. */
     val address: Long get() = slab.address
 
     /** The slab's size: 1 MiB. */

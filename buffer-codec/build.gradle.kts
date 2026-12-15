@@ -269,7 +269,7 @@ mavenPublishing {
 // downstream `compileAppleMainKotlinMetadata` needs.
 
 // jvmTest runs on what :buffer's multi-release jar gives a JDK 21+ consumer (FFM buffers); this runs the stream
-// suites on its JDK 8 classes too.
+// and codec suites on its JDK 8 classes too.
 tasks.register<Test>("jvmJava8Test") {
     description = "Runs the stream tests with the JDK 8 BufferFactory"
     group = "verification"
@@ -277,6 +277,8 @@ tasks.register<Test>("jvmJava8Test") {
     jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
     filter {
         includeTestsMatching("com.ditchoom.buffer.*Stream*")
+        // The encode path takes pooled io runs; here it runs as on a JDK 17 consumer who opens no module.
+        includeTestsMatching("com.ditchoom.buffer.codec.*")
     }
 }
 
@@ -286,7 +288,7 @@ tasks.register<Test>("lincheckTest") {
     description = "Model checks the single-owner release of an Encoded message with Lincheck"
     group = "verification"
     dependsOn("compileTestKotlinJvm")
-    jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED", "-Djdk.util.jar.enableMultiRelease=false")
+    jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
 }
 
 // The chunk allocation gates again with escape analysis off: the gates warm and take the fewest bytes, which a JIT that
