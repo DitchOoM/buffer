@@ -5,7 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -316,7 +316,7 @@ class StreamingCompressionTests {
 
         // Combine and verify
         val decompressed = combineBuffers(decompressedChunks)
-        assertEquals(text, decompressed.readString(decompressed.remaining()))
+        assertEquals(text, decompressed.readText(decompressed.remaining()))
     }
 
     @Test
@@ -490,7 +490,7 @@ class StreamingCompressionTests {
         }
 
         val decompressed = combineBuffers(decompressedChunks)
-        assertEquals(text, decompressed.readString(decompressed.remaining()))
+        assertEquals(text, decompressed.readText(decompressed.remaining()))
     }
 
     /**
@@ -510,7 +510,7 @@ class StreamingCompressionTests {
             }
         }
 
-        return combineBuffers(decompressedChunks).let { it.readString(it.remaining()) }
+        return combineBuffers(decompressedChunks).let { it.readText(it.remaining()) }
     }
 
     /**
@@ -562,7 +562,7 @@ class StreamingCompressionTests {
             }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals("Hello", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello", decompressed.readText(decompressed.remaining()))
         } finally {
             compressor.close()
         }
@@ -594,7 +594,7 @@ class StreamingCompressionTests {
             }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals("Hello World", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello World", decompressed.readText(decompressed.remaining()))
         } finally {
             compressor.close()
         }
@@ -654,7 +654,7 @@ class StreamingCompressionTests {
                 }
 
                 val decompressed = combineBuffers(decompressedChunks)
-                assertEquals("Hello", decompressed.readString(decompressed.remaining()))
+                assertEquals("Hello", decompressed.readText(decompressed.remaining()))
             } finally {
                 compressor.close()
             }
@@ -687,7 +687,7 @@ class StreamingCompressionTests {
                 }
 
                 val decompressed = combineBuffers(decompressedChunks)
-                assertEquals("Hello World", decompressed.readString(decompressed.remaining()))
+                assertEquals("Hello World", decompressed.readText(decompressed.remaining()))
             } finally {
                 compressor.close()
             }
@@ -719,7 +719,7 @@ class StreamingCompressionTests {
             }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals("Hello Gzip", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello Gzip", decompressed.readText(decompressed.remaining()))
         } finally {
             compressor.close()
         }
@@ -751,7 +751,7 @@ class StreamingCompressionTests {
             }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals("Hello Deflate", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello Deflate", decompressed.readText(decompressed.remaining()))
         } finally {
             compressor.close()
         }
@@ -872,7 +872,7 @@ class StreamingCompressionTests {
             // Verify it can be decompressed
             compressed.position(0)
             val decompressed = decompressWithSyncFlush(compressed)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -892,7 +892,7 @@ class StreamingCompressionTests {
                 val decompressed = decompressWithSyncFlush(compressed)
                 assertEquals(
                     text,
-                    decompressed.readString(decompressed.remaining()),
+                    decompressed.readText(decompressed.remaining()),
                     "Round-trip should preserve data",
                 )
             }

@@ -5,8 +5,8 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 import kotlin.jvm.JvmInline
 
 /** The verdict of [WireText.check]: [passed], or the [fault] found. One `Int`. */
@@ -161,7 +161,7 @@ object WireText {
         val saved = input.position()
         input.position(start)
         try {
-            return input.readString(length)
+            return input.readText(length)
         } finally {
             input.position(saved)
         }
@@ -173,7 +173,7 @@ object WireText {
         text: String,
         size: Int,
     ) {
-        if (size > 0) out.writeString(text)
+        if (size > 0) out.writeText(text)
     }
 
     /** An owned heap copy of the [length] bytes at absolute [start], positioned for reading. */

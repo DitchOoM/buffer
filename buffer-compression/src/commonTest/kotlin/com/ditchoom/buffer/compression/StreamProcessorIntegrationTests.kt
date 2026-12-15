@@ -10,7 +10,7 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.foreignByteSegments
 import com.ditchoom.buffer.pool.openSegmentCount
 import com.ditchoom.buffer.pool.withPool
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
@@ -52,7 +52,7 @@ class StreamProcessorIntegrationTests {
                 processor.append(compressed)
                 processor.finish() // Signal no more data
                 val decompressed = processor.readBuffer(processor.available())
-                assertEquals(text, decompressed.readString(decompressed.remaining()))
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             } finally {
                 processor.release()
             }
@@ -83,7 +83,7 @@ class StreamProcessorIntegrationTests {
                 processor.append(segments)
                 processor.finish()
                 val decompressed = processor.readBuffer(processor.available())
-                assertEquals(text, decompressed.readString(decompressed.remaining()))
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             } finally {
                 processor.release()
             }
@@ -119,7 +119,7 @@ class StreamProcessorIntegrationTests {
                 }
                 processor.finish() // Signal no more data
                 val decompressed = processor.readBuffer(processor.available())
-                assertEquals(text, decompressed.readString(decompressed.remaining()))
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             } finally {
                 processor.release()
             }
@@ -150,7 +150,7 @@ class StreamProcessorIntegrationTests {
                     processor.append(compressed)
                     processor.finish() // Signal no more data
                     val decompressed = processor.readBuffer(processor.available())
-                    assertEquals(text, decompressed.readString(decompressed.remaining()))
+                    assertEquals(text, decompressed.readText(decompressed.remaining()))
                 } finally {
                     processor.release()
                 }
@@ -180,7 +180,7 @@ class StreamProcessorIntegrationTests {
                 processor.append(compressed)
                 processor.finish() // Signal no more data
                 val decompressed = processor.readBuffer(processor.available())
-                assertEquals(text, decompressed.readString(decompressed.remaining()))
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             } finally {
                 processor.release()
             }
@@ -208,7 +208,7 @@ class StreamProcessorIntegrationTests {
                 processor.append(compressed)
                 processor.finish() // Signal no more data
                 val decompressed = processor.readBuffer(processor.available())
-                assertEquals(text, decompressed.readString(decompressed.remaining()))
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             } finally {
                 processor.release()
             }
@@ -239,7 +239,7 @@ class StreamProcessorIntegrationTests {
                 processor.append(compressed)
                 processor.finish() // Signal no more data
                 val decompressed = processor.readBuffer(processor.available())
-                assertEquals(text, decompressed.readString(decompressed.remaining()))
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             } finally {
                 processor.release()
             }
@@ -343,7 +343,7 @@ class StreamProcessorIntegrationTests {
                 processor.append(compressed)
                 processor.finish() // Signal no more data
                 val decompressed = processor.readBuffer(processor.available())
-                assertEquals(text, decompressed.readString(decompressed.remaining()))
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             } finally {
                 processor.release()
             }
@@ -389,7 +389,7 @@ class StreamProcessorIntegrationTests {
                     processor.finish()
 
                     val decompressed = processor.readBuffer(processor.available())
-                    assertEquals(text, decompressed.readString(decompressed.remaining()))
+                    assertEquals(text, decompressed.readText(decompressed.remaining()))
                 } finally {
                     processor.release()
                 }
@@ -429,7 +429,7 @@ class StreamProcessorIntegrationTests {
                     processor.finish()
 
                     val decompressed = processor.readBuffer(processor.available())
-                    assertEquals(text, decompressed.readString(decompressed.remaining()))
+                    assertEquals(text, decompressed.readText(decompressed.remaining()))
                 } finally {
                     processor.release()
                 }
@@ -485,7 +485,7 @@ class StreamProcessorIntegrationTests {
                         if (processor.available() >= 4 + length) {
                             processor.skip(4) // Skip length header
                             val payload = processor.readBuffer(length)
-                            parsed.add(payload.readString(payload.remaining()))
+                            parsed.add(payload.readText(payload.remaining()))
                         } else {
                             break
                         }
@@ -553,7 +553,7 @@ class StreamProcessorIntegrationTests {
                             if (processor.available() >= 4 + length) {
                                 processor.skip(4)
                                 val payload = processor.readBuffer(length) // suspend
-                                parsed.add(payload.readString(payload.remaining()))
+                                parsed.add(payload.readText(payload.remaining()))
                             } else {
                                 break // Need more data for this message
                             }
@@ -572,7 +572,7 @@ class StreamProcessorIntegrationTests {
                         if (processor.available() >= 4 + length) {
                             processor.skip(4)
                             val payload = processor.readBuffer(length)
-                            parsed.add(payload.readString(payload.remaining()))
+                            parsed.add(payload.readText(payload.remaining()))
                         } else {
                             break
                         }

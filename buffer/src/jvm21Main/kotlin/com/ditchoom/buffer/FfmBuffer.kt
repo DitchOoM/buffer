@@ -75,17 +75,16 @@ class FfmBuffer private constructor(
         super.resetForRead()
     }
 
+    // Strict decode straight off the segment's native address (a freed segment is never read).
+    override fun decodeUtf8Native(
+        start: Int,
+        length: Int,
+    ): String? =
+        if (!isFreed && canReadUtf8FromNative(start, length)) decodeUtf8FromNative(segment.address(), start, start + length) else null
+
     override fun resetForWrite() {
         checkAlive()
         super.resetForWrite()
-    }
-
-    override fun tryWriteUtf8ToNative(text: CharSequence): Boolean {
-        // After free, fall back so the base path's byteBuffer guard throws IllegalStateException (and we
-        // never write to a closed segment's address). While alive, encode straight to native memory.
-        if (isFreed) return false
-        position(encodeUtf8ToNative(text, position(), limit(), segment.address()))
-        return true
     }
 
     override fun tryWriteUtf8LenientToNative(text: CharSequence): Boolean {
@@ -93,22 +92,6 @@ class FfmBuffer private constructor(
         if (isFreed) return false
         position(encodeUtf8LenientToNative(text, position(), limit(), segment.address()))
         return true
-    }
-
-    // Read mirror of tryWriteUtf8ToNative: decode UTF-8 straight off the segment's native address
-    // instead of the direct-ByteBuffer decode loop; a freed segment (closed address) is never read.
-    override fun decodeUtf8String(length: Int): String {
-        val start = position()
-        // The native decode reads raw memory with no per-byte bounds check, so an out-of-range length
-        // would read past the segment: garbage, or a SIGSEGV once it crosses an unmapped page. Only
-        // take the fast path when the whole [start, start+length) range is in bounds; otherwise the
-        // base ByteBuffer path throws for the over-read exactly as it always has.
-        if (!isFreed && canReadUtf8FromNative(start, length)) {
-            val decoded = decodeUtf8FromNative(segment.address(), start, start + length)
-            position(start + length)
-            return decoded
-        }
-        return super.decodeUtf8String(length)
     }
 
     /**

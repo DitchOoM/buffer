@@ -414,10 +414,10 @@ class BufferPoolTests {
         withPool(defaultBufferSize = 1024.bytes) { pool ->
             pool.withBuffer(256.bytes) { buffer ->
                 val text = "Hello 世界 🌍"
-                buffer.writeString(text)
+                buffer.writeText(text)
                 val len = buffer.position()
                 buffer.resetForRead()
-                assertEquals(text, buffer.readString(len))
+                assertEquals(text, buffer.readText(len))
             }
         }
 
@@ -948,12 +948,12 @@ class BufferPoolTests {
         withPool(defaultBufferSize = 1024.bytes) { pool ->
             pool.withBuffer(256.bytes) { buffer ->
                 val testString = "Hello, World!"
-                buffer.writeString(testString)
+                buffer.writeText(testString)
                 val bytesWritten = buffer.position()
                 buffer.resetForRead()
 
-                val readString = buffer.readString(bytesWritten)
-                assertEquals(testString, readString)
+                val readText = buffer.readText(bytesWritten)
+                assertEquals(testString, readText)
             }
         }
 
@@ -962,12 +962,12 @@ class BufferPoolTests {
         withPool(defaultBufferSize = 1024.bytes) { pool ->
             pool.withBuffer(256.bytes) { buffer ->
                 val testString = "Hello 世界 🌍"
-                buffer.writeString(testString)
+                buffer.writeText(testString)
                 val bytesWritten = buffer.position()
                 buffer.resetForRead()
 
-                val readString = buffer.readString(bytesWritten)
-                assertEquals(testString, readString)
+                val readText = buffer.readText(bytesWritten)
+                assertEquals(testString, readText)
             }
         }
 
@@ -975,7 +975,7 @@ class BufferPoolTests {
     fun pooledBufferEmptyString() =
         withPool(defaultBufferSize = 1024.bytes) { pool ->
             pool.withBuffer(256.bytes) { buffer ->
-                buffer.writeString("")
+                buffer.writeText("")
                 assertEquals(0, buffer.position())
             }
         }

@@ -5,7 +5,6 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -65,7 +64,7 @@ open class Utf8NativeEncodeBenchmark {
                 warm.position(0)
                 warm.writeText(ascii, Utf8.Lenient)
                 warm.position(0)
-                warm.writeString(ascii)
+                warm.writeText(ascii)
             }
         }
     }
@@ -80,7 +79,7 @@ open class Utf8NativeEncodeBenchmark {
     @Benchmark
     fun strict(): Int {
         target.position(0)
-        target.writeString(text)
+        target.writeText(text)
         return target.position()
     }
 }

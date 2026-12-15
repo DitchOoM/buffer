@@ -7,7 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.fromHexString
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toHexString
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -105,7 +105,7 @@ object CryptoDemo {
         GlobalScope.promise {
             val key = AesGcmKey.of(keyHex.hexToReadBuffer())
             val recovered = aesGcmOps().open(sealedHex.hexToReadBuffer(), key, aad.toAad())
-            recovered.readString(recovered.remaining())
+            recovered.readText(recovered.remaining())
         }
 
     /**

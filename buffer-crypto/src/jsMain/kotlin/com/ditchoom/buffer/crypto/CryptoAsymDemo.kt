@@ -2,7 +2,7 @@
 
 package com.ditchoom.buffer.crypto
 
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toHexString
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -95,7 +95,7 @@ object CryptoAsymDemo {
                 val ctHex = sealed.ciphertext.toHexString()
                 // Fresh buffers per open so positions never collide across the two decrypt attempts.
                 val opened = ops.openBase(bob.privateKey, encHex.hexToReadBuffer(), demoInfo(), ctHex.hexToReadBuffer())
-                val recovered = opened.readString(opened.remaining()).toReadBuffer().toHexString()
+                val recovered = opened.readText(opened.remaining()).toReadBuffer().toHexString()
                 val wrongKeyRejected =
                     try {
                         ops.openBase(eve.privateKey, encHex.hexToReadBuffer(), demoInfo(), ctHex.hexToReadBuffer())

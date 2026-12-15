@@ -18,7 +18,7 @@ internal expect fun encodeUtf8SubstitutingToArray(
 ): Int
 
 /**
- * [encodeUtf8SubstitutingToArray] for `writeString(UTF-8)`: an unpaired surrogate throws
+ * [encodeUtf8SubstitutingToArray] for `writeText(UTF-8)`: an unpaired surrogate throws
  * [java.nio.charset.MalformedInputException] where it is met, in the one pass. Either throw may leave a
  * partial encoding past the caller's position, which is unchanged, as on the native path.
  */

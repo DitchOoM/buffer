@@ -19,7 +19,7 @@ import kotlinx.benchmark.Warmup
  * virtual dispatch, `Kotlin_Any_getTypeInfo`, and `Int` boxing per char. It is the exact walk that
  * optimization #1 removes by computing the encoded byte length from the already-pinned CharArray via
  * simdutf `utf8_length_from_utf16le`. This benchmark measures that loop in isolation so the CPU delta
- * from #1 is attributable rather than buried inside the full `writeString` transcode.
+ * from #1 is attributable rather than buried inside the full `writeText` transcode.
  *
  * Run with:
  *   ./gradlew :buffer:jvmBenchmark -PbenchmarkConfig=string

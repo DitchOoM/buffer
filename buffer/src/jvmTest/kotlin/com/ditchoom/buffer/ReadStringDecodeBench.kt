@@ -16,8 +16,8 @@ import kotlin.time.TimeSource
  * through `directGetByte` (global-scope, no session check) instead, exactly as the write side does.
  *
  * This isolates that difference: identical native bytes, decoded to the identical String, once via
- * the old reused-`CharsetDecoder` path ([CharsetDecoder.decodeReusing], what `readString` used to
- * call) and once via the new [ReadBuffer.readString] fast path. CSV-friendly for diffing:
+ * the old reused-`CharsetDecoder` path ([CharsetDecoder.decodeReusing], what `readText` used to
+ * call) and once via the new [ReadBuffer.readText] fast path. CSV-friendly for diffing:
  *
  *   DECODE content=ascii chars=65536 strategy=native ns_per_op=NNNN mb_per_s=NNNN speedup=N.NN
  *
@@ -25,7 +25,7 @@ import kotlin.time.TimeSource
  *   ./gradlew :buffer:jvmFfmTest --tests "*.ReadStringDecodeBench"
  * jvmFfmTest exercises the FFM buffers (FfmBuffer / FfmAutoBuffer) that take the native fast path —
  * measured 1.4-2.4x over the CharsetDecoder. On the plain :jvmTest (sun.misc.Unsafe / DirectJvmBuffer)
- * `readString` deliberately stays on the CharsetDecoder, so there the "native" row just re-measures
+ * `readText` deliberately stays on the CharsetDecoder, so there the "native" row just re-measures
  * the baseline (~1.0x): per-byte Unsafe.getByte was 2-3x slower than decodeBufferLoop, so it is not
  * wired up. See jvm21Main/Utf8DirectDecode.kt for the gating rationale.
  */
@@ -46,7 +46,7 @@ class ReadStringDecodeBench {
                 val bytes = text.encodeToByteArray()
 
                 // Pre-build both inputs ONCE so the loop measures decode only, not allocation:
-                // a direct ByteBuffer for the CharsetDecoder path, a native-backed buffer for readString.
+                // a direct ByteBuffer for the CharsetDecoder path, a native-backed buffer for readText.
                 val direct = ByteBuffer.allocateDirect(bytes.size).put(bytes)
                 val decoder = utf8Decoder.get()
                 val buffer = BufferFactory.Default.allocate(bytes.size.bytes).also { it.writeBytes(bytes) }
@@ -59,7 +59,7 @@ class ReadStringDecodeBench {
                 val native =
                     measure {
                         buffer.position(0)
-                        buffer.readString(bytes.size)
+                        buffer.readText(bytes.size)
                     }
                 for ((strategy, nsPerOp) in listOf("charsetDecoder" to baseline, "native" to native)) {
                     val mbPerSec = if (nsPerOp > 0.0) bytes.size * 1000.0 / nsPerOp else 0.0

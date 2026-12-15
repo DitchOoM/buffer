@@ -60,7 +60,7 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 |--------|-------------|
 | `buffer` | Core `ReadBuffer`/`WriteBuffer` interfaces and factories, `SecureBuffer` and `BufferFactory.secure()` (buffers wiped when freed); depends on the Kotlin standard library only |
 | `buffer-pool` | `BufferPool`, `withPooling()`, `ChainedWriteBuffer`, `BufferFactory.counting()` |
-| `buffer-text` | Text beyond UTF-8: other charsets (`readString(n, charset)`, `writeString(text, charset)`), `readLine()`, decimal parsing. UTF-8 `readString`/`writeString`/`readText`/`writeText` are in `buffer` |
+| `buffer-text` | Text beyond UTF-8: other charsets (`readText(n, charset)`, `writeText(text, charset)`), `readLine()`, decimal parsing. UTF-8 `readText`/`writeText`/`readText`/`writeText` are in `buffer` |
 | `buffer-codec` | `StreamProcessor`, `Codec<T>` interface (operates directly on `ReadBuffer`/`WriteBuffer`), annotations for code generation |
 | `buffer-codec-processor` | KSP processor — generates `Codec` implementations from `@ProtocolMessage` annotations |
 | `buffer-codec-schema` | Wire-format schema descriptor model, parser, and drift classifier (shared by the processor and the Gradle plugin) |
@@ -78,17 +78,17 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 ## Quick Example
 
 ```kotlin
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 
 // Works identically on JVM, Android, iOS, macOS, Linux, JS, WASM
 val buffer = BufferFactory.Default.allocate(1024.bytes)
 buffer.writeInt(42)
-buffer.writeString("Hello!")
+buffer.writeText("Hello!")
 buffer.resetForRead()
 
 val number = buffer.readInt()     // 42
-val text = buffer.readString(6)   // "Hello!"
+val text = buffer.readText(6)   // "Hello!"
 ```
 
 > **Tip:** Always allocate through `BufferFactory` (`Default` / `managed()` / `shared()` / `deterministic()`). Factories compose with pooling, deterministic cleanup, and custom allocation strategies. For structured binary data, use [Protocol Codecs](#protocol-codecs--stop-hand-writing-parsers) instead of manual read/write sequences.
@@ -183,7 +183,7 @@ withPool(defaultBufferSize = 8192) { pool ->
     repeat(10_000) {
         pool.withBuffer(1024) { buffer ->
             buffer.writeInt(requestId)
-            buffer.writeString(payload)
+            buffer.writeText(payload)
             buffer.resetForRead()
             sendToNetwork(buffer)
         } // buffer returned to pool, not GC'd
@@ -211,7 +211,7 @@ while (processor.available() >= 4) {
     processor.skip(4)
     // readBufferScoped auto-releases the buffer back to the pool
     val message = processor.readBufferScoped(length) {
-        MyMessage(readInt(), readString(remaining()))
+        MyMessage(readInt(), readText(remaining()))
     }
     handleMessage(message)
 }
@@ -238,7 +238,7 @@ For explicit memory management without relying on GC:
 ```kotlin
 BufferFactory.deterministic().allocate(8192.bytes).use { buffer ->
     buffer.writeInt(42)
-    buffer.writeString("Hello")
+    buffer.writeText("Hello")
     buffer.resetForRead()
     // Use buffer...
 } // Memory freed immediately

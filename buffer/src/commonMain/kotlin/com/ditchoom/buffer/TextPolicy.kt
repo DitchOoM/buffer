@@ -398,10 +398,18 @@ internal fun <D> dispatchReadText(
     return policy.decoded(value)
 }
 
-/** Writes [text] as substituting UTF-8 — the drop-in replacement for `writeString(text)`. */
+/**
+ * Writes [text] as UTF-8 and advances the position by the encoded byte length; an unpaired surrogate is written as U+FFFD, the same
+ * bytes on every platform, and [CharSequence.utf8Size] is exactly the byte count. Insufficient remaining capacity throws
+ * [BufferOverflowException]. Other charsets: `buffer-text`; other handling of ill-formed text: [writeText] with a [TextPolicy].
+ */
 fun WriteBuffer.writeText(text: CharSequence): WriteBuffer = writeText(text, Utf8.Lenient)
 
-/** Reads [length] bytes as substituting UTF-8 — the drop-in replacement for `readString(length)`. */
+/**
+ * Reads [length] **bytes** as UTF-8 and advances the position; ill-formed input is substituted with U+FFFD per the WHATWG
+ * maximal-subpart rule, the same characters on every platform. Use [readText] with [Utf8.Strict] to throw or [Utf8.Checked] to
+ * get a result instead. Other charsets: `buffer-text`.
+ */
 fun ReadBuffer.readText(length: Int): String = readText(length, Utf8.Lenient)
 
 /** Exactly the bytes a lenient UTF-8 write of this text produces, on every platform. */

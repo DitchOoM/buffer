@@ -5,16 +5,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * Regression tests for `writeString` overflow handling (issue #250).
+ * Regression tests for `writeText` overflow handling (issue #250).
  *
- * `writeString` must throw [BufferOverflowException] when the encoded bytes
+ * `writeText` must throw [BufferOverflowException] when the encoded bytes
  * exceed the write window, rather than:
  *   - silently truncating the output (JVM `CharsetEncoder` OVERFLOW result was
  *     discarded; JS `TextEncoder.encodeInto` truncates to the target size), or
  *   - overrunning native memory (Linux `simdutf` wrote the full multi-byte
  *     UTF-8 with no destination cap after a char-count-only bounds check).
  *
- * Runs on every platform so all `writeString` actuals are held to the contract.
+ * Runs on every platform so all `writeText` actuals are held to the contract.
  */
 class WriteStringOverflowTest {
     private fun factories(): List<Pair<String, BufferFactory>> =
@@ -28,7 +28,7 @@ class WriteStringOverflowTest {
         for ((name, factory) in factories()) {
             val buffer = factory.allocate(4.bytes)
             assertFailsWith<BufferOverflowException>("[$name] ascii overflow must throw") {
-                buffer.writeString("abcdefgh") // 8 ASCII bytes into a 4-byte buffer
+                buffer.writeText("abcdefgh") // 8 ASCII bytes into a 4-byte buffer
             }
         }
     }
@@ -41,7 +41,7 @@ class WriteStringOverflowTest {
         for ((name, factory) in factories()) {
             val buffer = factory.allocate(4.bytes)
             assertFailsWith<BufferOverflowException>("[$name] multibyte overflow must throw") {
-                buffer.writeString("ééééé")
+                buffer.writeText("ééééé")
             }
         }
     }
@@ -51,9 +51,9 @@ class WriteStringOverflowTest {
         // Partially fill, then overflow the remaining window — the silent-truncation case.
         for ((name, factory) in factories()) {
             val buffer = factory.allocate(8.bytes)
-            buffer.writeString("123456") // 6 bytes, remaining = 2
+            buffer.writeText("123456") // 6 bytes, remaining = 2
             assertFailsWith<BufferOverflowException>("[$name] short write past remaining must throw") {
-                buffer.writeString("789") // 3 bytes into 2 remaining
+                buffer.writeText("789") // 3 bytes into 2 remaining
             }
         }
     }
@@ -62,10 +62,10 @@ class WriteStringOverflowTest {
     fun writeStringSucceedsWhenExactlyFits() {
         for ((name, factory) in factories()) {
             val buffer = factory.allocate(5.bytes)
-            buffer.writeString("hello") // exactly 5 UTF-8 bytes
+            buffer.writeText("hello") // exactly 5 UTF-8 bytes
             buffer.resetForRead()
             assertEquals(5, buffer.remaining(), "[$name] full string must be written")
-            assertEquals("hello", buffer.readString(5).toString(), "[$name] round-trip")
+            assertEquals("hello", buffer.readText(5).toString(), "[$name] round-trip")
         }
     }
 }

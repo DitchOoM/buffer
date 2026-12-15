@@ -120,7 +120,7 @@ class LentOracleDriftTest {
                 "Mqtt311Control.kt" to listOf("getUnsignedShort"),
                 "Mqtt311Publish.kt" to listOf("getUnsignedShort", "writeBytes"),
                 // mqtt's string calls pass `Charset.UTF8`, which only buffer-text accepts
-                "MqttText.kt" to listOf("text.readString", "text.writeString"),
+                "MqttText.kt" to listOf("text.readText", "text.writeText"),
             )
 
         val FILES =

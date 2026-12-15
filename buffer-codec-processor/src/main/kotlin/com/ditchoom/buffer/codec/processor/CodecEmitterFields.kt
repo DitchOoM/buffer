@@ -1320,8 +1320,8 @@ internal fun appendLengthPrefixedStringEncode(
     // BackPatch pattern: reserve prefix slot, write
     // the body via the runtime's UTF-8 path, measure byte count from the
     // position delta, patch the prefix in place, restore position past the
-    // body. The runtime's `writeString(text, Charset.UTF8)` is zero-`ByteArray`
-    // on JVM / Apple / JS; the WASM and nonJvm `writeString` paths still
+    // body. The runtime's `writeText(text, Charset.UTF8)` is zero-`ByteArray`
+    // on JVM / Apple / JS; the WASM and nonJvm `writeText` paths still
     // allocate one ByteArray per call (, deferred to a
     // separate runtime task).
     val sizePosVar = "${name}SizePosition"
@@ -1375,7 +1375,7 @@ internal fun appendLengthPrefixedStringEncode(
  * ```
  * <Int.MAX_VALUE guard for sibling kinds whose range exceeds Int>
  * val <name>Length = <sibling>.toInt()
- * val <name> = buffer.readString(<name>Length, Charset.UTF8)
+ * val <name> = buffer.readText(<name>Length, Charset.UTF8)
  * ```
  *
  * The guard is skipped for `Byte` / `Short` / `Int` / `UByte` /

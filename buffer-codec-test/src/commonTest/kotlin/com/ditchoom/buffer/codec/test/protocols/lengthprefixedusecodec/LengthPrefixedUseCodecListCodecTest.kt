@@ -12,7 +12,7 @@ import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.stream.append
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUShort
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -370,10 +370,10 @@ class LengthPrefixedUseCodecListCodecTest {
         // total body = 9 bytes; prefix = MqttRemainingLengthCodec.encode(9) = 1 byte
         MqttRemainingLengthCodec.encode(expected, 9u, EncodeContext.Empty)
         expected.writeUShort(1u)
-        expected.writeString("k")
+        expected.writeText("k")
         expected.writeByte(0x07)
         expected.writeUShort(2u)
-        expected.writeString("kv")
+        expected.writeText("kv")
         expected.writeByte(0x08)
         expected.resetForRead()
 

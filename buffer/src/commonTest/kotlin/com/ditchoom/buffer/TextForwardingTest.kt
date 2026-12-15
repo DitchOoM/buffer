@@ -14,8 +14,6 @@ class TextForwardingTest {
         TextForwarding {
         override fun textDestination(text: CharSequence): WriteBuffer = inner
 
-        override fun stringDestination(text: CharSequence): WriteBuffer = inner
-
         override fun writeByte(byte: Byte): WriteBuffer = error("text was staged through the wrapper")
 
         override fun writeBytes(
@@ -33,8 +31,6 @@ class TextForwardingTest {
     ) : WriteBuffer by inner,
         TextForwarding {
         override fun textDestination(text: CharSequence): WriteBuffer = inner
-
-        override fun stringDestination(text: CharSequence): WriteBuffer = inner
     }
 
     @Test
@@ -49,12 +45,12 @@ class TextForwardingTest {
         )) {
             for (wrapper in listOf(Forwarding(inner), Outer(Forwarding(inner)))) {
                 inner.resetForWrite()
-                assertSame(wrapper, wrapper.writeString(text))
+                assertSame(wrapper, wrapper.writeText(text))
                 assertSame(wrapper, wrapper.writeText(text, Utf8.Strict))
                 assertEquals(TextOutcome.Bytes(size), wrapper.writeText(text, Utf8.Checked))
                 assertEquals(3 * size, inner.position())
                 inner.resetForRead()
-                repeat(3) { assertEquals(text, inner.readString(size)) }
+                repeat(3) { assertEquals(text, inner.readText(size)) }
             }
             inner.freeNativeMemory()
         }

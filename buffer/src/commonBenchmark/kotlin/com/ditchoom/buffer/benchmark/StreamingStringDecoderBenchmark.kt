@@ -6,8 +6,8 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.StreamingStringDecoder
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -27,12 +27,12 @@ import kotlinx.benchmark.Warmup
  * 2. Mixed UTF-8 decoding — 64KB of mixed ASCII + multibyte (CJK, accented)
  * 3. Emoji-heavy decoding — 64KB with frequent 4-byte emoji sequences
  * 4. Chunked streaming — 64KB ASCII split into 1KB chunks
- * 5. Baseline: readString() — Same 64KB ASCII using buffer.readString() for comparison
+ * 5. Baseline: readText() — Same 64KB ASCII using buffer.readText() for comparison
  *
  * Bottleneck isolation:
  * 6. Heap vs Direct — Tests if ByteArray copy from native memory is the bottleneck
  * 7. Chunk size scaling — 256B/4KB/16KB chunks to measure per-call allocation overhead
- * 8. Heap baseline readString — Confirms readString advantage is about the copy path
+ * 8. Heap baseline readText — Confirms readText advantage is about the copy path
  *
  * Run with:
  *   ./gradlew :buffer:jvmBenchmarkStreamingBenchmark
@@ -138,7 +138,7 @@ open class StreamingStringDecoderBenchmark {
     @Benchmark
     fun baselineReadStringAscii(): Int {
         asciiBuffer.position(0)
-        val str = asciiBuffer.readString(asciiBuffer.remaining())
+        val str = asciiBuffer.readText(asciiBuffer.remaining())
         return str.length
     }
 
@@ -155,11 +155,11 @@ open class StreamingStringDecoderBenchmark {
         return chars
     }
 
-    /** Heap readString baseline — comparison point for Heap decode overhead */
+    /** Heap readText baseline — comparison point for Heap decode overhead */
     @Benchmark
     fun baselineReadStringAsciiHeap(): Int {
         asciiHeapBuffer.position(0)
-        val str = asciiHeapBuffer.readString(asciiHeapBuffer.remaining())
+        val str = asciiHeapBuffer.readText(asciiHeapBuffer.remaining())
         return str.length
     }
 
@@ -240,7 +240,7 @@ open class StreamingStringDecoderBenchmark {
         ): PlatformBuffer {
             // Encode pattern once into a temporary buffer to get exact byte length
             val patternBuffer = BufferFactory.Default.allocate((pattern.length * 4).bytes)
-            patternBuffer.writeString(pattern)
+            patternBuffer.writeText(pattern)
             val patternByteLen = patternBuffer.position()
             patternBuffer.resetForRead()
 

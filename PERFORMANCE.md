@@ -193,7 +193,7 @@ that reason. Nothing is slower outside the rounds' own spread.
 
 Apple and Linux: `./gradlew :buffer:<platform>BenchmarkConformanceBenchmark` (config `conformance`: 3 warm-ups, 5 iterations of
 500 ms, JVM `String.charAt` profile polluted first; Mac Studio macosArm64, alien linuxX64). Rows: `len` = readText(Lenient),
-`str` = readText(Strict), `strRead` = readString(length), `stream` = StreamingStringDecoder, `enc` = writeText; ASCII / Mixed /
+`str` = readText(Strict), `strRead` = readText(length), `stream` = StreamingStringDecoder, `enc` = writeText; ASCII / Mixed /
 Cjk / Emoji at 16 / 1024 / 65536 chars.
 
 ### Apple (macosArm64)
@@ -248,7 +248,7 @@ unchanged code (noise).
 
 ### Linux x64
 
-`writeString` / `writeText` of a string with an unpaired surrogate writes U+FFFD (simdutf's transcoder wrote nothing). Valid
+`writeText` / `writeText` of a string with an unpaired surrogate writes U+FFFD (simdutf's transcoder wrote nothing). Valid
 UTF-16 stays on the one-pass simdutf path; only a string simdutf refuses is repaired first, so the `enc` rows are unchanged
 (noise). The decode rows are unchanged code.
 
@@ -348,7 +348,7 @@ touch; no row is slower. 3 interleaved rounds, medians.
 
 ### Kotlin/JS (Node)
 
-Non-UTF-8 reads in `buffer-text` (`readString(length, charset)`; there is no benchmark module there, so a throwaway
+Non-UTF-8 reads in `buffer-text` (`readText(length, charset)`; there is no benchmark module there, so a throwaway
 `jsNodeTest` timing loop, 5 x 500 ms, median, 3 interleaved rounds, ASCII text). `latin1Read*` uses `Buffer.latin1Slice`
 (exact, native; `TextDecoder("iso-8859-1")` is windows-1252). `asciiRead*` is the strict UTF-8 decode with a length check
 (exact; `TextDecoder("ascii")` is windows-1252 and accepted bytes above 0x7F). Both reuse one cached decoder per encoding;
@@ -541,6 +541,62 @@ What it cost on the way, and the root:
 - The decompression stage built a lambda per append; when the JIT did not inline it away a fork showed 356 B/op against 36 (2 of 3 forks of the first run). It is made once now (`emit`), and all 12 forks read 36.2.
 
 Zero-allocation gates (`StreamProcessorChunkAllocationTest`, fewest bytes of 8 rounds after warm-up settles, `-ea`): 50 appends of a wrapped 4096-byte chunk, of 48-byte chunks whose frames straddle, and through an observing transform are 0 B, and the `StreamProcessorSegmentsAllocationTest` gates from B3 are unchanged.
+
+## Assembly of the 7.0.0-alpha05 candidate: the stack against `integrate/7.0` + Kotlin 2.5 (2026-12-14)
+
+alien (24 cores, other projects' runners and agents on the box), JDK 21 FFM tier, `taskset` to four idle cores, JMH `-f 3 -wi 3 -i 5 -prof gc`,
+**5 interleaved rounds, the order alternating per round**. Each cell is the median of the 75 iteration scores (5 rounds x 3 forks x 5) with
+min and max in brackets; "per round" is the ratio of the two sides' per-round medians. old = `6b622e93` (`integrate/7.0` with Kotlin 2.5.0), new =
+the assembled branch. The two sides run different benchmark code on purpose where the workload changed: the old `ChainMqtt` / `ChainPrefixSend` benchmarks read
+the sealed chain's links in place, the new ones seal into a `ByteSegments` handle, read its runs and close it, which is what a sender now does.
+
+| Row | old ns/op | new ns/op | new / old | per round | B/op old / new |
+|---|---|---|---|---|---|
+| `ChainPrefixSend.sizeFirst` 20 B | 314.9 (304.8-408.7) | 315.1 (307.0-374.6) | 1.00 | 1.00 0.96 1.00 0.94 1.03 | 216 / 216 |
+| `sizeFirst` 200 B | 337.8 (324.1-399.2) | 337.3 (322.8-418.6) | 1.00 | 0.98 1.21 0.98 0.98 0.99 | 216 / 216 |
+| `sizeFirst` 2 KiB | 883.3 (838.5-1123.6) | 860.2 (818.7-23316.9) | 0.97 | 0.98 0.98 1.00 1.27 0.98 | 216 / 216 |
+| `sizeFirst` 64 KiB | 27344 (25617-45558) | 27122 (25327-39590) | 0.99 | 0.97 0.82 0.97 1.14 0.99 | 228 / 227 |
+| `prependedTwoWrites` 20 B | 646.4 (622.0-768.4) | 696.0 (675.9-897.0) | 1.08 | 1.07 1.04 1.18 1.10 0.97 | 360 / 360 |
+| `prependedTwoWrites` 200 B | 700.9 (665.6-812.3) | 792.1 (719.9-2363.0) | 1.13 | 1.25 1.02 1.13 1.12 1.01 | 360 / 360 |
+| `prependedTwoWrites` 2 KiB / 64 KiB | 896.3 / 26664 | 895.3 / 26363 | 1.00 / 0.99 | | 360 / 371 |
+| `prependedGathered` 20 B | 438.9 (408.6-538.8) | 473.7 (448.9-581.1) | 1.08 | 1.08 1.06 1.06 1.10 1.01 | 440 / 440 |
+| `prependedGathered` 200 B | 453.4 (431.2-561.6) | 502.7 (475.4-595.6) | 1.11 | 1.20 1.12 1.10 1.11 1.17 | 440 / 440 |
+| `prependedGathered` 2 KiB / 64 KiB | 865.1 / 26376 | 876.4 / 26709 | 1.01 / 1.01 | | 440 / 451 |
+| `headroom` 20 B / 200 B | 329.2 / 350.8 | 398.8 / 424.1 | 1.21 / 1.21 | 1.15-1.37 / 1.10-1.44 | 144 / 144 |
+| `ChainMqtt.copy` 64 B / 512 B | 69.6 / 73.2 | 69.9 / 73.1 | 1.00 / 1.00 | | 72 / 72 |
+| `ChainMqtt.chain` 64 B | 46.0 (45.0-55.9) | 84.6 (82.4-86.9) | 1.84 | 1.84 1.84 1.85 1.57 1.84 | 0 / 0 |
+| `ChainMqtt.chain` 512 B | 50.6 (48.0-59.8) | 88.2 (85.1-97.2) | 1.75 | 1.75 1.65 1.78 1.66 1.80 | 0 / 0 |
+
+Verdicts. `sizeFirst` (every size) and `prependedTwoWrites` / `prependedGathered` at 2 KiB and 64 KiB hold within the spread. **The earlier 1.08-1.16x on
+`sizeFirst` does not reproduce**: 0.97-1.00x here, and its spread covers 1.0 in every row. The small-body rows that do not hold are real, and the cause is the same in each:
+
+- `prependedTwoWrites` / `prependedGathered` / `headroom` at 20 and 200 B (1.08-1.21x) and `ChainMqtt.chain` (1.75-1.84x, steady in every round) pay for the handle. The new benchmark
+  seals into a `ByteSegments` handle and closes it, where the old one read the links of the chain it already owned. A handle is one slot pop and one link pop per run and their pushes
+  (stamped CAS on the stripes' free lists); at 20-200 B that is 6-9% of a 300-700 ns send and 38 ns of a 46 ns encode. JFR shows where in the section below. The cost buys what the old
+  design could not give: a sealed value that can be held, handed to another thread and closed there exactly once (`SegmentsGone`, `EncodedReleasedException`: the cross-thread race fixes),
+  and a held value of 4 KiB or less costing its own size instead of a 64 KiB run (retained-memory table above). 2 KiB and larger bodies are within the spread because the copy and
+  the write dominate.
+- Not a regression and not called noise: `headroom` 2 KiB / 64 KiB (1.11 / 1.08) have a spread that reaches 31 us and 86 us (another tenant's burst on the box); their per-round ratios straddle 1.0 (1.17 1.37 0.85 0.78 1.67).
+
+IoPoolClassesBenchmark, a pooled acquire + touch + release (`pre` = the tree before the size classes with the same benchmark added, `new` = assembled):
+
+| size | pre ns/op | new ns/op | B/op pre / new |
+|---|---|---|---|
+| 2 KiB | 41.1 | 40.6 | 72 / 72 |
+| 16 KiB | 41.0 | 40.9 | 72 / 72 |
+| 64 KiB | 41.0 | 41.2 | 72 / 72 |
+| **128 KiB** | **37,470** (29,185-42,481) | **41.1** (40.4-47.8) | **440 / 72** |
+
+A read adapted past one 64 KiB run used to be a standalone native allocation freed after every read (37 us); it is a pooled 128 KiB run now (41 ns, 912x faster, 368 B/op less).
+Memory of the small classes: a 2 KiB request is served from the 4 KiB class, never below the 2 KiB floor, so five 2 KiB connection buffers cost 20 KiB where the 64 KiB run
+cost 320 KiB (`IoBufferPoolTests`: no run is born). 2 KiB, 16 KiB and 64 KiB acquire cost is unchanged (0.99-1.01x, spreads overlap).
+
+`StreamParseSegmentsBenchmark.segmentsOwned` (mid = the stack before the single-ingress change, new = assembled): 4096-byte runs 1106.8 -> 1115.2 ns (1.008, per round 1.01 0.97 1.01 1.02 1.00),
+48-byte runs 4436.7 -> 4444.8 (1.002); 0 B/op both. The 1.04x seen before is inside this spread. `runsAsChunks` 48-byte: 5184 -> 4867 (0.94, 5 of 5 rounds), 10528 -> 9376 B/op.
+
+**Correction to the `runView` commit (`17f614f4`, "no cost measured on the 64 B rows").** That claim was wrong. The generation check `runView` now makes again before and after the write is two
+volatile loads on the 64 B path, and the 64 B `ChainMqtt.chain` row is 1.04x slower with it (88.2 vs 85.0 ns), which is the price of refusing a use that a close from another thread
+overtook with `SegmentsGone` instead of writing into a buffer that has gone back to the pool.
 
 ## Running Benchmarks
 

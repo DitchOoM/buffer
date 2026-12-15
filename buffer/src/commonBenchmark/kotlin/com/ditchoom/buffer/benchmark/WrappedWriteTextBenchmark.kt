@@ -5,7 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -18,7 +18,7 @@ import kotlinx.benchmark.State
 import kotlinx.benchmark.Warmup
 
 /**
- * `writeString` through a [WriteBuffer] that only delegates (a plain wrapper, none of the text machinery) against the
+ * `writeText` through a [WriteBuffer] that only delegates (a plain wrapper, none of the text machinery) against the
  * same text written to the buffer itself. The wrapper is what a writer in front of another buffer is.
  */
 @State(Scope.Benchmark)
@@ -52,7 +52,7 @@ open class WrappedWriteTextBenchmark {
 
     private fun viaWrapper(text: String): Int {
         inner.position(0)
-        wrapped.writeString(text)
+        wrapped.writeText(text)
         return inner.position()
     }
 
@@ -67,7 +67,7 @@ open class WrappedWriteTextBenchmark {
     /** The control: no wrapper, the path this change does not touch. */
     @Benchmark fun directAsciiSmall(): Int {
         direct.position(0)
-        direct.writeString(asciiSmall)
+        direct.writeText(asciiSmall)
         return direct.position()
     }
 }

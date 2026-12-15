@@ -206,8 +206,8 @@ class RemainingBytesElementTypeValidatorTest {
 
                 import com.ditchoom.buffer.ReadBuffer
                 import com.ditchoom.buffer.WriteBuffer
-                import com.ditchoom.buffer.readString
-                import com.ditchoom.buffer.writeString
+                import com.ditchoom.buffer.readText
+                import com.ditchoom.buffer.writeText
                 import com.ditchoom.buffer.codec.Codec
                 import com.ditchoom.buffer.codec.DecodeContext
                 import com.ditchoom.buffer.codec.EncodeContext
@@ -223,9 +223,9 @@ class RemainingBytesElementTypeValidatorTest {
                 object TextBodyCodec : Codec<TextBody> {
                     override val wireSize: com.ditchoom.buffer.codec.WireSize = com.ditchoom.buffer.codec.WireSize.atLeast(com.ditchoom.buffer.ByteCount.ZERO) // phase 4
                     override fun decode(buffer: ReadBuffer, context: DecodeContext): TextBody =
-                        TextBody(buffer.readString(buffer.remaining()))
+                        TextBody(buffer.readText(buffer.remaining()))
                     override fun encode(buffer: WriteBuffer, value: TextBody, context: EncodeContext) {
-                        buffer.writeString(value.text)
+                        buffer.writeText(value.text)
                     }
                     override fun wireSize(value: TextBody, context: EncodeContext): WireSize =
                         WireSize.exact(value.text.length.bytes)

@@ -14,7 +14,7 @@ import kotlin.test.assertSame
 
 /**
  * Pins the [ReadBuffer.readText] contract on every platform and every factory — the decode
- * probe measured SEVEN distinct failure identities for `readString` across the
+ * probe measured SEVEN distinct failure identities for `readText` across the
  * platform × factory matrix (incl. an NPE and two unbranchable JS throwables), so factory
  * identity is a first-class test dimension here, not redundancy.
  */

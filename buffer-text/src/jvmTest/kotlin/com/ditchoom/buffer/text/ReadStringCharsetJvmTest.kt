@@ -15,6 +15,6 @@ class ReadStringCharsetJvmTest {
         val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
-        assertEquals("é ", buffer.readString(bytes.size, Charset.ISOLatin1))
+        assertEquals("é ", buffer.readText(bytes.size, Charset.ISOLatin1))
     }
 }

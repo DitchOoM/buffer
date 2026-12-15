@@ -1,7 +1,7 @@
 package com.ditchoom.buffer.text
 
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 
 private const val CR: Byte = '\r'.code.toByte()
 private const val LF: Byte = '\n'.code.toByte()
@@ -57,7 +57,7 @@ fun ReadBuffer.readLine(): CharSequence {
             }
         }
 
-    val result = readString(contentLength)
+    val result = readText(contentLength)
     position(startPos + contentLength + lineEndingSize)
     return result
 }

@@ -25,7 +25,7 @@ Buffers wrap `NSMutableData` for seamless Foundation interop:
 
 ```kotlin
 val buffer = BufferFactory.Default.allocate(1024.bytes)
-buffer.writeString("Hello from Kotlin!")
+buffer.writeText("Hello from Kotlin!")
 buffer.resetForRead()
 
 // Access underlying NSData (platform-specific)

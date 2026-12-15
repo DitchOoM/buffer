@@ -8,15 +8,6 @@ package com.ditchoom.buffer
 // Other charsets are in `buffer-text`.
 
 /**
- * Reads [length] bytes as UTF-8 and advances the position.
- *
- * [length] is a count of **bytes**, not characters. Malformed input throws a platform
- * `CharacterCodingException` and consumes nothing; use [readText] with a [TextPolicy] to choose between
- * substitution, an exception, or a checked result. Other charsets: `buffer-text`.
- */
-expect fun ReadBuffer.readString(length: Int): String
-
-/**
  * Reads [length] bytes as text under the given [policy].
  *
  * The result type is chosen by the policy, see [TextPolicy]. Guarantees, on every platform:
@@ -34,13 +25,6 @@ expect fun <D> ReadBuffer.readText(
     length: Int,
     policy: TextPolicy<*, D>,
 ): D
-
-/**
- * Writes [text] as UTF-8 and advances the position by the encoded byte length.
- *
- * Insufficient remaining capacity throws [BufferOverflowException]. Other charsets: `buffer-text`.
- */
-expect fun WriteBuffer.writeString(text: CharSequence): WriteBuffer
 
 /**
  * Writes [text] under the given [policy] and advances the position by the bytes written.
@@ -76,38 +60,7 @@ internal fun WriteBuffer.textWriteTarget(text: CharSequence): WriteBuffer =
         else -> this
     }
 
-/** Same as [textTarget] for [writeString]. */
-@OptIn(InternalBufferApi::class)
-internal fun WriteBuffer.stringWriteTarget(text: CharSequence): WriteBuffer =
-    when (this) {
-        is BufferWrapper -> wrapped().unwrapFully() as WriteBuffer
-        is PlatformBuffer -> this
-        is TextForwarding -> stringDestination(text)
-        else -> this
-    }
-
 // Generic bodies for a ReadBuffer/WriteBuffer no platform text body claims (a user implementation).
-
-internal fun ReadBuffer.readUtf8StringCommon(length: Int): String {
-    if (length < 0 || remaining() < length) {
-        throw BufferUnderflowException(
-            "Buffer underflow: cannot read $length byte(s) at position ${position()} " +
-                "(limit=${limit()}, remaining=${remaining()})",
-        )
-    }
-    // Decoded by this platform's own buffer rather than by a decoder of the generic path's own: a program
-    // that only ever reads from this library's buffers then links one decoder, not two.
-    val start = position()
-    val scratch = BufferFactory.managed().allocate(length.bytes)
-    try {
-        scratch.write(readBytes(length))
-        scratch.resetForRead()
-        return scratch.readString(length)
-    } catch (e: Throwable) {
-        position(start)
-        throw e
-    }
-}
 
 internal fun <D> ReadBuffer.readTextCommon(
     length: Int,

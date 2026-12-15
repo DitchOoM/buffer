@@ -11,7 +11,6 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.utf8Size
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -104,11 +103,11 @@ open class Utf8TextMatrixBenchmark {
         return target.position()
     }
 
-    /** `writeString(UTF-8)`, which throws on lone surrogates: those cells write nothing. */
+    /** `writeText(UTF-8)`, which throws on lone surrogates: those cells write nothing. */
     @Benchmark
     fun encodeWriteString(): Int {
         target.position(0)
-        if (!lone) target.writeString(text)
+        if (!lone) target.writeText(text)
         return target.position()
     }
 

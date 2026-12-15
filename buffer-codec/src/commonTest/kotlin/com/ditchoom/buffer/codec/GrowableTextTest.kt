@@ -13,7 +13,6 @@ import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.utf8Size
 import com.ditchoom.buffer.withPooling
 import com.ditchoom.buffer.writeLengthPrefixedUtf8String
-import com.ditchoom.buffer.writeString
 import com.ditchoom.buffer.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,7 +54,7 @@ class GrowableTextTest {
             for (text in texts) {
                 val g = growable(factory, 64)
                 g.writeByte(7)
-                assertSame(g, g.writeString(text), "$name: fluent result")
+                assertSame(g, g.writeText(text), "$name: fluent result")
                 g.writeText(text)
                 g.writeText(text, Utf8.Strict)
                 val size = text.utf8Size()

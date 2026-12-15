@@ -70,7 +70,7 @@ suspend fun roundTrip(): String {
         is Aead.Blocking  -> gcm.ops.openBlocking(sealed, key, aad)
         is Aead.AsyncOnly -> gcm.ops.open(sealed, key, aad)
     }
-    return recovered.readString(recovered.remaining())
+    return recovered.readText(recovered.remaining())
 }
 ```
 
@@ -144,7 +144,6 @@ The motivating use is **DTLS 1.3 / TLS 1.3 record sequence-number encryption** (
 The witness is `AesEcb.Blocking` on JVM/Android/Apple/Linux and `AesEcb.Unavailable` on JS/WASM (WebCrypto has no ECB mode, and DTLS 1.3 does not run on the web):
 
 ```kotlin
-import com.ditchoom.buffer.crypto.*
 
 val block = when (val ecb = CryptoCapabilities.aesEcb) {
     is AesEcb.Blocking -> {
@@ -173,7 +172,6 @@ There are two ways to obtain a signing key.
 `generateSigningKey` mints a key from the platform CSPRNG and returns it **already carrying its `verifyKey`** — no separate public-key plumbing:
 
 ```kotlin
-import com.ditchoom.buffer.crypto.*
 
 suspend fun signAndVerify(message: ReadBuffer): Boolean =
     when (val s = CryptoCapabilities.signatures(SignatureScheme.Ed25519)) {
@@ -236,8 +234,6 @@ Elliptic-curve key agreement covers X25519 (RFC 7748) and ECDH over P-256/P-384/
 The **raw Diffie–Hellman output is never returned**. A raw shared secret is not a uniformly random key, so every entry point runs it through HKDF (extract-then-expand) keyed by the shared secret and domain-separated by a required `info` (and optional `salt`), returning the *derived* key material. The raw secret lives in a wiped `SecureBuffer` and is zeroed before return — even on the failure path.
 
 ```kotlin
-import com.ditchoom.buffer.crypto.*
-import com.ditchoom.buffer.toReadBuffer
 
 suspend fun agree(): Boolean {
     val ka = CryptoCapabilities.keyAgreement(KeyAgreementCurve.X25519)
@@ -293,7 +289,6 @@ premaster.use { secret ->
 The witness ops always speak the module's **canonical** encodings (raw scalar private keys, uncompressed SEC1 `04 ‖ X ‖ Y` public points, the platform's ECDSA signature form). When you interoperate with an external system that uses a different standard encoding — JOSE/WebAuthn fixed-width signatures, X.509 / PEM keys, compressed points in a TLS handshake or COSE key — compose a transcoder on the boundary. These are pure, synchronous, **buffer-in / buffer-out** functions in the `EcInterop` surface (no `ByteArray` churn): they take a `ReadBuffer` and return a `ReadBuffer` allocated from a `BufferFactory` you supply (pass `BufferFactory.managed()` or call `copyToByteArray()` on the result if you want bytes). Every parser is strict (canonical DER, minimal lengths, no trailing bytes, range-checked) and fails closed with a typed, **string-free** `EcEncodingException` carrying an exhaustive `EcEncodingError` — branch on `e.error`, never parse a message.
 
 ```kotlin
-import com.ditchoom.buffer.crypto.*
 
 // --- ECDSA signatures: DER <-> P1363 (r ‖ s) -------------------------------------
 // Native platforms emit ASN.1 DER; JOSE/JWT/WebAuthn (and WebCrypto) want fixed-width P1363.
@@ -334,8 +329,6 @@ Compression (`ecPublicKeyCompress`) is pure — it drops Y and records its parit
 Hybrid Public Key Encryption is composed entirely over the primitives above (DHKEM over the key-agreement family, HKDF for the key schedule, and the AEAD layer). A suite is a `kem` + `kdf` + `aead` triple, and the whole API is `suspend`, so it covers the web. Operations live on the `HpkeSupport.Supported` witness; key construction is on the `Hpke` namespace.
 
 ```kotlin
-import com.ditchoom.buffer.crypto.*
-import com.ditchoom.buffer.toReadBuffer
 
 val suite = HpkeSuite(
     kem = HpkeKem.DhkemX25519HkdfSha256,
@@ -372,7 +365,7 @@ suspend fun singleShot() {
         ciphertext = sealed.ciphertext,
         aad = aad,
     )
-    val message = recovered.readString(recovered.remaining())
+    val message = recovered.readText(recovered.remaining())
 
     recipient.close() // wipes the private key
 }
@@ -484,7 +477,6 @@ A hardware-backed key (`KeyProvenance.Hardware`) holds no in-process material �
 The witnesses are themselves the feature-detection surface. Resolve once, then dispatch:
 
 ```kotlin
-import com.ditchoom.buffer.crypto.*
 
 // AEAD: prefer the sync one-shot, fall back to the suspend path where only that exists (web).
 suspend fun seal(key: SyncCapableAesGcmKey, pt: ReadBuffer): PlatformBuffer =
@@ -601,7 +593,6 @@ The opaque slot is a `Payload`-marked wrapper over `OwnedBytesHandle`, whose cod
 ```kotlin
 import com.ditchoom.buffer.codec.*
 import com.ditchoom.buffer.codec.annotations.*
-import com.ditchoom.buffer.crypto.*
 
 @JvmInline
 value class SealedBox(val handle: OwnedBytesHandle) : Payload

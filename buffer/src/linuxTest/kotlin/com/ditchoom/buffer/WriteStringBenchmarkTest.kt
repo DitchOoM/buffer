@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.time.TimeSource
 
 /**
- * Benchmarks different writeString implementations on Linux to validate
+ * Benchmarks different writeText implementations on Linux to validate
  * that simdutf UTF-16→UTF-8 conversion is faster than the per-char loop.
  *
  * Run with:
@@ -151,7 +151,7 @@ class WriteStringBenchmarkTest {
         buf: NativeBuffer,
         text: String,
     ) {
-        buf.writeString(text)
+        buf.writeText(text)
     }
 
     /** Option 1: encodeToByteArray + writeBytes */

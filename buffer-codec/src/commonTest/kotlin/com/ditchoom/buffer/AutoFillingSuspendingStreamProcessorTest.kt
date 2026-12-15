@@ -74,7 +74,7 @@ class AutoFillingSuspendingStreamProcessorTest {
                 val processor = buildAutoFilling(pool, chunks)
                 try {
                     val buf = processor.readBuffer(data.size)
-                    assertEquals("Hello, AutoFill!", buf.readString(buf.remaining()))
+                    assertEquals("Hello, AutoFill!", buf.readText(buf.remaining()))
                 } finally {
                     processor.release()
                 }

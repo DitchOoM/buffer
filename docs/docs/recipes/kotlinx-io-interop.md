@@ -56,7 +56,7 @@ sink.writeString("Hello, kotlinx-io!")
 sink.flush()
 
 buffer.resetForRead()
-val text = buffer.readString(buffer.remaining())
+val text = buffer.readText(buffer.remaining())
 ```
 
 ### Snapshot a buffer as a kotlinx-io `Buffer`

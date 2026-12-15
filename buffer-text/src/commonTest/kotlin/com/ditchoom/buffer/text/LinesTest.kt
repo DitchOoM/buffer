@@ -4,7 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.toReadBuffer
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -85,7 +85,7 @@ class LinesTest {
     @Test
     fun readLineWithLF() {
         val buffer = BufferFactory.managed().allocate(20.bytes)
-        buffer.writeString("Hello\nWorld")
+        buffer.writeText("Hello\nWorld")
         buffer.resetForRead()
 
         assertEquals("Hello", buffer.readLine().toString())
@@ -95,7 +95,7 @@ class LinesTest {
     @Test
     fun readLineWithCRLF() {
         val buffer = BufferFactory.managed().allocate(20.bytes)
-        buffer.writeString("Hello\r\nWorld")
+        buffer.writeText("Hello\r\nWorld")
         buffer.resetForRead()
 
         assertEquals("Hello", buffer.readLine().toString())
@@ -105,7 +105,7 @@ class LinesTest {
     @Test
     fun readLineNoNewline() {
         val buffer = BufferFactory.managed().allocate(20.bytes)
-        buffer.writeString("NoNewline")
+        buffer.writeText("NoNewline")
         buffer.resetForRead()
 
         assertEquals("NoNewline", buffer.readLine().toString())
@@ -114,7 +114,7 @@ class LinesTest {
     @Test
     fun readLineEmpty() {
         val buffer = BufferFactory.managed().allocate(10.bytes)
-        buffer.writeString("\n\n")
+        buffer.writeText("\n\n")
         buffer.resetForRead()
 
         assertEquals("", buffer.readLine().toString())
@@ -124,7 +124,7 @@ class LinesTest {
     @Test
     fun readLineWithCR() {
         val buffer = BufferFactory.managed().allocate(20.bytes)
-        buffer.writeString("Hello\rWorld")
+        buffer.writeText("Hello\rWorld")
         buffer.resetForRead()
 
         assertEquals("Hello", buffer.readLine().toString())
@@ -134,7 +134,7 @@ class LinesTest {
     @Test
     fun readLineMixedEndings() {
         val buffer = BufferFactory.managed().allocate(50.bytes)
-        buffer.writeString("Line1\nLine2\r\nLine3\rLine4")
+        buffer.writeText("Line1\nLine2\r\nLine3\rLine4")
         buffer.resetForRead()
 
         assertEquals("Line1", buffer.readLine().toString())

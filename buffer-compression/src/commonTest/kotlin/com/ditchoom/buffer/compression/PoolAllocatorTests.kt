@@ -7,7 +7,7 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.withPool
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toReadBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,7 +78,7 @@ class PoolAllocatorTests {
             }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
     }
 
@@ -116,7 +116,7 @@ class PoolAllocatorTests {
             }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(fullText, decompressed.readString(decompressed.remaining()))
+            assertEquals(fullText, decompressed.readText(decompressed.remaining()))
         }
     }
 
@@ -157,7 +157,7 @@ class PoolAllocatorTests {
                 }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
     }
 
@@ -190,7 +190,7 @@ class PoolAllocatorTests {
         }
 
         val decompressed = combineBuffers(decompressedChunks)
-        assertEquals(text, decompressed.readString(decompressed.remaining()))
+        assertEquals(text, decompressed.readText(decompressed.remaining()))
     }
 
     // =========================================================================
@@ -225,7 +225,7 @@ class PoolAllocatorTests {
                     val decompressed = combineBuffers(decompressedChunks)
                     assertEquals(
                         text,
-                        decompressed.readString(decompressed.remaining()),
+                        decompressed.readText(decompressed.remaining()),
                         "Failed on iteration $i",
                     )
                 }
@@ -289,7 +289,7 @@ class PoolAllocatorTests {
             }
 
             val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
     }
 

@@ -7,7 +7,7 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.assertRange
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,7 +64,7 @@ class ValueClassStringIdsCodecTest {
         val expected =
             encode {
                 it.writeShort(text.length.toShort())
-                it.writeString(text)
+                it.writeText(text)
             }.also { it.resetForRead() }
         assertTrue(fromValueClass.contentEquals(expected), "golden bytes mismatch")
     }

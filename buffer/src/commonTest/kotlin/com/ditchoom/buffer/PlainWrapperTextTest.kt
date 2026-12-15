@@ -40,12 +40,12 @@ class PlainWrapperTextTest {
                 assertEquals(0, wrapper.position(), "a refused write moved the position")
             } else {
                 val size = text.utf8Size()
-                wrapper.writeString(text)
+                wrapper.writeText(text)
                 wrapper.writeText(text, Utf8.Strict)
                 assertEquals(TextOutcome.Bytes(size), wrapper.writeText(text, Utf8.Checked))
                 assertEquals(3 * size, wrapper.position())
                 wrapper.inner.resetForRead()
-                repeat(3) { assertEquals(text, wrapper.inner.readString(size)) }
+                repeat(3) { assertEquals(text, wrapper.inner.readText(size)) }
             }
             wrapper.inner.freeNativeMemory()
         }
@@ -55,7 +55,7 @@ class PlainWrapperTextTest {
     fun aTextThatDoesNotFitThrowsBeforeWritingAnything() {
         val wrapper = Plain(BufferFactory.Default.allocate(4.bytes))
         wrapper.writeByte(7)
-        assertFailsWith<BufferOverflowException> { wrapper.writeString("abcd") }
+        assertFailsWith<BufferOverflowException> { wrapper.writeText("abcd") }
         assertFailsWith<BufferOverflowException> { wrapper.writeText("ab中", Utf8.Lenient) }
         assertEquals(1, wrapper.position())
         wrapper.inner.freeNativeMemory()

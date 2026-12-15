@@ -192,7 +192,7 @@ class HttpChunkedParser(private val pool: BufferPool) {
 
                 val line = processor.readBuffer(i)
                 processor.skip(2)  // Skip CRLF
-                return line.readString(i)
+                return line.readText(i)
             }
         }
         return null

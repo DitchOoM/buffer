@@ -11,8 +11,8 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.EncodeException
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.encodeToSegments
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -45,12 +45,12 @@ class KotlinxCodecTest {
     private fun bufferOf(text: String): PlatformBuffer {
         val size = text.encodeToByteArray().size
         val buffer = BufferFactory.Default.allocate(size.bytes)
-        buffer.writeString(text)
+        buffer.writeText(text)
         buffer.resetForRead()
         return buffer
     }
 
-    private fun textOf(buffer: PlatformBuffer): String = buffer.readString(buffer.remaining())
+    private fun textOf(buffer: PlatformBuffer): String = buffer.readText(buffer.remaining())
 
     @Test
     fun roundTripsAndWritesTheJsonTheFormatWrites() {
@@ -63,7 +63,7 @@ class KotlinxCodecTest {
     @Test
     fun encodeWritesIntoTheCallersBufferAtItsPosition() {
         val buffer = BufferFactory.Default.allocate(256.bytes)
-        buffer.writeString("HDR:")
+        buffer.writeText("HDR:")
         strict.encode(buffer, small, EncodeContext.Empty)
         buffer.resetForRead()
         assertEquals("HDR:" + Json.encodeToString(Order.serializer(), small), textOf(buffer))

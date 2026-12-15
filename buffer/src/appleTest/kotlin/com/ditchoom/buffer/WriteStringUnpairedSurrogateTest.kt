@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the [MutableDataBuffer.writeString] behavior for ill-formed UTF-16 input.
+ * Pins the [MutableDataBuffer.writeText] behavior for ill-formed UTF-16 input.
  *
  * `NSString.dataUsingEncoding` returns `null` for any text containing an unpaired
  * surrogate (`allowLossyConversion` does not change this), which the previous `!!`
@@ -24,7 +24,7 @@ class WriteStringUnpairedSurrogateTest {
     @Test
     fun loneHighSurrogateSubstitutesReplacementChar() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("\uD800")
+        buffer.writeText("\uD800")
         assertEquals(3, buffer.position(), "U+FFFD is three UTF-8 bytes")
         buffer.resetForRead()
         assertEquals(replacementBytes.toList(), buffer.readByteArray(3).toList())
@@ -33,14 +33,14 @@ class WriteStringUnpairedSurrogateTest {
     @Test
     fun loneLowSurrogateSubstitutesReplacementChar() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("\uDC00")
+        buffer.writeText("\uDC00")
         assertEquals(3, buffer.position())
     }
 
     @Test
     fun charAfterUnpairedHighSurrogateIsStillWritten() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("\uD800€")
+        buffer.writeText("\uD800€")
         assertEquals(6, buffer.position(), "U+FFFD (3) + € (3)")
         assertEquals("\uD800€".utf8Size(), 6, "utf8Size must size exactly what was written")
     }
@@ -49,16 +49,16 @@ class WriteStringUnpairedSurrogateTest {
     fun sliceWriteStringSubstitutesToo() {
         val buffer = allocateNativeAppleBuffer(16)
         val slice = buffer.slice()
-        slice.writeString("\uD800A")
+        slice.writeText("\uD800A")
         assertEquals(4, slice.position(), "U+FFFD (3) + A (1)")
     }
 
     @Test
     fun validSurrogatePairStillEncodesViaFoundation() {
         val buffer = allocateNativeAppleBuffer(16)
-        buffer.writeString("😀")
+        buffer.writeText("😀")
         assertEquals(4, buffer.position())
         buffer.resetForRead()
-        assertEquals("😀", buffer.readString(4))
+        assertEquals("😀", buffer.readText(4))
     }
 }

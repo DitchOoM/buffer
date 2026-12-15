@@ -6,7 +6,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
@@ -954,7 +954,7 @@ class CompressionStressTests {
                     val decompressed = combineBuffers(decompressedChunks)
                     assertEquals(
                         text,
-                        decompressed.readString(decompressed.remaining()),
+                        decompressed.readText(decompressed.remaining()),
                         "Cycle $cycle: Round-trip failed",
                     )
 
@@ -998,7 +998,7 @@ class CompressionStressTests {
                     val decompressed = combineBuffers(decompressedChunks)
                     assertEquals(
                         text,
-                        decompressed.readString(decompressed.remaining()),
+                        decompressed.readText(decompressed.remaining()),
                         "Cycle $cycle: Round-trip failed",
                     )
 

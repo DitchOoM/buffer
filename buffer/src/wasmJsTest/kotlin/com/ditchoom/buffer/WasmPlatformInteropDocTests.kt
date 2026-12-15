@@ -43,7 +43,7 @@ class WasmPlatformInteropDocTests {
     fun linearBufferBaseOffset() {
         val buffer = BufferFactory.Default.allocate(BUFFER_SIZE.bytes) as LinearBuffer
         buffer.writeInt(SENTINEL_VALUE)
-        buffer.writeString("Hello from WASM")
+        buffer.writeText("Hello from WASM")
         buffer.resetForRead()
 
         val nativeData = buffer.toNativeData()

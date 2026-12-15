@@ -17,7 +17,7 @@ fun String.toReadBuffer(factory: BufferFactory = BufferFactory.managed()): ReadB
     }
 
     val buffer = factory.allocate((length * UTF8_MAX_BYTES_PER_CHAR).bytes)
-    buffer.writeString(this)
+    buffer.writeText(this)
     buffer.resetForRead()
     return buffer.slice()
 }

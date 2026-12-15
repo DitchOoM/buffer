@@ -95,7 +95,7 @@ object DeviceReportCodec : Codec<DeviceReport> {
         val batteryLevel = buffer.readUByte()
         val signalStrength = buffer.readShort()
         val nameLength = buffer.readUShort().toInt()
-        val deviceName = buffer.readString(nameLength)
+        val deviceName = buffer.readText(nameLength)
         return DeviceReport(
             protocolVersion, deviceType, sequenceNumber, timestamp,
             latitude, longitude, altitude, batteryLevel, signalStrength, deviceName,
@@ -114,7 +114,7 @@ object DeviceReportCodec : Codec<DeviceReport> {
         buffer.writeShort(value.signalStrength)
         val nameBytes = value.deviceName.encodeToByteArray()
         buffer.writeUShort(nameBytes.size.toUShort())
-        buffer.writeString(value.deviceName)
+        buffer.writeText(value.deviceName)
     }
 
     override fun wireSize(value: DeviceReport, context: EncodeContext): WireSize {
@@ -1199,9 +1199,6 @@ When you need full control — a custom encoding, a protocol-level optimization,
 ### Simple Example
 
 ```kotlin
-import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.codec.*
 
 data class SensorReading(val sensorId: UShort, val temperature: Int)
 
@@ -1227,7 +1224,7 @@ hand-written codec. It is a 7-bit-ASCII `Codec<String>` you can attach with
 ```kotlin
 object AsciiStringCodec : Codec<String> {
     override fun decode(buffer: ReadBuffer, context: DecodeContext): String =
-        buffer.readString(buffer.remaining(), Charset.UTF8)
+        buffer.readText(buffer.remaining(), Charset.UTF8)
 
     override fun encode(buffer: WriteBuffer, value: String, context: EncodeContext) {
         for (i in value.indices) {
@@ -1239,7 +1236,7 @@ object AsciiStringCodec : Codec<String> {
                 )
             }
         }
-        buffer.writeString(value, Charset.UTF8)
+        buffer.writeText(value, Charset.UTF8)
     }
 
     override fun wireSize(value: String, context: EncodeContext): WireSize =

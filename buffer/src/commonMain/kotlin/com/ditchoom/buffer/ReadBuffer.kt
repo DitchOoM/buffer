@@ -39,11 +39,11 @@ package com.ditchoom.buffer
  * ```kotlin
  * val buffer = BufferFactory.Default.allocate(100.bytes)
  * buffer.writeInt(42)
- * buffer.writeString("Hello")
+ * buffer.writeText("Hello")
  * buffer.resetForRead()
  *
  * val number = buffer.readInt()     // 42
- * val text = buffer.readString(5)   // "Hello"
+ * val text = buffer.readText(5)   // "Hello"
  * ```
  *
  * @see WriteBuffer for write operations

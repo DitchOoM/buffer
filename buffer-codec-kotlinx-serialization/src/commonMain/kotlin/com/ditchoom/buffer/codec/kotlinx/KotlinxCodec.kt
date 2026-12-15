@@ -64,11 +64,11 @@ import kotlinx.serialization.serializer
  *   document is never held contiguously on the heap; only the decoded value grows with the payload.
  *
  * Measured on the JVM (`KotlinxCodecAllocationTest`), heap bytes per call: encoding allocates about
- * 380 B for a 56 B document and 440 B for a 65 KB one, where `encodeToString` plus `writeString`
+ * 380 B for a 56 B document and 440 B for a 65 KB one, where `encodeToString` plus `writeText`
  * allocates the whole document again (about 65 KB); through `encodeToPlatformBuffer` they are about
  * 730 B and 790 B, the pooled links and the exact copy being native memory. Decoding allocates the
  * decoded value plus about 150 B of bridge for a small document, and for a 65 KB one about 65 KB
- * less than `readString` plus `decodeFromString`.
+ * less than `readText` plus `decodeFromString`.
  *
  * ## Contract
  *

@@ -685,7 +685,7 @@ internal sealed interface FieldSpec {
 
     /**
      * `@RemainingBytes val: String` — UTF-8 string consuming the rest of the
-     * buffer. Decode reads `buffer.readString(buffer.remaining(), Charset.UTF8)`;
+     * buffer. Decode reads `buffer.readText(buffer.remaining(), Charset.UTF8)`;
      * encode writes the value's UTF-8 bytes. Same caller-bounds-buffer contract
      * as [DeferredPayload]: an outer dispatcher
      * sets `buffer.limit()` before this codec runs.

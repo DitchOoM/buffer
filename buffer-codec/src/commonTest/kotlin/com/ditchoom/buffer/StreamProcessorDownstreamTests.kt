@@ -140,7 +140,7 @@ class StreamProcessorDownstreamTests {
         // Parse topic from payload
         val topicLength = payloadBuffer.readShort().toInt() and 0xFFFF
         assertEquals(1, topicLength)
-        val topic = payloadBuffer.readString(topicLength)
+        val topic = payloadBuffer.readText(topicLength)
         assertEquals("A", topic)
 
         // Remaining is the payload

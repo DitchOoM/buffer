@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * Pins the invalid-UTF-16 contract of the native `writeString` path: an unpaired surrogate is written as U+FFFD
+ * Pins the invalid-UTF-16 contract of the native `writeText` path: an unpaired surrogate is written as U+FFFD
  * (EF BF BD), exactly the bytes the common substituting encoder and the JS, WASM and Apple buffers write.
  *
  * This replaces the contract PR #281 pinned (a string with a lone surrogate was a bounds-safe no-op: nothing written,
@@ -30,16 +30,16 @@ class WriteStringLoneSurrogateTest {
         capacity: Int = 512,
     ): String =
         NativeBuffer.allocate(capacity).use { buffer ->
-            buffer.writeString(text)
+            buffer.writeText(text)
             val written = buffer.position()
             buffer.resetForRead()
-            buffer.readString(written)
+            buffer.readText(written)
         }
 
     @Test
     fun loneHighSurrogateBecomesReplacement() {
         NativeBuffer.allocate(8).use { buffer ->
-            buffer.writeString(loneHigh)
+            buffer.writeText(loneHigh)
             assertEquals(3, buffer.position(), "lone high surrogate encodes as U+FFFD (3 bytes)")
         }
         assertEquals(replacement, encoded(loneHigh))
@@ -71,7 +71,7 @@ class WriteStringLoneSurrogateTest {
     fun repairedLengthIsBoundsChecked() {
         // One lone surrogate repairs to 3 bytes, which do not fit in 2: a typed overflow, nothing written.
         NativeBuffer.allocate(2).use { buffer ->
-            assertFailsWith<BufferOverflowException> { buffer.writeString(loneHigh) }
+            assertFailsWith<BufferOverflowException> { buffer.writeText(loneHigh) }
             assertEquals(0, buffer.position(), "a write that does not fit must not advance position")
         }
     }
@@ -79,10 +79,10 @@ class WriteStringLoneSurrogateTest {
     @Test
     fun validSurrogatePairRoundTrips() {
         NativeBuffer.allocate(8).use { buffer ->
-            buffer.writeString(emojiPair)
+            buffer.writeText(emojiPair)
             assertEquals(4, buffer.position(), "surrogate pair must encode to 4 UTF-8 bytes")
             buffer.resetForRead()
-            assertEquals(emojiPair, buffer.readString(4).toString())
+            assertEquals(emojiPair, buffer.readText(4).toString())
         }
     }
 
@@ -90,10 +90,10 @@ class WriteStringLoneSurrogateTest {
     fun sliceLoneSurrogateBecomesReplacement() {
         NativeBuffer.allocate(8).use { buffer ->
             val slice = buffer.slice()
-            slice.writeString(loneHigh)
+            slice.writeText(loneHigh)
             assertEquals(3, slice.position(), "slice: lone surrogate encodes as U+FFFD (3 bytes)")
             slice.resetForRead()
-            assertEquals(replacement, slice.readString(3))
+            assertEquals(replacement, slice.readText(3))
         }
     }
 
@@ -101,7 +101,7 @@ class WriteStringLoneSurrogateTest {
     fun sliceRepairedLengthIsBoundsChecked() {
         NativeBuffer.allocate(2).use { buffer ->
             val slice = buffer.slice()
-            assertFailsWith<BufferOverflowException> { slice.writeString(loneHigh) }
+            assertFailsWith<BufferOverflowException> { slice.writeText(loneHigh) }
             assertEquals(0, slice.position())
         }
     }
@@ -110,10 +110,10 @@ class WriteStringLoneSurrogateTest {
     fun sliceValidSurrogatePairRoundTrips() {
         NativeBuffer.allocate(8).use { buffer ->
             val slice = buffer.slice()
-            slice.writeString(emojiPair)
+            slice.writeText(emojiPair)
             assertEquals(4, slice.position(), "slice: surrogate pair must encode to 4 UTF-8 bytes")
             slice.resetForRead()
-            assertEquals(emojiPair, slice.readString(4))
+            assertEquals(emojiPair, slice.readText(4))
         }
     }
 }

@@ -6,9 +6,9 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toReadBuffer
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -196,7 +196,7 @@ class DictionaryTests {
         val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
         try {
             val dictBuffer = pool.allocate(topicDictionary.length.bytes)
-            dictBuffer.writeString(topicDictionary)
+            dictBuffer.writeText(topicDictionary)
             dictBuffer.resetForRead()
 
             val message = sampleMessage(5)
@@ -204,7 +204,7 @@ class DictionaryTests {
             assertIs<CompressionResult.Success>(compressed)
 
             val dictBuffer2 = pool.allocate(topicDictionary.length.bytes)
-            dictBuffer2.writeString(topicDictionary)
+            dictBuffer2.writeText(topicDictionary)
             dictBuffer2.resetForRead()
             val decompressed =
                 decompress(compressed.buffer, CompressionAlgorithm.Raw, dictionary = dictBuffer2)
@@ -262,7 +262,7 @@ class DictionaryTests {
         actual: ReadBuffer,
         message: String? = null,
     ) {
-        val text = actual.readString(actual.remaining())
+        val text = actual.readText(actual.remaining())
         assertTrue(expected == text, "${message ?: ""}: expected '$expected' but got '$text'".trim())
     }
 

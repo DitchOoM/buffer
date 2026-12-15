@@ -110,7 +110,7 @@ val buffer = BufferFactory.Default.allocate(1024.bytes, ByteOrder.BIG_ENDIAN)
 // Write a length-prefixed message
 buffer.writeByte(0x01)  // message type
 buffer.writeShort(payloadLength.toShort())
-buffer.writeString(payload)
+buffer.writeText(payload)
 ```
 
 ## Mixing Byte Orders

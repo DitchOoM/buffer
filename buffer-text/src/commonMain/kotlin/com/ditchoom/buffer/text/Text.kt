@@ -10,19 +10,20 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.indexOf
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.writeBytes
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import kotlin.math.roundToInt
 
-// Text in a charset other than UTF-8. UTF-8 is `com.ditchoom.buffer.readString(length)` and
-// `writeString(text)` in `buffer`; these overloads send UTF-8 there, so one call reads the same either way.
+// Text in a charset other than UTF-8. UTF-8 is `com.ditchoom.buffer.readText(length)` and
+// `writeText(text)` in `buffer`; these overloads send UTF-8 there, so one call reads the same either way.
 // Everything else stages one array per call, which is fine for the rare non-UTF-8 field.
 
 /**
  * Reads [length] bytes in [charset] and advances the position.
  *
- * [length] is a count of **bytes**, not characters. Malformed input throws and consumes nothing.
+ * [length] is a count of **bytes**, not characters. Malformed input throws and consumes nothing, except in UTF-8, which is the
+ * core `readText(length)`: it substitutes U+FFFD (use `readText(length, Utf8.Strict)` to throw).
  *
  * | Charset | JVM | Android | Apple | JS | WASM | Linux |
  * |---------|-----|---------|-------|----|----|----|
@@ -34,11 +35,11 @@ import kotlin.math.roundToInt
  *
  * @throws UnsupportedOperationException if the platform does not support [charset]
  */
-fun ReadBuffer.readString(
+fun ReadBuffer.readText(
     length: Int,
     charset: Charset,
 ): String {
-    if (charset == Charset.UTF8) return readString(length)
+    if (charset == Charset.UTF8) return readText(length)
     if (length < 0 || remaining() < length) {
         throw BufferUnderflowException(
             "Buffer underflow: cannot read $length byte(s) at position ${position()} " +
@@ -62,11 +63,11 @@ fun ReadBuffer.readString(
  * @throws UnsupportedOperationException if the platform does not support [charset]
  * @throws BufferOverflowException if the encoded text does not fit in the remaining space
  */
-fun WriteBuffer.writeString(
+fun WriteBuffer.writeText(
     text: CharSequence,
     charset: Charset,
 ): WriteBuffer {
-    if (charset == Charset.UTF8) return writeString(text)
+    if (charset == Charset.UTF8) return writeText(text)
     val bytes = encodeText(text, charset)
     // writeBytes writes all or throws; a growable writer grows, so its remaining() is no bound to check here.
     return writeBytes(bytes)
@@ -85,7 +86,7 @@ fun String.toReadBuffer(
 ): ReadBuffer {
     if (this == "") return ReadBuffer.EMPTY_BUFFER
     val buffer = factory.allocate((charset.maxBytesPerChar * length).roundToInt().bytes)
-    buffer.writeString(this, charset)
+    buffer.writeText(this, charset)
     buffer.resetForRead()
     return buffer.slice()
 }
@@ -102,7 +103,7 @@ fun ReadBuffer.indexOf(
     if (text.isEmpty()) return 0
     val needle = BufferFactory.Default.allocate((text.length * MAX_BYTES_PER_CHAR).bytes)
     return try {
-        needle.writeString(text, charset)
+        needle.writeText(text, charset)
         needle.resetForRead()
         indexOf(needle)
     } finally {

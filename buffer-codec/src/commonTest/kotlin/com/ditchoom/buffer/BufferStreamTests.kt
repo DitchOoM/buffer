@@ -1415,7 +1415,7 @@ class BufferStreamTests {
         val text = "Hello"
         val buffer = BufferFactory.managed().allocate((header.size + text.length).bytes)
         buffer.writeBytes(header)
-        buffer.writeString(text)
+        buffer.writeText(text)
         buffer.resetForRead()
         processor.append(buffer)
 
@@ -1423,10 +1423,10 @@ class BufferStreamTests {
         processor.skip(2)
 
         // readBuffer the 5-byte text — this is the exact failure mode from websocket:
-        // the returned buffer has position=2, and readString must work from there
+        // the returned buffer has position=2, and readText must work from there
         val payload = processor.readBuffer(5)
         assertEquals(5, payload.remaining())
-        assertEquals("Hello", payload.readString(5))
+        assertEquals("Hello", payload.readText(5))
 
         processor.release()
         pool.trim()

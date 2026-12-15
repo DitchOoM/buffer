@@ -255,13 +255,13 @@ class NativeDataRoundTripTests {
     fun stringRoundTripViaByteArray() {
         val text = "Hello, World!"
         val buf = BufferFactory.Default.allocate((text.length * 4).bytes)
-        buf.writeString(text)
+        buf.writeText(text)
         buf.resetForRead()
         val textLen = buf.remaining()
 
         val bytes = buf.toByteArray()
         val readBack = BufferFactory.Default.wrap(bytes)
-        assertEquals(text, readBack.readString(textLen))
+        assertEquals(text, readBack.readText(textLen))
     }
 
     @Test

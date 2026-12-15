@@ -149,7 +149,7 @@ assertions (and an independent in-test reference) run on JVM and Native — no p
 - **Apple (macОS/iOS)** — targets declared (macOS-only build); reuse the same `nativeMain` posix-mmap
   code verbatim. Builds on a Mac / CI, not on this Linux host. See the Apple note below.
 - **JS / WASM** — complete and tested on node. No mmap, so the file is read via node `fs` into a
-  `PlatformBuffer` (`writeString`), single-threaded `runChunks`. JS and WASM share one `webMain`
+  `PlatformBuffer` (`writeText`), single-threaded `runChunks`. JS and WASM share one `webMain`
   source set via the `= js("…")` interop. The same 8 tests pass on both.
 
 `androidx.collection` 1.6.0 publishes for every target above.

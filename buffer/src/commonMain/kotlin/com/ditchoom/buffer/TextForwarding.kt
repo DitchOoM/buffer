@@ -25,7 +25,4 @@ annotation class InternalBufferApi
 interface TextForwarding {
     /** For [writeText]. */
     fun textDestination(text: CharSequence): WriteBuffer
-
-    /** For [writeString]. */
-    fun stringDestination(text: CharSequence): WriteBuffer
 }

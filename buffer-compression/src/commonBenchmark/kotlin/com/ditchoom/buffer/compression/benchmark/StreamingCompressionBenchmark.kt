@@ -10,7 +10,7 @@ import com.ditchoom.buffer.compression.CompressionLevel
 import com.ditchoom.buffer.compression.StreamingCompressor
 import com.ditchoom.buffer.compression.StreamingDecompressor
 import com.ditchoom.buffer.compression.create
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.writeBytes
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
@@ -153,7 +153,7 @@ open class StreamingCompressionBenchmark {
         return totalBytes
     }
 
-    // --- Round-trip with String Decode (compress + decompress + readString) ---
+    // --- Round-trip with String Decode (compress + decompress + readText) ---
 
     @Benchmark
     fun roundTripWithStringDecode4KB(): Int {
@@ -177,7 +177,7 @@ open class StreamingCompressionBenchmark {
         var totalChars = 0
         for (chunk in decompressedChunks) {
             chunk.position(0)
-            totalChars += chunk.readString(chunk.remaining()).length
+            totalChars += chunk.readText(chunk.remaining()).length
         }
         return totalChars
     }
@@ -204,7 +204,7 @@ open class StreamingCompressionBenchmark {
         var totalChars = 0
         for (chunk in decompressedChunks) {
             chunk.position(0)
-            totalChars += chunk.readString(chunk.remaining()).length
+            totalChars += chunk.readText(chunk.remaining()).length
         }
         return totalChars
     }
@@ -223,18 +223,18 @@ open class StreamingCompressionBenchmark {
         return 1
     }
 
-    // --- String Decode Only (isolate readString overhead) ---
+    // --- String Decode Only (isolate readText overhead) ---
 
     @Benchmark
     fun stringDecodeOnly4KB(): Int {
         decompressed4KB.position(0)
-        return decompressed4KB.readString(decompressed4KB.remaining()).length
+        return decompressed4KB.readText(decompressed4KB.remaining()).length
     }
 
     @Benchmark
     fun stringDecodeOnly64KB(): Int {
         decompressed64KB.position(0)
-        return decompressed64KB.readString(decompressed64KB.remaining()).length
+        return decompressed64KB.readText(decompressed64KB.remaining()).length
     }
 
     // --- Helpers ---

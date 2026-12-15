@@ -23,7 +23,7 @@ import com.ditchoom.buffer.ReadWriteBuffer
  * val pool = BufferPool(factory = BufferFactory.Default)
  * pool.withBuffer(1024.bytes) { buffer ->
  *     buffer.writeInt(42)
- *     buffer.writeString("Hello")
+ *     buffer.writeText("Hello")
  *     buffer.resetForRead()
  *     // Use buffer...
  * } // Buffer automatically released

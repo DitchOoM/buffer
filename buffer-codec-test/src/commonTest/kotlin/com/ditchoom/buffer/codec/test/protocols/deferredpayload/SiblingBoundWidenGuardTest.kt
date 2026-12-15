@@ -9,7 +9,7 @@ import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.DecodeException
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayload
 import com.ditchoom.buffer.codec.test.protocols.payload.TextPayloadCodec
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.writeText
 import com.ditchoom.buffer.writeUByte
 import com.ditchoom.buffer.writeUShort
 import kotlin.test.Test
@@ -94,7 +94,7 @@ class SiblingBoundWidenGuardTest {
     fun honestLengthAtTheExactBoundStillDecodes() {
         val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         writeSmpHeader(buf, payloadLength = 2u)
-        buf.writeString("hi")
+        buf.writeText("hi")
         val frameEnd = buf.position()
         repeat(40) { buf.writeByte(0x5A) }
         buf.setLimit(buf.position())
@@ -115,7 +115,7 @@ class SiblingBoundWidenGuardTest {
     private fun hostileSmpFrame(): PlatformBuffer {
         val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         writeSmpHeader(buf, payloadLength = 20u) // LIES: the carve leaves 2
-        buf.writeString("hi")
+        buf.writeText("hi")
         val frameEnd = buf.position()
         repeat(40) { buf.writeByte(0x5A) } // next frame's bytes
         buf.setLimit(buf.position())
@@ -144,10 +144,10 @@ class SiblingBoundWidenGuardTest {
     private fun hostileTrailerFrame(): PlatformBuffer {
         val buf = BufferFactory.Default.allocate(64.bytes, ByteOrder.BIG_ENDIAN)
         buf.writeUShort(20u) // payloadLength LIES: the carve leaves 2
-        buf.writeString("hi")
+        buf.writeText("hi")
         buf.writeUShort(0xBEEFu) // checksum
         buf.writeUShort(1u) // note length prefix
-        buf.writeString("x")
+        buf.writeText("x")
         val frameEnd = buf.position()
         repeat(40) { buf.writeByte(0x5A) }
         buf.setLimit(buf.position())

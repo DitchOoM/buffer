@@ -4,8 +4,8 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
-import com.ditchoom.buffer.writeString
+import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.writeText
 import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.BenchmarkMode
 import kotlinx.benchmark.BenchmarkTimeUnit
@@ -18,7 +18,7 @@ import kotlinx.benchmark.State
 import kotlinx.benchmark.Warmup
 
 /**
- * Benchmarks for [PlatformBuffer.readString] — the UTF-8 -> UTF-16 decode hot path on the
+ * Benchmarks for [PlatformBuffer.readText] — the UTF-8 -> UTF-16 decode hot path on the
  * WebSocket receive side.
  *
  * This is the baseline for optimization #2 from the effort-vs-win plan: on the JVM the
@@ -76,7 +76,7 @@ open class ReadStringBenchmark {
 
     private fun read(source: Source): String {
         source.buffer.position(0)
-        return source.buffer.readString(source.byteLength)
+        return source.buffer.readText(source.byteLength)
     }
 
     @Benchmark fun asciiSmall(): String = read(asciiSmall)
@@ -116,7 +116,7 @@ open class ReadStringBenchmark {
         /** Encode [text] to UTF-8 into a fresh buffer and flip it for reading. */
         private fun encode(text: String): Source {
             val buffer = BufferFactory.Default.allocate((text.length * MAX_UTF8_BYTES_PER_CHAR).bytes)
-            buffer.writeString(text)
+            buffer.writeText(text)
             val byteLength = buffer.position()
             buffer.resetForRead()
             return Source(buffer, byteLength)

@@ -4,7 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toReadBuffer
 import com.ditchoom.buffer.writeBytes
 import kotlinx.coroutines.test.runTest
@@ -68,7 +68,7 @@ class RawDeflateTests {
                 )
             val buffer = rawDeflateBuffer(compressed)
             val decompressed = decompressAsync(buffer, CompressionAlgorithm.Raw)
-            assertEquals("Hello", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello", decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -87,7 +87,7 @@ class RawDeflateTests {
         val buffer = rawDeflateBuffer(compressed)
         val result = decompress(buffer, CompressionAlgorithm.Raw)
         assertTrue(result is CompressionResult.Success, "Decompress failed: $result")
-        assertEquals("Hello", result.buffer.readString(result.buffer.remaining()))
+        assertEquals("Hello", result.buffer.readText(result.buffer.remaining()))
     }
 
     @Test
@@ -149,7 +149,7 @@ class RawDeflateTests {
                 )
             val buffer = rawDeflateBuffer(combined)
             val decompressed = decompressAsync(buffer, CompressionAlgorithm.Raw)
-            assertEquals("Hello", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello", decompressed.readText(decompressed.remaining()))
         }
 
     /**
@@ -224,7 +224,7 @@ class RawDeflateTests {
                 )
             val buffer = rawDeflateBuffer(compressed)
             val decompressed = decompressAsync(buffer, CompressionAlgorithm.Raw)
-            assertEquals("Hello", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello", decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -247,7 +247,7 @@ class RawDeflateTests {
         val buffer = rawDeflateBuffer(compressed)
         val result = decompress(buffer, CompressionAlgorithm.Raw)
         assertTrue(result is CompressionResult.Success, "Decompress failed: $result")
-        assertEquals("Hello", result.buffer.readString(result.buffer.remaining()))
+        assertEquals("Hello", result.buffer.readText(result.buffer.remaining()))
     }
 
     // =========================================================================
@@ -265,7 +265,7 @@ class RawDeflateTests {
             val text = "Round trip raw deflate test data!"
             val compressed = compressAsync(text.toReadBuffer(), CompressionAlgorithm.Raw)
             val decompressed = decompressAsync(compressed, CompressionAlgorithm.Raw)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -276,7 +276,7 @@ class RawDeflateTests {
         assertTrue(compressResult is CompressionResult.Success)
         val decompressResult = decompress(compressResult.buffer, CompressionAlgorithm.Raw)
         assertTrue(decompressResult is CompressionResult.Success, "Decompress failed: $decompressResult")
-        assertEquals(text, decompressResult.buffer.readString(decompressResult.buffer.remaining()))
+        assertEquals(text, decompressResult.buffer.readText(decompressResult.buffer.remaining()))
     }
 
     /**
@@ -300,7 +300,7 @@ class RawDeflateTests {
             buffer.resetForRead()
 
             val decompressed = decompressAsync(buffer, CompressionAlgorithm.Raw)
-            val result = decompressed.readString(decompressed.remaining())
+            val result = decompressed.readText(decompressed.remaining())
             // The decompressed output may include the original text plus any extra
             // from the sync terminator block (empty stored block = 0 bytes).
             assertTrue(result.startsWith(text), "Decompressed should contain original text")
@@ -396,7 +396,7 @@ class RawDeflateTests {
             val text = "X"
             val compressed = compressAsync(text.toReadBuffer(), CompressionAlgorithm.Raw)
             val decompressed = decompressAsync(compressed, CompressionAlgorithm.Raw)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     /**
@@ -437,7 +437,7 @@ class RawDeflateTests {
                 )
             val buffer = rawDeflateBuffer(compressed)
             val decompressed = decompressAsync(buffer, CompressionAlgorithm.Raw, expectedOutputSize = 5.bytes)
-            assertEquals("Hello", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello", decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -457,7 +457,7 @@ class RawDeflateTests {
             val buffer = rawDeflateBuffer(compressed)
             // Underestimate: should still work via buffer growth
             val decompressed = decompressAsync(buffer, CompressionAlgorithm.Raw, expectedOutputSize = 2.bytes)
-            assertEquals("Hello", decompressed.readString(decompressed.remaining()))
+            assertEquals("Hello", decompressed.readText(decompressed.remaining()))
         }
 
     // =========================================================================
@@ -477,7 +477,7 @@ class RawDeflateTests {
                 val decompressed = decompressAsync(compressed, CompressionAlgorithm.Raw)
                 assertEquals(
                     text,
-                    decompressed.readString(decompressed.remaining()),
+                    decompressed.readText(decompressed.remaining()),
                     "Failed for text of length ${text.length}",
                 )
             }

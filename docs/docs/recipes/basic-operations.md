@@ -74,20 +74,20 @@ val long = buffer.getLong(16)
 
 ```kotlin
 // UTF-8 encoded (default)
-buffer.writeString("Hello, World!")
+buffer.writeText("Hello, World!")
 
 // With explicit charset
-buffer.writeString("Hello", Charset.UTF8)
+buffer.writeText("Hello", Charset.UTF8)
 ```
 
 ### Reading Strings
 
 ```kotlin
 // Read fixed number of bytes as UTF-8
-val text = buffer.readString(13)  // "Hello, World!"
+val text = buffer.readText(13)  // "Hello, World!"
 
 // Read with explicit charset
-val text = buffer.readString(5, Charset.UTF8)
+val text = buffer.readText(5, Charset.UTF8)
 ```
 
 ## Byte Array Operations
@@ -123,7 +123,7 @@ val owned = buffer.copyToByteArray(5)
 
 ```kotlin
 val source = BufferFactory.Default.allocate(100.bytes)
-source.writeString("Hello")
+source.writeText("Hello")
 source.resetForRead()
 
 val dest = BufferFactory.Default.allocate(100.bytes)
@@ -222,7 +222,7 @@ fun serializeMessage(id: Int, payload: String, buffer: WriteBuffer) {
     buffer.writeInt(0)  // Placeholder for length
 
     val payloadStart = buffer.position()
-    buffer.writeString(payload)
+    buffer.writeText(payload)
     val payloadLength = buffer.position() - payloadStart
 
     // Go back and write actual length
@@ -235,7 +235,7 @@ fun serializeMessage(id: Int, payload: String, buffer: WriteBuffer) {
 fun deserializeMessage(buffer: ReadBuffer): Pair<Int, String> {
     val id = buffer.readInt()
     val length = buffer.readInt()
-    val payload = buffer.readString(length)
+    val payload = buffer.readText(length)
     return id to payload
 }
 
@@ -256,7 +256,7 @@ val payloadBytes = payload.encodeToByteArray()  // Allocation!
 buffer.writeBytes(payloadBytes)
 
 // ✅ Better: write string directly
-buffer.writeString(payload)  // No intermediate allocation
+buffer.writeText(payload)  // No intermediate allocation
 ```
 
 The same applies when reading. `readByteArray`'s copy behavior is platform-dependent (it aliases the source on JS, but copies elsewhere), so it's only appropriate for internal staging — not for a value you intend to retain past the buffer's scope:

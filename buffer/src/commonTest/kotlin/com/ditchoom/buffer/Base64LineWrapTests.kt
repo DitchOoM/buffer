@@ -30,7 +30,7 @@ class Base64LineWrapTests {
             source.encodeBase64Into(dest, urlSafe, padded, lineLength, separator)
             assertEquals(size, dest.position(), "output length matches base64EncodedLength")
             dest.resetForRead()
-            return dest.readString(dest.remaining())
+            return dest.readText(dest.remaining())
         } finally {
             source.freeNativeMemory()
             dest.freeNativeMemory()

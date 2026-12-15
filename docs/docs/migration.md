@@ -215,6 +215,45 @@ override fun wireSize(value: Int, context: EncodeContext): WireSize = WireSize.e
 val size = codec.wireSize(value, EncodeContext.Empty)
 ```
 
+### One text name: `readString` / `writeString` are gone, `readText` / `writeText` replace them
+
+`ReadBuffer.readString(length)` and `WriteBuffer.writeString(text)` (in `buffer`) and `readString(length, charset)` /
+`writeString(text, charset)` (in `buffer-text`) are deleted, with no deprecation cycle. Each has one successor:
+
+| Before | After |
+|---|---|
+| `buffer.readString(n)` | `buffer.readText(n)` |
+| `buffer.writeString(s)` | `buffer.writeText(s)` |
+| `buffer.readString(n, Charset.ISOLatin1)` | `buffer.readText(n, Charset.ISOLatin1)` (`com.ditchoom.buffer.text`) |
+| `buffer.writeString(s, Charset.UTF16LittleEndian)` | `buffer.writeText(s, Charset.UTF16LittleEndian)` (`com.ditchoom.buffer.text`) |
+| a throwing UTF-8 read | `buffer.readText(n, Utf8.Strict)` (or `Utf8.Checked` for a result instead of an exception) |
+
+`writeText(text)` is `writeText(text, Utf8.Lenient)`, `readText(length)` is `readText(length, Utf8.Lenient)`; the policy forms are unchanged.
+**Behaviour that differs from the names they replace**, so check call sites that relied on the old one:
+
+- `readString` threw on malformed UTF-8 on the JVM (`CharacterCodingException`). `readText(length)` substitutes U+FFFD per the WHATWG
+  maximal-subpart rule, the same characters on every platform. A reader that must reject (MQTT and WebSocket text frames) uses
+  `readText(length, Utf8.Strict)`, which throws `MalformedTextException` and leaves the position where it was.
+- `writeString` threw on an unpaired surrogate on the JVM (and wrote U+FFFD on every other platform). `writeText(text)` writes U+FFFD
+  everywhere, so the bytes are identical on every platform and `text.utf8Size()` is exactly what it writes. `writeText(text, Utf8.Strict)`
+  throws instead.
+- The return types are the same (`String` / `WriteBuffer`). The charset forms keep their non-UTF-8 behaviour (malformed input throws, nothing consumed);
+  with `Charset.UTF8` they are the lenient `readText(length)` / `writeText(text)`.
+
+The rename is mechanical: `scripts/migrate/text-rename-migrate.py [--dry-run] [--list] --root <repo>` renames every call and import in the files
+that use this library's names and prints the files it leaves to you (a file that also imports kotlinx.io's or okio's `writeString`, or declares
+its own `readString`, such as socket's `Reader`) and the call sites that need a strictness decision (`STRICT-REVIEW`). Run it once per repository; a second run changes nothing.
+
+### Apple: the 32-bit watchOS device target and the Intel targets are gone
+
+**`watchosArm64` (arm64_32).** It is no longer built or published. Apple Watch Series 4 to 8 and SE devices are not supported; Series 9 and later and Ultra 2 (`watchosDeviceArm64`) and the `watchosSimulatorArm64` simulator are. An app that still builds for `watchosArm64` must drop that target or stay on the previous release.
+
+**`macosX64`, `tvosX64`, `watchosX64`.** Kotlin 2.5.0 drops these Intel Apple targets, so this release does not publish them. A Kotlin Multiplatform build that still declares one of them fails to resolve `com.ditchoom:buffer` for it: remove the target (an Intel Mac runs the JVM artifacts) or stay on the previous release. `iosX64`, the Intel iOS simulator, is still built.
+
+### `BufferPool.io`: size classes
+
+`BufferPool.io.acquire(size)` no longer returns a whole 64 KiB run for every request up to 64 KiB. It takes the smallest class that holds the request: 4 KiB or 16 KiB (never below a 2 KiB floor, so a 2 KiB connection buffer is a 4 KiB slice, not 64 KiB), a 64 KiB run, or a new class of 128 KiB runs for a request up to 128 KiB (a read adapted past one run used to be a standalone native allocation freed after every read). Nothing to change in code that only acquires and releases: `capacity` is at least the request, as it always was, but do not rely on it being 64 KiB. Code that needs to ask "is this buffer a run of the shared io pool" (a test, a transport deciding whether to copy) uses `ReadBuffer.isPooledIoRun()`; `unwrapFully() !== buffer` mislabels a run, which is itself a wrapper.
+
 ### Codec Gradle plugin id
 
 The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buffer.codec`. The `buffer-codec-schema` artifact keeps its name.
@@ -233,6 +272,8 @@ The plugin id changed: `com.ditchoom.buffer.codec-schema` → `com.ditchoom.buff
 - [ ] Replace `encodeToChain` / `ChainedWriteBuffer` sealed-chain reads (`forEachLink`, `buffers()`, `copyTo`) with `encodeToSegments` / `ByteSegments.forEachRun`, and `close()` the segments
 - [ ] `StreamProcessor`: import `com.ditchoom.buffer.stream.append` for chunk appends; replace `TransformSpec` / `addTransform` with `StreamTransform` / `transform`; replace `StreamProcessor by inner` wrappers with a `StreamTransform`
 - [ ] Move one-argument `wireSize(value)` overrides to `wireSize(value, context)`; pass a context to callers
+- [ ] Rename `readString` / `writeString` to `readText` / `writeText` (`scripts/migrate/text-rename-migrate.py`); use `Utf8.Strict` where malformed text must be rejected
+- [ ] Drop `macosX64`, `tvosX64`, `watchosX64` and `watchosArm64` from your own targets if they depend on this library
 - [ ] Pass `ByteCount` wherever a size, capacity or limit is configured: `allocate(1024.bytes)`, `BufferPool(defaultBufferSize = 8.KiB)`
 
 ---
@@ -769,16 +810,6 @@ if (actual is DirectJvmBuffer) { ... }
 val nma = buffer.nativeMemoryAccess   // NativeMemoryAccess?
 val mma = buffer.managedMemoryAccess  // ManagedMemoryAccess?
 ```
-
-## Apple: the 32-bit watchOS device target and the Intel targets are gone
-
-**`watchosArm64` (arm64_32).** It is no longer built or published. Apple Watch Series 4 to 8 and SE devices are not supported; Series 9 and later and Ultra 2 (`watchosDeviceArm64`) and the `watchosSimulatorArm64` simulator are. An app that still builds for `watchosArm64` must drop that target or stay on the previous release.
-
-**`macosX64`, `tvosX64`, `watchosX64`.** Kotlin 2.5.0 drops these Intel Apple targets, so this release does not publish them. A Kotlin Multiplatform build that still declares one of them fails to resolve `com.ditchoom:buffer` for it: remove the target (an Intel Mac runs the JVM artifacts) or stay on the previous release. `iosX64`, the Intel iOS simulator, is still built.
-
-## `BufferPool.io`: size classes
-
-`BufferPool.io.acquire(size)` no longer returns a whole 64 KiB run for every request up to 64 KiB. It takes the smallest class that holds the request: 4 KiB or 16 KiB (never below a 2 KiB floor, so a 2 KiB connection buffer is a 4 KiB slice, not 64 KiB), a 64 KiB run, or a new class of 128 KiB runs for a request up to 128 KiB (a read adapted past one run used to be a standalone native allocation freed after every read). Nothing to change in code that only acquires and releases: `capacity` is at least the request, as it always was, but do not rely on it being 64 KiB. Code that needs to ask "is this buffer a run of the shared io pool" (a test, a transport deciding whether to copy) uses `ReadBuffer.isPooledIoRun()`; `unwrapFully() !== buffer` mislabels a run, which is itself a wrapper.
 
 ## Checklist
 

@@ -5,15 +5,6 @@ import org.khronos.webgl.Int8Array
 // One type check, then the concrete class's own UTF-8 body. A wrapper resolves to the buffer it wraps
 // first; a receiver nothing here claims takes the generic body.
 
-actual fun ReadBuffer.readString(length: Int): String =
-    when (this) {
-        is JsBuffer -> readUtf8String(length)
-        else -> {
-            val target = textTarget()
-            if (target === this) readForeignUtf8(length) else target.readString(length)
-        }
-    }
-
 actual fun <D> ReadBuffer.readText(
     length: Int,
     policy: TextPolicy<*, D>,
@@ -21,17 +12,6 @@ actual fun <D> ReadBuffer.readText(
     if (policy is CustomTextPolicy) return dispatchReadText(this, length, policy)
     val target = textTarget()
     return if (target === this) readTextCommon(length, policy) else target.readText(length, policy)
-}
-
-actual fun WriteBuffer.writeString(text: CharSequence): WriteBuffer {
-    when (this) {
-        is JsBuffer -> writeUtf8String(text)
-        else -> {
-            val target = stringWriteTarget(text)
-            if (target === this) writeForeignUtf8(text) else target.writeString(text)
-        }
-    }
-    return this
 }
 
 internal actual fun WriteBuffer.writeUtf8SubstitutingPlatform(text: CharSequence): Int =

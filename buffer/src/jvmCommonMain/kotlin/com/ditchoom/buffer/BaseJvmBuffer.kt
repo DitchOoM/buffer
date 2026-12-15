@@ -369,18 +369,6 @@ abstract class BaseJvmBuffer protected constructor(
         return this
     }
 
-    internal fun readUtf8StringJvm(length: Int): String = decodeUtf8String(length)
-
-    /** The UTF-8 [ReadBuffer.readString] body. The FFM buffers override it to decode straight off a native address. */
-    protected open fun decodeUtf8String(length: Int): String {
-        val finalPosition = buffer.position() + length
-        val readBuffer = byteBuffer.asReadOnlyBuffer()
-        (readBuffer as Buffer).limit(finalPosition)
-        val decoded = utf8Decoder.get().decodeReusing(readBuffer, length)
-        buffer.position(finalPosition)
-        return decoded
-    }
-
     // Out of line so each fixed-width write stays under C2's always-inline size: the message is
     // built only when a write overflows.
     private fun writeOverflow(
@@ -506,25 +494,23 @@ abstract class BaseJvmBuffer protected constructor(
         return this
     }
 
-    // UTF-8 never wraps the text in a CharBuffer (56 B a call). One pass on every buffer kind: an
-    // unpaired surrogate throws where the encoder meets it, and the position stays where it was.
-    internal fun writeUtf8StringJvm(text: CharSequence) {
-        if (!tryWriteUtf8ToNative(text)) writeUtf8Rejecting(text)
-    }
-
     /**
-     * UTF-8 fast path for native-backed buffers: encode [text] straight to the native address and
-     * advance the position, returning true. The default returns false so heap buffers (and any
-     * native buffer without a resolvable address) fall back to the [java.nio.charset.CharsetEncoder]
-     * path. Overridden by [DirectJvmBuffer] and the FFM buffers, which have a native base address.
-     */
-    protected open fun tryWriteUtf8ToNative(text: CharSequence): Boolean = false
-
-    /**
-     * Substituting twin of [tryWriteUtf8ToNative] for the [Utf8.Lenient] policy: same native
-     * fast path, but unpaired surrogates become U+FFFD instead of throwing.
+     * UTF-8 fast path for native-backed buffers: encode [text] straight to the native address (unpaired surrogates become
+     * U+FFFD), advance the position and return true. The default returns false so heap buffers (and any native buffer
+     * without a resolvable address) take the array / absolute-put path. Overridden by [DirectJvmBuffer] and the FFM buffers.
      */
     protected open fun tryWriteUtf8LenientToNative(text: CharSequence): Boolean = false
+
+    /**
+     * Strict UTF-8 decode of `[start, start + length)` straight off a native address, or null when this buffer has no
+     * such address (or it is freed / the range is out of bounds), in which case the caller takes the staged path.
+     * Throws [java.nio.charset.CharacterCodingException] on ill-formed input like the staged decode.
+     * Overridden by the FFM buffers, where the byte accessor is a JIT intrinsic (the Unsafe accessor is slower than staging).
+     */
+    protected open fun decodeUtf8Native(
+        start: Int,
+        length: Int,
+    ): String? = null
 
     internal fun <D> readUtf8TextJvm(
         length: Int,
@@ -545,7 +531,7 @@ abstract class BaseJvmBuffer protected constructor(
         val source = byteBuffer
         val scratch = utf8DecodeScratch.get()
         return try {
-            val decoded = scratch.decode(source, start, length)
+            val decoded = decodeUtf8Native(start, length) ?: scratch.decode(source, start, length)
             buffer.position(start + length)
             policy.decoded(decoded)
         } catch (
@@ -576,17 +562,6 @@ abstract class BaseJvmBuffer protected constructor(
                     policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, offset, length))
                 is CustomTextPolicy -> error("unreachable: handled above")
             }
-        }
-    }
-
-    /** Off the native path: encodes, throwing [java.nio.charset.MalformedInputException] on an unpaired surrogate. */
-    private fun writeUtf8Rejecting(text: CharSequence) {
-        val destination = byteBuffer
-        val start = position()
-        if (destination.hasArray()) {
-            position(encodeUtf8RejectingToArray(text, destination.array(), destination.arrayOffset(), start, limit()))
-        } else {
-            position(encodeUtf8RejectingToByteBuffer(text, destination, start, limit()))
         }
     }
 

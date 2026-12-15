@@ -11,7 +11,7 @@ import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.encodeToPlatformBuffer
 import com.ditchoom.buffer.codec.test.CodecTextPolicyContract
 import com.ditchoom.buffer.codec.test.RawDocument
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -264,7 +264,7 @@ class KotlinxCodecSurrogateTest {
         assertEquals(0, destination.position())
         val lenient = Json.codec<Drawing>(Utf8.Lenient)
         val buffer = lenient.encodeToPlatformBuffer(bad)
-        val text = buffer.readString(buffer.remaining())
+        val text = buffer.readText(buffer.remaining())
         assertEquals(
             """{"shape":{"type":"circle","label":"a${replacement}b"},"shapes":[{"type":"circle","label":"ok"},{"type":"circle","label":"c$replacement"}]}""",
             text,
@@ -275,13 +275,13 @@ class KotlinxCodecSurrogateTest {
     fun aPolymorphicValueBehindAPrimitiveDescriptorIsStillChecked() {
         val strict = Json.codec<Hidden>(Utf8.Strict)
         val clean = strict.encodeToPlatformBuffer(Hidden(Circle("x")))
-        assertEquals("""{"v":{"type":"circle","label":"x"}}""", clean.readString(clean.remaining()))
+        assertEquals("""{"v":{"type":"circle","label":"x"}}""", clean.readText(clean.remaining()))
         repeat(2) {
             assertFailsWith<KotlinxEncodeException> { strict.encodeToPlatformBuffer(Hidden(Circle(("a" + Char(0xD800))))) }
         }
         val lenient = Json.codec<Hidden>(Utf8.Lenient)
         val replaced = lenient.encodeToPlatformBuffer(Hidden(Circle(("a" + Char(0xD800)))))
-        assertEquals("""{"v":{"type":"circle","label":"a$replacement"}}""", replaced.readString(replaced.remaining()))
+        assertEquals("""{"v":{"type":"circle","label":"a$replacement"}}""", replaced.readText(replaced.remaining()))
     }
 
     @Test

@@ -26,7 +26,7 @@ import java.time.Duration
  * (frame 0) rather than any frame in the chain. The JDK's
  * `String.<init>(byte[], byte)` allocates a Compact-Strings byte[] —
  * those events have `java.lang.String.<init>` as the trigger and
- * `com.ditchoom.buffer.BaseJvmBuffer.readString` further down the
+ * `com.ditchoom.buffer.BaseJvmBuffer.readText` further down the
  * chain. Counting "any frame matches" would mis-attribute String
  * internals to the buffer; the trigger-frame filter scopes the test
  * to allocations that originate in our code.

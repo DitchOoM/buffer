@@ -21,7 +21,7 @@ internal expect fun encodeUtf8SubstitutingToByteBuffer(
 ): Int
 
 /**
- * [encodeUtf8SubstitutingToByteBuffer] for `writeString(UTF-8)`: an unpaired surrogate throws
+ * [encodeUtf8SubstitutingToByteBuffer] for `writeText(UTF-8)`: an unpaired surrogate throws
  * [java.nio.charset.MalformedInputException] where it is met. Either throw may leave a partial
  * encoding past [startPosition].
  */

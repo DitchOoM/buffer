@@ -4,7 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.toReadBuffer
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -246,7 +246,7 @@ class CompressionTests {
 
         val decompressed = decompress(compressed.buffer)
         assertIs<CompressionResult.Success>(decompressed)
-        assertEquals(text, decompressed.buffer.readString(decompressed.buffer.remaining()))
+        assertEquals(text, decompressed.buffer.readText(decompressed.buffer.remaining()))
     }
 
     @Test
@@ -266,7 +266,7 @@ class CompressionTests {
 
         val decompressed = decompress(compressed.buffer)
         assertIs<CompressionResult.Success>(decompressed)
-        assertEquals(text, decompressed.buffer.readString(decompressed.buffer.remaining()))
+        assertEquals(text, decompressed.buffer.readText(decompressed.buffer.remaining()))
     }
 
     @Test
@@ -326,7 +326,7 @@ class CompressionTests {
         compressedBuffer.position(0)
         val decompressed = decompress(compressedBuffer, CompressionAlgorithm.Gzip)
         assertIs<CompressionResult.Success>(decompressed)
-        assertEquals(text, decompressed.buffer.readString(decompressed.buffer.remaining()))
+        assertEquals(text, decompressed.buffer.readText(decompressed.buffer.remaining()))
     }
 
     @Test
@@ -376,7 +376,7 @@ class CompressionTests {
         compressedBuffer.position(0)
         val decompressed = decompress(compressedBuffer, CompressionAlgorithm.Deflate)
         assertIs<CompressionResult.Success>(decompressed)
-        assertEquals(text, decompressed.buffer.readString(decompressed.buffer.remaining()))
+        assertEquals(text, decompressed.buffer.readText(decompressed.buffer.remaining()))
     }
 
     @Test
@@ -407,7 +407,7 @@ class CompressionTests {
         compressedBuffer.position(0)
         val decompressed = decompress(compressedBuffer, CompressionAlgorithm.Raw)
         assertIs<CompressionResult.Success>(decompressed)
-        assertEquals(text, decompressed.buffer.readString(decompressed.buffer.remaining()))
+        assertEquals(text, decompressed.buffer.readText(decompressed.buffer.remaining()))
     }
 
     @Test
@@ -441,7 +441,7 @@ class CompressionTests {
         for (result in listOf(noCompression, bestSpeed, defaultLevel, bestCompression)) {
             val decompressed = decompress(result.buffer)
             assertIs<CompressionResult.Success>(decompressed)
-            assertEquals(text, decompressed.buffer.readString(decompressed.buffer.remaining()))
+            assertEquals(text, decompressed.buffer.readText(decompressed.buffer.remaining()))
         }
     }
 
@@ -500,7 +500,7 @@ class CompressionTests {
 
         val decompressed = decompress(compressed.buffer, CompressionAlgorithm.Gzip)
         assertIs<CompressionResult.Success>(decompressed)
-        assertEquals(text, decompressed.buffer.readString(decompressed.buffer.remaining()))
+        assertEquals(text, decompressed.buffer.readText(decompressed.buffer.remaining()))
     }
 
     @Test
@@ -535,7 +535,7 @@ class CompressionTests {
             val text = "Hello, async compression!"
             val compressed = compressAsync(text.toReadBuffer(), CompressionAlgorithm.Gzip)
             val decompressed = decompressAsync(compressed, CompressionAlgorithm.Gzip)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -554,7 +554,7 @@ class CompressionTests {
             for (algorithm in algorithms) {
                 val compressed = compressAsync(text.toReadBuffer(), algorithm)
                 val decompressed = decompressAsync(compressed, algorithm)
-                assertEquals(text, decompressed.readString(decompressed.remaining()), "Failed for $algorithm")
+                assertEquals(text, decompressed.readText(decompressed.remaining()), "Failed for $algorithm")
             }
         }
 
@@ -573,8 +573,8 @@ class CompressionTests {
             )
 
             // Both should decompress correctly
-            assertEquals(text, decompressAsync(fast).readString(text.length))
-            assertEquals(text, decompressAsync(best).readString(text.length))
+            assertEquals(text, decompressAsync(fast).readText(text.length))
+            assertEquals(text, decompressAsync(best).readText(text.length))
         }
 
     @Test
@@ -585,7 +585,7 @@ class CompressionTests {
             assertTrue(compressed.remaining() < text.length, "Compression should reduce size")
 
             val decompressed = decompressAsync(compressed)
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     // =========================================================================
@@ -604,7 +604,7 @@ class CompressionTests {
                     compressed,
                     expectedOutputSize = text.length.bytes,
                 )
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -619,7 +619,7 @@ class CompressionTests {
                     compressed,
                     expectedOutputSize = 10.bytes, // Way too small!
                 )
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -634,7 +634,7 @@ class CompressionTests {
                     compressed,
                     expectedOutputSize = 1000.bytes, // Larger than needed
                 )
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 
     @Test
@@ -661,7 +661,7 @@ class CompressionTests {
             val decompressed = decompressAsync(compressed)
 
             // Verify decompression worked
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
 
             // Input buffer should be mostly consumed (position advanced)
             // Note: may not be exactly 0 due to platform-specific trailer handling
@@ -706,6 +706,6 @@ class CompressionTests {
             // Output buffer should be ready for reading: position=0, limit=size
             assertEquals(0, decompressed.position())
             assertEquals(text.length, decompressed.remaining())
-            assertEquals(text, decompressed.readString(decompressed.remaining()))
+            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
 }

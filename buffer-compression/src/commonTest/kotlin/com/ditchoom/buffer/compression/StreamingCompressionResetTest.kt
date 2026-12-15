@@ -5,7 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
-import com.ditchoom.buffer.readString
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -340,7 +340,7 @@ class StreamingCompressionResetTest {
 
     /**
      * Reproduces websocket decompression pipeline:
-     * decompress input -> decompress sync flush marker -> finish -> readString
+     * decompress input -> decompress sync flush marker -> finish -> readText
      */
     private fun decompressToString(
         buffer: ReadBuffer,
@@ -369,7 +369,7 @@ class StreamingCompressionResetTest {
 
         if (chunks.size == 1) {
             val chunk = chunks[0]
-            return chunk.readString(chunk.remaining())
+            return chunk.readText(chunk.remaining())
         }
 
         var totalSize = 0
@@ -380,7 +380,7 @@ class StreamingCompressionResetTest {
             combined.write(chunk)
         }
         combined.resetForRead()
-        return combined.readString(totalSize)
+        return combined.readText(totalSize)
     }
 
     private fun chunksToByteArray(chunks: List<ReadBuffer>): ByteArray {

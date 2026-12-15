@@ -610,12 +610,12 @@ annotation class When(
  * via `@UseCodec` — the `AsciiStringCodec` source is the canonical template:
  *
  * ```kotlin
- * // readString / writeString with a charset: com.ditchoom.buffer.text (artifact buffer-text)
+ * // readText / writeText with a charset: com.ditchoom.buffer.text (artifact buffer-text)
  * object Latin1StringCodec : Codec<String> {
  *     override fun decode(buffer: ReadBuffer, context: DecodeContext): String =
- *         buffer.readString(buffer.remaining(), Charset.ISOLatin1)
+ *         buffer.readText(buffer.remaining(), Charset.ISOLatin1)
  *     override fun encode(buffer: WriteBuffer, value: String, context: EncodeContext) {
- *         buffer.writeString(value, Charset.ISOLatin1)
+ *         buffer.writeText(value, Charset.ISOLatin1)
  *     }
  *     override fun wireSize(value: String, context: EncodeContext): WireSize = WireSize.exact(value.length)
  * }

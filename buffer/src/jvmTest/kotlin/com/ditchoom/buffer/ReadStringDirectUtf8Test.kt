@@ -6,8 +6,10 @@
 
 package com.ditchoom.buffer
 
+import com.ditchoom.buffer.BufferUnderflowException
+import com.ditchoom.buffer.MalformedTextException
+import com.ditchoom.buffer.Utf8
 import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +21,7 @@ import kotlin.test.fail
  * Locks the behaviour of the native UTF-8 read fast path (decodeUtf8FromNative), which replaces the
  * direct-ByteBuffer CharsetDecoder loop (decodeBufferLoop) on the FFM buffers. Via jvmFfmTest this
  * exercises FfmBuffer / FfmAutoBuffer (the native decode); on the base :jvmTest classpath
- * (DirectJvmBuffer) `readString` stays on the CharsetDecoder, so there these assertions simply
+ * (DirectJvmBuffer) `readText` stays on the CharsetDecoder, so there these assertions simply
  * confirm the fallback still matches the reference.
  *
  * The decoder must be a byte-for-byte behavioural drop-in for the JDK `CharsetDecoder` in REPORT
@@ -31,10 +33,10 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(maxOf(bytes.size, 1).bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
-        return buffer.readString(bytes.size)
+        return buffer.readText(bytes.size, Utf8.Strict)
     }
 
-    /** The reference: JDK UTF-8 decoder in REPORT mode, exactly what readString used to delegate to. */
+    /** The reference: JDK UTF-8 decoder in REPORT mode, exactly what readText used to delegate to. */
     private fun jdkDecode(bytes: ByteArray): Result<String> =
         runCatching {
             Charsets.UTF_8
@@ -55,7 +57,7 @@ class ReadStringDirectUtf8Test {
         } else {
             val err = ours.exceptionOrNull()
             assertTrue(
-                err is CharacterCodingException,
+                err is MalformedTextException,
                 "JDK rejected [$label] but ours returned ${ours.getOrNull()?.let { "\"$it\"" } ?: err}",
             )
         }
@@ -137,13 +139,13 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(4.bytes)
         buffer.writeBytes(byteArrayOf(0xC3.toByte(), 0x28, 0x41, 0x42)) // bad pair, then "AB"
         buffer.resetForRead()
-        assertFailsWith<CharacterCodingException> { buffer.readString(2) }
+        assertFailsWith<MalformedTextException> { buffer.readText(2, Utf8.Strict) }
         // A throw must not consume input: re-reading the same bytes as a longer window still sees them.
         assertEquals(0, buffer.position(), "position must be unchanged after a malformed read")
     }
 
     @Test
-    fun `readString past the buffer throws instead of an out-of-bounds native read`() {
+    fun `readText past the buffer throws instead of an out-of-bounds native read`() {
         // The FFM fast path reads raw native memory with no per-byte bounds check, so a length that
         // runs past the segment used to SIGSEGV (caught by the MQTT control-packet fuzzers on a
         // malformed UTF-8 length prefix). It must instead throw, exactly as the CharsetDecoder path
@@ -151,7 +153,7 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(4.bytes)
         buffer.writeBytes(byteArrayOf(0x41, 0x42, 0x43, 0x44)) // "ABCD"
         buffer.resetForRead()
-        assertFailsWith<IllegalArgumentException> { buffer.readString(64) }
+        assertFailsWith<BufferUnderflowException> { buffer.readText(64, Utf8.Strict) }
         assertEquals(0, buffer.position(), "a rejected over-read must not advance position")
     }
 
@@ -162,10 +164,10 @@ class ReadStringDirectUtf8Test {
         val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
         buffer.writeBytes(bytes)
         buffer.resetForRead()
-        assertEquals("a", buffer.readString(1))
-        assertEquals("é", buffer.readString(2))
-        assertEquals("世", buffer.readString(3))
-        assertEquals(cp(0x1F600) + "z", buffer.readString(bytes.size - 6))
+        assertEquals("a", buffer.readText(1))
+        assertEquals("é", buffer.readText(2))
+        assertEquals("世", buffer.readText(3))
+        assertEquals(cp(0x1F600) + "z", buffer.readText(bytes.size - 6))
         if (buffer.remaining() != 0) fail("expected buffer fully consumed")
     }
 

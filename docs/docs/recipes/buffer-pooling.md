@@ -84,7 +84,7 @@ Automatic acquire and release:
 ```kotlin
 pool.withBuffer(1024) { buffer ->
     buffer.writeInt(42)
-    buffer.writeString("Hello")
+    buffer.writeText("Hello")
     buffer.resetForRead()
 
     // Process buffer...

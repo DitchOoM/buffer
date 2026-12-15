@@ -40,7 +40,7 @@ package com.ditchoom.buffer
  * ```kotlin
  * val buffer = BufferFactory.Default.allocate(100.bytes)
  * buffer.writeInt(42)
- * buffer.writeString("Hello")
+ * buffer.writeText("Hello")
  * buffer.resetForRead()  // Switch to read mode
  * ```
  *
