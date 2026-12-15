@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.test.protocols.websocket
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.codec.DecodeContext
 import com.ditchoom.buffer.codec.EncodeContext
 import com.ditchoom.buffer.codec.test.protocols.payload.BinaryData
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * Full-frame round-trip vectors from RFC 6455 §5.7 ("Examples"), plus a few extras for
@@ -310,8 +312,15 @@ class WsFrameDispatchCodecTest {
         val wire = byteArrayOf(0x81.toByte(), 0x01, 0x80.toByte())
         val buf = BufferFactory.Default.wrap(wire)
         buf.setLimit(wire.size)
-        assertFails("malformed UTF-8 in Text payload must reject") {
-            codec.decode(buf, DecodeContext.Empty)
+        // An unexplained pass here once went red on one run and green on the next; when it does again, the failure carries what the
+        // decode saw and returned rather than only that it did not throw.
+        val decoded = runCatching { codec.decode(buf, DecodeContext.Empty) }
+        decoded.onSuccess { frame ->
+            fail(
+                "malformed UTF-8 in Text payload must reject, but decode returned $frame; buffer ${buf::class.simpleName} " +
+                    "position=${buf.position()} limit=${buf.limit()} wire=${wire.joinToString(" ") { (it.toInt() and 0xFF).toString(16) }} " +
+                    "readText(1) strict now: ${runCatching { BufferFactory.Default.wrap(byteArrayOf(0x80.toByte())).readText(1) }}",
+            )
         }
     }
 

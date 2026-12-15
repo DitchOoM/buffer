@@ -66,7 +66,19 @@ class LentOracleDriftTest {
                 .associate { it.substringBefore(' ') to it.substringAfter(' ') }
         assertEquals(FILES.keys, expected.keys, "the oracle's files")
         val drifted = FILES.keys.filter { sha256(normalize(File(oracle, it).readText())) != expected[it] }
-        if (drifted.isNotEmpty()) fail("oracle files differ from mqtt b9134f6 beyond package and import qualifiers: $drifted")
+        // An unexplained pass here once went red on one run and green on the next; the failure carries each drifted file's
+        // hashes, sizes and last-modified time, and the baseline's own, so the next one explains itself.
+        if (drifted.isNotEmpty()) {
+            fail(
+                "oracle files differ from mqtt b9134f6 beyond package and import qualifiers: $drifted\n" +
+                    drifted.joinToString("\n") {
+                        val file = File(oracle, it)
+                        "  $it: expected ${expected[it]} actual ${sha256(normalize(file.readText()))} " +
+                            "bytes=${file.length()} modified=${file.lastModified()} oracleDir=${oracle.path} baseline=${hashes.path} " +
+                            "baselineBytes=${hashes.length()} baselineModified=${hashes.lastModified()}"
+                    },
+            )
+        }
     }
 
     private fun mqttSource(
