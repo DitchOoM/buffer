@@ -9,7 +9,7 @@ import kotlin.test.fail
 /**
  * The oracle copy in `lent/mqtt` is mqtt b9134f6's `mqtt-core`, `mqtt-v5` and `mqtt-v311` code with only the package
  * and import qualifiers changed. Each file, with its package line, its `com.ditchoom.mqtt` imports and
- * every package qualifier removed and its whitespace collapsed, hashes to the committed
+ * every package qualifier removed, `readText` / `writeText` read back as `readString` / `writeString` (the one text name) and its whitespace collapsed, hashes to the committed
  * `lent-baseline/oracle-b9134f6.sha256`. The other changes, part of the hashed text, are [ADDED_IMPORTS] and the `ByteCount` arguments buffer 7's `allocate`, `acquire` and `WireSize` take (`.bytes`). Anything that serves the generator lives beside the schemas,
  * never in the oracle.
  *
@@ -88,6 +88,9 @@ class LentOracleDriftTest {
             .sortedImports()
             .joinToString("\n")
             .replace(Regex("""com\.ditchoom\.(mqtt\.(core|v5|v311)|buffer\.codec\.test\.lent\.mqtt)\s*\."""), "")
+            // The oracle follows buffer 7's one text name; mqtt b9134f6 still says readString / writeString.
+            .replace("readText", "readString")
+            .replace("writeText", "writeString")
             .replace(Regex("""\s+"""), " ")
             .trim()
 
@@ -120,7 +123,7 @@ class LentOracleDriftTest {
                 "Mqtt311Control.kt" to listOf("getUnsignedShort"),
                 "Mqtt311Publish.kt" to listOf("getUnsignedShort", "writeBytes"),
                 // mqtt's string calls pass `Charset.UTF8`, which only buffer-text accepts
-                "MqttText.kt" to listOf("text.readText", "text.writeText"),
+                "MqttText.kt" to listOf("text.readString", "text.writeString"),
             )
 
         val FILES =

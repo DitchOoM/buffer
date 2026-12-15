@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec.test.protocols.payload
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -125,7 +126,7 @@ object TextPayloadCodec : Codec<TextPayload> {
     override fun decode(
         buffer: ReadBuffer,
         context: DecodeContext,
-    ): TextPayload = TextPayload(buffer.readText(buffer.remaining()))
+    ): TextPayload = TextPayload(buffer.readText(buffer.remaining(), Utf8.Strict))
 
     override fun encode(
         buffer: WriteBuffer,

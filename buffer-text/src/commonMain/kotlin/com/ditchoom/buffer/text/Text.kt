@@ -6,6 +6,7 @@ import com.ditchoom.buffer.BufferUnderflowException
 import com.ditchoom.buffer.Charset
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.indexOf
@@ -22,8 +23,8 @@ import kotlin.math.roundToInt
 /**
  * Reads [length] bytes in [charset] and advances the position.
  *
- * [length] is a count of **bytes**, not characters. Malformed input throws and consumes nothing, except in UTF-8, which is the
- * core `readText(length)`: it substitutes U+FFFD (use `readText(length, Utf8.Strict)` to throw).
+ * [length] is a count of **bytes**, not characters. Malformed input throws and consumes nothing, in UTF-8 too
+ * (`MalformedTextException`, as `readText(length, Utf8.Strict)`): the charset form never substitutes, unlike the one-argument core `readText(length)`.
  *
  * | Charset | JVM | Android | Apple | JS | WASM | Linux |
  * |---------|-----|---------|-------|----|----|----|
@@ -39,7 +40,7 @@ fun ReadBuffer.readText(
     length: Int,
     charset: Charset,
 ): String {
-    if (charset == Charset.UTF8) return readText(length)
+    if (charset == Charset.UTF8) return readText(length, Utf8.Strict)
     if (length < 0 || remaining() < length) {
         throw BufferUnderflowException(
             "Buffer underflow: cannot read $length byte(s) at position ${position()} " +
@@ -67,7 +68,10 @@ fun WriteBuffer.writeText(
     text: CharSequence,
     charset: Charset,
 ): WriteBuffer {
-    if (charset == Charset.UTF8) return writeText(text)
+    if (charset == Charset.UTF8) {
+        writeText(text, Utf8.Strict)
+        return this
+    }
     val bytes = encodeText(text, charset)
     // writeBytes writes all or throws; a growable writer grows, so its remaining() is no bound to check here.
     return writeBytes(bytes)

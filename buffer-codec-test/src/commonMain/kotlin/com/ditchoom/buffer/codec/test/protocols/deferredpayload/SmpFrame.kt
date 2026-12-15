@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.codec.test.protocols.deferredpayload
 
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.Codec
@@ -116,7 +117,7 @@ object ShortReadPayloadCodec : Codec<TextPayload> {
         context: DecodeContext,
     ): TextPayload {
         val short = (buffer.remaining() - 1).coerceAtLeast(0)
-        return TextPayload(buffer.readText(short))
+        return TextPayload(buffer.readText(short, Utf8.Strict))
     }
 
     override fun encode(

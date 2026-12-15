@@ -238,7 +238,7 @@ val size = codec.wireSize(value, EncodeContext.Empty)
   everywhere, so the bytes are identical on every platform and `text.utf8Size()` is exactly what it writes. `writeText(text, Utf8.Strict)`
   throws instead.
 - The return types are the same (`String` / `WriteBuffer`). The charset forms keep their non-UTF-8 behaviour (malformed input throws, nothing consumed);
-  with `Charset.UTF8` they are the lenient `readText(length)` / `writeText(text)`.
+  with `Charset.UTF8` they are strict, `readText(length, Utf8.Strict)` / `writeText(text, Utf8.Strict)`: a malformed or unpairable text throws `MalformedTextException` on every platform (it threw on the JVM only before), which is what protocol codecs (MQTT, WebSocket) rely on.
 
 The rename is mechanical: `scripts/migrate/text-rename-migrate.py [--dry-run] [--list] --root <repo>` renames every call and import in the files
 that use this library's names and prints the files it leaves to you (a file that also imports kotlinx.io's or okio's `writeString`, or declares
