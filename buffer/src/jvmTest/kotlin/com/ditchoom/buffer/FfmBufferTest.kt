@@ -1,6 +1,9 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.withBuffer
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.stream.StreamProcessor
@@ -585,7 +588,8 @@ class FfmBufferTest {
         buffer.writeInt(0x12345678)
         buffer.writeInt(0x9ABCDEF0.toInt())
         buffer.resetForRead()
-        processor.append(buffer)
+        // The stream takes the buffer over as one run: releasing the processor frees it (FfmBuffer frees its arena).
+        processor.append(byteSegmentsOfChunk(buffer))
         val result = processor.readBuffer(8)
         assertEquals(0x12345678, result.readInt())
         assertEquals(0x9ABCDEF0.toInt(), result.readInt())
@@ -601,7 +605,8 @@ class FfmBufferTest {
         buffer.writeInt(0x12345678)
         buffer.writeInt(0x9ABCDEF0.toInt())
         buffer.resetForRead()
-        processor.append(buffer)
+        // The stream takes the buffer over as one run: releasing the processor frees it (FfmBuffer frees its arena).
+        processor.append(byteSegmentsOfChunk(buffer))
         val (a, b) =
             processor.readBufferScoped(8) {
                 Pair(readInt(), readInt())
