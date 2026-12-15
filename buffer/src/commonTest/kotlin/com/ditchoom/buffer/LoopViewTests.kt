@@ -71,6 +71,31 @@ class LoopViewTests {
     }
 
     @Test
+    fun aValueThatIsTheViewItselfIsHandedOutAsThisFramesSliceAndRefusedInALaterFrame() {
+        val view = LoopView()
+        view.lend(bytes(1, 2, 3))
+        val decoded: ReadBuffer = view // a codec whose decode returns the buffer it was given
+        val kept = view.valueOf(decoded)
+        assertTrue(kept !== view, "the view itself never leaves the frame")
+        assertEquals(3, kept.remaining())
+        assertEquals(1, kept.readByte())
+        view.end()
+        view.lend(bytes(7, 8, 9))
+        // Without valueOf this read 7, the next frame's byte, and nothing said so.
+        assertFailsWith<ViewGone> { kept.readByte() }
+        view.end()
+    }
+
+    @Test
+    fun anyOtherValuePassesThroughAsItIs() {
+        val view = LoopView()
+        view.lend(bytes(1))
+        val value = "decoded"
+        assertSame(value, view.valueOf(value))
+        view.end()
+    }
+
+    @Test
     fun aBulkCopyReachesTheLentBufferItself() {
         val view = LoopView()
         val lent = bytes(1, 2, 3, 4, 5)

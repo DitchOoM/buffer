@@ -31,9 +31,10 @@ class ViewGone internal constructor() :
  * In strict mode ([StrictBorrows]) every read pins the view, and an [end] while a read on another thread is under way throws
  * [ReleasedWhileInUse] (and is recorded), where the generation check alone can miss a read that passed it just before.
  *
- * What it cannot see: a codec whose value *is* the view (`decode` returns its buffer), kept past the callback and read during
- * a later frame's callback, reads that frame's bytes, because the one view is lent again. A slice of the view is checked
- * against the frame it was taken in, so a value that holds a slice is caught at any later time.
+ * A codec whose value *is* the view (`decode` returns the buffer it was given) would hand out the one object that is lent
+ * again for the next frame: a receiver passes every decoded value through [valueOf], which swaps the view for a slice of
+ * this frame (checked against this frame for good). A slice a codec took itself is already one, so every value is caught at
+ * any later time.
  */
 @InternalBufferApi
 class LoopView : CheckedView() {
@@ -62,7 +63,13 @@ class LoopView : CheckedView() {
         }
     }
 
-    internal fun leaseNow(): Long = lease
+    /**
+     * [value] as a receiver hands it to its callback: the same value, except that the view itself (a codec that decoded to
+     * the buffer it was given) becomes a slice of this frame's unread bytes, which a later lending never revalidates. An
+     * identity check: nothing is allocated for any other value.
+     */
+    @Suppress("UNCHECKED_CAST")
+    fun <T> valueOf(value: T): T = if (value === this) slice() as T else value
 
     internal fun isLent(lease: Long): Boolean = turn == lease
 
