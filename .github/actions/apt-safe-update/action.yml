@@ -1,0 +1,90 @@
+name: "apt-get update, with a budget and a mirror failover"
+description: >-
+  `apt-get update` that an unused third-party apt source cannot fail, and that cannot eat a job's whole
+  timeout-minutes if the Ubuntu mirror stalls. apt-install-cached calls it, only when its cache cannot serve; do
+  not run it before a cached install.
+
+inputs:
+  timeout:
+    description: "Budget of each mirror attempt, as a timeout(1) duration."
+    required: false
+    default: "4m"
+
+runs:
+  using: composite
+  steps:
+    - name: apt-get update
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        # `apt-get update` fails as a whole when any configured source fails, even one nothing here installs
+        # from. These runner-image sources are never used by this project.
+        for src in \
+          /etc/apt/sources.list.d/microsoft-prod.list \
+          /etc/apt/sources.list.d/microsoft-prod.sources \
+          /etc/apt/sources.list.d/azure-cli.list \
+          /etc/apt/sources.list.d/azure-cli.sources
+        do
+          if [ -e "$src" ]; then
+            echo "removing unused apt source: $src"
+            sudo rm -f "$src"
+          fi
+        done
+
+        # apt's own timeouts watch for inactivity, so a mirror that keeps sending a few KB/s never trips
+        # them and apt waits for it until the job is cancelled, with nothing in the log to say why. The
+        # budget has to come from `timeout` (a composite step has no timeout-minutes); --foreground keeps
+        # apt's progress streaming. A mirror that cannot be named looks the same as one that crawls, so ask
+        # the resolver first, in seconds.
+        set +e
+        for host in azure.archive.ubuntu.com archive.ubuntu.com; do
+          if timeout 10 getent hosts "$host" >/dev/null; then
+            echo "resolver check: $host resolves through the runner's resolver"
+            continue
+          fi
+          echo "::warning::the runner's resolver cannot resolve $host: adding public resolvers and asking again."
+          link="$(ip route show default | awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }')"
+          current="$(resolvectl dns "$link" 2>/dev/null | sed 's/^[^:]*: *//')"
+          sudo resolvectl dns "$link" $current 1.1.1.1 8.8.8.8
+          sudo resolvectl flush-caches
+          if timeout 10 getent hosts "$host" >/dev/null; then
+            echo "resolver check: $host resolves once 1.1.1.1 and 8.8.8.8 are added to $link (was: $current)"
+          else
+            echo "::warning::$host still does not resolve with 1.1.1.1 and 8.8.8.8 added to $link (was: $current)."
+          fi
+        done
+        # The attempts and the mirror failover are in apt-update-failover.sh (tested in .github/scripts/tests):
+        # the runner's own mirror, then the alternates, once each.
+        "${{ github.action_path }}/../../scripts/apt-update-failover.sh" "${{ inputs.timeout }}"
+        rc=$?
+        set -e
+
+        if [ "$rc" -eq 124 ]; then
+          echo "::error::apt-get update exceeded its ${{ inputs.timeout }} budget on every mirror it tried."
+          echo "Independent mirrors stalling at once is an Ubuntu-archive or network event, not this change; a re-run is the workaround."
+          echo "::group::network state when apt-get update ran out of budget"
+          set +e
+          for host in azure.archive.ubuntu.com archive.ubuntu.com; do
+            echo "--- addresses of $host"
+            timeout 10 getent ahosts "$host" | awk '$2 == "STREAM" { print $1 }' | paste -sd' ' \
+              || echo "getent ahosts $host: failed"
+            for family in 4 6; do
+              echo "--- IPv$family GET of $host InRelease"
+              curl "-$family" --silent --show-error --output /dev/null --max-time 15 \
+                --write-out 'http=%{http_code} remote=%{remote_ip} connect=%{time_connect}s total=%{time_total}s\n' \
+                "http://$host/ubuntu/dists/$(. /etc/os-release && echo "$VERSION_CODENAME")/InRelease" \
+                || echo "curl -$family $host: rc=$?"
+            done
+          done
+          echo "--- interfaces"; ip -brief address
+          echo "--- IPv4 routes"; ip route
+          echo "--- IPv6 routes"; ip -6 route
+          echo "--- resolver"; (resolvectl status 2>/dev/null || cat /etc/resolv.conf) | head -40
+          echo "--- proxy environment"; env | grep -i -E '^(https?|no|all)_proxy=' || echo "none set"
+          echo "--- apt Acquire settings"; apt-config dump | grep -i -E '^Acquire::(http|https|ForceIPv|Retries|Queue)' || true
+          echo "--- mirror list"; cat /etc/apt/apt-mirrors.txt 2>/dev/null || echo "no /etc/apt/apt-mirrors.txt"
+          echo "::endgroup::"
+          exit 1
+        fi
+        exit "$rc"

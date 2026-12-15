@@ -1,0 +1,10 @@
+# Every apt package a job installs through .github/actions/apt-install-cached.
+#
+# warm-cache.yaml (the only writer, on main) downloads this whole list, so one cache entry serves every
+# job; a PR run can read main's cache scope but not another PR's. The action warns for a package that is
+# not listed, because it is then uncached. The cache key hashes this file: editing it starts a new entry
+# at the next warm-cache run, and runs before it download as they would without a cache.
+
+# aarch64 cross toolchain for :buffer's simdutf linuxArm64 build
+gcc-aarch64-linux-gnu
+g++-aarch64-linux-gnu
