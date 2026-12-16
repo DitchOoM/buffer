@@ -6,6 +6,8 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.readBytes
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * A persistent, alias-addressable key store. Where [KeyProvider.generateSigning] et al. mint
@@ -134,22 +136,44 @@ interface KeyStorage {
  * An in-process [KeyStorage] backed by a map — not durable across process restarts. The default
  * medium on platforms whose durable software store is not yet wired, and a convenient medium for
  * tests. Stored bytes are copied on [put] so the caller may reuse their buffer.
+ *
+ * Safe to share between threads and coroutines. The entries are an immutable map in an atomic
+ * reference, replaced by compare-and-set, so [put], [delete], [get] and [aliases] never see a
+ * half-updated map and no update is lost. A stored buffer is never written after [put]: every [get]
+ * copies from its own independent view, so concurrent reads of one alias cannot move each other's
+ * cursor. Neither [put] replacing an entry nor [delete] wipes or frees the old buffer (it is left to
+ * the garbage collector), which is also what makes it safe for a [get] still reading it.
  */
-class InMemoryKeyStorage : KeyStorage {
-    private val entries = mutableMapOf<String, ReadBuffer>()
+@OptIn(ExperimentalAtomicApi::class)
+class InMemoryKeyStorage internal constructor(
+    private val factory: BufferFactory,
+) : KeyStorage {
+    constructor() : this(BufferFactory.Default)
+
+    private val entries = AtomicReference<Map<String, ReadBuffer>>(emptyMap())
 
     override suspend fun put(
         alias: String,
         pkcs8: ReadBuffer,
     ) {
-        entries[alias] = copyBuffer(pkcs8, BufferFactory.Default)
+        val copy = copyBuffer(pkcs8, factory)
+        while (true) {
+            val before = entries.load()
+            if (entries.compareAndSet(before, before + (alias to copy))) return
+        }
     }
 
-    override suspend fun get(alias: String): ReadBuffer? = entries[alias]?.let { copyBuffer(it, BufferFactory.Default) }
+    override suspend fun get(alias: String): ReadBuffer? = entries.load()[alias]?.let { copyBuffer(it, factory) }
 
-    override suspend fun delete(alias: String): Boolean = entries.remove(alias) != null
+    override suspend fun delete(alias: String): Boolean {
+        while (true) {
+            val before = entries.load()
+            if (alias !in before) return false
+            if (entries.compareAndSet(before, before - alias)) return true
+        }
+    }
 
-    override suspend fun aliases(): Set<String> = entries.keys.toSet()
+    override suspend fun aliases(): Set<String> = entries.load().keys.toSet()
 }
 
 /**
@@ -286,12 +310,9 @@ private fun encodeBlob(
     return out
 }
 
-/** Appends [src]'s remaining bytes without advancing [src]'s position (it may be a live key buffer). */
+/** Appends [src]'s remaining bytes without touching [src] (it may be a live key buffer shared by threads). */
 private fun PlatformBuffer.writePreservingPosition(src: ReadBuffer) {
-    if (src.remaining() == 0) return
-    val mark = src.position()
-    write(src)
-    src.position(mark)
+    copyInto(src, this)
 }
 
 private const val BLOB_HEADER_BYTES = 3 + 2 + 2 // version+kind+tag + two u16 length prefixes

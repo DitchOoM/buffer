@@ -824,19 +824,24 @@ internal fun i2osp2(
 }
 
 /**
- * Copies [source]'s remaining bytes into [dest] without consuming [source]: the bulk
- * [WriteBuffer.write] advances the source to its limit, so its position is saved and restored.
- * Callers reuse the same source across calls (e.g. `suite_id` and the key-schedule `secret`),
- * so the non-destructive contract is load-bearing.
+ * Copies [source]'s remaining bytes into [dest] by absolute index, so [source] is never written, not
+ * even transiently: no position save-and-restore, and no [slice][ReadBuffer.slice] view (a view on a
+ * pooled caller buffer holds a reference that this internal helper could not hand back). Callers reuse
+ * the same source across calls (e.g. `suite_id` and the key-schedule `secret`) and long-lived key objects
+ * hand their one stored buffer to several threads, so the non-destructive contract is load-bearing: a
+ * position save-and-restore is two threads away from stranding the buffer at its limit (issue #468).
+ *
+ * Only keys, ids, nonces and other small values go through here, never message payloads, so the
+ * indexed byte copy is not on a throughput path.
  */
 internal fun copyInto(
     source: ReadBuffer,
     dest: WriteBuffer,
 ) {
-    if (source.remaining() == 0) return
-    val mark = source.position()
-    dest.write(source)
-    source.position(mark)
+    val n = source.remaining()
+    if (n == 0) return
+    val start = source.position()
+    for (i in 0 until n) dest.writeByte(source[start + i])
 }
 
 /** A fresh read-ready copy of [source]'s remaining bytes from [factory]. */
