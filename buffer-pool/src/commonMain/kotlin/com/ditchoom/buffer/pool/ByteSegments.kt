@@ -126,6 +126,19 @@ internal fun segmentsUnpin(handle: Long) = SegmentTable.unpin(handle)
 @InternalBufferApi
 fun openSegmentsOf(epoch: Int): List<OpenedHere> = SegmentTable.openedIn(epoch)
 
+/** A value still open in a strict run: where it was opened, what it pins (its runs' capacity split over the handles sharing them), its run count. */
+@InternalBufferApi
+class OpenSegmentsDetail internal constructor(
+    val handle: Long,
+    val site: OpenedHere,
+    val pinnedBytes: Int,
+    val runCount: Int,
+)
+
+/** As [openSegmentsOf], with what each open value pins. For the test kit. */
+@InternalBufferApi
+fun openSegmentsDetailOf(epoch: Int): List<OpenSegmentsDetail> = SegmentTable.openedDetailIn(epoch)
+
 @PublishedApi
 internal fun segmentsRunView(
     handle: Long,
@@ -676,6 +689,26 @@ internal open class SegTable {
         for (i in 0 until slots.capacity()) {
             val site = slots.get(i).opened ?: continue
             if (site.epoch == epoch) found += site
+        }
+        return found
+    }
+
+    /** Strict mode: as [openedIn], each with what its value pins and how many runs it holds. */
+    fun openedDetailIn(epoch: Int): List<OpenSegmentsDetail> {
+        val found = ArrayList<OpenSegmentsDetail>()
+        for (i in 0 until slots.capacity()) {
+            val slot = slots.get(i)
+            val site = slot.opened ?: continue
+            if (site.epoch != epoch) continue
+            val handle = handleOf(slot)
+            // A value closed while this walks no longer has a live handle: it is not open any more.
+            val pinned =
+                try {
+                    pinnedShare(handle)
+                } catch (_: SegmentsGone) {
+                    continue
+                }
+            found += OpenSegmentsDetail(handle, site, pinned, runCount(handle))
         }
         return found
     }

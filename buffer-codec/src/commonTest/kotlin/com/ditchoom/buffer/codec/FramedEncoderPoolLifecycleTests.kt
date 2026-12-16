@@ -9,6 +9,7 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.readUByte
+import com.ditchoom.buffer.testkit.leakChecked
 import com.ditchoom.buffer.withPooling
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -90,6 +91,12 @@ class FramedEncoderPoolLifecycleTests {
         }
     }
 
+    /** Runs [block] with the pooled factory tracked: the test fails, naming each buffer, if one is still out when it ends. */
+    private fun <T> checked(
+        pool: BufferPool,
+        block: (BufferFactory) -> T,
+    ): T = leakChecked(BufferFactory.Default.withPooling(pool)) { scope -> block(scope.factory) }
+
     private fun encodeWithBody(
         factory: BufferFactory,
         bodyLength: Int,
@@ -132,17 +139,18 @@ class FramedEncoderPoolLifecycleTests {
     @Test
     fun encodeWithPooledFactoryReturnsBufferToPoolOnFree() {
         val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
-        val factory = BufferFactory.Default.withPooling(pool)
+        checked(pool) { factory ->
 
-        val result = encodeWithBody(factory, bodyLength = 8)
-        assertEquals(0, pool.stats().currentPoolSize, "Buffer still held by caller — pool must be empty")
+            val result = encodeWithBody(factory, bodyLength = 8)
+            assertEquals(0, pool.stats().currentPoolSize, "Buffer still held by caller — pool must be empty")
 
-        (result as PlatformBuffer).freeNativeMemory()
-        assertEquals(
-            1,
-            pool.stats().currentPoolSize,
-            "freeNativeMemory on the encoded slice must return the chunk to the pool",
-        )
+            (result as PlatformBuffer).freeNativeMemory()
+            assertEquals(
+                1,
+                pool.stats().currentPoolSize,
+                "freeNativeMemory on the encoded slice must return the chunk to the pool",
+            )
+        }
         pool.trim()
     }
 
@@ -169,28 +177,29 @@ class FramedEncoderPoolLifecycleTests {
     @Test
     fun repeatedEncodeFreeCyclesConvergeToPoolReuse() {
         val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
-        val factory = BufferFactory.Default.withPooling(pool)
-        val iterations = 200
+        checked(pool) { factory ->
+            val iterations = 200
 
-        repeat(iterations) {
-            val result = encodeWithBody(factory, bodyLength = 8)
-            (result as PlatformBuffer).freeNativeMemory()
+            repeat(iterations) {
+                val result = encodeWithBody(factory, bodyLength = 8)
+                (result as PlatformBuffer).freeNativeMemory()
+            }
+
+            val stats = pool.stats()
+            assertEquals(
+                iterations.toLong(),
+                stats.totalAllocations,
+                "Each iteration must hit the pool factory exactly once",
+            )
+            assertTrue(
+                stats.poolMisses <= 2,
+                "After warmup the pool must service every acquire; got misses=${stats.poolMisses}",
+            )
+            assertTrue(
+                stats.poolHits >= (iterations - 2).toLong(),
+                "Steady-state hit rate must be ~100%; got hits=${stats.poolHits}/$iterations",
+            )
         }
-
-        val stats = pool.stats()
-        assertEquals(
-            iterations.toLong(),
-            stats.totalAllocations,
-            "Each iteration must hit the pool factory exactly once",
-        )
-        assertTrue(
-            stats.poolMisses <= 2,
-            "After warmup the pool must service every acquire; got misses=${stats.poolMisses}",
-        )
-        assertTrue(
-            stats.poolHits >= (iterations - 2).toLong(),
-            "Steady-state hit rate must be ~100%; got hits=${stats.poolHits}/$iterations",
-        )
         pool.trim()
     }
 
@@ -201,18 +210,19 @@ class FramedEncoderPoolLifecycleTests {
         // the prior chunk (back to the pool); only the final chunk's release
         // depends on the slice's freeNativeMemory closing the loop.
         val pool = BufferPool(maxPoolSize = 16, defaultBufferSize = 64.bytes)
-        val factory = BufferFactory.Default.withPooling(pool)
+        checked(pool) { factory ->
 
-        val bodyLen = 4 * 1024
-        val result = encodeWithBody(factory, bodyLength = bodyLen, initialBodyEstimate = 16)
-        val bytes = result.toBytes()
-        assertContentEqualsHelper(expectedWire(bodyLen), bytes, "grown encode produces correct wire bytes")
+            val bodyLen = 4 * 1024
+            val result = encodeWithBody(factory, bodyLength = bodyLen, initialBodyEstimate = 16)
+            val bytes = result.toBytes()
+            assertContentEqualsHelper(expectedWire(bodyLen), bytes, "grown encode produces correct wire bytes")
 
-        (result as PlatformBuffer).freeNativeMemory()
-        assertTrue(
-            pool.stats().currentPoolSize >= 1,
-            "Final chunk after growth must end up back in the pool; currentPoolSize=${pool.stats().currentPoolSize}",
-        )
+            (result as PlatformBuffer).freeNativeMemory()
+            assertTrue(
+                pool.stats().currentPoolSize >= 1,
+                "Final chunk after growth must end up back in the pool; currentPoolSize=${pool.stats().currentPoolSize}",
+            )
+        }
         pool.trim()
     }
 
@@ -232,28 +242,29 @@ class FramedEncoderPoolLifecycleTests {
     @Test
     fun encodeWithoutHeaderRoundTripsThroughPooledFactory() {
         val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
-        val factory = BufferFactory.Default.withPooling(pool)
+        checked(pool) { factory ->
 
-        val result =
-            FramedEncoder.encode(
-                factory = factory,
-                framingCodec = U16LengthCodec,
-                context = EncodeContext.Empty,
-                headerWireWidth = 0,
-                writeHeader = null,
-                initialBodyEstimate = 4,
-            ) { buffer ->
-                buffer.writeByte(0x01)
-                buffer.writeByte(0x02)
-                buffer.writeByte(0x03)
-            }
+            val result =
+                FramedEncoder.encode(
+                    factory = factory,
+                    framingCodec = U16LengthCodec,
+                    context = EncodeContext.Empty,
+                    headerWireWidth = 0,
+                    writeHeader = null,
+                    initialBodyEstimate = 4,
+                ) { buffer ->
+                    buffer.writeByte(0x01)
+                    buffer.writeByte(0x02)
+                    buffer.writeByte(0x03)
+                }
 
-        assertEquals(5, result.remaining(), "header(0) + 2-byte prefix + 3-byte body = 5 bytes")
-        val bytes = result.toBytes()
-        assertContentEqualsHelper(byteArrayOf(0x00, 0x03, 0x01, 0x02, 0x03), bytes, "no-header wire bytes")
+            assertEquals(5, result.remaining(), "header(0) + 2-byte prefix + 3-byte body = 5 bytes")
+            val bytes = result.toBytes()
+            assertContentEqualsHelper(byteArrayOf(0x00, 0x03, 0x01, 0x02, 0x03), bytes, "no-header wire bytes")
 
-        (result as PlatformBuffer).freeNativeMemory()
-        assertEquals(1, pool.stats().currentPoolSize)
+            (result as PlatformBuffer).freeNativeMemory()
+            assertEquals(1, pool.stats().currentPoolSize)
+        }
         pool.trim()
     }
 
@@ -262,21 +273,22 @@ class FramedEncoderPoolLifecycleTests {
         // Holding two encode results simultaneously must not collapse the
         // pool's accounting — each slice owns its chunk independently.
         val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
-        val factory = BufferFactory.Default.withPooling(pool)
+        checked(pool) { factory ->
 
-        val r1 = encodeWithBody(factory, bodyLength = 8)
-        val r2 = encodeWithBody(factory, bodyLength = 8)
-        assertEquals(0, pool.stats().currentPoolSize, "Two outstanding slices — pool must be empty")
+            val r1 = encodeWithBody(factory, bodyLength = 8)
+            val r2 = encodeWithBody(factory, bodyLength = 8)
+            assertEquals(0, pool.stats().currentPoolSize, "Two outstanding slices — pool must be empty")
 
-        val b1 = r1.toBytes()
-        val b2 = r2.toBytes()
-        assertContentEqualsHelper(b1, b2, "two encodes of identical body must produce identical bytes")
+            val b1 = r1.toBytes()
+            val b2 = r2.toBytes()
+            assertContentEqualsHelper(b1, b2, "two encodes of identical body must produce identical bytes")
 
-        (r1 as PlatformBuffer).freeNativeMemory()
-        assertEquals(1, pool.stats().currentPoolSize)
+            (r1 as PlatformBuffer).freeNativeMemory()
+            assertEquals(1, pool.stats().currentPoolSize)
 
-        (r2 as PlatformBuffer).freeNativeMemory()
-        assertEquals(2, pool.stats().currentPoolSize)
+            (r2 as PlatformBuffer).freeNativeMemory()
+            assertEquals(2, pool.stats().currentPoolSize)
+        }
         pool.trim()
     }
 
@@ -300,26 +312,27 @@ class FramedEncoderPoolLifecycleTests {
         // wrappers (would surface as runaway heap), and round-trip results
         // must remain byte-identical and freeable.
         val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
-        val factory = BufferFactory.Default.withPooling(pool)
-        val iterations = 1_000
+        checked(pool) { factory ->
+            val iterations = 1_000
 
-        val expected = expectedWire(8)
-        repeat(iterations) { i ->
-            val result = encodeWithBody(factory, bodyLength = 8)
-            // Sanity-check each iteration — proves attach/detach left the
-            // wrapper in a consistent state for the next caller.
-            val bytes = result.toBytes()
-            if (i == 0 || i == iterations / 2 || i == iterations - 1) {
-                assertContentEqualsHelper(expected, bytes, "iteration $i wire bytes")
+            val expected = expectedWire(8)
+            repeat(iterations) { i ->
+                val result = encodeWithBody(factory, bodyLength = 8)
+                // Sanity-check each iteration — proves attach/detach left the
+                // wrapper in a consistent state for the next caller.
+                val bytes = result.toBytes()
+                if (i == 0 || i == iterations / 2 || i == iterations - 1) {
+                    assertContentEqualsHelper(expected, bytes, "iteration $i wire bytes")
+                }
+                (result as PlatformBuffer).freeNativeMemory()
             }
-            (result as PlatformBuffer).freeNativeMemory()
-        }
 
-        val stats = pool.stats()
-        assertTrue(
-            stats.poolHits >= (iterations - 2).toLong(),
-            "Steady-state encode/free should reuse the underlying chunk; hits=${stats.poolHits}",
-        )
+            val stats = pool.stats()
+            assertTrue(
+                stats.poolHits >= (iterations - 2).toLong(),
+                "Steady-state encode/free should reuse the underlying chunk; hits=${stats.poolHits}",
+            )
+        }
         pool.trim()
     }
 
@@ -331,19 +344,20 @@ class FramedEncoderPoolLifecycleTests {
         // (instead of a slice) would break this because position would reset
         // to 0 but the wire bytes start at sliceStart.
         val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = 512.bytes)
-        val factory = BufferFactory.Default.withPooling(pool)
+        checked(pool) { factory ->
 
-        val result = encodeWithBody(factory, bodyLength = 8)
-        val expected = expectedWire(8)
-        val first = result.toBytes()
-        assertContentEqualsHelper(expected, first, "first read")
+            val result = encodeWithBody(factory, bodyLength = 8)
+            val expected = expectedWire(8)
+            val first = result.toBytes()
+            assertContentEqualsHelper(expected, first, "first read")
 
-        result.position(0)
-        result.setLimit(expected.size)
-        val second = result.toBytes()
-        assertContentEqualsHelper(expected, second, "second read after rewinding the slice")
+            result.position(0)
+            result.setLimit(expected.size)
+            val second = result.toBytes()
+            assertContentEqualsHelper(expected, second, "second read after rewinding the slice")
 
-        (result as PlatformBuffer).freeNativeMemory()
+            (result as PlatformBuffer).freeNativeMemory()
+        }
         pool.trim()
     }
 

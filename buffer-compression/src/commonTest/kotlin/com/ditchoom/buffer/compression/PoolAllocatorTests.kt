@@ -8,6 +8,7 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.testkit.leakChecked
 import com.ditchoom.buffer.toReadBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,30 +56,32 @@ class PoolAllocatorTests {
         if (!supportsSyncCompression) return
 
         withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
-            val factory: BufferFactory = pool
-            val text = "Hello from pool-allocated compression!"
-            val compressedChunks = mutableListOf<ReadBuffer>()
+            leakChecked(pool) { scope ->
+                val factory: BufferFactory = scope.factory
+                val text = "Hello from pool-allocated compression!"
+                val compressedChunks = mutableListOf<ReadBuffer>()
 
-            StreamingCompressor.create(bufferFactory = factory).use(
-                onOutput = { compressedChunks.add(it) },
-            ) { compress ->
-                compress(text.toReadBuffer())
+                StreamingCompressor.create(bufferFactory = factory).use(
+                    onOutput = { compressedChunks.add(it) },
+                ) { compress ->
+                    compress(text.toReadBuffer())
+                }
+
+                assertTrue(compressedChunks.isNotEmpty(), "Should produce compressed output")
+
+                // Decompress with pool factory too
+                val decompressedChunks = mutableListOf<ReadBuffer>()
+                val compressed = combineBuffers(compressedChunks)
+
+                StreamingDecompressor.create(bufferFactory = factory).use(
+                    onOutput = { decompressedChunks.add(it) },
+                ) { decompress ->
+                    decompress(compressed)
+                }
+
+                val decompressed = combineBuffers(decompressedChunks)
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             }
-
-            assertTrue(compressedChunks.isNotEmpty(), "Should produce compressed output")
-
-            // Decompress with pool factory too
-            val decompressedChunks = mutableListOf<ReadBuffer>()
-            val compressed = combineBuffers(compressedChunks)
-
-            StreamingDecompressor.create(bufferFactory = factory).use(
-                onOutput = { decompressedChunks.add(it) },
-            ) { decompress ->
-                decompress(compressed)
-            }
-
-            val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
     }
 
@@ -87,36 +90,38 @@ class PoolAllocatorTests {
         if (!supportsSyncCompression) return
 
         withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
-            val factory: BufferFactory = pool
-            val chunks =
-                listOf(
-                    "First chunk of data. ",
-                    "Second chunk of data. ",
-                    "Third chunk of data.",
-                )
-            val fullText = chunks.joinToString("")
+            leakChecked(pool) { scope ->
+                val factory: BufferFactory = scope.factory
+                val chunks =
+                    listOf(
+                        "First chunk of data. ",
+                        "Second chunk of data. ",
+                        "Third chunk of data.",
+                    )
+                val fullText = chunks.joinToString("")
 
-            val compressedChunks = mutableListOf<ReadBuffer>()
+                val compressedChunks = mutableListOf<ReadBuffer>()
 
-            StreamingCompressor.create(bufferFactory = factory).use(
-                onOutput = { compressedChunks.add(it) },
-            ) { compress ->
-                for (chunk in chunks) {
-                    compress(chunk.toReadBuffer())
+                StreamingCompressor.create(bufferFactory = factory).use(
+                    onOutput = { compressedChunks.add(it) },
+                ) { compress ->
+                    for (chunk in chunks) {
+                        compress(chunk.toReadBuffer())
+                    }
                 }
+
+                val compressed = combineBuffers(compressedChunks)
+                val decompressedChunks = mutableListOf<ReadBuffer>()
+
+                StreamingDecompressor.create(bufferFactory = factory).use(
+                    onOutput = { decompressedChunks.add(it) },
+                ) { decompress ->
+                    decompress(compressed)
+                }
+
+                val decompressed = combineBuffers(decompressedChunks)
+                assertEquals(fullText, decompressed.readText(decompressed.remaining()))
             }
-
-            val compressed = combineBuffers(compressedChunks)
-            val decompressedChunks = mutableListOf<ReadBuffer>()
-
-            StreamingDecompressor.create(bufferFactory = factory).use(
-                onOutput = { decompressedChunks.add(it) },
-            ) { decompress ->
-                decompress(compressed)
-            }
-
-            val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(fullText, decompressed.readText(decompressed.remaining()))
         }
     }
 
@@ -125,39 +130,41 @@ class PoolAllocatorTests {
         if (!supportsSyncCompression) return
 
         withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
-            val factory: BufferFactory = pool
-            val text = "Gzip with pool allocation test data"
-            val compressedChunks = mutableListOf<ReadBuffer>()
+            leakChecked(pool) { scope ->
+                val factory: BufferFactory = scope.factory
+                val text = "Gzip with pool allocation test data"
+                val compressedChunks = mutableListOf<ReadBuffer>()
 
-            StreamingCompressor
-                .create(
-                    algorithm = CompressionAlgorithm.Gzip,
-                    bufferFactory = factory,
-                ).use(
-                    onOutput = { compressedChunks.add(it) },
-                ) { compress ->
-                    compress(text.toReadBuffer())
-                }
+                StreamingCompressor
+                    .create(
+                        algorithm = CompressionAlgorithm.Gzip,
+                        bufferFactory = factory,
+                    ).use(
+                        onOutput = { compressedChunks.add(it) },
+                    ) { compress ->
+                        compress(text.toReadBuffer())
+                    }
 
-            val compressed = combineBuffers(compressedChunks)
-            // Verify gzip magic bytes
-            assertEquals(0x1f.toByte(), compressed.get(0), "Gzip magic byte 1")
-            assertEquals(0x8b.toByte(), compressed.get(1), "Gzip magic byte 2")
+                val compressed = combineBuffers(compressedChunks)
+                // Verify gzip magic bytes
+                assertEquals(0x1f.toByte(), compressed.get(0), "Gzip magic byte 1")
+                assertEquals(0x8b.toByte(), compressed.get(1), "Gzip magic byte 2")
 
-            val decompressedChunks = mutableListOf<ReadBuffer>()
+                val decompressedChunks = mutableListOf<ReadBuffer>()
 
-            StreamingDecompressor
-                .create(
-                    algorithm = CompressionAlgorithm.Gzip,
-                    bufferFactory = factory,
-                ).use(
-                    onOutput = { decompressedChunks.add(it) },
-                ) { decompress ->
-                    decompress(compressed)
-                }
+                StreamingDecompressor
+                    .create(
+                        algorithm = CompressionAlgorithm.Gzip,
+                        bufferFactory = factory,
+                    ).use(
+                        onOutput = { decompressedChunks.add(it) },
+                    ) { decompress ->
+                        decompress(compressed)
+                    }
 
-            val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(text, decompressed.readText(decompressed.remaining()))
+                val decompressed = combineBuffers(decompressedChunks)
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
+            }
         }
     }
 
@@ -202,39 +209,41 @@ class PoolAllocatorTests {
         if (!supportsSyncCompression) return
 
         withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
-            val factory: BufferFactory = pool
-            val compressor = StreamingCompressor.create(bufferFactory = factory)
-            val decompressor = StreamingDecompressor.create(bufferFactory = factory)
+            leakChecked(pool) { scope ->
+                val factory: BufferFactory = scope.factory
+                val compressor = StreamingCompressor.create(bufferFactory = factory)
+                val decompressor = StreamingDecompressor.create(bufferFactory = factory)
 
-            try {
-                for (i in 1..3) {
-                    val text = "Iteration $i: data to compress"
-                    val compressedChunks = mutableListOf<ReadBuffer>()
+                try {
+                    for (i in 1..3) {
+                        val text = "Iteration $i: data to compress"
+                        val compressedChunks = mutableListOf<ReadBuffer>()
 
-                    compressor.compress(text.toReadBuffer()) { compressedChunks.add(it) }
-                    compressor.finish { compressedChunks.add(it) }
-                    compressor.reset()
+                        compressor.compress(text.toReadBuffer()) { compressedChunks.add(it) }
+                        compressor.finish { compressedChunks.add(it) }
+                        compressor.reset()
 
-                    val compressed = combineBuffers(compressedChunks)
-                    val decompressedChunks = mutableListOf<ReadBuffer>()
+                        val compressed = combineBuffers(compressedChunks)
+                        val decompressedChunks = mutableListOf<ReadBuffer>()
 
-                    decompressor.decompress(compressed) { decompressedChunks.add(it) }
-                    decompressor.finish { decompressedChunks.add(it) }
-                    decompressor.reset()
+                        decompressor.decompress(compressed) { decompressedChunks.add(it) }
+                        decompressor.finish { decompressedChunks.add(it) }
+                        decompressor.reset()
 
-                    val decompressed = combineBuffers(decompressedChunks)
-                    assertEquals(
-                        text,
-                        decompressed.readText(decompressed.remaining()),
-                        "Failed on iteration $i",
-                    )
+                        val decompressed = combineBuffers(decompressedChunks)
+                        assertEquals(
+                            text,
+                            decompressed.readText(decompressed.remaining()),
+                            "Failed on iteration $i",
+                        )
+                    }
+                } finally {
+                    compressor.close()
+                    decompressor.close()
                 }
-            } finally {
-                compressor.close()
-                decompressor.close()
-            }
 
-            // Verify all 3 iterations completed successfully (pool reuse is best-effort)
+                // Verify all 3 iterations completed successfully (pool reuse is best-effort)
+            }
         }
     }
 
@@ -247,49 +256,51 @@ class PoolAllocatorTests {
         if (!supportsSyncCompression) return
 
         withPool(defaultBufferSize = 32768.bytes, maxPoolSize = 8) { pool ->
-            val factory: BufferFactory = pool
+            leakChecked(pool) { scope ->
+                val factory: BufferFactory = scope.factory
 
-            // Generate 100KB of compressible data
-            val sb = StringBuilder()
-            repeat(1000) { i ->
-                sb.append("Line $i: The quick brown fox jumps over the lazy dog.\n")
-            }
-            val text = sb.toString()
-
-            val compressedChunks = mutableListOf<ReadBuffer>()
-
-            StreamingCompressor.create(bufferFactory = factory).use(
-                onOutput = { compressedChunks.add(it) },
-            ) { compress ->
-                // Send in 4KB chunks like a real network scenario
-                val bytes = text.encodeToByteArray()
-                var offset = 0
-                while (offset < bytes.size) {
-                    val chunkSize = minOf(4096, bytes.size - offset)
-                    val chunk = BufferFactory.Default.allocate(chunkSize.bytes)
-                    chunk.writeBytes(bytes, offset, chunkSize)
-                    chunk.resetForRead()
-                    compress(chunk)
-                    offset += chunkSize
+                // Generate 100KB of compressible data
+                val sb = StringBuilder()
+                repeat(1000) { i ->
+                    sb.append("Line $i: The quick brown fox jumps over the lazy dog.\n")
                 }
+                val text = sb.toString()
+
+                val compressedChunks = mutableListOf<ReadBuffer>()
+
+                StreamingCompressor.create(bufferFactory = factory).use(
+                    onOutput = { compressedChunks.add(it) },
+                ) { compress ->
+                    // Send in 4KB chunks like a real network scenario
+                    val bytes = text.encodeToByteArray()
+                    var offset = 0
+                    while (offset < bytes.size) {
+                        val chunkSize = minOf(4096, bytes.size - offset)
+                        val chunk = BufferFactory.Default.allocate(chunkSize.bytes)
+                        chunk.writeBytes(bytes, offset, chunkSize)
+                        chunk.resetForRead()
+                        compress(chunk)
+                        offset += chunkSize
+                    }
+                }
+
+                val compressed = combineBuffers(compressedChunks)
+                assertTrue(
+                    compressed.remaining() < text.length,
+                    "Compressed should be smaller than original",
+                )
+
+                val decompressedChunks = mutableListOf<ReadBuffer>()
+
+                StreamingDecompressor.create(bufferFactory = factory).use(
+                    onOutput = { decompressedChunks.add(it) },
+                ) { decompress ->
+                    decompress(compressed)
+                }
+
+                val decompressed = combineBuffers(decompressedChunks)
+                assertEquals(text, decompressed.readText(decompressed.remaining()))
             }
-
-            val compressed = combineBuffers(compressedChunks)
-            assertTrue(
-                compressed.remaining() < text.length,
-                "Compressed should be smaller than original",
-            )
-
-            val decompressedChunks = mutableListOf<ReadBuffer>()
-
-            StreamingDecompressor.create(bufferFactory = factory).use(
-                onOutput = { decompressedChunks.add(it) },
-            ) { decompress ->
-                decompress(compressed)
-            }
-
-            val decompressed = combineBuffers(decompressedChunks)
-            assertEquals(text, decompressed.readText(decompressed.remaining()))
         }
     }
 
@@ -297,12 +308,14 @@ class PoolAllocatorTests {
     // Helpers
     // =========================================================================
 
+    /** Copies the chunks into one buffer and frees them: a chunk handed to `onOutput` belongs to the caller. */
     private fun combineBuffers(buffers: List<ReadBuffer>): PlatformBuffer {
         if (buffers.isEmpty()) return BufferFactory.Default.allocate(0.bytes)
         val totalSize = buffers.sumOf { it.remaining() }
         val combined = BufferFactory.Default.allocate(totalSize.bytes)
         for (buffer in buffers) {
             combined.write(buffer)
+            (buffer as? PlatformBuffer)?.freeNativeMemory()
         }
         combined.resetForRead()
         return combined
