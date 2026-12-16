@@ -15,6 +15,7 @@ import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.PoolReleasable
 import com.ditchoom.buffer.unwrapFully
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -141,6 +142,19 @@ class LeakCheckTests {
         slice.freeNativeMemory()
         assertTrue(factory.outstanding().isEmpty)
         assertTrue(factory.misuse().isEmpty())
+    }
+
+    @Test
+    fun aPooledSliceStillAnswersToCodeThatTestsForPoolReleasable() {
+        val factory = pool().tracked()
+        val owner = factory.allocate(64.bytes)
+        val slice = assertIs<PoolReleasable>(owner.slice(0, 16))
+        // what the framed encoder does: hands the chunk's own reference to the slice, which frees it later
+        owner.freeNativeMemory()
+        slice.releaseToPool()
+        assertTrue(factory.outstanding().isEmpty)
+        slice.releaseToPool()
+        assertIs<Misuse.DoubleFree>(factory.misuse().single())
     }
 
     @Test

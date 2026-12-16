@@ -10,6 +10,7 @@ import com.ditchoom.buffer.CloseableBuffer
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.pool.PoolReleasable
 import com.ditchoom.buffer.pool.holdsPoolReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -244,7 +245,13 @@ private fun wrapperFor(
     inner: PlatformBuffer,
     run: RunEntry,
     handle: Handle,
-): PlatformBuffer = if (inner is CloseableBuffer) TrackedCloseable(inner, run, handle) else TrackedPlain(inner, run, handle)
+): PlatformBuffer =
+    when {
+        inner is CloseableBuffer && inner is PoolReleasable -> TrackedCloseableReleasable(inner, run, handle)
+        inner is CloseableBuffer -> TrackedCloseable(inner, run, handle)
+        inner is PoolReleasable -> TrackedReleasable(inner, run, handle)
+        else -> TrackedPlain(inner, run, handle)
+    }
 
 /** The wrapper every tracked buffer is. [handle] is what freeing it closes. */
 internal abstract class TrackedBuffer(
@@ -262,13 +269,18 @@ internal abstract class TrackedBuffer(
     }
 
     override fun freeNativeMemory() {
+        if (closeOnce()) inner.freeNativeMemory()
+    }
+
+    /** True for the first free of this handle; a later one is recorded as a [Misuse.DoubleFree] and must not reach the buffer. */
+    protected fun closeOnce(): Boolean {
         val tracker = run.tracker
         if (handle.close(tracker.siteNow())) {
             tracker.released()
-            inner.freeNativeMemory()
-        } else {
-            tracker.record(Misuse.DoubleFree(run.capacity, run.site.origin(), handle.closedAt().origin(), tracker.siteNow().origin()))
+            return true
         }
+        tracker.record(Misuse.DoubleFree(run.capacity, run.site.origin(), handle.closedAt().origin(), tracker.siteNow().origin()))
+        return false
     }
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
@@ -313,6 +325,32 @@ private class TrackedCloseable(
 ) : TrackedBuffer(inner, run, handle),
     CloseableBuffer {
     override val isFreed: Boolean get() = !handle.isOpen || (inner as CloseableBuffer).isFreed
+}
+
+/** A pooled slice: code that frees it by [PoolReleasable.releaseToPool] (the framed encoder does) reaches the real slice. */
+private class TrackedReleasable(
+    inner: PlatformBuffer,
+    run: RunEntry,
+    handle: Handle,
+) : TrackedBuffer(inner, run, handle),
+    PoolReleasable {
+    override fun releaseToPool() {
+        if (closeOnce()) (inner as PoolReleasable).releaseToPool()
+    }
+}
+
+private class TrackedCloseableReleasable(
+    inner: PlatformBuffer,
+    run: RunEntry,
+    handle: Handle,
+) : TrackedBuffer(inner, run, handle),
+    CloseableBuffer,
+    PoolReleasable {
+    override val isFreed: Boolean get() = !handle.isOpen || (inner as CloseableBuffer).isFreed
+
+    override fun releaseToPool() {
+        if (closeOnce()) (inner as PoolReleasable).releaseToPool()
+    }
 }
 
 /** A buffer was asked for its memory after it was freed. */
