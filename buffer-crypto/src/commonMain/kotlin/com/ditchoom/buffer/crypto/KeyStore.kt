@@ -140,8 +140,8 @@ interface KeyStorage {
  * Safe to share between threads and coroutines. The entries are an immutable map in an atomic
  * reference, replaced by compare-and-set, so [put], [delete], [get] and [aliases] never see a
  * half-updated map and no update is lost. A stored buffer is never written after [put]: every [get]
- * copies from its own independent view, so concurrent reads of one alias cannot move each other's
- * cursor. Neither [put] replacing an entry nor [delete] wipes or frees the old buffer (it is left to
+ * reads it by index and never moves its position, so concurrent reads of one alias cannot disturb each
+ * other. Neither [put] replacing an entry nor [delete] wipes or frees the old buffer (it is left to
  * the garbage collector), which is also what makes it safe for a [get] still reading it.
  */
 @OptIn(ExperimentalAtomicApi::class)
