@@ -86,8 +86,7 @@ sealed class HpkeContext protected constructor(
         // nonce in bulk and XOR the sequence number straight into the trailing 8 bytes as one Long:
         // I2OSP(seq, Nn) is right-aligned and Nn (12) >= 8, so the leading Nn-8 bytes XOR with zero.
         val nonce = BufferFactory.Default.allocate(nn)
-        // Absolute reads: baseNonce is the context's long-lived buffer, so this neither moves it nor
-        // allocates a view on the per-message path.
+        // Absolute reads: baseNonce is the context's long-lived buffer, so this never moves its position.
         val baseStart = baseNonce.position()
         for (i in 0 until nn) nonce.writeByte(baseNonce[baseStart + i])
         val tailOffset = nn - 8
