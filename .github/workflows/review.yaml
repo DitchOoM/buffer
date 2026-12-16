@@ -36,6 +36,13 @@ jobs:
       docs: ${{ steps.filter.outputs.docs }}
       android: ${{ steps.filter.outputs.android }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Script tests
+        run: |
+          .github/scripts/tests/central-status.test.sh
+          .github/scripts/tests/test-speed-check.test.sh
       - name: Classify
         id: filter
         env:
