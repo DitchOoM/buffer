@@ -43,6 +43,7 @@ jobs:
         run: |
           .github/scripts/tests/central-status.test.sh
           .github/scripts/tests/test-speed-check.test.sh
+          .github/scripts/tests/surrogate-check.test.sh
       - name: Classify
         id: filter
         env:

@@ -229,8 +229,8 @@ class CodecTextPolicyContract<T>(
         val REPLACEMENT_BYTES = listOf(0xEF, 0xBF, 0xBD)
 
         // Built from char codes: Kotlin/JS can compile a lone-surrogate literal to "?" depending on cache state.
-        private val HIGH = 0xD800.toChar()
-        private val LOW = 0xDC00.toChar()
+        private val HIGH = Char(0xD800)
+        private val LOW = Char(0xDC00)
 
         val UNPAIRED =
             listOf(
