@@ -5,6 +5,8 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.toHexString
 import com.ditchoom.buffer.use
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /*
  * WebCrypto non-exportable **software** key provider (js/wasmJs).
@@ -365,6 +367,12 @@ internal expect suspend fun webCryptoIdbAliases(dbName: String): String
 internal class WebCryptoKeyStore(
     private val dbName: String,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody = KeyCustody.NonExportable.Software
 
     override fun eligible(alg: ProtectedKeyAlgorithm): Boolean = WebCryptoProtectedKeyProvider.eligible(alg)
@@ -385,6 +393,12 @@ internal class WebCryptoKeyStore(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    private suspend fun getOrGenerateSigningLocked(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
     ): SigningKey {
         requireValidAlias(alias)
         loadEntry(alias)?.let { e ->
@@ -401,6 +415,11 @@ internal class WebCryptoKeyStore(
     }
 
     override suspend fun getOrGenerateAesGcm(
+        alias: String,
+        spec: ProtectedKeySpec,
+    ): AesGcmKey = aliasLock.withLock { getOrGenerateAesGcmLocked(alias, spec) }
+
+    private suspend fun getOrGenerateAesGcmLocked(
         alias: String,
         spec: ProtectedKeySpec,
     ): AesGcmKey {
@@ -426,6 +445,12 @@ internal class WebCryptoKeyStore(
     }
 
     override suspend fun getOrGenerateKeyAgreement(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
@@ -483,7 +508,9 @@ internal class WebCryptoKeyStore(
 
     override suspend fun aliases(): Set<String> = webCryptoIdbAliases(dbName).split('\n').filterTo(mutableSetOf()) { it.isNotEmpty() }
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return webCryptoIdbDelete(dbName, alias)
     }

@@ -4,6 +4,8 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -35,6 +37,10 @@ interface KeyStore :
      * [scheme], re-attaches to it; if it holds a key of a different kind or scheme, throws
      * [KeyStoreException.AliasMismatch]; otherwise generates a fresh signing key, persists it under
      * [alias], and returns it.
+     *
+     * The check and the generate are one step per store instance: concurrent callers of one new alias on
+     * the same [KeyStore] all get the one key that was persisted (two instances over one medium, or two
+     * processes, are not coordinated).
      */
     suspend fun getOrGenerateSigning(
         alias: String,
@@ -329,6 +335,12 @@ private fun decodeBlob(blob: ReadBuffer): DecodedBlob {
 internal class SoftwareKeyStore(
     private val storage: KeyStorage,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     // --- KeyProvider (ephemeral) — delegate to the shared software floor; custody is ExportableSoftware.
     override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody = KeyCustody.ExportableSoftware
 
@@ -349,6 +361,12 @@ internal class SoftwareKeyStore(
     // --- Persistent alias lifecycle -------------------------------------------------
 
     override suspend fun getOrGenerateSigning(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    private suspend fun getOrGenerateSigningLocked(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
@@ -374,6 +392,11 @@ internal class SoftwareKeyStore(
     }
 
     override suspend fun getOrGenerateAesGcm(
+        alias: String,
+        spec: ProtectedKeySpec,
+    ): AesGcmKey = aliasLock.withLock { getOrGenerateAesGcmLocked(alias, spec) }
+
+    private suspend fun getOrGenerateAesGcmLocked(
         alias: String,
         spec: ProtectedKeySpec,
     ): AesGcmKey {
@@ -407,6 +430,12 @@ internal class SoftwareKeyStore(
     }
 
     override suspend fun getOrGenerateKeyAgreement(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
@@ -481,7 +510,9 @@ internal class SoftwareKeyStore(
 
     override suspend fun aliases(): Set<String> = storage.aliases()
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return storage.delete(alias)
     }

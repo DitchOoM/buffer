@@ -25,6 +25,8 @@ import kotlinx.cinterop.set
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.posix.size_tVar
 
@@ -71,6 +73,12 @@ internal class AppleKeychainKeyStore(
     private val provider: SecureEnclaveHardwareKeyProvider,
     private val name: String,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody = provider.custody
 
     override fun eligible(alg: ProtectedKeyAlgorithm): Boolean = provider.eligible(alg)
@@ -92,6 +100,12 @@ internal class AppleKeychainKeyStore(
     // --- Persistent alias lifecycle ----------------------------------------------------------------
 
     override suspend fun getOrGenerateSigning(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    private suspend fun getOrGenerateSigningLocked(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
@@ -132,6 +146,12 @@ internal class AppleKeychainKeyStore(
     }
 
     override suspend fun getOrGenerateKeyAgreement(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
@@ -212,7 +232,9 @@ internal class AppleKeychainKeyStore(
 
     override suspend fun aliases(): Set<String> = withContext(Dispatchers.Default) { keychainAliases() }
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return withContext(Dispatchers.Default) { keychainDelete(alias) }
     }
