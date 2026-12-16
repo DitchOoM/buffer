@@ -450,6 +450,7 @@ internal class WebCryptoKeyStore(
         spec: ProtectedKeySpec,
     ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
 
+    @Suppress("ThrowsCount") // alias-mismatch / corrupt are distinct typed outcomes
     private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,

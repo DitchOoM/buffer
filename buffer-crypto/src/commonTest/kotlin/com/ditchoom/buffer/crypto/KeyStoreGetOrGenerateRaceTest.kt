@@ -76,6 +76,10 @@ class KeyStoreGetOrGenerateRaceTest {
         val same: suspend (key: Any, stored: Any) -> Boolean,
     )
 
+    private fun signingKeyHex(key: Any): String = hex((key as SigningKey).verifyKey.exportEncoded())
+
+    private fun agreementKeyHex(key: Any): String = hex((key as KeyAgreementKeyPair).publicKey.encoded)
+
     private fun hex(buffer: ReadBuffer): String =
         buffer.slice().toByteArray().joinToString("") {
             (it.toInt() and 0xFF).toString(16).padStart(2, '0')
@@ -87,7 +91,7 @@ class KeyStoreGetOrGenerateRaceTest {
                 "signing",
                 { it.getOrGenerateSigning("a", SignatureScheme.EcdsaP256) },
                 { it.loadSigning("a") },
-                { k, s -> hex((k as SigningKey).verifyKey.exportEncoded()) == hex((s as SigningKey).verifyKey.exportEncoded()) },
+                { k, s -> signingKeyHex(k) == signingKeyHex(s) },
             ),
             Kind(
                 "aesGcm",
@@ -107,7 +111,7 @@ class KeyStoreGetOrGenerateRaceTest {
                 "keyAgreement",
                 { it.getOrGenerateKeyAgreement("a", KeyAgreementCurve.P256) },
                 { it.loadKeyAgreement("a") },
-                { k, s -> hex((k as KeyAgreementKeyPair).publicKey.encoded) == hex((s as KeyAgreementKeyPair).publicKey.encoded) },
+                { k, s -> agreementKeyHex(k) == agreementKeyHex(s) },
             ),
         )
 
@@ -171,7 +175,7 @@ class KeyStoreGetOrGenerateRaceTest {
             advanceUntilIdle()
             first.cancelAndJoin()
             val key = second.await()
-            val stored = assertNotNull(kind.load(store), "${kind.name}: nothing stored after the first caller was cancelled")
+            val stored = assertNotNull(kind.load(store), "${kind.name}: nothing stored after the cancel")
             assertTrue(kind.same(key, stored), "${kind.name}: the surviving caller's key is not the stored one")
             // A later caller is let through and gets the same stored key.
             assertTrue(kind.same(kind.getOrGenerate(store), stored), "${kind.name}: a later caller")

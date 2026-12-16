@@ -87,7 +87,10 @@ internal fun ReadBuffer.keyBytes(): ByteArray {
     val managed = managedMemoryAccess
     val start = position()
     val n = remaining()
-    if (managed != null) return managed.backingArray.copyOfRange(managed.arrayOffset + start, managed.arrayOffset + start + n)
+    if (managed != null) {
+        val from = managed.arrayOffset + start
+        return managed.backingArray.copyOfRange(from, from + n)
+    }
     val out = ByteArray(n)
     for (i in 0 until n) out[i] = get(start + i)
     return out

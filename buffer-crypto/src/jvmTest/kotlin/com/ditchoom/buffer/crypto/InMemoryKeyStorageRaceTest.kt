@@ -30,7 +30,10 @@ class InMemoryKeyStorageRaceTest {
             it.resetForRead()
         }
 
-    private fun Semaphore.await(step: String) = assertTrue(tryAcquire(CEILING_SECONDS, TimeUnit.SECONDS), "never reached: $step")
+    private fun Semaphore.await(step: String) {
+        val reached = tryAcquire(CEILING_SECONDS, TimeUnit.SECONDS)
+        assertTrue(reached, "never reached: $step")
+    }
 
     private fun ReadBuffer.bytes(): ByteArray = slice().toByteArray()
 
