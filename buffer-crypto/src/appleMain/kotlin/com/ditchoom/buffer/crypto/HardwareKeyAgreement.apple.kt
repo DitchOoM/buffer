@@ -214,15 +214,12 @@ private fun enclaveKind(tag: Int): EnclaveKeyKind =
         else -> throw KeyStoreException.CorruptEntry()
     }
 
-/** Appends [src]'s remaining bytes to [dst] without advancing [src]'s position (it may be a live key buffer). */
+/** Appends [src]'s remaining bytes to [dst] without touching [src] (it may be a live key buffer shared by threads). */
 private fun appendPreservingPosition(
     dst: PlatformBuffer,
     src: ReadBuffer,
 ) {
-    if (src.remaining() == 0) return
-    val mark = src.position()
-    dst.write(src)
-    src.position(mark)
+    copyInto(src, dst)
 }
 
 private const val RECORD_HEADER_BYTES = 1 + 2 // kind byte + u16 point length

@@ -1,5 +1,8 @@
 package com.ditchoom.buffer.crypto
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 /**
  * A persistent, alias-addressable [KeyStore] whose keys live inside the TPM-backed PKCS#11 token
  * ([KeyCustody.NonExportable.Hardware]) - the desktop-JVM counterpart of the Android Keystore and
@@ -27,6 +30,12 @@ internal class Tpm2Pkcs11KeyStore(
     private val provider: Tpm2Pkcs11HardwareKeyProvider,
     private val name: String,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody = provider.custody
 
     override fun eligible(alg: ProtectedKeyAlgorithm): Boolean = provider.eligible(alg)
@@ -47,8 +56,14 @@ internal class Tpm2Pkcs11KeyStore(
 
     // --- Persistent alias lifecycle ----------------------------------------------------------------
 
-    @Suppress("ThrowsCount") // not-eligible / alias-mismatch / corrupt are distinct typed outcomes
     override suspend fun getOrGenerateSigning(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    @Suppress("ThrowsCount") // not-eligible / alias-mismatch / corrupt are distinct typed outcomes
+    private suspend fun getOrGenerateSigningLocked(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
@@ -76,8 +91,14 @@ internal class Tpm2Pkcs11KeyStore(
         throw HardwareKeyException.AlgorithmNotEligible()
     }
 
-    @Suppress("ThrowsCount") // not-eligible / alias-mismatch / corrupt are distinct typed outcomes
     override suspend fun getOrGenerateKeyAgreement(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    @Suppress("ThrowsCount") // not-eligible / alias-mismatch / corrupt are distinct typed outcomes
+    private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
@@ -145,7 +166,9 @@ internal class Tpm2Pkcs11KeyStore(
             .map { it.removePrefix(labelPrefix) }
             .toSet()
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return provider.deleteEntry(p11Label(alias))
     }

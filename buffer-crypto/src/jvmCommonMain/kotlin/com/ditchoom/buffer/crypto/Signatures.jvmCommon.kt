@@ -78,6 +78,26 @@ internal fun ReadBuffer.remainingBytes(): ByteArray {
     }
 }
 
+/**
+ * The remaining bytes of a long-lived **key** buffer, read by absolute index so the buffer is never
+ * written, not even transiently. [remainingBytes] on a non-heap buffer goes through `toByteArray()`,
+ * which advances and then restores the position; two threads using one key object would then see each
+ * other's cursor (issue #468). Key buffers are small, so the indexed read is cheap, and no view is
+ * taken (a view on a pooled buffer holds a reference).
+ */
+internal fun ReadBuffer.keyBytes(): ByteArray {
+    val managed = managedMemoryAccess
+    val start = position()
+    val n = remaining()
+    if (managed != null) {
+        val from = managed.arrayOffset + start
+        return managed.backingArray.copyOfRange(from, from + n)
+    }
+    val out = ByteArray(n)
+    for (i in 0 until n) out[i] = get(start + i)
+    return out
+}
+
 // ---------------------------------------------------------------------------
 // EC curve parameters, looked up once per curve from the JCA provider.
 // ---------------------------------------------------------------------------
@@ -371,7 +391,7 @@ internal fun verifyBytes(
         if (parseCanonicalEcdsaDer(sigBytes, curveOrder(key.scheme)) == null) return false
     }
     return try {
-        val pub = publicKeyFor(key.scheme, key.requireInMemoryMaterial().remainingBytes())
+        val pub = publicKeyFor(key.scheme, key.requireInMemoryMaterial().keyBytes())
         val sig = signatureFor(key.scheme)
         sig.initVerify(pub)
         sig.update(message.remainingBytes())

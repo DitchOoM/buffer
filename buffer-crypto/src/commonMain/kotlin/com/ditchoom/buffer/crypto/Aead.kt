@@ -815,8 +815,10 @@ internal fun allocateFramed(
 internal fun writeFreshNonce(dest: WriteBuffer): ReadBuffer {
     val nonce = cryptoRandom(AEAD_NONCE_BYTES.bytes)
     // Bulk-copy the nonce into dest's framing slot, then hand back the standalone nonce buffer.
-    // copyInto is non-destructive, so the returned nonce stays read-ready at position 0.
-    copyInto(nonce, dest)
+    // The nonce is a local nobody else holds: write it straight out (no slice view on the seal path)
+    // and rewind it so the returned buffer stays read-ready at position 0.
+    dest.write(nonce)
+    nonce.position(0)
     return nonce
 }
 
