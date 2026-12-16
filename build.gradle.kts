@@ -219,3 +219,11 @@ tasks.register<Copy>("copyDokkaToDocusaurus") {
     }
     into(layout.projectDirectory.dir("docs/static/api"))
 }
+
+// Mocha fails a Node test that takes over 2 s unless told otherwise: a second deadline nobody chose, which a correct test
+// crossed on a loaded runner. `runTest` has its own, 60 s, and this one matches it.
+subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest>().configureEach {
+        if (name.endsWith("NodeTest")) useMocha { timeout = "60s" }
+    }
+}
