@@ -158,6 +158,17 @@ class LeakCheckTests {
     }
 
     @Test
+    fun givenBackRunsAreForgottenAndOneStillOutSurvivesTheForgetting() {
+        val factory = BufferFactory.managed().tracked(Capture.None)
+        val held = factory.allocate(10.bytes)
+        repeat(5_000) { factory.allocate(10.bytes).freeNativeMemory() }
+        val out = factory.outstanding()
+        assertEquals(1, out.runs.size)
+        held.freeNativeMemory()
+        assertTrue(factory.outstanding().isEmpty)
+    }
+
+    @Test
     fun aSliceOfAnOrdinaryBufferIsNotAHandle() {
         val factory = BufferFactory.managed().tracked()
         val owner = factory.allocate(64.bytes)
@@ -334,14 +345,20 @@ class LeakCheckTests {
 
 class DeterministicTrackingTests {
     @Test
-    fun aDeterministicBufferStaysCloseableAndItsFreedStateFollowsTheOwner() {
+    fun aDeterministicBufferIsCloseableExactlyWhenTheUntrackedOneIsAndItsFreedStateFollowsTheOwner() {
+        val untracked = BufferFactory.deterministic().allocate(64.bytes)
         val factory = BufferFactory.deterministic().tracked()
         val buffer = factory.allocate(64.bytes)
-        val closeable = assertIs<CloseableBuffer>(buffer)
-        assertFalse(closeable.isFreed)
-        buffer.freeNativeMemory()
-        assertTrue(closeable.isFreed)
+        assertEquals(untracked is CloseableBuffer, buffer is CloseableBuffer)
+        if (buffer is CloseableBuffer) {
+            assertFalse(buffer.isFreed)
+            buffer.freeNativeMemory()
+            assertTrue(buffer.isFreed)
+        } else {
+            buffer.freeNativeMemory()
+        }
         buffer.freeNativeMemory()
         assertIs<Misuse.DoubleFree>(factory.misuse().single())
+        untracked.freeNativeMemory()
     }
 }

@@ -39,6 +39,18 @@ public fun BufferFactory.tracked(capture: Capture = Capture.Site): TrackingBuffe
  * reference of its own and is a handle of its own: the run stays out while the owner or any slice is open, and
  * [outstanding] names the handles. A slice of an ordinary buffer holds nothing, so it is never reported.
  *
+ * What differs from an untracked buffer:
+ * - the object is the wrapper, not the delegate's class: `buffer is DirectJvmBuffer`, `is PooledBuffer` and the pool's
+ *   `isPooledChunk()` answer false; `nativeMemoryAccess`, `unwrapFully`, `CloseableBuffer` and `PoolReleasable` answer as the
+ *   delegate's buffer does;
+ * - a second free is recorded and not forwarded, and `wrapped()` of a freed buffer throws, as a pooled buffer's does;
+ * - reads and writes of a freed buffer are not intercepted: the platform catches them (pooled, deterministic native and
+ *   wasm buffers throw), and a GC-managed buffer stays readable, as untracked;
+ * - `BufferPool.release(buffer)` with a tracked buffer is not the pool's own release: give tracked buffers back with
+ *   [PlatformBuffer.freeNativeMemory] (or `use`), which is what a factory's buffers are for. A `BufferPool` itself cannot be
+ *   wrapped (it is sealed), so code that takes a `BufferPool` is checked with [sharedPoolChecked] or a tracked pool-backed
+ *   factory.
+ *
  * Safe to use from any thread; nothing locks. The factory remembers every buffer it made for as long as it lives, so make
  * one per test.
  */
@@ -49,6 +61,8 @@ public class TrackingBufferFactory(
     private val runs = AtomicReference<Runs>(Runs.End)
     private val misuses = AtomicReference<MisuseList>(MisuseList.End)
     private val open = MutableStateFlow(0)
+    private val appended = AtomicInt(0)
+    private val compactAt = AtomicInt(COMPACT_FLOOR)
 
     override val allocatesNativeMemory: Boolean get() = delegate.allocatesNativeMemory
 
@@ -72,7 +86,26 @@ public class TrackingBufferFactory(
             if (runs.compareAndSet(seen, Runs.Cons(run, seen))) break
         }
         open.update { it + 1 }
+        if ((appended.fetchAndAdd(1) + 1) >= compactAt.load()) compact()
         return wrapperFor(made, run, run.owner)
+    }
+
+    /**
+     * Forgets the runs that are fully given back, so a test that allocates and frees in a loop does not keep every buffer
+     * it ever made. A race with another allocation just skips this round; the next one tries again.
+     */
+    private fun compact() {
+        appended.store(0)
+        val seen = runs.load()
+        val stillOut = ArrayList<RunEntry>()
+        var node = seen
+        while (node is Runs.Cons) {
+            if (node.run.isOpen()) stillOut += node.run
+            node = node.next
+        }
+        var kept: Runs = Runs.End
+        for (i in stillOut.indices.reversed()) kept = Runs.Cons(stillOut[i], kept)
+        if (runs.compareAndSet(seen, kept)) compactAt.store(maxOf(COMPACT_FLOOR, stillOut.size * 2))
     }
 
     internal fun slicedOf(
@@ -97,6 +130,9 @@ public class TrackingBufferFactory(
     }
 
     internal fun siteNow(): Site = Site.here(capture)
+
+    /** Where a free that counts happened: kept only in [Capture.Full], so a clean free costs no stack. */
+    internal fun siteOfFirstFree(): Site = if (capture is Capture.Full) Site.here(capture) else Site.Nowhere
 
     /** What is out right now: runs with at least one open handle, oldest first. */
     public fun outstanding(): Outstanding {
@@ -146,6 +182,8 @@ public class TrackingBufferFactory(
         return outstanding()
     }
 }
+
+private const val COMPACT_FLOOR = 1024
 
 private sealed interface Runs {
     data object End : Runs
@@ -218,6 +256,8 @@ internal class RunEntry(
         }
     }
 
+    fun isOpen(): Boolean = outRun() != null
+
     /** The run as [OutRun] while any handle is open; a closed run is not out, so there is nothing to describe. */
     fun outRun(): OutRun? {
         val open = ArrayList<OpenHandle>()
@@ -275,7 +315,7 @@ internal abstract class TrackedBuffer(
     /** True for the first free of this handle; a later one is recorded as a [Misuse.DoubleFree] and must not reach the buffer. */
     protected fun closeOnce(): Boolean {
         val tracker = run.tracker
-        if (handle.close(tracker.siteNow())) {
+        if (handle.close(tracker.siteOfFirstFree())) {
             tracker.released()
             return true
         }

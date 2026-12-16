@@ -8,10 +8,13 @@ public sealed interface Capture {
     /** Nothing is kept: no cost beyond the bookkeeping, and a report says [Origin.Unrecorded]. */
     public data object None : Capture
 
-    /** The default. The stack is kept; a report shows the frames of the code that allocated, without the kit's own and at most a dozen. */
+    /**
+     * The default. One stack per allocation, taken when the buffer is allocated; a report shows the frames of the code that
+     * allocated, without the kit's own and at most a dozen. A free that counts takes no stack; a misuse does.
+     */
     public data object Site : Capture
 
-    /** The whole stack is shown, for a buffer that is allocated deep inside a library. */
+    /** The whole allocation stack is shown, and each buffer's first free is recorded too, so a double free names both. */
     public data object Full : Capture
 }
 
