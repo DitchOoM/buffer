@@ -1,0 +1,247 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, macosArm64, tvosArm64, tvosSimulatorArm64, wasmJs, watchosDeviceArm64, watchosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.ditchoom:buffer-testkit>
+final enum class com.ditchoom.buffer.testkit/HandleKind : kotlin/Enum<com.ditchoom.buffer.testkit/HandleKind> { // com.ditchoom.buffer.testkit/HandleKind|null[0]
+    enum entry Owner // com.ditchoom.buffer.testkit/HandleKind.Owner|null[0]
+    enum entry Segments // com.ditchoom.buffer.testkit/HandleKind.Segments|null[0]
+    enum entry Slice // com.ditchoom.buffer.testkit/HandleKind.Slice|null[0]
+
+    final val entries // com.ditchoom.buffer.testkit/HandleKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer.testkit/HandleKind> // com.ditchoom.buffer.testkit/HandleKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.ditchoom.buffer.testkit/HandleKind // com.ditchoom.buffer.testkit/HandleKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.ditchoom.buffer.testkit/HandleKind> // com.ditchoom.buffer.testkit/HandleKind.values|values#static(){}[0]
+}
+
+final enum class com.ditchoom.buffer.testkit/Use : kotlin/Enum<com.ditchoom.buffer.testkit/Use> { // com.ditchoom.buffer.testkit/Use|null[0]
+    enum entry Slice // com.ditchoom.buffer.testkit/Use.Slice|null[0]
+    enum entry Unwrap // com.ditchoom.buffer.testkit/Use.Unwrap|null[0]
+
+    final val entries // com.ditchoom.buffer.testkit/Use.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.ditchoom.buffer.testkit/Use> // com.ditchoom.buffer.testkit/Use.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.ditchoom.buffer.testkit/Use // com.ditchoom.buffer.testkit/Use.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.ditchoom.buffer.testkit/Use> // com.ditchoom.buffer.testkit/Use.values|values#static(){}[0]
+}
+
+sealed interface com.ditchoom.buffer.testkit/Capture { // com.ditchoom.buffer.testkit/Capture|null[0]
+    final object Full : com.ditchoom.buffer.testkit/Capture { // com.ditchoom.buffer.testkit/Capture.Full|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.testkit/Capture.Full.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.testkit/Capture.Full.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/Capture.Full.toString|toString(){}[0]
+    }
+
+    final object None : com.ditchoom.buffer.testkit/Capture { // com.ditchoom.buffer.testkit/Capture.None|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.testkit/Capture.None.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.testkit/Capture.None.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/Capture.None.toString|toString(){}[0]
+    }
+
+    final object Site : com.ditchoom.buffer.testkit/Capture { // com.ditchoom.buffer.testkit/Capture.Site|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.testkit/Capture.Site.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.testkit/Capture.Site.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/Capture.Site.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer.testkit/FreeResult { // com.ditchoom.buffer.testkit/FreeResult|null[0]
+    final object Freed : com.ditchoom.buffer.testkit/FreeResult { // com.ditchoom.buffer.testkit/FreeResult.Freed|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.testkit/FreeResult.Freed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.testkit/FreeResult.Freed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/FreeResult.Freed.toString|toString(){}[0]
+    }
+
+    final object NotMine : com.ditchoom.buffer.testkit/FreeResult { // com.ditchoom.buffer.testkit/FreeResult.NotMine|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.testkit/FreeResult.NotMine.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.testkit/FreeResult.NotMine.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/FreeResult.NotMine.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer.testkit/Misuse { // com.ditchoom.buffer.testkit/Misuse|null[0]
+    abstract val allocatedAt // com.ditchoom.buffer.testkit/Misuse.allocatedAt|{}allocatedAt[0]
+        abstract fun <get-allocatedAt>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.allocatedAt.<get-allocatedAt>|<get-allocatedAt>(){}[0]
+    abstract val at // com.ditchoom.buffer.testkit/Misuse.at|{}at[0]
+        abstract fun <get-at>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.at.<get-at>|<get-at>(){}[0]
+
+    final class DoubleFree : com.ditchoom.buffer.testkit/Misuse { // com.ditchoom.buffer.testkit/Misuse.DoubleFree|null[0]
+        final val allocatedAt // com.ditchoom.buffer.testkit/Misuse.DoubleFree.allocatedAt|{}allocatedAt[0]
+            final fun <get-allocatedAt>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.DoubleFree.allocatedAt.<get-allocatedAt>|<get-allocatedAt>(){}[0]
+        final val at // com.ditchoom.buffer.testkit/Misuse.DoubleFree.at|{}at[0]
+            final fun <get-at>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.DoubleFree.at.<get-at>|<get-at>(){}[0]
+        final val capacity // com.ditchoom.buffer.testkit/Misuse.DoubleFree.capacity|{}capacity[0]
+            final fun <get-capacity>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.testkit/Misuse.DoubleFree.capacity.<get-capacity>|<get-capacity>(){}[0]
+        final val firstFreeAt // com.ditchoom.buffer.testkit/Misuse.DoubleFree.firstFreeAt|{}firstFreeAt[0]
+            final fun <get-firstFreeAt>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.DoubleFree.firstFreeAt.<get-firstFreeAt>|<get-firstFreeAt>(){}[0]
+    }
+
+    final class ForeignFree : com.ditchoom.buffer.testkit/Misuse { // com.ditchoom.buffer.testkit/Misuse.ForeignFree|null[0]
+        final val allocatedAt // com.ditchoom.buffer.testkit/Misuse.ForeignFree.allocatedAt|{}allocatedAt[0]
+            final fun <get-allocatedAt>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.ForeignFree.allocatedAt.<get-allocatedAt>|<get-allocatedAt>(){}[0]
+        final val at // com.ditchoom.buffer.testkit/Misuse.ForeignFree.at|{}at[0]
+            final fun <get-at>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.ForeignFree.at.<get-at>|<get-at>(){}[0]
+        final val capacity // com.ditchoom.buffer.testkit/Misuse.ForeignFree.capacity|{}capacity[0]
+            final fun <get-capacity>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.testkit/Misuse.ForeignFree.capacity.<get-capacity>|<get-capacity>(){}[0]
+    }
+
+    final class ReleasedWhileInUse : com.ditchoom.buffer.testkit/Misuse { // com.ditchoom.buffer.testkit/Misuse.ReleasedWhileInUse|null[0]
+        final val allocatedAt // com.ditchoom.buffer.testkit/Misuse.ReleasedWhileInUse.allocatedAt|{}allocatedAt[0]
+            final fun <get-allocatedAt>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.ReleasedWhileInUse.allocatedAt.<get-allocatedAt>|<get-allocatedAt>(){}[0]
+        final val at // com.ditchoom.buffer.testkit/Misuse.ReleasedWhileInUse.at|{}at[0]
+            final fun <get-at>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.ReleasedWhileInUse.at.<get-at>|<get-at>(){}[0]
+        final val failure // com.ditchoom.buffer.testkit/Misuse.ReleasedWhileInUse.failure|{}failure[0]
+            final fun <get-failure>(): kotlin/Throwable // com.ditchoom.buffer.testkit/Misuse.ReleasedWhileInUse.failure.<get-failure>|<get-failure>(){}[0]
+    }
+
+    final class UseAfterFree : com.ditchoom.buffer.testkit/Misuse { // com.ditchoom.buffer.testkit/Misuse.UseAfterFree|null[0]
+        final val allocatedAt // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.allocatedAt|{}allocatedAt[0]
+            final fun <get-allocatedAt>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.allocatedAt.<get-allocatedAt>|<get-allocatedAt>(){}[0]
+        final val at // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.at|{}at[0]
+            final fun <get-at>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.at.<get-at>|<get-at>(){}[0]
+        final val capacity // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.capacity|{}capacity[0]
+            final fun <get-capacity>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.capacity.<get-capacity>|<get-capacity>(){}[0]
+        final val use // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.use|{}use[0]
+            final fun <get-use>(): com.ditchoom.buffer.testkit/Use // com.ditchoom.buffer.testkit/Misuse.UseAfterFree.use.<get-use>|<get-use>(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer.testkit/Origin { // com.ditchoom.buffer.testkit/Origin|null[0]
+    final class Stack : com.ditchoom.buffer.testkit/Origin { // com.ditchoom.buffer.testkit/Origin.Stack|null[0]
+        final val frames // com.ditchoom.buffer.testkit/Origin.Stack.frames|{}frames[0]
+            final fun <get-frames>(): kotlin.collections/List<kotlin/String> // com.ditchoom.buffer.testkit/Origin.Stack.frames.<get-frames>|<get-frames>(){}[0]
+
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/Origin.Stack.toString|toString(){}[0]
+    }
+
+    final object Unrecorded : com.ditchoom.buffer.testkit/Origin { // com.ditchoom.buffer.testkit/Origin.Unrecorded|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.testkit/Origin.Unrecorded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.testkit/Origin.Unrecorded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/Origin.Unrecorded.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.ditchoom.buffer.testkit/Stance { // com.ditchoom.buffer.testkit/Stance|null[0]
+    final class KeptOut : com.ditchoom.buffer.testkit/Stance { // com.ditchoom.buffer.testkit/Stance.KeptOut|null[0]
+        final val because // com.ditchoom.buffer.testkit/Stance.KeptOut.because|{}because[0]
+            final fun <get-because>(): kotlin/String // com.ditchoom.buffer.testkit/Stance.KeptOut.because.<get-because>|<get-because>(){}[0]
+    }
+
+    final object Leaked : com.ditchoom.buffer.testkit/Stance { // com.ditchoom.buffer.testkit/Stance.Leaked|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.testkit/Stance.Leaked.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.ditchoom.buffer.testkit/Stance.Leaked.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/Stance.Leaked.toString|toString(){}[0]
+    }
+}
+
+final class com.ditchoom.buffer.testkit/LeakDetected : kotlin/AssertionError { // com.ditchoom.buffer.testkit/LeakDetected|null[0]
+    final val report // com.ditchoom.buffer.testkit/LeakDetected.report|{}report[0]
+        final fun <get-report>(): com.ditchoom.buffer.testkit/LeakReport // com.ditchoom.buffer.testkit/LeakDetected.report.<get-report>|<get-report>(){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/LeakReport { // com.ditchoom.buffer.testkit/LeakReport|null[0]
+    final val isClean // com.ditchoom.buffer.testkit/LeakReport.isClean|{}isClean[0]
+        final fun <get-isClean>(): kotlin/Boolean // com.ditchoom.buffer.testkit/LeakReport.isClean.<get-isClean>|<get-isClean>(){}[0]
+    final val keptOut // com.ditchoom.buffer.testkit/LeakReport.keptOut|{}keptOut[0]
+        final fun <get-keptOut>(): kotlin.collections/List<com.ditchoom.buffer.testkit/OutRun> // com.ditchoom.buffer.testkit/LeakReport.keptOut.<get-keptOut>|<get-keptOut>(){}[0]
+    final val leaked // com.ditchoom.buffer.testkit/LeakReport.leaked|{}leaked[0]
+        final fun <get-leaked>(): kotlin.collections/List<com.ditchoom.buffer.testkit/OutRun> // com.ditchoom.buffer.testkit/LeakReport.leaked.<get-leaked>|<get-leaked>(){}[0]
+    final val misuse // com.ditchoom.buffer.testkit/LeakReport.misuse|{}misuse[0]
+        final fun <get-misuse>(): kotlin.collections/List<com.ditchoom.buffer.testkit/Misuse> // com.ditchoom.buffer.testkit/LeakReport.misuse.<get-misuse>|<get-misuse>(){}[0]
+
+    final fun describe(): kotlin/String // com.ditchoom.buffer.testkit/LeakReport.describe|describe(){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/LeakScope { // com.ditchoom.buffer.testkit/LeakScope|null[0]
+    final val factory // com.ditchoom.buffer.testkit/LeakScope.factory|{}factory[0]
+        final fun <get-factory>(): com.ditchoom.buffer.testkit/TrackingBufferFactory // com.ditchoom.buffer.testkit/LeakScope.factory.<get-factory>|<get-factory>(){}[0]
+
+    final fun keepOut(com.ditchoom.buffer.pool/ByteSegments, kotlin/String) // com.ditchoom.buffer.testkit/LeakScope.keepOut|keepOut(com.ditchoom.buffer.pool.ByteSegments;kotlin.String){}[0]
+    final fun keepOut(com.ditchoom.buffer/PlatformBuffer, kotlin/String) // com.ditchoom.buffer.testkit/LeakScope.keepOut|keepOut(com.ditchoom.buffer.PlatformBuffer;kotlin.String){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/NestedLeakCheck : kotlin/IllegalStateException // com.ditchoom.buffer.testkit/NestedLeakCheck|null[0]
+
+final class com.ditchoom.buffer.testkit/NotTrackedHere : kotlin/IllegalArgumentException // com.ditchoom.buffer.testkit/NotTrackedHere|null[0]
+
+final class com.ditchoom.buffer.testkit/OpenHandle { // com.ditchoom.buffer.testkit/OpenHandle|null[0]
+    final val kind // com.ditchoom.buffer.testkit/OpenHandle.kind|{}kind[0]
+        final fun <get-kind>(): com.ditchoom.buffer.testkit/HandleKind // com.ditchoom.buffer.testkit/OpenHandle.kind.<get-kind>|<get-kind>(){}[0]
+    final val origin // com.ditchoom.buffer.testkit/OpenHandle.origin|{}origin[0]
+        final fun <get-origin>(): com.ditchoom.buffer.testkit/Origin // com.ditchoom.buffer.testkit/OpenHandle.origin.<get-origin>|<get-origin>(){}[0]
+    final val stance // com.ditchoom.buffer.testkit/OpenHandle.stance|{}stance[0]
+        final fun <get-stance>(): com.ditchoom.buffer.testkit/Stance // com.ditchoom.buffer.testkit/OpenHandle.stance.<get-stance>|<get-stance>(){}[0]
+
+    final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/OpenHandle.toString|toString(){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/OutRun { // com.ditchoom.buffer.testkit/OutRun|null[0]
+    final val capacity // com.ditchoom.buffer.testkit/OutRun.capacity|{}capacity[0]
+        final fun <get-capacity>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.testkit/OutRun.capacity.<get-capacity>|<get-capacity>(){}[0]
+    final val handles // com.ditchoom.buffer.testkit/OutRun.handles|{}handles[0]
+        final fun <get-handles>(): kotlin.collections/List<com.ditchoom.buffer.testkit/OpenHandle> // com.ditchoom.buffer.testkit/OutRun.handles.<get-handles>|<get-handles>(){}[0]
+    final val isKeptOut // com.ditchoom.buffer.testkit/OutRun.isKeptOut|{}isKeptOut[0]
+        final fun <get-isKeptOut>(): kotlin/Boolean // com.ditchoom.buffer.testkit/OutRun.isKeptOut.<get-isKeptOut>|<get-isKeptOut>(){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/Outstanding { // com.ditchoom.buffer.testkit/Outstanding|null[0]
+    final val bytes // com.ditchoom.buffer.testkit/Outstanding.bytes|{}bytes[0]
+        final fun <get-bytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.testkit/Outstanding.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val handleCount // com.ditchoom.buffer.testkit/Outstanding.handleCount|{}handleCount[0]
+        final fun <get-handleCount>(): kotlin/Int // com.ditchoom.buffer.testkit/Outstanding.handleCount.<get-handleCount>|<get-handleCount>(){}[0]
+    final val isEmpty // com.ditchoom.buffer.testkit/Outstanding.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // com.ditchoom.buffer.testkit/Outstanding.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+    final val runs // com.ditchoom.buffer.testkit/Outstanding.runs|{}runs[0]
+        final fun <get-runs>(): kotlin.collections/List<com.ditchoom.buffer.testkit/OutRun> // com.ditchoom.buffer.testkit/Outstanding.runs.<get-runs>|<get-runs>(){}[0]
+
+    final fun describe(): kotlin/String // com.ditchoom.buffer.testkit/Outstanding.describe|describe(){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/SharedPoolLeak : kotlin/AssertionError { // com.ditchoom.buffer.testkit/SharedPoolLeak|null[0]
+    final val grown // com.ditchoom.buffer.testkit/SharedPoolLeak.grown|{}grown[0]
+        final fun <get-grown>(): kotlin.collections/List<com.ditchoom.buffer.testkit/SizeClassRuns> // com.ditchoom.buffer.testkit/SharedPoolLeak.grown.<get-grown>|<get-grown>(){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/SharedPoolRuns { // com.ditchoom.buffer.testkit/SharedPoolRuns|null[0]
+    final val bytes // com.ditchoom.buffer.testkit/SharedPoolRuns.bytes|{}bytes[0]
+        final fun <get-bytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.testkit/SharedPoolRuns.bytes.<get-bytes>|<get-bytes>(){}[0]
+    final val classes // com.ditchoom.buffer.testkit/SharedPoolRuns.classes|{}classes[0]
+        final fun <get-classes>(): kotlin.collections/List<com.ditchoom.buffer.testkit/SizeClassRuns> // com.ditchoom.buffer.testkit/SharedPoolRuns.classes.<get-classes>|<get-classes>(){}[0]
+
+    final fun grownSince(com.ditchoom.buffer.testkit/SharedPoolRuns): kotlin.collections/List<com.ditchoom.buffer.testkit/SizeClassRuns> // com.ditchoom.buffer.testkit/SharedPoolRuns.grownSince|grownSince(com.ditchoom.buffer.testkit.SharedPoolRuns){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/SizeClassRuns { // com.ditchoom.buffer.testkit/SizeClassRuns|null[0]
+    final val out // com.ditchoom.buffer.testkit/SizeClassRuns.out|{}out[0]
+        final fun <get-out>(): kotlin/Int // com.ditchoom.buffer.testkit/SizeClassRuns.out.<get-out>|<get-out>(){}[0]
+    final val runSize // com.ditchoom.buffer.testkit/SizeClassRuns.runSize|{}runSize[0]
+        final fun <get-runSize>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.testkit/SizeClassRuns.runSize.<get-runSize>|<get-runSize>(){}[0]
+
+    final fun toString(): kotlin/String // com.ditchoom.buffer.testkit/SizeClassRuns.toString|toString(){}[0]
+}
+
+final class com.ditchoom.buffer.testkit/TrackingBufferFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer.testkit/TrackingBufferFactory|null[0]
+    constructor <init>(com.ditchoom.buffer/BufferFactory, com.ditchoom.buffer.testkit/Capture = ...) // com.ditchoom.buffer.testkit/TrackingBufferFactory.<init>|<init>(com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.testkit.Capture){}[0]
+
+    final val allocatesNativeMemory // com.ditchoom.buffer.testkit/TrackingBufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
+        final fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer.testkit/TrackingBufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
+
+    final fun allocate(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.testkit/TrackingBufferFactory.allocate|allocate(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteOrder){}[0]
+    final fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.testkit/TrackingBufferFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
+    final fun free(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer.testkit/FreeResult // com.ditchoom.buffer.testkit/TrackingBufferFactory.free|free(com.ditchoom.buffer.PlatformBuffer){}[0]
+    final fun misuse(): kotlin.collections/List<com.ditchoom.buffer.testkit/Misuse> // com.ditchoom.buffer.testkit/TrackingBufferFactory.misuse|misuse(){}[0]
+    final fun outstanding(): com.ditchoom.buffer.testkit/Outstanding // com.ditchoom.buffer.testkit/TrackingBufferFactory.outstanding|outstanding(){}[0]
+    final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.testkit/TrackingBufferFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
+    final suspend fun awaitReturned(kotlin.time/Duration): com.ditchoom.buffer.testkit/Outstanding // com.ditchoom.buffer.testkit/TrackingBufferFactory.awaitReturned|awaitReturned(kotlin.time.Duration){}[0]
+}
+
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer.testkit/tracked(com.ditchoom.buffer.testkit/Capture = ...): com.ditchoom.buffer.testkit/TrackingBufferFactory // com.ditchoom.buffer.testkit/tracked|tracked@com.ditchoom.buffer.BufferFactory(com.ditchoom.buffer.testkit.Capture){}[0]
+final fun <#A: kotlin/Any?> com.ditchoom.buffer.testkit/leakChecked(com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer.testkit/Capture = ..., kotlin/Function1<com.ditchoom.buffer.testkit/LeakScope, #A>): #A // com.ditchoom.buffer.testkit/leakChecked|leakChecked(com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.testkit.Capture;kotlin.Function1<com.ditchoom.buffer.testkit.LeakScope,0:0>){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> com.ditchoom.buffer.testkit/sharedPoolChecked(kotlin/Function0<#A>): #A // com.ditchoom.buffer.testkit/sharedPoolChecked|sharedPoolChecked(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+final fun com.ditchoom.buffer.testkit/sharedPoolOut(): com.ditchoom.buffer.testkit/SharedPoolRuns // com.ditchoom.buffer.testkit/sharedPoolOut|sharedPoolOut(){}[0]
+final suspend fun <#A: kotlin/Any?> com.ditchoom.buffer.testkit/suspendLeakChecked(com.ditchoom.buffer/BufferFactory = ..., com.ditchoom.buffer.testkit/Capture = ..., kotlin.time/Duration = ..., kotlin.coroutines/SuspendFunction1<com.ditchoom.buffer.testkit/LeakScope, #A>): #A // com.ditchoom.buffer.testkit/suspendLeakChecked|suspendLeakChecked(com.ditchoom.buffer.BufferFactory;com.ditchoom.buffer.testkit.Capture;kotlin.time.Duration;kotlin.coroutines.SuspendFunction1<com.ditchoom.buffer.testkit.LeakScope,0:0>){0§<kotlin.Any?>}[0]
+final suspend fun <#A: kotlin/Any?> com.ditchoom.buffer.testkit/suspendSharedPoolChecked(kotlin.coroutines/SuspendFunction0<#A>): #A // com.ditchoom.buffer.testkit/suspendSharedPoolChecked|suspendSharedPoolChecked(kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]

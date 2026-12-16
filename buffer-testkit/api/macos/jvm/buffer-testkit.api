@@ -1,0 +1,210 @@
+public abstract interface class com/ditchoom/buffer/testkit/Capture {
+}
+
+public final class com/ditchoom/buffer/testkit/Capture$Full : com/ditchoom/buffer/testkit/Capture {
+	public static final field INSTANCE Lcom/ditchoom/buffer/testkit/Capture$Full;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/Capture$None : com/ditchoom/buffer/testkit/Capture {
+	public static final field INSTANCE Lcom/ditchoom/buffer/testkit/Capture$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/Capture$Site : com/ditchoom/buffer/testkit/Capture {
+	public static final field INSTANCE Lcom/ditchoom/buffer/testkit/Capture$Site;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/testkit/FreeResult {
+}
+
+public final class com/ditchoom/buffer/testkit/FreeResult$Freed : com/ditchoom/buffer/testkit/FreeResult {
+	public static final field INSTANCE Lcom/ditchoom/buffer/testkit/FreeResult$Freed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/FreeResult$NotMine : com/ditchoom/buffer/testkit/FreeResult {
+	public static final field INSTANCE Lcom/ditchoom/buffer/testkit/FreeResult$NotMine;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/HandleKind : java/lang/Enum {
+	public static final field Owner Lcom/ditchoom/buffer/testkit/HandleKind;
+	public static final field Segments Lcom/ditchoom/buffer/testkit/HandleKind;
+	public static final field Slice Lcom/ditchoom/buffer/testkit/HandleKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/testkit/HandleKind;
+	public static fun values ()[Lcom/ditchoom/buffer/testkit/HandleKind;
+}
+
+public final class com/ditchoom/buffer/testkit/LeakCheckKt {
+	public static final fun leakChecked (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public static synthetic fun leakChecked$default (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun suspendLeakChecked-1Y68eR8 (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun suspendLeakChecked-1Y68eR8$default (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/ditchoom/buffer/testkit/LeakDetected : java/lang/AssertionError {
+	public final fun getReport ()Lcom/ditchoom/buffer/testkit/LeakReport;
+}
+
+public final class com/ditchoom/buffer/testkit/LeakReport {
+	public final fun describe ()Ljava/lang/String;
+	public final fun getKeptOut ()Ljava/util/List;
+	public final fun getLeaked ()Ljava/util/List;
+	public final fun getMisuse ()Ljava/util/List;
+	public final fun isClean ()Z
+}
+
+public final class com/ditchoom/buffer/testkit/LeakScope {
+	public final fun getFactory ()Lcom/ditchoom/buffer/testkit/TrackingBufferFactory;
+	public final fun keepOut (Lcom/ditchoom/buffer/PlatformBuffer;Ljava/lang/String;)V
+	public final fun keepOut-PUpKoNI (JLjava/lang/String;)V
+}
+
+public abstract interface class com/ditchoom/buffer/testkit/Misuse {
+	public abstract fun getAllocatedAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public abstract fun getAt ()Lcom/ditchoom/buffer/testkit/Origin;
+}
+
+public final class com/ditchoom/buffer/testkit/Misuse$DoubleFree : com/ditchoom/buffer/testkit/Misuse {
+	public fun getAllocatedAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public fun getAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public final fun getCapacity-6dmygjs ()J
+	public final fun getFirstFreeAt ()Lcom/ditchoom/buffer/testkit/Origin;
+}
+
+public final class com/ditchoom/buffer/testkit/Misuse$ForeignFree : com/ditchoom/buffer/testkit/Misuse {
+	public fun getAllocatedAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public fun getAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public final fun getCapacity-6dmygjs ()J
+}
+
+public final class com/ditchoom/buffer/testkit/Misuse$ReleasedWhileInUse : com/ditchoom/buffer/testkit/Misuse {
+	public fun getAllocatedAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public fun getAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public final fun getFailure ()Ljava/lang/Throwable;
+}
+
+public final class com/ditchoom/buffer/testkit/Misuse$UseAfterFree : com/ditchoom/buffer/testkit/Misuse {
+	public fun getAllocatedAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public fun getAt ()Lcom/ditchoom/buffer/testkit/Origin;
+	public final fun getCapacity-6dmygjs ()J
+	public final fun getUse ()Lcom/ditchoom/buffer/testkit/Use;
+}
+
+public final class com/ditchoom/buffer/testkit/NestedLeakCheck : java/lang/IllegalStateException {
+}
+
+public final class com/ditchoom/buffer/testkit/NotTrackedHere : java/lang/IllegalArgumentException {
+}
+
+public final class com/ditchoom/buffer/testkit/OpenHandle {
+	public final fun getKind ()Lcom/ditchoom/buffer/testkit/HandleKind;
+	public final fun getOrigin ()Lcom/ditchoom/buffer/testkit/Origin;
+	public final fun getStance ()Lcom/ditchoom/buffer/testkit/Stance;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/testkit/Origin {
+}
+
+public final class com/ditchoom/buffer/testkit/Origin$Stack : com/ditchoom/buffer/testkit/Origin {
+	public final fun getFrames ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/Origin$Unrecorded : com/ditchoom/buffer/testkit/Origin {
+	public static final field INSTANCE Lcom/ditchoom/buffer/testkit/Origin$Unrecorded;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/OutRun {
+	public final fun getCapacity-6dmygjs ()J
+	public final fun getHandles ()Ljava/util/List;
+	public final fun isKeptOut ()Z
+}
+
+public final class com/ditchoom/buffer/testkit/Outstanding {
+	public final fun describe ()Ljava/lang/String;
+	public final fun getBytes-6dmygjs ()J
+	public final fun getHandleCount ()I
+	public final fun getRuns ()Ljava/util/List;
+	public final fun isEmpty ()Z
+}
+
+public final class com/ditchoom/buffer/testkit/SharedPoolKt {
+	public static final fun sharedPoolChecked (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun sharedPoolOut ()Lcom/ditchoom/buffer/testkit/SharedPoolRuns;
+	public static final fun suspendSharedPoolChecked (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/ditchoom/buffer/testkit/SharedPoolLeak : java/lang/AssertionError {
+	public final fun getGrown ()Ljava/util/List;
+}
+
+public final class com/ditchoom/buffer/testkit/SharedPoolRuns {
+	public final fun getBytes-6dmygjs ()J
+	public final fun getClasses ()Ljava/util/List;
+	public final fun grownSince (Lcom/ditchoom/buffer/testkit/SharedPoolRuns;)Ljava/util/List;
+}
+
+public final class com/ditchoom/buffer/testkit/SizeClassRuns {
+	public final fun getOut ()I
+	public final fun getRunSize-6dmygjs ()J
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/ditchoom/buffer/testkit/Stance {
+}
+
+public final class com/ditchoom/buffer/testkit/Stance$KeptOut : com/ditchoom/buffer/testkit/Stance {
+	public final fun getBecause ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/Stance$Leaked : com/ditchoom/buffer/testkit/Stance {
+	public static final field INSTANCE Lcom/ditchoom/buffer/testkit/Stance$Leaked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/testkit/TrackingBufferFactory : com/ditchoom/buffer/BufferFactory {
+	public fun <init> (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;)V
+	public synthetic fun <init> (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public final fun awaitReturned-VtjQ1oo (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun decorate (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/PlatformBuffer;
+	public final fun free (Lcom/ditchoom/buffer/PlatformBuffer;)Lcom/ditchoom/buffer/testkit/FreeResult;
+	public fun getAllocatesNativeMemory ()Z
+	public final fun misuse ()Ljava/util/List;
+	public final fun outstanding ()Lcom/ditchoom/buffer/testkit/Outstanding;
+	public fun wrap ([BLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
+}
+
+public final class com/ditchoom/buffer/testkit/TrackingBufferFactoryKt {
+	public static final fun tracked (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;)Lcom/ditchoom/buffer/testkit/TrackingBufferFactory;
+	public static synthetic fun tracked$default (Lcom/ditchoom/buffer/BufferFactory;Lcom/ditchoom/buffer/testkit/Capture;ILjava/lang/Object;)Lcom/ditchoom/buffer/testkit/TrackingBufferFactory;
+}
+
+public final class com/ditchoom/buffer/testkit/Use : java/lang/Enum {
+	public static final field Slice Lcom/ditchoom/buffer/testkit/Use;
+	public static final field Unwrap Lcom/ditchoom/buffer/testkit/Use;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/ditchoom/buffer/testkit/Use;
+	public static fun values ()[Lcom/ditchoom/buffer/testkit/Use;
+}
+

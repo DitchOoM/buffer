@@ -588,6 +588,18 @@ internal class IoBufferPool(
     /** Slabs the pool has handed to the hook and not yet freed (waiting for `retired()`). */
     internal fun retiringSlabCount(): Int = table.load().count { it != null && it.state.load() == RETIRING }
 
+    /**
+     * Runs of each size handed out and not given back: every live slab's runs less the idle ones, this pool's size class and
+     * each small and large class. Atomics read once each: exact when nothing takes, gives back or trims meanwhile.
+     */
+    internal fun runsOutBySize(): List<Pair<Int, Int>> {
+        val out = ArrayList<Pair<Int, Int>>(1 + smalls.size + larges.size)
+        out += runSize to (liveRuns.load() - idleRunCount()).coerceAtLeast(0)
+        for (small in smalls) out += small.runSize to (small.liveRuns.load() - small.idleRunCount()).coerceAtLeast(0)
+        for (large in larges) out += large.runSize to (large.liveRuns.load() - large.idleRunCount()).coerceAtLeast(0)
+        return out
+    }
+
     /** Runs idle in the stack right now (a snapshot). */
     internal fun idleRunCount(): Int {
         var sum = 0

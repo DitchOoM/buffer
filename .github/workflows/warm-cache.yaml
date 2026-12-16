@@ -137,13 +137,13 @@ jobs:
           ./gradlew
           macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test watchosSimulatorArm64Test
           :buffer:linkDebugTestIosArm64 :buffer-codec:linkDebugTestIosArm64
-          :buffer-compression:linkDebugTestIosArm64 :buffer-text:linkDebugTestIosArm64 :buffer-pool:linkDebugTestIosArm64
+          :buffer-compression:linkDebugTestIosArm64 :buffer-text:linkDebugTestIosArm64 :buffer-pool:linkDebugTestIosArm64 :buffer-testkit:linkDebugTestIosArm64
           :buffer-codec-test:linkDebugTestIosArm64 :buffer-crypto:linkDebugTestIosArm64
           :buffer:linkDebugTestTvosArm64 :buffer-codec:linkDebugTestTvosArm64
-          :buffer-compression:linkDebugTestTvosArm64 :buffer-text:linkDebugTestTvosArm64 :buffer-pool:linkDebugTestTvosArm64
+          :buffer-compression:linkDebugTestTvosArm64 :buffer-text:linkDebugTestTvosArm64 :buffer-pool:linkDebugTestTvosArm64 :buffer-testkit:linkDebugTestTvosArm64
           :buffer-codec-test:linkDebugTestTvosArm64 :buffer-crypto:linkDebugTestTvosArm64
           :buffer:linkDebugTestWatchosDeviceArm64 :buffer-codec:linkDebugTestWatchosDeviceArm64
-          :buffer-compression:linkDebugTestWatchosDeviceArm64 :buffer-text:linkDebugTestWatchosDeviceArm64 :buffer-pool:linkDebugTestWatchosDeviceArm64
+          :buffer-compression:linkDebugTestWatchosDeviceArm64 :buffer-text:linkDebugTestWatchosDeviceArm64 :buffer-pool:linkDebugTestWatchosDeviceArm64 :buffer-testkit:linkDebugTestWatchosDeviceArm64
           :buffer-codec-test:linkDebugTestWatchosDeviceArm64 :buffer-crypto:linkDebugTestWatchosDeviceArm64
 
   linux:
@@ -229,5 +229,5 @@ jobs:
         run: >-
           ./gradlew :buffer-codec-processor:test jvmTest jsNodeTest wasmJsNodeTest
           ktlintCheck testDebugUnitTest testBenchmarkUnitTest
-          :buffer:linuxX64Test :buffer-compression:linuxX64Test :buffer-text:linuxX64Test :buffer-pool:linuxX64Test
+          :buffer:linuxX64Test :buffer-compression:linuxX64Test :buffer-text:linuxX64Test :buffer-pool:linuxX64Test :buffer-testkit:linuxX64Test
           :buffer-codec:linuxX64Test :buffer-codec-test:linuxX64Test :buffer-crypto:linuxX64Test

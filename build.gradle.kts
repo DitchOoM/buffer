@@ -81,7 +81,7 @@ tasks.register("detektAll") {
 tasks.register("allTests") {
     description = "Run tests for all modules and platforms"
     group = "verification"
-    dependsOn(":buffer:allTests", ":buffer-compression:allTests", ":buffer-text:allTests", ":buffer-pool:allTests", ":buffer-codec:allTests", ":buffer-codec-schema:test", ":buffer-codec-processor:test", ":buffer-codec-gradle-plugin:test", ":buffer-codec-test:allTests")
+    dependsOn(":buffer:allTests", ":buffer-compression:allTests", ":buffer-text:allTests", ":buffer-pool:allTests", ":buffer-testkit:allTests", ":buffer-codec:allTests", ":buffer-codec-schema:test", ":buffer-codec-processor:test", ":buffer-codec-gradle-plugin:test", ":buffer-codec-test:allTests")
 }
 
 // Pre-publish gate: superset of `allTests` that also covers Android-host JVM unit tests
@@ -100,6 +100,7 @@ tasks.register("prePublishCheck") {
         ":buffer-compression:testDebugUnitTest",
         ":buffer-text:testDebugUnitTest",
         ":buffer-pool:testDebugUnitTest",
+        ":buffer-testkit:testDebugUnitTest",
         ":buffer-codec:testDebugUnitTest",
     )
     dependsOn(
@@ -107,6 +108,7 @@ tasks.register("prePublishCheck") {
         ":buffer-compression:jsBrowserTest",
         ":buffer-text:jsBrowserTest",
         ":buffer-pool:jsBrowserTest",
+        ":buffer-testkit:jsBrowserTest",
         ":buffer-codec:jsBrowserTest",
         ":buffer-codec-test:jsBrowserTest",
     )
@@ -137,7 +139,7 @@ subprojects {
 tasks.register("buildAll") {
     description = "Build all modules"
     group = "build"
-    dependsOn(":buffer:build", ":buffer-compression:build", ":buffer-text:build", ":buffer-pool:build", ":buffer-codec:build", ":buffer-codec-schema:build", ":buffer-codec-processor:build", ":buffer-codec-gradle-plugin:build", ":buffer-codec-test:build")
+    dependsOn(":buffer:build", ":buffer-compression:build", ":buffer-text:build", ":buffer-pool:build", ":buffer-testkit:build", ":buffer-codec:build", ":buffer-codec-schema:build", ":buffer-codec-processor:build", ":buffer-codec-gradle-plugin:build", ":buffer-codec-test:build")
 }
 
 // minSdk-aware aggregate for Android instrumented tests on a SPECIFIC emulator API level.

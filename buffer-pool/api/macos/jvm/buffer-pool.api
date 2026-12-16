@@ -85,6 +85,7 @@ public final class com/ditchoom/buffer/pool/ByteSegmentsKt {
 	public static final fun handleOf-XKxGLLw (J)J
 	public static final fun isolateSegmentTable ()V
 	public static final fun openSegmentCount ()I
+	public static final fun openSegmentsDetailOf (I)Ljava/util/List;
 	public static final fun openSegmentsOf (I)Ljava/util/List;
 	public static final fun restoreSharedSegmentTable ()V
 	public static final fun retainedBytesOf-XKxGLLw (J)J
@@ -195,6 +196,13 @@ public final class com/ditchoom/buffer/pool/ChainedWriteBufferKt {
 	public static final fun getHELD_COMPACT_BELOW ()J
 }
 
+public final class com/ditchoom/buffer/pool/OpenSegmentsDetail {
+	public final fun getHandle ()J
+	public final fun getPinnedBytes ()I
+	public final fun getRunCount ()I
+	public final fun getSite ()Lcom/ditchoom/buffer/OpenedHere;
+}
+
 public final class com/ditchoom/buffer/pool/PoolStats {
 	public fun <init> (JJJII)V
 	public final fun component1 ()J
@@ -250,6 +258,11 @@ public final class com/ditchoom/buffer/pool/RunRelease {
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
 }
 
+public final class com/ditchoom/buffer/pool/RunsOut {
+	public final fun getOut ()I
+	public final fun getRunSize ()I
+}
+
 public final class com/ditchoom/buffer/pool/SegmentRunsKt {
 	public static final fun acquireKept (Lcom/ditchoom/buffer/pool/BufferPool;I)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public static final fun byteSegmentsOfChunk (Lcom/ditchoom/buffer/ReadBuffer;)J
@@ -297,6 +310,11 @@ public final class com/ditchoom/buffer/pool/SlabHookKt {
 
 public abstract interface class com/ditchoom/buffer/pool/SlabRetired {
 	public abstract fun retired ()V
+}
+
+public final class com/ditchoom/buffer/pool/TestkitHooksKt {
+	public static final fun holdsPoolReference (Lcom/ditchoom/buffer/ReadBuffer;)Z
+	public static final fun sharedPoolRunsOut ()Ljava/util/List;
 }
 
 public final class com/ditchoom/buffer/pool/ThreadingMode : java/lang/Enum {

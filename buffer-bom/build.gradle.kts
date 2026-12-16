@@ -87,6 +87,7 @@ val multiplatformModules =
     listOf(
         "buffer",
         "buffer-pool",
+        "buffer-testkit",
         "buffer-text",
         "buffer-codec",
         "buffer-compression",

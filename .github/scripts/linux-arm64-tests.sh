@@ -25,6 +25,7 @@ buffer-compression
 buffer-crypto
 buffer-text
 buffer-pool
+buffer-testkit
 buffer-codec-kotlinx-serialization
 buffer-kotlinx-io
 buffer-ktor
