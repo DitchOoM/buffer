@@ -154,8 +154,9 @@ class ByteSegmentsCrossThreadTests {
                         shared.complete(a.share())
                         assertEquals(15, a.sum())
                         a.close()
-                        ownerClosed.complete(Unit)
+                        // Asserted before the signal: after it the other thread may close the last handle (1 is then right).
                         assertEquals(0, releases.load())
+                        ownerClosed.complete(Unit)
                     }
                 val other =
                     async {

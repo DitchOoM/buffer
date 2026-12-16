@@ -42,6 +42,14 @@ internal class SegmentQueue(
     /** Whether the stream's next byte is in a run of a held handle (not in a chunk). */
     fun headIsRun(): Boolean = count != 0 && order.first()
 
+    /** [action] on every handle held, head first. */
+    inline fun forEachHandle(action: (Long) -> Unit) {
+        for (i in 0 until count) action(handleAt(i))
+    }
+
+    /** Whether the last group held is a chunk (or none is held): a chunk appended now stays last. */
+    fun tailIsChunk(): Boolean = count == 0 || !order.last()
+
     /** Bytes left in the head run. */
     fun headRunRemaining(): Int = headRunLen - runOff
 
@@ -176,7 +184,7 @@ internal class SegmentQueue(
         }
     }
 
-    private fun handleAt(i: Int): Long = handles[(first + i) and (handles.size - 1)]
+    @PublishedApi internal fun handleAt(i: Int): Long = handles[(first + i) and (handles.size - 1)]
 
     /** The head group changed: when it is a handle, its cursor starts at its first run. */
     private fun arm() {

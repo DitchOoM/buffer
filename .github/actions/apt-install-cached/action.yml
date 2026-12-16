@@ -1,0 +1,242 @@
+name: "apt-get install, from a cache of .debs and the package index"
+description: >-
+  Installs apt packages from a cache of their .deb files and of the package index that resolves them, and puts a
+  wall-clock budget on any download that still reaches the mirror. A full cache hit touches no mirror. The
+  `apt-get update` is run here, only when the cache cannot serve: call sites must not add their own. Restore-only
+  for every caller except the one that warms the cache (`save`).
+
+inputs:
+  packages:
+    description: "Packages to install, whitespace- or newline-separated."
+    required: true
+  purpose:
+    description: "Why they are installed, shown in the log so a cache miss says what it missed."
+    required: false
+    default: "build toolchain"
+  save:
+    description: "true only in warm-cache.yaml, the single writer of the cache."
+    required: false
+    default: "false"
+  timeout:
+    description: "Budget of the download, as a timeout(1) duration. Past it the step fails and names the mirror."
+    required: false
+    default: "8m"
+  mirror-patience:
+    description: "Budget of the first download, on the runner's default mirror, before failing over to archive.ubuntu.com. Capped at `timeout`."
+    required: false
+    default: "2m"
+
+runs:
+  using: composite
+  steps:
+    # An apt download that crawls is not an error to apt (see apt-safe-update), so an uncached install can use up a
+    # job's whole timeout and end as `cancelled`, which reads as a person stopping the run. Caching the .debs and the
+    # index takes the mirror off the critical path; the budgets below are for a cold cache on a slow mirror, and
+    # make that fail fast and say why.
+    - name: Keep downloaded .debs
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Some runner images clean /var/cache/apt/archives after every install; without the .debs there is nothing to cache.
+        echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' \
+          | sudo tee /etc/apt/apt.conf.d/99keep-downloaded-packages >/dev/null
+
+    - name: Compute apt cache key
+      id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        manifest=".github/apt-packages.txt"
+        # An entry is one Ubuntu release on one architecture: its .debs and the index they were resolved against.
+        # The runner image is not in the key (images roll out over days and an image-keyed entry misses on every
+        # lane meanwhile); the release is (a 24.04 .deb is no use on 26.04). The date makes each warm a new entry,
+        # and readers take the newest by prefix.
+        arch="$(dpkg --print-architecture)"
+        release="$(. /etc/os-release && echo "${VERSION_CODENAME:?no VERSION_CODENAME in /etc/os-release}")"
+        prefix="apt-debs-v1-${arch}-${release}-$(sha256sum "$manifest" | cut -c1-16)."
+        echo "value=${prefix}$(date -u +%Y%m%d)" >>"$GITHUB_OUTPUT"
+        echo "prefix=${prefix}" >>"$GITHUB_OUTPUT"
+        echo "staging=${RUNNER_TEMP}/apt-deb-cache" >>"$GITHUB_OUTPUT"
+
+    # One writer, so no two jobs define what a key means; and a run on a closed pull request's ref cannot write a
+    # cache at all, so a restore-only caller has nothing to be denied.
+    - name: Restore apt cache
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.key.outputs.staging }}
+        key: ${{ steps.key.outputs.value }}
+        # The writer restores only its own key: what it stages is the next cache, and an older entry's .debs
+        # restored into it would be carried forward for ever.
+        restore-keys: ${{ inputs.save != 'true' && steps.key.outputs.prefix || '' }}
+
+    - name: Seed apt's archive and package index from the cache
+      id: seed
+      shell: bash
+      run: |
+        set -euo pipefail
+        staging="${{ steps.key.outputs.staging }}"
+        matched="${{ steps.restore.outputs.cache-matched-key }}"
+        debs="false"
+        lists="false"
+        if [ -n "$matched" ] && compgen -G "$staging/*.deb" >/dev/null; then
+          echo "apt .deb cache hit from '${matched}': $(find "$staging" -maxdepth 1 -name '*.deb' | wc -l | tr -d ' ') packages"
+          sudo cp "$staging"/*.deb /var/cache/apt/archives/
+          debs="true"
+        else
+          echo "::warning::apt .deb cache miss for '${{ inputs.purpose }}': downloading from the mirror. Expected an entry under ${{ steps.key.outputs.prefix }}*"
+        fi
+        if [ "${{ inputs.save }}" = "true" ]; then
+          # The writer resolves against a fresh index: seeding it with the cached one would freeze the cache's freshness.
+          lists="true"
+        elif [ -n "$matched" ] && [ -d "$staging/lists" ] && compgen -G "$staging/lists/*" >/dev/null; then
+          echo "apt package-index cache hit: no 'apt-get update' needed"
+          # Not --delete: the destination is the live /var/lib/apt/lists, which apt keeps files in that were never cached.
+          sudo rsync -a "$staging/lists/" /var/lib/apt/lists/
+          lists="true"
+        else
+          echo "::notice::apt package-index cache miss for '${{ inputs.purpose }}': a fresh index is fetched next."
+        fi
+        echo "debs=${debs}" >>"$GITHUB_OUTPUT"
+        echo "lists=${lists}" >>"$GITHUB_OUTPUT"
+
+    # A cached index may be a day old and the archive rotates versions, so any path that reaches the mirror starts
+    # from a fresh index; a full hit does not run this at all.
+    - name: apt-get update (only when the cache cannot fully serve)
+      if: inputs.save == 'true' || steps.seed.outputs.debs != 'true' || steps.seed.outputs.lists != 'true'
+      uses: ./.github/actions/apt-safe-update
+
+    # The writer downloads the whole manifest, not only its own packages, so the one entry serves every job.
+    - name: Download the whole manifest (writer only)
+      if: inputs.save == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        mapfile -t pkgs < <(grep -vE '^[[:space:]]*(#|$)' .github/apt-packages.txt)
+        if [ "${#pkgs[@]}" -eq 0 ]; then
+          echo "::error::.github/apt-packages.txt lists no packages: refusing to warm an empty cache."
+          exit 1
+        fi
+        sudo apt-get install -y --download-only -o DPkg::Lock::Timeout=120 \
+          -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 \
+          "${pkgs[@]}"
+
+    - name: Warn about packages missing from the manifest
+      shell: bash
+      run: |
+        set -euo pipefail
+        for p in ${{ inputs.packages }}; do
+          if ! grep -qxF "$p" .github/apt-packages.txt; then
+            echo "::warning::'$p' is not in .github/apt-packages.txt, so the cache does not cover it."
+          fi
+        done
+
+    # Both halves hit: apt has what it needs on disk and is told not to reach for the mirror. A failure here (a
+    # dependency the manifest's download did not include) falls through to the budgeted path instead of failing the job.
+    - name: Install (full cache hit)
+      id: fast-install
+      if: steps.seed.outputs.debs == 'true' && steps.seed.outputs.lists == 'true'
+      continue-on-error: true
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get install --no-download -y -o DPkg::Lock::Timeout=120 ${{ inputs.packages }}
+
+    # The cached index is what is on disk after a hit, so the fallback below needs a fresh one.
+    - name: Refresh the package index (the full-hit install failed)
+      if: steps.fast-install.outcome == 'failure'
+      uses: ./.github/actions/apt-safe-update
+
+    - name: Install
+      if: steps.fast-install.outcome != 'success'
+      shell: bash
+      run: |
+        set -uo pipefail
+        if [ "${{ steps.fast-install.outcome }}" = "failure" ]; then
+          echo "::warning::the --no-download install failed despite a full cache hit for '${{ inputs.purpose }}': a dependency is missing from .github/apt-packages.txt, or the image's packages are newer than the cached index. Falling back to a budgeted install."
+        fi
+
+        secs() { case "$1" in *h) echo $(( ${1%h} * 3600 )) ;; *m) echo $(( ${1%m} * 60 )) ;; *s) echo "${1%s}" ;; *) echo "$1" ;; esac; }
+        first_budget="${{ inputs.mirror-patience }}"
+        if [ "$(secs "$first_budget")" -gt "$(secs "${{ inputs.timeout }}")" ]; then first_budget="${{ inputs.timeout }}"; fi
+
+        # Only the download touches the mirror, so only it is budgeted: stopping apt-get part-way through the
+        # install leaves dpkg running, holding its lock. A download cut short leaves nothing to repair, and the
+        # next attempt resumes the partial files. `timeout` does not stop apt's children, so wait for them.
+        wait_for_apt_to_exit() {
+          local waited=0
+          while pgrep -x 'dpkg|apt-get|apt|http|https' >/dev/null; do
+            if [ "$waited" -ge "$(secs "${{ inputs.timeout }}")" ]; then
+              echo "::error::apt/dpkg processes still running ${waited}s after apt-get was stopped:"
+              ps -o pid,etime,args -C dpkg,apt-get,apt,http,https || true
+              exit 1
+            fi
+            sleep 1
+            waited=$((waited + 1))
+          done
+        }
+
+        download() {
+          set +e
+          timeout --foreground "$1" \
+            sudo apt-get install -y --download-only \
+              -o DPkg::Lock::Timeout=120 -o Acquire::Retries=3 \
+              -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 \
+              ${{ inputs.packages }}
+          rc=$?
+          set -e
+          if [ "$rc" -eq 124 ]; then wait_for_apt_to_exit; fi
+        }
+
+        download "$first_budget"
+
+        # Over budget: fail over to the canonical archive and retry once. The .debs already fetched are kept.
+        if [ "$rc" -eq 124 ]; then
+          echo "::warning::apt-get download stalled past $first_budget for '${{ inputs.purpose }}': failing over to archive.ubuntu.com and retrying once."
+          if [ -e /etc/apt/apt-mirrors.txt ]; then
+            printf 'https://archive.ubuntu.com/ubuntu/\tpriority:1\n' | sudo tee /etc/apt/apt-mirrors.txt
+          fi
+          for f in /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+            if [ -e "$f" ]; then
+              sudo sed -i 's|azure\.archive\.ubuntu\.com|archive.ubuntu.com|g' "$f"
+            fi
+          done
+          sudo apt-get update -o Acquire::Retries=3 || true
+          download "${{ inputs.timeout }}"
+        fi
+
+        if [ "$rc" -eq 124 ]; then
+          echo "::error::apt-get download exceeded its ${{ inputs.timeout }} budget for '${{ inputs.purpose }}' on the runner's mirror and on archive.ubuntu.com."
+          echo "That is an Ubuntu-mirror event, not this change; a re-run is the workaround. The step fails here instead of using up the job's timeout and ending as cancelled."
+          exit 1
+        fi
+        if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+
+        # Everything is local now. Not under `timeout`: stopping dpkg part-way leaves the system broken.
+        sudo apt-get install -y --no-download -o DPkg::Lock::Timeout=120 ${{ inputs.packages }}
+
+    - name: Stage the package index and the .debs for the cache (writer only)
+      if: inputs.save == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        staging="${{ steps.key.outputs.staging }}"
+        mkdir -p "$staging/lists"
+        # partial/ is apt's scratch for a download in progress and lock belongs to this run's apt processes: neither is reusable.
+        sudo rsync -a --delete --exclude 'partial/' --exclude 'lock' /var/lib/apt/lists/ "$staging/lists/"
+        sudo cp /var/cache/apt/archives/*.deb "$staging"/ 2>/dev/null || true
+        sudo chown -R "$(id -u):$(id -g)" "$staging"
+        debs=$(find "$staging" -maxdepth 1 -name '*.deb' | wc -l | tr -d ' ')
+        lists=$(find "$staging/lists" -maxdepth 1 -type f | wc -l | tr -d ' ')
+        echo "::notice::staged ${debs} .debs and ${lists} index files for the cache"
+        if [ "$debs" -eq 0 ] || [ "$lists" -eq 0 ]; then
+          echo "::error::nothing to cache: an entry with no .debs or no index would hit and still download everything."
+          exit 1
+        fi
+
+    - name: Save apt cache (writer only)
+      if: inputs.save == 'true' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.key.outputs.staging }}
+        key: ${{ steps.key.outputs.value }}

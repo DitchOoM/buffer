@@ -50,6 +50,7 @@ class StrictSegmentsTests {
         val closeFailure: Throwable?,
         val releasesSeenByTheRead: Int,
         val sum: Int,
+        val segments: ByteSegments,
     )
 
     /** The reader holds run 0 of a value, the closer closes it on another thread, then the reader reads the run. */
@@ -73,7 +74,7 @@ class StrictSegmentsTests {
                 seen = releases.load()
                 while (run.hasRemaining()) sum += run.readByte()
             }
-            Race(closer.await(), seen, sum)
+            Race(closer.await(), seen, sum, segments)
         }
     }
 
@@ -98,6 +99,10 @@ class StrictSegmentsTests {
             assertEquals(0, race.releasesSeenByTheRead, "the read's memory is still the value's")
             assertEquals(0, releases.load(), "a refused close gives nothing back")
             assertEquals(listOf(race.closeFailure), StrictBorrows.takeFailures())
+            // A refused close keeps the value's slot out of the table for good, which a debugging mode may; the test gives it
+            // back so the table is as it found it, and a count taken by a later test starts from zero.
+            SegmentTable.reclaimRefused(handleOf(race.segments))
+            assertEquals(1, releases.load())
         }
 
     @Test

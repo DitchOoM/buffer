@@ -27,6 +27,9 @@ class RetainedMemoryTest {
     private class Payload(
         private val size: Int,
     ) : Codec<Unit> {
+        // One bulk write per message: a byte at a time is 100 ns a byte in the unoptimised Kotlin/Native test binary.
+        private val bytes = ByteArray(size) { (it % 127).toByte() }
+
         override val wireSize: WireSize = WireSize.exact(size.bytes)
 
         override fun wireSize(
@@ -39,7 +42,7 @@ class RetainedMemoryTest {
             value: Unit,
             context: EncodeContext,
         ) {
-            for (i in 0 until size) buffer.writeByte((i % 127).toByte())
+            buffer.writeBytes(bytes, 0, size)
         }
 
         override fun decode(
@@ -76,7 +79,9 @@ class RetainedMemoryTest {
 
     @Test
     fun aQueueOfHeldSmallMessagesCostsAtMostFourTimesItsPayload() {
-        val messages = 10_000
+        // The bound is a ratio per message, so 1,000 messages hold it as well as 10,000 did: a run kept per message is
+        // 64 KiB against 4 x 64 B of payload. An encode is ~100 us per message in the unoptimised Kotlin/Native test binary.
+        val messages = 1_000
         val threshold = HELD_COMPACT_BELOW.inWholeBytes.toInt()
         for (size in intArrayOf(64, 512, 4096)) {
             if (size > threshold) continue
@@ -116,8 +121,9 @@ class RetainedMemoryTest {
             ) {
                 val chain = ChainedWriteBuffer(pool, compactBelow = below)
                 val queue = ArrayList<ByteSegments>()
+                val bytes = ByteArray(size) { (it % 127).toByte() }
                 repeat(200) {
-                    repeat(size) { i -> chain.writeByte((i % 127).toByte()) }
+                    chain.writeBytes(bytes, 0, size)
                     queue += byteSegmentsOf(chain.sealHandle())
                 }
                 perMessage[name] = queue.sumOf { it.retainedBytesOf() } / queue.size

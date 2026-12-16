@@ -56,7 +56,13 @@ jobs:
             # jvmFfmTest reruns the JVM suite against the JDK 21+ classes of the multi-release jar
             # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
             # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
-            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-pool:jvmFfmTest :buffer-codec:jvmJava8Test :buffer-pool:lincheckTest :buffer-codec:lincheckTest"
+            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-pool:jvmFfmTest :buffer-codec:jvmJava8Test :buffer-codec:lincheckTest"
+          # :buffer-pool's model checking is 13 of the 14 minutes of work the jvm entry used to hold, one test class
+          # after another in one JVM (a Lincheck run is single-threaded), so it is its own entry and its classes run in
+          # forks side by side. The same classes, with the same bounds: nothing here is lowered. Each test is named in
+          # the log as it starts (testLogging), so a quiet stretch says which class it is in.
+          - name: jvm-lincheck-pool
+            tasks: ":buffer-pool:lincheckTest"
           # The allocation gates again with C1 only (no C2, so no escape analysis). An
           # allocation that C2 happens to scalar-replace passes under jvmTest and still costs
           # a consumer on Android, an interpreter, or a C1-tiered JVM; this leg makes it fail.
@@ -222,11 +228,10 @@ jobs:
       # com.ditchoom.boringssl.provision bundle, so no BoringSSL toolchain is needed either.
       - name: Install ARM64 cross-compiler (for buffer simdutf arm64)
         timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          # Acquire::Retries so a transient mirror failure retries instead of failing the job.
-          sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+        uses: ./.github/actions/apt-install-cached
+        with:
+          packages: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          purpose: arm64 cross-compiler
 
       # See the same step in `test`.
       - name: Resolve version
@@ -337,10 +342,10 @@ jobs:
       # an arm64 binary (no qemu / no runtime libs needed here). Same reasoning as the
       # equivalent step in osv-scanner.yaml.
       - name: Install ARM64 cross-compiler (for buffer simdutf arm64)
-        run: |
-          set -euo pipefail
-          sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+        uses: ./.github/actions/apt-install-cached
+        with:
+          packages: gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          purpose: arm64 cross-compiler
 
       # This job is the single SAVER for both Linux caches (see the legs' restore-only
       # note above), so it uses the full restore+save action rather than cache/restore.

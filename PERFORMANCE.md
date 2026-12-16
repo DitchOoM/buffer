@@ -946,3 +946,64 @@ macosArm64 (Kotlin/Native debug test binary, in-process timing, Mac Studio, 5 in
 The macOS native write ran the check as a per-character Kotlin loop (a debug binary makes that loop slow, so the old ratios overstate a release build); Foundation's own refusal replaces it. JS, wasm and Linux are
 covered by the conformance tests (`StrictWriteOnePassTests`, `Utf8TextMatrixTests`), not measured here. `utf8Size()` / `Utf8.Strict.size` stay one scan that returns the size and the first index together
 (`sizeStrict` equals `sizeLenient`); a codec that sizes then writes now pays that scan plus the one fused write, where it used to pay the scan twice.
+
+## `StreamProcessor`: a piece is copied when it wastes memory (alpha06)
+
+A piece that arrives while the processor holds something is kept as it is when it pins at most 4 x its own bytes, counting 64 bytes for the object that holds it, and is copied into a tail block (the io pool's 256 B to 16 KiB classes) and released otherwise. The first piece after the stream ran dry is always kept. What a piece pins is its buffer's capacity (a buffer that does not report one counts as 64 KiB; a plain slice reports only its own length, so it is judged by that). For segments it is each link's capacity divided by the handles holding the link, so slices of one run that are all held share what the run pins; a lone slice of a 64 KiB run is copied. Held capacity is at most 16 x held bytes + the first piece + two 16 KiB blocks, for every piece size and pool (tested at 1 to 9000 bytes, exact and in 64 KiB runs, and with 1-byte pieces alternating with 21 to 5000-byte ones). A peer sending one byte a piece held 67.8 MB for 1034 bytes before (1034 x 64 KiB); now about 67 KB.
+
+Holding is faster than copying at every size measured (16 B: 18.6 ns against 30 ns a piece), so the floor is memory, not time: a piece below about 22 bytes costs an object (~64 B) for fewer bytes than that.
+
+Rig: Mac Studio, 5 interleaved rounds with the order alternating, old = `integrate/7.0` @ 93846980, head = the first version of this change (every piece of at most 4096 bytes copied, 9025b66b), new = this rule. `source:message:piece` is one framed message appended in pieces and read whole (`StreamSmallPiecesBenchmark`, io pool): `exact` pieces are buffers of exactly their bytes, `pooled` pieces are 64 KiB io-pool runs taken and filled per message as a socket's reads are. JVM: JMH `-f 1 -wi 3 -i 5 -prof gc`, ns/op median (min-max) of the 5 per-round medians. macOS native: release `test.kexe`, ns/op median of 5 x 200 ms per round, median (min-max) of the 5 rounds.
+
+JVM:
+
+| source:message:piece | old | branch head | new | new/old | B/op old / head / new |
+|---|---|---|---|---|---|
+| `exact:64:64` | 8.6 (8.6-8.7) | 8.6 (8.5-8.7) | 8.6 (8.4-8.8) | 0.99 | 0 / 0 / 0 |
+| `exact:1024:1024` | 14.8 (12.7-15.2) | 13.1 (9.4-13.9) | 9.3 (8.9-9.6) | 0.63 | 16 / 16 / 16 |
+| `exact:65536:65536` | 15.0 (12.0-15.5) | 9.9 (8.8-11.8) | 9.1 (8.9-9.9) | 0.61 | 16 / 16 / 16 |
+| `exact:131072:65536` | 1743.4 (1731.7-2901.6) | 1753.3 (1703.2-2116.9) | 1737.3 (1706.4-1746.9) | 1.00 | 16 / 16 / 16 |
+| `exact:4096:1` | 63921.7 (61287.6-65019.3) | 108212.9 (67104.5-111283.7) | 113304.9 (110859.5-117012.5) | 1.77 | 16 / 113 / 145 |
+| `exact:4096:16` | 4885.6 (4725.0-4915.0) | 7542.8 (7370.8-7571.7) | 7847.4 (7794.4-7940.7) | 1.61 | 16 / 112 / 144 |
+| `exact:4096:32` | 2410.7 (2340.6-2419.5) | 3939.5 (3829.2-4189.0) | 2397.6 (2356.6-2417.9) | 0.99 | 16 / 112 / 16 |
+| `exact:4096:64` | 1235.3 (1220.5-1250.4) | 2089.6 (2073.4-2169.6) | 1250.0 (1229.0-1293.9) | 1.01 | 16 / 112 / 16 |
+| `exact:4096:512` | 211.5 (209.6-214.0) | 416.8 (401.3-422.1) | 212.8 (204.2-214.5) | 1.01 | 16 / 80 / 16 |
+| `exact:4096:1200` | 131.7 (130.0-137.6) | 240.6 (232.7-251.3) | 131.3 (128.8-132.8) | 1.00 | 16 / 48 / 16 |
+| `exact:4096:1400` | 110.4 (109.7-112.8) | 218.4 (216.3-237.1) | 110.5 (106.9-112.0) | 1.00 | 16 / 48 / 16 |
+| `exact:4096:4096` | 13.8 (12.8-14.9) | 12.1 (9.1-14.6) | 9.2 (8.8-10.5) | 0.66 | 16 / 16 / 16 |
+| `exact:8192:4096` | 159.9 (158.2-165.7) | 278.0 (258.1-284.8) | 160.7 (157.3-525.2) | 1.00 | 16 / 48 / 16 |
+| `pooled:64:64` | 33.8 (33.3-35.2) | 35.5 (35.0-40.8) | 34.5 (33.4-36.1) | 1.02 | 32 / 32 / 32 |
+| `pooled:4096:1` | 13114088.7 (6706835.5-16183572.8) | 204910.9 (203170.8-213584.7) | 220472.2 (209696.0-231700.1) | 0.02 | 2110698 / 131185 / 131218 |
+| `pooled:4096:16` | 12702.1 (12588.4-15167.7) | 13316.1 (13113.9-14025.6) | 13638.7 (13218.3-13921.9) | 1.07 | 8208 / 8304 / 8336 |
+| `pooled:4096:512` | 484.9 (467.9-509.0) | 659.3 (651.8-708.5) | 669.6 (664.1-675.2) | 1.38 | 272 / 336 / 368 |
+| `pooled:4096:1200` | 273.8 (266.1-280.8) | 378.7 (372.4-393.4) | 380.8 (366.5-388.1) | 1.39 | 144 / 176 / 176 |
+| `pooled:4096:1400` | 227.0 (225.5-235.9) | 325.2 (316.6-335.3) | 322.5 (315.2-326.1) | 1.42 | 112 / 144 / 144 |
+| `pooled:4096:4096` | 86.1 (78.4-108.0) | 97.8 (87.9-115.8) | 80.6 (78.4-92.7) | 0.94 | 48 / 48 / 48 |
+
+macOS native (release):
+
+| source:message:piece | old | branch head | new | new/old |
+|---|---|---|---|---|
+| `exact:64:64` | 84.5 (84.1-89.6) | 86.1 (81.3-88.0) | 83.7 (82.8-90.2) | 0.99 |
+| `exact:1024:1024` | 89.5 (88.6-106.2) | 90.1 (85.6-91.1) | 87.7 (86.9-90.9) | 0.98 |
+| `exact:65536:65536` | 89.8 (88.7-105.7) | 87.6 (86.2-91.2) | 88.4 (87.4-93.7) | 0.98 |
+| `exact:131072:65536` | 1611.0 (1596.5-1679.3) | 1638.1 (1619.5-1685.2) | 1620.1 (1605.6-1629.8) | 1.01 |
+| `exact:4096:1` | 212011.9 (208845.7-227476.7) | 333452.8 (331139.4-338205.9) | 338862.4 (337887.7-339830.2) | 1.60 |
+| `exact:4096:16` | 13333.2 (13164.7-13487.0) | 21554.0 (21320.7-23716.6) | 21917.5 (21861.8-22007.5) | 1.64 |
+| `exact:4096:32` | 6740.4 (6685.7-6803.5) | 11157.0 (11081.9-11339.6) | 6548.0 (6510.4-6694.7) | 0.97 |
+| `exact:4096:64` | 3466.9 (3436.7-3490.4) | 5849.4 (5760.3-5965.2) | 3349.6 (3340.2-3525.9) | 0.97 |
+| `exact:4096:512` | 557.0 (553.7-565.3) | 1098.2 (1074.2-1141.2) | 545.3 (543.9-580.6) | 0.98 |
+| `exact:4096:1200` | 342.0 (338.7-364.3) | 593.4 (585.2-632.9) | 335.6 (333.7-347.1) | 0.98 |
+| `exact:4096:1400` | 286.9 (283.7-305.8) | 508.9 (506.3-607.7) | 282.6 (279.1-291.2) | 0.98 |
+| `exact:4096:4096` | 90.7 (88.8-95.1) | 88.3 (87.3-90.7) | 88.3 (86.9-93.9) | 0.97 |
+| `exact:8192:4096` | 331.5 (311.8-382.6) | 516.8 (511.0-562.6) | 313.2 (302.6-498.6) | 0.94 |
+| `pooled:64:64` | 213.1 (209.6-233.4) | 208.2 (207.8-210.3) | 212.8 (210.2-223.5) | 1.00 |
+| `pooled:4096:1` | 3009333.3 (2875059.5-5682931.7) | 881155.3 (878576.2-888989.6) | 900023.9 (880153.9-915421.8) | 0.30 |
+| `pooled:4096:16` | 49391.5 (48608.3-54115.9) | 55904.6 (55451.7-56109.6) | 56906.3 (55853.4-58247.2) | 1.15 |
+| `pooled:4096:512` | 1913.4 (1884.2-1962.2) | 2251.1 (2241.2-2281.1) | 2439.0 (2396.0-2506.0) | 1.27 |
+| `pooled:4096:1200` | 1036.7 (1028.5-1082.6) | 1219.6 (1214.5-1238.4) | 1240.6 (1210.1-1247.2) | 1.20 |
+| `pooled:4096:1400` | 798.5 (777.7-842.8) | 994.6 (990.9-1130.1) | 1017.6 (992.7-1018.2) | 1.27 |
+| `pooled:4096:4096` | 312.6 (295.8-351.4) | 298.6 (290.6-317.4) | 293.8 (263.1-328.8) | 0.94 |
+
+The whole-message rows and the exact-capacity 32 to 4096-byte rows (512, 1200, 1400, 4096) are within the spread of old on both platforms (the head version doubled the 512 to 1400-byte rows). What is slower, and why: a piece that wastes memory is copied, so 1 and 16-byte pieces cost 1.6x (about 12 ns a piece plus about 100 ns a block), and pooled pieces of 512 to 1400 bytes, each pinning a 64 KiB run, cost 1.2x to 1.4x (one copy of at most 1400 bytes), which is what keeps a held stream of them at about 2x its bytes instead of 64 KiB a piece. The pooled 1-byte row is far faster than old because old holds a 64 KiB run per byte and exhausts the pool (4096 runs a message).
+Rejected: copying every small append (the head version: doubled every 512 to 1400-byte row for no memory gain); a separate size floor (holding is faster than copying at every size, so the object's cost belongs in the pinned total); keeping a consumed block as a spare (a slice handed out of it may still read it); a plain buffer for a tail block on a pool whose acquire is oversized (a slice of it dies with the block on wasm).
