@@ -12,7 +12,18 @@ class PlainWrapperTextTest {
     ) : WriteBuffer by inner
 
     private val texts =
-        listOf("", "a", "sensors/room-12", "Größe café", "传感器/温度", "😀🎉", "a\uD800b", "x\uDBFF", "\uDC00\uD800", "a é 世 😀")
+        listOf(
+            "",
+            "a",
+            "sensors/room-12",
+            "Größe café",
+            "传感器/温度",
+            "😀🎉",
+            charArrayOf('a', Char(0xD800), 'b').concatToString(),
+            charArrayOf('x', Char(0xDBFF)).concatToString(),
+            charArrayOf(Char(0xDC00), Char(0xD800)).concatToString(),
+            "a é 世 😀",
+        )
 
     @Test
     fun theBytesAreTheOnesABufferWrites() {
