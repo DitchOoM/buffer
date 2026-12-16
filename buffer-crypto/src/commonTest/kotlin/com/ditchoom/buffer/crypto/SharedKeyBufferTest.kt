@@ -39,7 +39,7 @@ class SharedKeyBufferTest {
 
     private fun hooked(hooks: CopyHooks): HookedBuffer =
         BufferFactory.Default.allocate(bytes.size.bytes).let {
-            it.writeBytes(bytes)
+            it.writeBytes(bytes, 0, bytes.size)
             it.resetForRead()
             HookedBuffer(it, hooks)
         }

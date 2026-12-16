@@ -27,7 +27,7 @@ class InMemoryKeyStorageRaceTest {
 
     private fun key(): ReadBuffer =
         BufferFactory.Default.allocate(keyBytes.size.bytes).also {
-            it.writeBytes(keyBytes)
+            it.writeBytes(keyBytes, 0, keyBytes.size)
             it.resetForRead()
         }
 

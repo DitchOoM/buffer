@@ -37,9 +37,6 @@ class HookedBuffer(
     val inner: PlatformBuffer,
     private val hooks: CopyHooks,
 ) : PlatformBuffer by inner {
-    // Stay opaque: the interop bridges unwrap a delegating buffer to its inner one, which would skip the hooks.
-    override fun unwrap(): PlatformBuffer = this
-
     override fun remaining(): Int {
         val remaining = inner.remaining()
         hooks.afterRemaining(this)
@@ -73,6 +70,8 @@ class HookedFactory(
     private val hooks: CopyHooks,
 ) : BufferFactory {
     val allocated = mutableListOf<HookedBuffer>()
+
+    override val allocatesNativeMemory: Boolean get() = BufferFactory.Default.allocatesNativeMemory
 
     override fun allocate(
         size: ByteCount,

@@ -30,7 +30,7 @@ class InMemoryKeyStorageLincheckTest {
     ) {
         val source =
             BufferFactory.Default.allocate(SIZE.bytes).also {
-                it.writeBytes(value(value))
+                it.writeBytes(value(value), 0, SIZE)
                 it.resetForRead()
             }
         runNow { storage.put("k$alias", source) }

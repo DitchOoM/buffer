@@ -2,8 +2,8 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.bytes
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -35,7 +35,7 @@ class SharedKeyBufferJvmTest {
 
     private fun hooked(hooks: CopyHooks): HookedBuffer =
         BufferFactory.Default.allocate(bytes.size.bytes).let {
-            it.writeBytes(bytes)
+            it.writeBytes(bytes, 0, bytes.size)
             it.resetForRead()
             HookedBuffer(it, hooks)
         }

@@ -25,7 +25,7 @@ class InMemoryKeyStorageReentrancyTest {
 
     private fun key(): ReadBuffer =
         BufferFactory.Default.allocate(KEY_SIZE.bytes).also {
-            it.writeBytes(keyBytes)
+            it.writeBytes(keyBytes, 0, keyBytes.size)
             it.resetForRead()
         }
 
