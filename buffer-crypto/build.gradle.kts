@@ -426,6 +426,11 @@ kotlin {
         }
         jvmTest {
             dependsOn(jvmCommonTest)
+            dependencies {
+                // Model checks the concurrent key storage (InMemoryKeyStorageLincheckTest). This module
+                // has no coverage agent, which is why the model runs in jvmTest and not a separate task.
+                implementation(libs.lincheck)
+            }
         }
 
         // Shared source set for JS and wasmJs: pure-Kotlin SHA-256/HMAC (WebCrypto's

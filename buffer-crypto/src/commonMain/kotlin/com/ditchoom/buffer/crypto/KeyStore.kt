@@ -4,6 +4,10 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * A persistent, alias-addressable key store. Where [KeyProvider.generateSigning] et al. mint
@@ -33,6 +37,10 @@ interface KeyStore :
      * [scheme], re-attaches to it; if it holds a key of a different kind or scheme, throws
      * [KeyStoreException.AliasMismatch]; otherwise generates a fresh signing key, persists it under
      * [alias], and returns it.
+     *
+     * The check and the generate are one step per store instance: concurrent callers of one new alias on
+     * the same [KeyStore] all get the one key that was persisted (two instances over one medium, or two
+     * processes, are not coordinated).
      */
     suspend fun getOrGenerateSigning(
         alias: String,
@@ -132,22 +140,44 @@ interface KeyStorage {
  * An in-process [KeyStorage] backed by a map — not durable across process restarts. The default
  * medium on platforms whose durable software store is not yet wired, and a convenient medium for
  * tests. Stored bytes are copied on [put] so the caller may reuse their buffer.
+ *
+ * Safe to share between threads and coroutines. The entries are an immutable map in an atomic
+ * reference, replaced by compare-and-set, so [put], [delete], [get] and [aliases] never see a
+ * half-updated map and no update is lost. A stored buffer is never written after [put]: every [get]
+ * reads it by index and never moves its position, so concurrent reads of one alias cannot disturb each
+ * other. Neither [put] replacing an entry nor [delete] wipes or frees the old buffer (it is left to
+ * the garbage collector), which is also what makes it safe for a [get] still reading it.
  */
-class InMemoryKeyStorage : KeyStorage {
-    private val entries = mutableMapOf<String, ReadBuffer>()
+@OptIn(ExperimentalAtomicApi::class)
+class InMemoryKeyStorage internal constructor(
+    private val factory: BufferFactory,
+) : KeyStorage {
+    constructor() : this(BufferFactory.Default)
+
+    private val entries = AtomicReference<Map<String, ReadBuffer>>(emptyMap())
 
     override suspend fun put(
         alias: String,
         pkcs8: ReadBuffer,
     ) {
-        entries[alias] = copyBuffer(pkcs8, BufferFactory.Default)
+        val copy = copyBuffer(pkcs8, factory)
+        while (true) {
+            val before = entries.load()
+            if (entries.compareAndSet(before, before + (alias to copy))) return
+        }
     }
 
-    override suspend fun get(alias: String): ReadBuffer? = entries[alias]?.let { copyBuffer(it, BufferFactory.Default) }
+    override suspend fun get(alias: String): ReadBuffer? = entries.load()[alias]?.let { copyBuffer(it, factory) }
 
-    override suspend fun delete(alias: String): Boolean = entries.remove(alias) != null
+    override suspend fun delete(alias: String): Boolean {
+        while (true) {
+            val before = entries.load()
+            if (alias !in before) return false
+            if (entries.compareAndSet(before, before - alias)) return true
+        }
+    }
 
-    override suspend fun aliases(): Set<String> = entries.keys.toSet()
+    override suspend fun aliases(): Set<String> = entries.load().keys.toSet()
 }
 
 /**
@@ -284,12 +314,9 @@ private fun encodeBlob(
     return out
 }
 
-/** Appends [src]'s remaining bytes without advancing [src]'s position (it may be a live key buffer). */
+/** Appends [src]'s remaining bytes without touching [src] (it may be a live key buffer shared by threads). */
 private fun PlatformBuffer.writePreservingPosition(src: ReadBuffer) {
-    if (src.remaining() == 0) return
-    val mark = src.position()
-    write(src)
-    src.position(mark)
+    copyInto(src, this)
 }
 
 private const val BLOB_HEADER_BYTES = 3 + 2 + 2 // version+kind+tag + two u16 length prefixes
@@ -308,6 +335,12 @@ private fun decodeBlob(blob: ReadBuffer): DecodedBlob {
 internal class SoftwareKeyStore(
     private val storage: KeyStorage,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     // --- KeyProvider (ephemeral) — delegate to the shared software floor; custody is ExportableSoftware.
     override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody = KeyCustody.ExportableSoftware
 
@@ -328,6 +361,12 @@ internal class SoftwareKeyStore(
     // --- Persistent alias lifecycle -------------------------------------------------
 
     override suspend fun getOrGenerateSigning(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    private suspend fun getOrGenerateSigningLocked(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
@@ -353,6 +392,11 @@ internal class SoftwareKeyStore(
     }
 
     override suspend fun getOrGenerateAesGcm(
+        alias: String,
+        spec: ProtectedKeySpec,
+    ): AesGcmKey = aliasLock.withLock { getOrGenerateAesGcmLocked(alias, spec) }
+
+    private suspend fun getOrGenerateAesGcmLocked(
         alias: String,
         spec: ProtectedKeySpec,
     ): AesGcmKey {
@@ -386,6 +430,12 @@ internal class SoftwareKeyStore(
     }
 
     override suspend fun getOrGenerateKeyAgreement(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
@@ -460,7 +510,9 @@ internal class SoftwareKeyStore(
 
     override suspend fun aliases(): Set<String> = storage.aliases()
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return storage.delete(alias)
     }
