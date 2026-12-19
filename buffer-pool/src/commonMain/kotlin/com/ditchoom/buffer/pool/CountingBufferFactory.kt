@@ -1,4 +1,4 @@
-package com.ditchoom.buffer
+package com.ditchoom.buffer.pool
 
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi

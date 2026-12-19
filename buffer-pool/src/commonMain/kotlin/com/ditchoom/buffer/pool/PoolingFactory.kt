@@ -1,4 +1,4 @@
-package com.ditchoom.buffer
+package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.pool.BufferPool
 
