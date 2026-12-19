@@ -6,12 +6,12 @@ import com.ditchoom.buffer.MalformedTextException
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.counting
+import com.ditchoom.buffer.pool.counting
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.utf8Size
-import com.ditchoom.buffer.withPooling
+import com.ditchoom.buffer.pool.withPooling
 import com.ditchoom.buffer.writeLengthPrefixedUtf8String
 import com.ditchoom.buffer.writeText
 import kotlin.test.Test

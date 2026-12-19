@@ -1,6 +1,10 @@
 package com.ditchoom.buffer.pool
 
-import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.PlatformBuffer
+
 
 /**
  * Returns a factory that acquires buffers from the given [pool] instead of

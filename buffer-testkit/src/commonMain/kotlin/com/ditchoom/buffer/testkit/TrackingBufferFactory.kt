@@ -10,7 +10,7 @@ import com.ditchoom.buffer.CloseableBuffer
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
-import com.ditchoom.buffer.pool.PoolReleasable
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.pool.holdsPoolReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

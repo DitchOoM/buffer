@@ -17,7 +17,7 @@ import com.ditchoom.buffer.PlatformBuffer
  * the consumer signals "done" via `freeNativeMemory()` on the result.
  *
  * For pooled chunks, the slice already participates in refcounted release
- * via [com.ditchoom.buffer.pool.PoolReleasable.releaseToPool] — those skip
+ * via [com.ditchoom.buffer.PoolReleasable.releaseToPool] — those skip
  * this wrapper.
  */
 @OptIn(InternalBufferApi::class)

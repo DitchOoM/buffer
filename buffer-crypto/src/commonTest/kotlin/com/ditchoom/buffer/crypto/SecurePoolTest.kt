@@ -11,7 +11,7 @@ import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.secure
 import com.ditchoom.buffer.toSecureBuffer
-import com.ditchoom.buffer.withPooling
+import com.ditchoom.buffer.pool.withPooling
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

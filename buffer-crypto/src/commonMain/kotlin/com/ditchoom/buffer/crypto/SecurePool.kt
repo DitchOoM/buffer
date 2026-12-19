@@ -10,7 +10,7 @@ import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ThreadingMode
 import com.ditchoom.buffer.secure
 import com.ditchoom.buffer.toSecureBuffer
-import com.ditchoom.buffer.withPooling
+import com.ditchoom.buffer.pool.withPooling
 
 /**
  * Borrows a buffer from this pool, hands the block a [secure][toSecureBuffer] view of it, and

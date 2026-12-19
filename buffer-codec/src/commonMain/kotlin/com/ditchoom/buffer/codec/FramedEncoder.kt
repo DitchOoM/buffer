@@ -5,7 +5,7 @@ import com.ditchoom.buffer.CloseableBuffer
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.pool.PoolReleasable
+import com.ditchoom.buffer.PoolReleasable
 
 /**
  * Runtime entry point for the `@FramedBy` slicing-scheme encode emit. The

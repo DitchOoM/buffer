@@ -5,6 +5,7 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.bytes

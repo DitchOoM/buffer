@@ -5,7 +5,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
-import com.ditchoom.buffer.pool.PoolReleasable
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.writeBytes
 import kotlinx.io.Buffer
 import kotlin.test.Test

@@ -10,7 +10,7 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.testkit.leakChecked
-import com.ditchoom.buffer.withPooling
+import com.ditchoom.buffer.pool.withPooling
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

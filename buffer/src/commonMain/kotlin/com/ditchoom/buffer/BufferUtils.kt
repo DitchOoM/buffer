@@ -1,6 +1,5 @@
 package com.ditchoom.buffer
 
-import com.ditchoom.buffer.pool.PoolReleasable
 
 /** Frees native memory if this is a PlatformBuffer, or releases pool ref if TrackedSlice. */
 fun ReadBuffer.freeIfNeeded() {
