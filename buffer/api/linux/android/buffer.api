@@ -750,6 +750,10 @@ public final class com/ditchoom/buffer/PlatformBufferConfig_jvmCommonKt {
 	public static final fun configureWasmMemory-IUbYNMs (Lcom/ditchoom/buffer/PlatformBuffer$Companion;JJ)V
 }
 
+public abstract interface class com/ditchoom/buffer/PoolReleasable {
+	public abstract fun releaseToPool ()V
+}
+
 public abstract interface class com/ditchoom/buffer/PositionBuffer {
 	public abstract fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
 	public fun hasRemaining ()Z
@@ -1316,9 +1320,5 @@ public final class com/ditchoom/buffer/WriteBufferExtensionsKt {
 	public static final fun writeUInt-Qn1smSk (Lcom/ditchoom/buffer/WriteBuffer;I)Lcom/ditchoom/buffer/WriteBuffer;
 	public static final fun writeULong-2TYgG_w (Lcom/ditchoom/buffer/WriteBuffer;J)Lcom/ditchoom/buffer/WriteBuffer;
 	public static final fun writeUShort-i8woANY (Lcom/ditchoom/buffer/WriteBuffer;S)Lcom/ditchoom/buffer/WriteBuffer;
-}
-
-public abstract interface class com/ditchoom/buffer/pool/PoolReleasable {
-	public abstract fun releaseToPool ()V
 }
 
