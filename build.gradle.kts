@@ -229,3 +229,12 @@ subprojects {
         if (name.endsWith("NodeTest")) useMocha { timeout = "60s" }
     }
 }
+
+// One module owns one package (JPMS-ready): fails if two modules declare the same main package. Runs in `check`.
+val checkSplitPackages by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails if two modules declare the same package in main source sets."
+    commandLine("python3", layout.projectDirectory.file("scripts/check-split-packages.py").asFile.absolutePath)
+    workingDir = layout.projectDirectory.asFile
+}
+tasks.matching { it.name == "check" }.configureEach { dependsOn(checkSplitPackages) }
