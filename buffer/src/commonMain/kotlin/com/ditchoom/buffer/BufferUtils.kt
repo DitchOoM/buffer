@@ -1,6 +1,5 @@
 package com.ditchoom.buffer
 
-
 /** Frees native memory if this is a PlatformBuffer, or releases pool ref if TrackedSlice. */
 fun ReadBuffer.freeIfNeeded() {
     when (this) {

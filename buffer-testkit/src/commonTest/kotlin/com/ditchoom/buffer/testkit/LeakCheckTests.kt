@@ -7,6 +7,7 @@ import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.CloseableBuffer
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.StrictBorrows
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
@@ -15,7 +16,6 @@ import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
-import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.unwrapFully
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

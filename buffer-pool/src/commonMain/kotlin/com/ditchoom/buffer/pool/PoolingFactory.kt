@@ -5,7 +5,6 @@ import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 
-
 /**
  * Returns a factory that acquires buffers from the given [pool] instead of
  * allocating new ones. The returned buffers are [PooledBuffer][com.ditchoom.buffer.pool.PooledBuffer]
