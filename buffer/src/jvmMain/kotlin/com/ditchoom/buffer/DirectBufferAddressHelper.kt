@@ -28,4 +28,11 @@ internal actual fun getDirectBufferAddress(buffer: ByteBuffer): Long =
         )
 
 /** The address of [buffer]'s index 0 when it is direct and the runtime can read it, else 0 (no exception, no allocation). */
-internal fun directAddressOrZero(buffer: ByteBuffer): Long = if (buffer.isDirect && UnsafeMemory.isSupported) addressField?.getLong(buffer) ?: 0L else 0L
+internal fun directAddressOrZero(buffer: ByteBuffer): Long =
+    if (buffer.isDirect &&
+        UnsafeMemory.isSupported
+    ) {
+        addressField?.getLong(buffer) ?: 0L
+    } else {
+        0L
+    }
