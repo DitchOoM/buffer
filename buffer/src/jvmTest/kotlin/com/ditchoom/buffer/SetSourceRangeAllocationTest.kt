@@ -3,12 +3,8 @@ package com.ditchoom.buffer
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-/**
- * `set(index, source, sourceOffset, length)` allocates nothing on the JVM for heap and direct buffers on either side. On the
- * plain tier (JDK 8-20, Android: no multi-release classes) a range over the bulk threshold costs one duplicate of the source.
- */
+/** `set(index, source, sourceOffset, length)` allocates nothing on the JVM for heap and direct buffers on either side. */
 class SetSourceRangeAllocationTest {
     private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
@@ -35,11 +31,7 @@ class SetSourceRangeAllocationTest {
                     for (i in 0 until SIZE) source.writeByte(i.toByte())
                     source.position(7)
                     val bytes = minAllocatedBytes { destination.set(3, source, 5, SIZE - 8) }
-                    if (PLAIN_RANGE_COPY) {
-                        assertTrue(bytes <= COPIES * DUPLICATE_BYTES, "$srcName -> $dstName: $bytes bytes per $COPIES copies")
-                    } else {
-                        assertEquals(0L, bytes, "$srcName -> $dstName: bytes per $COPIES copies")
-                    }
+                    assertEquals(0L, bytes, "$srcName -> $dstName: bytes per $COPIES copies")
                 } finally {
                     source.freeNativeMemory()
                     destination.freeNativeMemory()
@@ -49,8 +41,6 @@ class SetSourceRangeAllocationTest {
     }
 
     private companion object {
-        // One ByteBuffer duplicate (a direct one is the larger), with headroom.
-        const val DUPLICATE_BYTES = 128
         const val SIZE = 1024
         const val WARMUP = 20_000
         const val ROUNDS = 8
