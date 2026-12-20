@@ -107,6 +107,8 @@ internal object Utf8Machine {
 }
 
 internal const val UTF8_HIGH_BITS: Long = -0x7f7f7f7f7f7f7f80L // 0x8080808080808080
+private const val UTF8_TWO_THREES_MASK: Long = 0xC0C0F0C0C0F0L // lead nibble + two continuation bit pairs, twice
+private const val UTF8_TWO_THREES: Long = 0x8080E08080E0L
 private const val UTF8_WORD = 8
 private const val UTF8_BLOCK = 32
 
@@ -143,7 +145,7 @@ internal inline fun utf8Validate(
             i++
         }
     }
-    while (i < end) {
+    outer@ while (i < end) {
         var w = 0L
         var avail = 0 // bytes of `w` not yet consumed; the low byte of `w` is byte i
         if (i + UTF8_WORD <= end) {
@@ -171,6 +173,20 @@ internal inline fun utf8Validate(
                     avail--
                     continue
                 }
+                // Runs of three-byte text (CJK): a lead of E1..EC/EE/EF with two continuations is
+                // well-formed whatever follows, so two such sequences are one masked compare each.
+                if (avail >= 6 &&
+                    (w and UTF8_TWO_THREES_MASK) == UTF8_TWO_THREES &&
+                    lead != 0xE0 && lead != 0xED
+                ) {
+                    val lead2 = (w ushr 24).toInt() and 0xFF
+                    if (lead2 != 0xE0 && lead2 != 0xED) {
+                        i += 6
+                        w = w ushr 48
+                        avail -= 6
+                        continue
+                    }
+                }
                 val total: Int
                 var low = 0x80
                 var upper = 0xBF
@@ -189,7 +205,11 @@ internal inline fun utf8Validate(
                     }
                     else -> return Utf8Progress.Malformed(i - offset)
                 }
-                if (avail < total) break
+                if (avail < total) {
+                    // The sequence runs past this word: reload at its lead, where a whole word fits.
+                    if (i + UTF8_WORD <= end) continue@outer
+                    break
+                }
                 val b1 = (w ushr 8).toInt() and 0xFF
                 if (b1 < low || b1 > upper) return Utf8Progress.Malformed(i - offset)
                 if (total > 2) {
