@@ -29,12 +29,6 @@ class FfmAutoBuffer(
     override val nativeSize: Long
         get() = segment.byteSize()
 
-    // Strict decode straight off the segment's native address.
-    override fun decodeUtf8Native(
-        start: Int,
-        length: Int,
-    ): String? = if (canReadUtf8FromNative(start, length)) decodeUtf8FromNative(segment.address(), start, start + length) else null
-
     /** No-op — memory is GC-managed via [java.lang.foreign.Arena.ofAuto]. */
     override fun freeNativeMemory() {
         // no-op: GC-managed memory has no explicit free.
