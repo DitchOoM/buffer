@@ -57,15 +57,15 @@ open class Utf8ValidateVsDecodeBenchmark {
         val text = StringBuilder()
         var i = 0
         when (content) {
-            "ASCII" -> while (utf8Len(text) < size) text.append(unit)
+            "ASCII" -> while (text.length < size) text.append(unit)
             // ~10% of chars replaced by 2-byte (accent) and 3-byte (CJK) chars, alternating.
             "MIXED10" ->
-                while (utf8Len(text) < size) {
+                while (text.length < size) {
                     for (c in unit) {
                         text.append(if (i++ % 10 == 5) (if ((i / 10) % 2 == 0) 'é' else '日') else c)
                     }
                 }
-            else -> while (utf8Len(text) < size) text.append(cjkUnit)
+            else -> while (text.length < size) text.append(cjkUnit)
         }
         var bytes = text.toString().encodeToByteArray()
         // Cut to exactly `size` on a character boundary; pad the remainder with spaces.
@@ -82,7 +82,6 @@ open class Utf8ValidateVsDecodeBenchmark {
         System.err.println("Utf8ValidateVsDecode $content/$size: $len B, ${100 * nonAscii / len}% non-ASCII bytes, direct=${direct::class.simpleName}")
     }
 
-    private fun utf8Len(sb: StringBuilder): Int = sb.toString().encodeToByteArray().size.let { if (sb.length < 4096) it else sb.length * 3 / 2 + it / 2 }.coerceAtLeast(0)
 
     @Benchmark
     fun decodeBufferDirect(): String = direct.also { it.position(0) }.readText(len, Utf8.Strict)
