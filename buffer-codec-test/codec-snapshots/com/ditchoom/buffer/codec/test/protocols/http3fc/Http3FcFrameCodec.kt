@@ -14,10 +14,38 @@ import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.stream.StreamProcessor
+import java.lang.IndexOutOfBoundsException
+import kotlin.Boolean
 import kotlin.IllegalArgumentException
 import kotlin.Int
 
 public object Http3FcFrameCodec : FrameDetector {
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 5
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 4
+    2 -> 5
+    3 -> 7
+    4 -> 64
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 4, 5, 7, 64 -> true
+    else -> false
+  }
+
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Http3FcFrame {
     val discriminatorPosition = buffer.position()
     val __discriminator = Http3FcFrameTypeCodec.decode(buffer, context)

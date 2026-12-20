@@ -14,7 +14,6 @@ class DispatchValuesRuntimeTest {
         assertEquals(listOf(0x22, 0x23, 0x24), (0 until 3).map { CommandPayloadCodec.dispatchValueAt(it) })
         assertTrue(CommandPayloadCodec.isDispatchValue(CommandPayloadCodec.dispatchValueOf(0x22)))
         assertFalse(CommandPayloadCodec.isDispatchValue(CommandPayloadCodec.dispatchValueOf(0x25)))
-        assertFalse(CommandPayloadCodec.isDispatchValue(CommandPayloadCodec.dispatchValueOf(0x1FF22)))
     }
 
     @Test

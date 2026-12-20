@@ -11,8 +11,11 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.test.protocols.mqtt.MqttRemainingLengthCodec
+import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cTinyHeader
 import com.ditchoom.buffer.codec.test.protocols.slice14c.Slice14cTinyHeaderCodec
 import com.ditchoom.buffer.stream.StreamProcessor
+import java.lang.IndexOutOfBoundsException
+import kotlin.Boolean
 import kotlin.Int
 
 public class Slice14cGenericFramedDispatchCodec<P : Payload>(
@@ -20,6 +23,36 @@ public class Slice14cGenericFramedDispatchCodec<P : Payload>(
 ) : FrameDetector {
   private val withPayloadCodec: Slice14cGenericFramedDispatchWithPayloadCodec<P> =
       Slice14cGenericFramedDispatchWithPayloadCodec(payloadCodec)
+
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 2
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 1
+    1 -> 2
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    1, 2 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = Slice14cTinyHeader((firstByte and 0xFF).toUByte()).packetType
 
   public fun decode(buffer: ReadBuffer, context: DecodeContext): Slice14cGenericFramedDispatch<P> {
     val discriminatorPosition = buffer.position()

@@ -11,6 +11,8 @@ import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import java.lang.IndexOutOfBoundsException
+import kotlin.Boolean
 import kotlin.Int
 
 public class WsFrameCodec<P : Payload>(
@@ -31,6 +33,12 @@ public class WsFrameCodec<P : Payload>(
   override val wireSize: WireSize =
       continuationCodec.wireSize.or(textCodec.wireSize).or(binaryCodec.wireSize).or(WsFrameCloseCodec.wireSize).or(pingCodec.wireSize).or(pongCodec.wireSize)
 
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 6
+
   override fun wireSize(`value`: WsFrame<P>, context: EncodeContext): WireSize {
     @Suppress("UNCHECKED_CAST")
     return when (value) {
@@ -42,6 +50,34 @@ public class WsFrameCodec<P : Payload>(
       is WsFrame.Pong<*> -> pongCodec.wireSize(value as WsFrame.Pong<P>, context)
     }
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 1
+    2 -> 2
+    3 -> 8
+    4 -> 9
+    5 -> 10
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 1, 2, 8, 9, 10 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = FrameHeaderByte1((firstByte and 0xFF).toUByte()).opcode
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): WsFrame<P> {
     val discriminatorPosition = buffer.position()

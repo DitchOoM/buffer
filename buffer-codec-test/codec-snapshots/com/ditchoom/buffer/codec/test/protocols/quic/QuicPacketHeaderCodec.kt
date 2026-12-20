@@ -10,16 +10,48 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import java.lang.IndexOutOfBoundsException
+import kotlin.Boolean
 import kotlin.Int
 
 public object QuicPacketHeaderCodec : BoundedCodec<QuicPacketHeader>, FrameDetector {
   override val wireSize: WireSize =
       QuicPacketHeaderShortHeaderCodec.wireSize.or(QuicPacketHeaderLongHeaderCodec.wireSize)
 
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 2
+
   override fun wireSize(`value`: QuicPacketHeader, context: EncodeContext): WireSize = when (value) {
     is QuicPacketHeader.ShortHeader -> QuicPacketHeaderShortHeaderCodec.wireSize(value, context)
     is QuicPacketHeader.LongHeader -> QuicPacketHeaderLongHeaderCodec.wireSize(value, context)
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 1
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 1 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = if (QuicHeaderByte((firstByte and 0xFF).toUByte()).isLongHeader) 1 else 0
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): QuicPacketHeader {
     val discriminatorPosition = buffer.position()

@@ -10,15 +10,40 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import java.lang.IndexOutOfBoundsException
+import kotlin.Boolean
 import kotlin.Int
 
 public object UnsignedMagicFrameCodec : BoundedCodec<UnsignedMagicFrame>, FrameDetector {
   override val wireSize: WireSize =
       UnsignedMagicFrameFirstCodec.wireSize.or(UnsignedMagicFrameSecondCodec.wireSize)
 
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 2
+
   override fun wireSize(`value`: UnsignedMagicFrame, context: EncodeContext): WireSize = when (value) {
     is UnsignedMagicFrame.First -> UnsignedMagicFrameFirstCodec.wireSize(value, context)
     is UnsignedMagicFrame.Second -> UnsignedMagicFrameSecondCodec.wireSize(value, context)
+  }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 17
+    1 -> 34
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    17, 34 -> true
+    else -> false
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): UnsignedMagicFrame {

@@ -11,6 +11,8 @@ import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.Payload
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import java.lang.IndexOutOfBoundsException
+import kotlin.Boolean
 import kotlin.Int
 
 public class Http2FrameCodec<P : Payload>(
@@ -22,6 +24,12 @@ public class Http2FrameCodec<P : Payload>(
   override val wireSize: WireSize =
       dataCodec.wireSize.or(Http2FrameSettingsCodec.wireSize).or(Http2FramePingCodec.wireSize).or(Http2FrameWindowUpdateCodec.wireSize)
 
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 4
+
   override fun wireSize(`value`: Http2Frame<P>, context: EncodeContext): WireSize {
     @Suppress("UNCHECKED_CAST")
     return when (value) {
@@ -30,6 +38,25 @@ public class Http2FrameCodec<P : Payload>(
       is Http2Frame.Ping -> Http2FramePingCodec.wireSize(value, context)
       is Http2Frame.WindowUpdate -> Http2FrameWindowUpdateCodec.wireSize(value, context)
     }
+  }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 4
+    2 -> 6
+    3 -> 8
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 4, 6, 8 -> true
+    else -> false
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http2Frame<P> {

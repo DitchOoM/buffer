@@ -766,7 +766,10 @@ private fun addDispatchValueMembers(
     )
     val at = CodeBlock.builder().beginControlFlow("return when (index)")
     values.forEachIndexed { i, v -> at.addStatement("%L -> %L", i, v) }
-    at.addStatement("else -> throw %T(%S + index)", IndexOutOfBoundsException::class, "dispatchValueAt index: ")
+    at.addStatement(
+        "else -> throw %T(%S + index)",
+        com.squareup.kotlinpoet.ClassName("kotlin", "IndexOutOfBoundsException"),
+        "dispatchValueAt index: ")
     at.endControlFlow()
     builder.addFunction(
         FunSpec

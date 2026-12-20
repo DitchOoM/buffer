@@ -10,11 +10,19 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import java.lang.IndexOutOfBoundsException
+import kotlin.Boolean
 import kotlin.Int
 
 public object TcpSegmentByFlagsCodec : BoundedCodec<TcpSegmentByFlags>, FrameDetector {
   override val wireSize: WireSize =
       TcpSegmentByFlagsSynCodec.wireSize.or(TcpSegmentByFlagsRstCodec.wireSize).or(TcpSegmentByFlagsAckCodec.wireSize).or(TcpSegmentByFlagsFinAckCodec.wireSize).or(TcpSegmentByFlagsSynAckCodec.wireSize)
+
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 5
 
   override fun wireSize(`value`: TcpSegmentByFlags, context: EncodeContext): WireSize = when (value) {
     is TcpSegmentByFlags.Syn -> TcpSegmentByFlagsSynCodec.wireSize(value, context)
@@ -23,6 +31,33 @@ public object TcpSegmentByFlagsCodec : BoundedCodec<TcpSegmentByFlags>, FrameDet
     is TcpSegmentByFlags.FinAck -> TcpSegmentByFlagsFinAckCodec.wireSize(value, context)
     is TcpSegmentByFlags.SynAck -> TcpSegmentByFlagsSynAckCodec.wireSize(value, context)
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 2
+    1 -> 4
+    2 -> 16
+    3 -> 17
+    4 -> 18
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    2, 4, 16, 17, 18 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = TcpFlagsByte((firstByte and 0xFF).toUByte()).flags.toInt()
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): TcpSegmentByFlags {
     val discriminatorPosition = buffer.position()

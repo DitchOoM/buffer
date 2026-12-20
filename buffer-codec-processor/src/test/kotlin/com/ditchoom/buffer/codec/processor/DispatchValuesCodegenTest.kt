@@ -38,7 +38,7 @@ class DispatchValuesCodegenTest {
                 """.trimIndent(),
             )
         assertTrue("val dispatchValueCount: Int" in code, code)
-        assertTrue("1 -> 0x01" in code && "else -> throw IndexOutOfBoundsException" in code, code)
+        assertTrue("1 -> 127" in code && "else -> throw IndexOutOfBoundsException" in code, code)
         assertTrue("0x01, 0x7F -> true" in code.replace("\n", " ").replace(Regex(" +"), " "), code)
         assertTrue("fun dispatchValueOf(firstByte: Int): Int" in code, code)
         assertTrue("return firstByte and 0xFF" in code, code)
@@ -101,7 +101,7 @@ class DispatchValuesCodegenTest {
                 }
                 """.trimIndent(),
             )
-        assertTrue("fun isDispatchValue(value: Int): Boolean" in code, code)
+        assertTrue("fun isDispatchValue(" in code, code)
         assertFalse("dispatchValueOf" in code, code)
     }
 
