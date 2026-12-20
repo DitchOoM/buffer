@@ -383,6 +383,7 @@ class NativeBuffer private constructor(
     }
 
     override fun write(buffer: ReadBuffer) {
+        if (buffer is ReadView) return buffer.drainTo(this)
         checkOpen()
         val size = buffer.remaining()
         if (size == 0) return
@@ -937,6 +938,7 @@ internal class NativeBufferSlice(
     }
 
     override fun write(buffer: ReadBuffer) {
+        if (buffer is ReadView) return buffer.drainTo(this)
         checkOpen()
         val size = buffer.remaining()
         if (size == 0) return

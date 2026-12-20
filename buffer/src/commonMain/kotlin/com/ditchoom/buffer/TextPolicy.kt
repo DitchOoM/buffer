@@ -348,6 +348,7 @@ internal fun <D> dispatchReadText(
     if (policy is CustomTextPolicy) {
         return policy.decoded(policy.customDecoder.decodeFrom(buffer, length))
     }
+    if (buffer is ReadView) return buffer.readTextIn(length, policy)
     val start = buffer.position()
     // Bounds-check BEFORE any allocation: a hostile length prefix must raise a catchable
     // underflow, never a `ByteArray(length)` the runtime cannot serve. On Kotlin/Wasm an

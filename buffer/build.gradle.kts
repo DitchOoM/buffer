@@ -595,6 +595,14 @@ benchmark {
             include("BulkOperations")
         }
         // Text conformance A/B: charAt profile polluted, decode/stream/encode matrix (ConformanceTextBenchmark).
+        // A ReadView against slice() for readText and write-into at 16 B / 1 KiB / 64 KiB (ReadViewBenchmark).
+        register("readView") {
+            warmups = 3
+            iterations = 5
+            iterationTime = 500
+            iterationTimeUnit = "ms"
+            include("ReadViewBenchmark")
+        }
         register("conformance") {
             warmups = 3
             iterations = 5

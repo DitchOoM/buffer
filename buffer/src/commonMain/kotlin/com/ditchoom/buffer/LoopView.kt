@@ -16,9 +16,9 @@ interface ViewWrapper {
     fun viewed(): ReadBuffer
 }
 
-/** A loop callback's view was used after the callback returned: copy what must outlive it inside the callback. */
+/** A borrowed view (a loop callback's, a [ReadView]'s) or a slice of it was used after its scope ended: copy what must outlive it inside the scope. */
 class ViewGone internal constructor() :
-    IllegalStateException("a loop callback's view was used after the callback returned: copy what must outlive it inside it")
+    IllegalStateException("a borrowed view was used after its scope ended: copy what must outlive it inside the scope")
 
 /**
  * The bytes a loop callback's codec decodes from, lent for one callback. A receiver makes one and, for each frame, [lend]s it
@@ -81,9 +81,7 @@ class LoopView : CheckedView() {
 
     override fun pins(): AtomicInt = pins
 
-    override fun root(): LoopView = this
-
-    override fun leaseOfSlices(): Long = lease
+    override fun sliceOf(inner: ReadBuffer): ReadBuffer = LoopViewSlice(this, lease, inner)
 
     override fun toString(): String = if (turn == lease) "LoopView(${lent.remaining()} bytes)" else "LoopView(over)"
 }
@@ -101,9 +99,7 @@ internal class LoopViewSlice(
 
     override fun pins(): AtomicInt = view.pins()
 
-    override fun root(): LoopView = view
-
-    override fun leaseOfSlices(): Long = lease
+    override fun sliceOf(inner: ReadBuffer): ReadBuffer = LoopViewSlice(view, lease, inner)
 
     override fun toString(): String = if (view.isLent(lease)) "LoopViewSlice(${bytes.remaining()} bytes)" else "LoopViewSlice(over)"
 }
@@ -118,9 +114,8 @@ sealed class CheckedView :
 
     internal abstract fun pins(): AtomicInt
 
-    internal abstract fun root(): LoopView
-
-    internal abstract fun leaseOfSlices(): Long
+    /** A slice [inner] of the buffer this view reads, valid for exactly as long as this view is. */
+    internal abstract fun sliceOf(inner: ReadBuffer): ReadBuffer
 
     // Strict: a bulk copy cannot be pinned for its length, so the walk stops here and the copy reads through the pinned
     // methods below (slower, and only in tests).
@@ -139,8 +134,6 @@ sealed class CheckedView :
             pins.fetchAndAdd(-1)
         }
     }
-
-    private fun sliceOf(inner: ReadBuffer): ReadBuffer = LoopViewSlice(root(), leaseOfSlices(), inner)
 
     override val byteOrder: ByteOrder get() = use { it.byteOrder }
     override val generation: Int get() = use { it.generation }
