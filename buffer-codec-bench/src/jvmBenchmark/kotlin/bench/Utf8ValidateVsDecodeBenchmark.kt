@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.Utf8Progress
 import com.ditchoom.buffer.Utf8Window
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
@@ -77,11 +78,36 @@ open class Utf8ValidateVsDecodeBenchmark {
         scratch = ByteArray(len)
         direct = BufferFactory.Default.allocate(len.bytes).apply { writeBytes(bytes); resetForRead() }
         heap = BufferFactory.managed().allocate(len.bytes).apply { writeBytes(bytes); resetForRead() }
-        check(Utf8Window.firstMalformedOffset(bytes, 0, len) == Utf8Window.WELL_FORMED) { "input not well-formed" }
+        check(Utf8Window.firstMalformedOffset(bytes, 0, len) == Utf8Window.WELL_FORMED && Utf8Window.firstMalformedOffset(direct, 0, len) == Utf8Window.WELL_FORMED) { "input not well-formed" }
         val nonAscii = bytes.count { it < 0 }
         System.err.println("Utf8ValidateVsDecode $content/$size: $len B, ${100 * nonAscii / len}% non-ASCII bytes, direct=${direct::class.simpleName}")
     }
 
+
+    /** The new validator straight over the direct buffer: no staging copy. */
+    @Benchmark
+    fun validateBufDirect(): Int = Utf8Window.firstMalformedOffset(direct, 0, len)
+
+    /** The new validator over the heap buffer. */
+    @Benchmark
+    fun validateBufHeap(): Int = Utf8Window.firstMalformedOffset(heap, 0, len)
+
+    /** The incremental form, four chunks cut on arbitrary bytes, state carried across the cuts. */
+    @Benchmark
+    fun validateChunkedDirect(): Int {
+        var state: Utf8Progress.Valid = Utf8Progress.Valid.Start
+        val step = (len + 3) / 4
+        var at = 0
+        while (at < len) {
+            val n = minOf(step, len - at)
+            when (val r = Utf8Window.validate(direct, at, n, state)) {
+                is Utf8Progress.Valid -> state = r
+                is Utf8Progress.Malformed -> return r.at
+            }
+            at += n
+        }
+        return if (state.isBoundary) -1 else len
+    }
 
     @Benchmark
     fun decodeBufferDirect(): String = direct.also { it.position(0) }.readText(len, Utf8.Strict)
