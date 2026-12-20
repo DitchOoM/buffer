@@ -16,6 +16,4 @@ internal actual fun copyByteBufferRangeToArray(
     dst: ByteArray,
     dstIndex: Int,
     length: Int,
-) {
-    for (i in 0 until length) dst[dstIndex + i] = src.get(srcIndex + i)
-}
+) = copyByteBufferRangeToArrayBulk(src, srcIndex, dst, dstIndex, length)

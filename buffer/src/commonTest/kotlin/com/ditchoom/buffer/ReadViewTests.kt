@@ -253,6 +253,23 @@ class ReadViewTests {
     }
 
     @Test
+    fun longRangesReadAndDecodeAtEverySizeAroundTheBulkThresholds() {
+        for (factory in factories()) {
+            for (length in intArrayOf(1, 15, 16, 17, 33, 100, 5000)) {
+                val expected = CharArray(length) { 'a' + (it % 26) }.concatToString()
+                val base = text(factory, expected, 5)
+                ReadView().over(base, 5, length) {
+                    assertEquals(expected, it.readText(length), "$factory text $length")
+                    it.resetForRead()
+                    val bytes = it.readByteArray(length)
+                    for (i in 0 until length) assertEquals(expected[i].code.toByte(), bytes[i], "$factory bytes $length at $i")
+                }
+                assertEquals(0, base.position(), "the base cursor never moves")
+            }
+        }
+    }
+
+    @Test
     fun writingAViewThatDoesNotFitWritesNothing() {
         val base = base()
         val out = BufferFactory.Default.allocate(4.bytes)
