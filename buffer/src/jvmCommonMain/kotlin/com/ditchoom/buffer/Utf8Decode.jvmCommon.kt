@@ -32,8 +32,10 @@ internal sealed class Utf8DecodeStrategy {
 
 internal expect val utf8DecodeStrategy: Utf8DecodeStrategy
 
-/** Bytes and chars a thread keeps between reads; a longer read stages through one-off arrays. */
-private const val MAX_RETAINED = 64 * 1024
+/** Bytes and chars a thread keeps between reads (1 MiB of staging, 2 MiB of chars at most); longer reads use one-off arrays. */
+private const val MAX_RETAINED = 1024 * 1024
+private const val ASCII_PROBE = 64
+private const val REPLACEMENT = '\uFFFD'
 private const val INITIAL = 256
 
 /**
@@ -68,19 +70,28 @@ internal class Utf8DecodeScratch {
         if (strategy is Utf8DecodeStrategy.PlatformDecoderFrom && length >= strategy.minBytes) {
             return decodeWithPlatform(stage(source, start, length), length)
         }
-        if (source.hasArray()) {
-            val array = source.array()
-            val offset = source.arrayOffset() + start
-            val ascii = Utf8AsciiScan.prefix(array, offset, length)
-            if (ascii == length) return String(array, offset, length, Charsets.ISO_8859_1)
-            val out = charsFor(length)
-            return String(out, 0, decodeArray(array, offset, length, ascii, out))
-        }
-        val array = stage(source, start, length)
-        val ascii = Utf8AsciiScan.prefix(array, 0, length)
-        if (ascii == length) return String(array, 0, length, Charsets.ISO_8859_1)
+        val staged = !source.hasArray()
+        val array = if (staged) stage(source, start, length) else source.array()
+        val offset = if (staged) 0 else source.arrayOffset() + start
+        // A text that opens with ASCII is usually ASCII (JSON, HTTP, MQTT topics): the JDK's intrinsified
+        // decode runs 3-4x the array loop there. Its result is trusted only when it holds no U+FFFD, the one
+        // character it substitutes for ill-formed input (a literal U+FFFD in the text takes the exact loop).
+        if (strategy === Utf8DecodeStrategy.ArrayLoop) jdkDecodeIfAsciiLed(array, offset, length)?.let { return it }
+        val ascii = Utf8AsciiScan.prefix(array, offset, length)
+        if (ascii == length) return String(array, offset, length, Charsets.ISO_8859_1)
         val out = charsFor(length)
-        return String(out, 0, decodeArray(array, 0, length, ascii, out))
+        return String(out, 0, decodeArray(array, offset, length, ascii, out))
+    }
+
+    private fun jdkDecodeIfAsciiLed(
+        array: ByteArray,
+        offset: Int,
+        length: Int,
+    ): String? {
+        val probe = if (length < ASCII_PROBE) length else ASCII_PROBE
+        if (Utf8AsciiScan.prefix(array, offset, probe) != probe) return null
+        val text = String(array, offset, length, Charsets.UTF_8)
+        return if (text.indexOf(REPLACEMENT) < 0) text else null
     }
 
     /**
