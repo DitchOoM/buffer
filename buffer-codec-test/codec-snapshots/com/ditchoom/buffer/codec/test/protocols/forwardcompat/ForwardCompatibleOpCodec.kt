@@ -17,8 +17,8 @@ import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
-import java.lang.IndexOutOfBoundsException
 import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object ForwardCompatibleOpCodec : FrameDetector {

@@ -14,9 +14,9 @@ import com.ditchoom.buffer.codec.FramedEncoder
 import com.ditchoom.buffer.codec.declaredFrameBytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.stream.StreamProcessor
-import java.lang.IndexOutOfBoundsException
 import kotlin.Boolean
 import kotlin.IllegalArgumentException
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object Http3FcFrameCodec : FrameDetector {

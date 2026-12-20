@@ -14,8 +14,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
-import java.lang.IndexOutOfBoundsException
 import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public class DeferredDispatchFrameCodec<P : Payload>(

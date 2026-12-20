@@ -769,7 +769,8 @@ private fun addDispatchValueMembers(
     at.addStatement(
         "else -> throw %T(%S + index)",
         com.squareup.kotlinpoet.ClassName("kotlin", "IndexOutOfBoundsException"),
-        "dispatchValueAt index: ")
+        "dispatchValueAt index: ",
+    )
     at.endControlFlow()
     builder.addFunction(
         FunSpec
