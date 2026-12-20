@@ -14,17 +14,20 @@ internal sealed class RangeSlot {
 
     object Held : RangeSlot()
 
-    sealed class Duplicate(
-        val buffer: ByteBuffer,
-    ) : RangeSlot()
-
+    /** The duplicate kept for reuse; the slot holds it while it is free. */
     class Reusable(
-        buffer: ByteBuffer,
-    ) : Duplicate(buffer)
+        override val buffer: ByteBuffer,
+    ) : RangeSlot(),
+        RangeDuplicate
+}
+
+/** A duplicate a range copy runs through: the base's [RangeSlot.Reusable] one, or a [Fresh] one made while it was held. */
+internal sealed interface RangeDuplicate {
+    val buffer: ByteBuffer
 
     class Fresh(
-        buffer: ByteBuffer,
-    ) : Duplicate(buffer)
+        override val buffer: ByteBuffer,
+    ) : RangeDuplicate
 }
 
 /** How many range copies found the reusable duplicate held by another thread and made a fresh one. Read by tests. */

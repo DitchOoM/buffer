@@ -101,13 +101,13 @@ abstract class BaseJvmBuffer protected constructor(
         }
     }
 
-    internal fun claimRangeDuplicate(): RangeSlot.Duplicate =
+    internal fun claimRangeDuplicate(): RangeDuplicate =
         when (val slot = RANGE_SLOT.getAndSet(this, RangeSlot.Held)) {
             is RangeSlot.Reusable -> slot
             RangeSlot.Unclaimed -> RangeSlot.Reusable(byteBuffer.duplicate())
             RangeSlot.Held -> {
                 RangeDuplicateFallbacks.count.incrementAndGet()
-                RangeSlot.Fresh(byteBuffer.duplicate())
+                RangeDuplicate.Fresh(byteBuffer.duplicate())
             }
         }
 
