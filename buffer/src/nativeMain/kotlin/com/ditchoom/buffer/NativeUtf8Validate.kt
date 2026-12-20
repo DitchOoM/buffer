@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
+@file:OptIn(ExperimentalForeignApi::class, UnsafeNumber::class, InternalBufferApi::class)
 
 package com.ditchoom.buffer
 

@@ -1,5 +1,6 @@
 // UTF-8 is defined in bit patterns (lead-byte ranges, the 0x80/0xC0 continuation test, the E0/ED/F0/F4 boundaries).
 @file:Suppress("MagicNumber")
+@file:OptIn(InternalBufferApi::class)
 
 package com.ditchoom.buffer
 

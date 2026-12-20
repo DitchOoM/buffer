@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 import java.nio.ByteOrder as JavaByteOrder
