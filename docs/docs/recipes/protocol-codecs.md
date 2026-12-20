@@ -528,6 +528,31 @@ validates at compile time that a `wire` value fits the discriminator's type —
 `@PacketType(wire = 300)` against a `UByte` discriminator is a compile error.
 Duplicate `value`s are rejected at compile time.
 
+#### First-byte routing (sharing a port)
+
+When several protocols share one UDP port, ask each dispatcher whether a datagram is its own from
+the first byte, without decoding. Every generated dispatcher codec (`@PacketType` or `@DispatchOn`)
+has these members; none of them allocate:
+
+```kotlin
+val count: Int = MqttV5PropertyCodec.dispatchValueCount       // one per variant
+val first: Int = MqttV5PropertyCodec.dispatchValueAt(0)        // declaration order; IndexOutOfBoundsException past the end
+val known: Boolean = MqttV5PropertyCodec.isDispatchValue(0x2A) // is this a variant's dispatch value?
+```
+
+When the discriminator is exactly one wire byte (`@PacketType` alone, or an `@DispatchOn` value class
+over a `UByte`/`Byte`), the codec also has `dispatchValueOf(firstByte: Int): Int`. It builds the
+discriminator from that byte (`firstByte` is 0..255), calls its `@DispatchValue` getter and returns the
+result, which may match no variant, so pair it with `isDispatchValue`:
+
+```kotlin
+val mine = MqttV5PropertyCodec.isDispatchValue(MqttV5PropertyCodec.dispatchValueOf(firstByte))
+```
+
+A discriminator wider than one byte (`UShort`, `Int`) or variable-width (varint) cannot be built
+from one byte, so `dispatchValueOf` is **not generated** for it and a call fails to compile. The
+value-set members are still generated.
+
 #### Multi-byte discriminators
 
 The discriminator's inner type sets the wire width. HTTP/2 (RFC 7540 §4.1)
