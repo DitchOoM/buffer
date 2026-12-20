@@ -11,7 +11,7 @@ internal actual fun ReadBuffer.getRangePlatform(
     if (source.hasArray()) {
         System.arraycopy(source.array(), source.arrayOffset() + index, dst, offset, length)
     } else {
-        copyByteBufferRangeToArray(source, index, dst, offset, length)
+        copyByteBufferRangeToArray(actual, index, dst, offset, length)
     }
     return true
 }

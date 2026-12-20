@@ -3,6 +3,7 @@ package com.ditchoom.buffer
 import java.io.RandomAccessFile
 import java.nio.Buffer
 import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicReferenceFieldUpdater
 
 // IndexOutOfBoundsException is exactly the type the JDK throws from absolute-index
 // ByteBuffer.get/put(index, ...) and System.arraycopy; it is the most specific catchable
@@ -80,6 +81,35 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     private val view: ByteBuffer = byteBuffer
+
+    /** The reusable range duplicate's claim state (see [RangeSlot]); [Unclaimed][RangeSlot.Unclaimed] until a range copy needs one. */
+    @Volatile
+    internal var rangeSlot: RangeSlot = RangeSlot.Unclaimed
+
+    /**
+     * Runs [block] with a duplicate of this buffer's ByteBuffer to re-point (position, limit) and bulk-copy through, without
+     * touching this buffer's own position or limit. One duplicate is made lazily and reused: claimed with one atomic exchange,
+     * released by one store, so the steady state allocates nothing. While another thread holds it, [block] gets a fresh duplicate
+     * for that call only, counted in [RangeDuplicateFallbacks]. Only the runtimes without the bulk absolute get/put call this.
+     */
+    internal inline fun <R> withRangeDuplicate(block: (ByteBuffer) -> R): R {
+        val claim = claimRangeDuplicate()
+        try {
+            return block(claim.buffer)
+        } finally {
+            if (claim is RangeSlot.Reusable) rangeSlot = claim
+        }
+    }
+
+    internal fun claimRangeDuplicate(): RangeSlot.Duplicate =
+        when (val slot = RANGE_SLOT.getAndSet(this, RangeSlot.Held)) {
+            is RangeSlot.Reusable -> slot
+            RangeSlot.Unclaimed -> RangeSlot.Reusable(byteBuffer.duplicate())
+            RangeSlot.Held -> {
+                RangeDuplicateFallbacks.count.incrementAndGet()
+                RangeSlot.Fresh(byteBuffer.duplicate())
+            }
+        }
 
     /**
      * The ByteBuffer every data operation goes through. The one getter in the hierarchy (left
@@ -532,7 +562,7 @@ abstract class BaseJvmBuffer protected constructor(
             if (byteBuffer.hasArray()) {
                 scratch.decodeArrayRange(byteBuffer.array(), byteBuffer.arrayOffset() + start, length)
             } else {
-                scratch.decode(byteBuffer, start, length, absolute = true)
+                scratch.decode(this, start, length, absolute = true)
             }
         } catch (
             @Suppress("SwallowedException") e: java.nio.charset.CharacterCodingException,
@@ -559,7 +589,7 @@ abstract class BaseJvmBuffer protected constructor(
         val source = byteBuffer
         val scratch = utf8DecodeScratch.get()
         return try {
-            val decoded = decodeUtf8Native(start, length) ?: scratch.decode(source, start, length)
+            val decoded = decodeUtf8Native(start, length) ?: scratch.decode(this, start, length)
             buffer.position(start + length)
             policy.decoded(decoded)
         } catch (
@@ -576,7 +606,7 @@ abstract class BaseJvmBuffer protected constructor(
                 bytes = source.array()
                 offset = source.arrayOffset() + start
             } else {
-                bytes = scratch.stage(source, start, length)
+                bytes = scratch.stage(this, start, length)
                 offset = 0
             }
             when (policy) {
@@ -664,7 +694,7 @@ abstract class BaseJvmBuffer protected constructor(
     ) = writeRange(source, sourceOffset, length) { unwrapped ->
         if (unwrapped is BaseJvmBuffer) {
             val pos = position()
-            copyByteBufferRange(unwrapped.byteBuffer, sourceOffset, byteBuffer, pos, length)
+            copyByteBufferRange(unwrapped, sourceOffset, byteBuffer, pos, length)
             position(pos + length)
         } else {
             copyRangeByIndex(source, sourceOffset, length)
@@ -996,6 +1026,9 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     private companion object {
+        val RANGE_SLOT: AtomicReferenceFieldUpdater<BaseJvmBuffer, RangeSlot> =
+            AtomicReferenceFieldUpdater.newUpdater(BaseJvmBuffer::class.java, RangeSlot::class.java, "rangeSlot")
+
         /** Low 32 bits of a Long, used to splice an Int mask into the high+low halves of a Long. */
         const val LOW_INT_MASK = 0xFFFFFFFFL
 

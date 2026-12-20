@@ -7,22 +7,22 @@ import java.nio.ByteBuffer
 // JDK 16+ bulk absolute put (shadows the eight-bytes-at-a-time version in jvmMain via the
 // multi-release JAR): one intrinsic copy, neither position moves, nothing allocated.
 internal fun copyByteBufferRange(
-    src: ByteBuffer,
+    src: BaseJvmBuffer,
     srcIndex: Int,
     dst: ByteBuffer,
     dstIndex: Int,
     length: Int,
 ) {
-    dst.put(dstIndex, src, srcIndex, length)
+    dst.put(dstIndex, src.byteBuffer, srcIndex, length)
 }
 
 // JDK 13+ bulk absolute get (shadows the byte-at-a-time version in jvmMain via the multi-release JAR).
 internal fun copyByteBufferRangeToArray(
-    src: ByteBuffer,
+    src: BaseJvmBuffer,
     srcIndex: Int,
     dst: ByteArray,
     dstIndex: Int,
     length: Int,
 ) {
-    src.get(srcIndex, dst, dstIndex, length)
+    src.byteBuffer.get(srcIndex, dst, dstIndex, length)
 }

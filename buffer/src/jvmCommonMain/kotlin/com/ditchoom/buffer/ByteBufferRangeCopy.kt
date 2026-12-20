@@ -10,7 +10,7 @@ import java.nio.ByteBuffer
  * Bounds are the caller's to check.
  */
 internal expect fun copyByteBufferRange(
-    src: ByteBuffer,
+    src: BaseJvmBuffer,
     srcIndex: Int,
     dst: ByteBuffer,
     dstIndex: Int,
@@ -24,7 +24,7 @@ internal expect fun copyByteBufferRange(
  * Bounds are the caller's to check.
  */
 internal expect fun copyByteBufferRangeToArray(
-    src: ByteBuffer,
+    src: BaseJvmBuffer,
     srcIndex: Int,
     dst: ByteArray,
     dstIndex: Int,
