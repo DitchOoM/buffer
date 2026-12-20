@@ -163,4 +163,148 @@ class ReadViewTests {
         // the low byte of each message's big-endian int is its from + 3
         assertEquals(3 + 7 + 11 + 15 + 19 + 23 + 27, sum)
     }
+
+    private fun factories() = listOf(BufferFactory.Default, BufferFactory.managed())
+
+    private fun text(
+        factory: BufferFactory,
+        value: String,
+        pad: Int,
+    ): PlatformBuffer {
+        val encoded = value.encodeToByteArray()
+        val buffer = factory.allocate(pad + encoded.size + pad)
+        for (i in 0 until pad) buffer.writeByte(0x7F)
+        for (b in encoded) buffer.writeByte(b)
+        for (i in 0 until pad) buffer.writeByte(0x7F)
+        buffer.resetForRead()
+        return buffer
+    }
+
+    @Test
+    fun aSliceEndsWithTheScopeAndSoDoesASliceOfIt() {
+        val base = base()
+        val view = ReadView()
+        var kept: ReadBuffer = ReadBuffer.EMPTY_BUFFER
+        var keptOfSlice: ReadBuffer = ReadBuffer.EMPTY_BUFFER
+        var keptRange: ReadBuffer = ReadBuffer.EMPTY_BUFFER
+        view.over(base, 4, 12) {
+            kept = it.slice()
+            keptOfSlice = kept.slice(1, 3)
+            keptRange = it.slice(2, 4)
+            assertEquals(4, kept.readByte().toInt())
+            assertEquals(5, keptOfSlice.readByte().toInt())
+            assertEquals(6, keptRange.readByte().toInt())
+        }
+        assertFailsWith<ViewGone> { kept.readByte() }
+        assertFailsWith<ViewGone> { kept.remaining() }
+        assertFailsWith<ViewGone> { keptOfSlice.readByte() }
+        assertFailsWith<ViewGone> { keptRange.readInt() }
+        // A later scope does not bring an older scope's slice back.
+        view.over(base, 4, 12) {
+            assertFailsWith<ViewGone> { kept.readByte() }
+        }
+    }
+
+    @Test
+    fun writingAViewCopiesItsUnreadBytesAndLeavesTheBaseAlone() {
+        for (source in factories()) {
+            for (target in factories()) {
+                val base = source.allocate(32.bytes)
+                for (i in 0 until 32) base.writeByte(i.toByte())
+                base.resetForRead()
+                base.position(5)
+                val out = target.allocate(32.bytes)
+                out.writeByte(99)
+                ReadView().over(base, 8, 12) {
+                    it.readInt() // the copy starts at the view's cursor, not at 0
+                    out.write(it)
+                    assertEquals(0, it.remaining())
+                }
+                out.resetForRead()
+                assertEquals(9, out.remaining())
+                assertEquals(99, out.readByte().toInt())
+                for (i in 12 until 20) assertEquals(i, out.readByte().toInt(), "$source -> $target")
+                assertEquals(5, base.position(), "the base cursor never moves")
+            }
+        }
+    }
+
+    @Test
+    fun writingAViewThatDoesNotFitWritesNothing() {
+        val base = base()
+        val out = BufferFactory.Default.allocate(4.bytes)
+        ReadView().over(base, 0, 8) {
+            assertFailsWith<BufferOverflowException> { out.write(it) }
+            assertEquals(8, it.remaining())
+        }
+        assertEquals(0, out.position())
+    }
+
+    @Test
+    fun readIntoAndReadByteArrayCopyTheRangeFromEveryKindOfBase() {
+        for (factory in factories()) {
+            val base = factory.allocate(64.bytes)
+            for (i in 0 until 64) base.writeByte(i.toByte())
+            base.resetForRead()
+            ReadView().over(base, 5, 40) {
+                it.position(3)
+                val out = ByteArray(24)
+                it.readInto(out, 2, 20)
+                for (i in 0 until 20) assertEquals((8 + i).toByte(), out[2 + i], "$factory at $i")
+                assertEquals(0, out[0].toInt())
+                assertEquals(23, it.position())
+                val rest = it.readByteArray(17)
+                for (i in 0 until 17) assertEquals((28 + i).toByte(), rest[i], "$factory rest at $i")
+            }
+            assertEquals(0, base.position())
+        }
+    }
+
+    @Test
+    fun readTextDecodesTheRangeFromEveryKindOfBase() {
+        val samples = listOf("", "a", "hello", "h\u00E9llo \u4E16\u754C \uD83D\uDE00", "x".repeat(70_000))
+        for (factory in factories()) {
+            for (sample in samples) {
+                val base = text(factory, sample, 3)
+                val length = sample.encodeToByteArray().size
+                val view = ReadView()
+                view.over(base, 3, length) {
+                    assertEquals(sample, it.readText(length))
+                    assertEquals(0, it.remaining())
+                }
+                // A prefix, read after a part of the range was consumed.
+                if (length >= 5 && sample.length == length) {
+                    view.over(base, 3, length) {
+                        it.position(2)
+                        assertEquals(sample.substring(2, 5), it.readText(3))
+                        assertEquals(5, it.position())
+                    }
+                }
+                assertEquals(0, base.position())
+            }
+        }
+    }
+
+    @Test
+    fun readTextOfBadBytesIsAtomicStrictAndSubstitutedLenient() {
+        for (factory in factories()) {
+            val base = factory.allocate(16.bytes)
+            for (b in listOf(0x61, 0xFF, 0x62)) base.writeByte(b.toByte())
+            base.resetForRead()
+            ReadView().over(base, 0, 3) {
+                assertFailsWith<MalformedTextException> { it.readText(3) }
+                assertEquals(0, it.position(), "a rejected read consumes nothing")
+                assertEquals("a\uFFFDb", it.readText(3, Utf8.Lenient))
+                assertEquals(3, it.position())
+            }
+        }
+    }
+
+    @Test
+    fun readTextPastTheRangeUnderflows() {
+        ReadView().over(text(BufferFactory.Default, "abcdef", 0), 0, 4) {
+            assertFailsWith<BufferUnderflowException> { it.readText(5) }
+            assertEquals("abcd", it.readText(4))
+        }
+    }
 }

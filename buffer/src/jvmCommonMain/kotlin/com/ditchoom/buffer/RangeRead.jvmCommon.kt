@@ -1,0 +1,17 @@
+package com.ditchoom.buffer
+
+internal actual fun ReadBuffer.getRangePlatform(
+    index: Int,
+    dst: ByteArray,
+    offset: Int,
+    length: Int,
+): Boolean {
+    val actual = unwrapFully() as? BaseJvmBuffer ?: return false
+    val source = actual.byteBuffer
+    if (source.hasArray()) {
+        System.arraycopy(source.array(), source.arrayOffset() + index, dst, offset, length)
+    } else {
+        copyByteBufferRangeToArray(source, index, dst, offset, length)
+    }
+    return true
+}

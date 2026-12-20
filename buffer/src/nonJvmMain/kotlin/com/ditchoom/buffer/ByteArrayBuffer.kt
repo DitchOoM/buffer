@@ -347,6 +347,7 @@ class ByteArrayBuffer(
     }
 
     override fun write(buffer: ReadBuffer) {
+        if (buffer is ReadView) return buffer.drainTo(this)
         val size = buffer.remaining()
         if (size == 0) return
         checkWriteBounds(size)

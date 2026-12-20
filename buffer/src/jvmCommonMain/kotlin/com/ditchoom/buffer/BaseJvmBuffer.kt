@@ -616,6 +616,7 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     override fun write(buffer: ReadBuffer) {
+        if (buffer is ReadView) return buffer.drainTo(this)
         val actual = buffer.unwrapFully()
         try {
             if (actual is BaseJvmBuffer) {

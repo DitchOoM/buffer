@@ -358,6 +358,7 @@ class MutableDataBuffer private constructor(
     }
 
     override fun write(buffer: ReadBuffer) {
+        if (buffer is ReadView) return buffer.drainTo(this)
         val bytesToCopy = buffer.remaining()
         if (bytesToCopy == 0) return
         checkWriteBounds(bytesToCopy)
@@ -905,6 +906,7 @@ class MutableDataBufferSlice(
     }
 
     override fun write(buffer: ReadBuffer) {
+        if (buffer is ReadView) return buffer.drainTo(this)
         val bytesToCopy = buffer.remaining()
         if (bytesToCopy == 0) return
         checkWriteBounds(bytesToCopy)

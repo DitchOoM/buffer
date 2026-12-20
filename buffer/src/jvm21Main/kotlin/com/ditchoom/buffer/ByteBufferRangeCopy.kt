@@ -15,3 +15,14 @@ internal fun copyByteBufferRange(
 ) {
     dst.put(dstIndex, src, srcIndex, length)
 }
+
+// JDK 13+ bulk absolute get (shadows the byte-at-a-time version in jvmMain via the multi-release JAR).
+internal fun copyByteBufferRangeToArray(
+    src: ByteBuffer,
+    srcIndex: Int,
+    dst: ByteArray,
+    dstIndex: Int,
+    length: Int,
+) {
+    src.get(srcIndex, dst, dstIndex, length)
+}

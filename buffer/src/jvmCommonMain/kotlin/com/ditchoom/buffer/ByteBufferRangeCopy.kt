@@ -15,3 +15,16 @@ internal expect fun copyByteBufferRange(
     dstIndex: Int,
     length: Int,
 )
+
+/**
+ * Copies `src[srcIndex, srcIndex + length)` into `dst[dstIndex, ...)` by absolute index, moving no position and allocating
+ * nothing. JDK 13+ (multi-release JAR) uses the bulk absolute `ByteBuffer.get(int, byte[], int, int)`; JDK 8-12 and Android
+ * read a byte at a time. Bounds are the caller's to check.
+ */
+internal expect fun copyByteBufferRangeToArray(
+    src: ByteBuffer,
+    srcIndex: Int,
+    dst: ByteArray,
+    dstIndex: Int,
+    length: Int,
+)
