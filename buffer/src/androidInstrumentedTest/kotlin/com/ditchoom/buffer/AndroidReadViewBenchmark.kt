@@ -29,7 +29,8 @@ class AndroidReadViewBenchmark {
 
     private fun base(length: Int): PlatformBuffer {
         val base = BufferFactory.Default.allocate((from + length + from).bytes)
-        base.writeText("p".repeat(from) + "abcdefghijklmnopqrstuvwxyz0123456789".repeat(length / 36 + 1).substring(0, length) + "s".repeat(from))
+        val body = "abcdefghijklmnopqrstuvwxyz0123456789".repeat(length / 36 + 1).substring(0, length)
+        base.writeText("p".repeat(from) + body + "s".repeat(from))
         base.resetForRead()
         return base
     }
