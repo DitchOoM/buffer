@@ -260,6 +260,11 @@ class ReadView : ReadBuffer {
     ): D {
         val buffer = need(length)
         val from = start + pos
+        val decoded = buffer.decodeUtf8RangePlatform(from, length)
+        if (decoded != null) {
+            pos += length
+            return policy.decoded(decoded)
+        }
         val managed = buffer.managedMemoryAccess
         val bytes: ByteArray
         val offset: Int

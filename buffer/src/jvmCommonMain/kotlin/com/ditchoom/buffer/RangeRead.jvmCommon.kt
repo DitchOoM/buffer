@@ -15,3 +15,8 @@ internal actual fun ReadBuffer.getRangePlatform(
     }
     return true
 }
+
+internal actual fun ReadBuffer.decodeUtf8RangePlatform(
+    index: Int,
+    length: Int,
+): String? = (unwrapFully() as? BaseJvmBuffer)?.decodeUtf8Range(index, length)

@@ -45,3 +45,13 @@ internal expect fun ReadBuffer.getRangePlatform(
     offset: Int,
     length: Int,
 ): Boolean
+
+/**
+ * Strict UTF-8 of `[index, index + length)` by the platform's own decoder, without moving this buffer's position or limit, or
+ * null when this buffer is not one the platform decodes by range or the bytes are ill-formed (the caller then decodes the
+ * canonical way, which also reports where).
+ */
+internal expect fun ReadBuffer.decodeUtf8RangePlatform(
+    index: Int,
+    length: Int,
+): String?

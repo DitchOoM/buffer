@@ -63,10 +63,11 @@ internal class Utf8DecodeScratch {
         source: ByteBuffer,
         start: Int,
         length: Int,
+        absolute: Boolean = false,
     ): String {
         val strategy = utf8DecodeStrategy
         if (strategy is Utf8DecodeStrategy.PlatformDecoderFrom && length >= strategy.minBytes) {
-            return decodeWithPlatform(stage(source, start, length), length)
+            return decodeWithPlatform(stage(source, start, length, absolute), length)
         }
         if (source.hasArray()) {
             val array = source.array()
@@ -76,7 +77,7 @@ internal class Utf8DecodeScratch {
             val out = charsFor(length)
             return String(out, 0, decodeArray(array, offset, length, ascii, out))
         }
-        val array = stage(source, start, length)
+        val array = stage(source, start, length, absolute)
         val ascii = Utf8AsciiScan.prefix(array, 0, length)
         if (ascii == length) return String(array, 0, length, Charsets.ISO_8859_1)
         val out = charsFor(length)
@@ -85,13 +86,15 @@ internal class Utf8DecodeScratch {
 
     /**
      * `source[start, start + length)` copied into the staging array (a one-off array past
-     * [MAX_RETAINED]); [source]'s position is restored. The copy stays valid until the next call.
+     * [MAX_RETAINED]); [source]'s position is restored. The copy stays valid until the next call. With [absolute], the bytes
+     * are copied by absolute index and [source]'s position is not touched at all, so a base other views share is not disturbed.
      */
     @Suppress("NoByteArrayInProd") // the one staging copy the JDK's array-only decoders need
     fun stage(
         source: ByteBuffer,
         start: Int,
         length: Int,
+        absolute: Boolean = false,
     ): ByteArray {
         val target =
             when {
@@ -105,6 +108,8 @@ internal class Utf8DecodeScratch {
             }
         if (source.hasArray()) {
             System.arraycopy(source.array(), source.arrayOffset() + start, target, 0, length)
+        } else if (absolute) {
+            copyByteBufferRangeToArray(source, start, target, 0, length)
         } else {
             // Relative bulk get, then restore: the absolute overload needs JDK 13 / Android API 34.
             val view = source as Buffer
