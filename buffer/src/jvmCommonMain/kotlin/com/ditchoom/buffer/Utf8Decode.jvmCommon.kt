@@ -90,9 +90,12 @@ internal class Utf8DecodeScratch {
         offset: Int,
         length: Int,
     ): String {
-        // The JDK's own (intrinsic) decode substitutes U+FFFD for ill-formed bytes: none in the result means it was well-formed.
-        val text = String(array, offset, length, Charsets.UTF_8)
-        if (text.indexOf('\uFFFD') < 0) return text
+        // HotSpot only (the ArrayLoop runtimes): the JDK's own intrinsic decode substitutes U+FFFD for ill-formed bytes, so none in
+        // the result means it was well-formed. ART's String(bytes, UTF_8) plus that scan took 1.7x the array path's time at 64 KiB.
+        if (utf8DecodeStrategy === Utf8DecodeStrategy.ArrayLoop) {
+            val text = String(array, offset, length, Charsets.UTF_8)
+            if (text.indexOf('\uFFFD') < 0) return text
+        }
         val ascii = Utf8AsciiScan.prefix(array, offset, length)
         if (ascii == length) return String(array, offset, length, Charsets.ISO_8859_1)
         val out = charsFor(length)
