@@ -528,7 +528,12 @@ abstract class BaseJvmBuffer protected constructor(
         length: Int,
     ): String? =
         try {
-            utf8DecodeScratch.get().decode(byteBuffer, start, length, absolute = true)
+            val scratch = utf8DecodeScratch.get()
+            if (byteBuffer.hasArray()) {
+                scratch.decodeArrayRange(byteBuffer.array(), byteBuffer.arrayOffset() + start, length)
+            } else {
+                scratch.decode(byteBuffer, start, length, absolute = true)
+            }
         } catch (
             @Suppress("SwallowedException") e: java.nio.charset.CharacterCodingException,
         ) {

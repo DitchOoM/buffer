@@ -84,6 +84,21 @@ internal class Utf8DecodeScratch {
         return String(out, 0, decodeArray(array, 0, length, ascii, out))
     }
 
+    /** Strict UTF-8 of `array[offset, offset + length)`; throws [CharacterCodingException] when it is ill-formed. */
+    fun decodeArrayRange(
+        array: ByteArray,
+        offset: Int,
+        length: Int,
+    ): String {
+        // The JDK's own (intrinsic) decode substitutes U+FFFD for ill-formed bytes: none in the result means it was well-formed.
+        val text = String(array, offset, length, Charsets.UTF_8)
+        if (text.indexOf('\uFFFD') < 0) return text
+        val ascii = Utf8AsciiScan.prefix(array, offset, length)
+        if (ascii == length) return String(array, offset, length, Charsets.ISO_8859_1)
+        val out = charsFor(length)
+        return String(out, 0, decodeArray(array, offset, length, ascii, out))
+    }
+
     /**
      * `source[start, start + length)` copied into the staging array (a one-off array past
      * [MAX_RETAINED]); [source]'s position is restored. The copy stays valid until the next call. With [absolute], the bytes

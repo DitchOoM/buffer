@@ -262,7 +262,7 @@ class ReadViewTests {
 
     @Test
     fun readTextDecodesTheRangeFromEveryKindOfBase() {
-        val samples = listOf("", "a", "hello", "h\u00E9llo \u4E16\u754C \uD83D\uDE00", "x".repeat(70_000))
+        val samples = listOf("", "a", "hello", "a\uFFFDb (a real replacement character)", "h\u00E9llo \u4E16\u754C \uD83D\uDE00", "x".repeat(70_000))
         for (factory in factories()) {
             for (sample in samples) {
                 val base = text(factory, sample, 3)
