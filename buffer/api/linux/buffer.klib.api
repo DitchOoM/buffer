@@ -465,6 +465,47 @@ final class com.ditchoom.buffer/PreferringFactory : com.ditchoom.buffer/BufferFa
     final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/PreferringFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
 }
 
+final class com.ditchoom.buffer/ReadView : com.ditchoom.buffer/ReadBuffer { // com.ditchoom.buffer/ReadView|null[0]
+    constructor <init>() // com.ditchoom.buffer/ReadView.<init>|<init>(){}[0]
+
+    final val byteOrder // com.ditchoom.buffer/ReadView.byteOrder|{}byteOrder[0]
+        final fun <get-byteOrder>(): com.ditchoom.buffer/ByteOrder // com.ditchoom.buffer/ReadView.byteOrder.<get-byteOrder>|<get-byteOrder>(){}[0]
+    final val generation // com.ditchoom.buffer/ReadView.generation|{}generation[0]
+        final fun <get-generation>(): kotlin/Int // com.ditchoom.buffer/ReadView.generation.<get-generation>|<get-generation>(){}[0]
+
+    final fun end() // com.ditchoom.buffer/ReadView.end|end(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/ReadView.equals|equals(kotlin.Any?){}[0]
+    final fun get(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/ReadView.get|get(kotlin.Int){}[0]
+    final fun getDouble(kotlin/Int): kotlin/Double // com.ditchoom.buffer/ReadView.getDouble|getDouble(kotlin.Int){}[0]
+    final fun getFloat(kotlin/Int): kotlin/Float // com.ditchoom.buffer/ReadView.getFloat|getFloat(kotlin.Int){}[0]
+    final fun getInt(kotlin/Int): kotlin/Int // com.ditchoom.buffer/ReadView.getInt|getInt(kotlin.Int){}[0]
+    final fun getLong(kotlin/Int): kotlin/Long // com.ditchoom.buffer/ReadView.getLong|getLong(kotlin.Int){}[0]
+    final fun getLongUnchecked(kotlin/Int): kotlin/Long // com.ditchoom.buffer/ReadView.getLongUnchecked|getLongUnchecked(kotlin.Int){}[0]
+    final fun getShort(kotlin/Int): kotlin/Short // com.ditchoom.buffer/ReadView.getShort|getShort(kotlin.Int){}[0]
+    final fun getUnchecked(kotlin/Int): kotlin/Byte // com.ditchoom.buffer/ReadView.getUnchecked|getUnchecked(kotlin.Int){}[0]
+    final fun hasRemaining(): kotlin/Boolean // com.ditchoom.buffer/ReadView.hasRemaining|hasRemaining(){}[0]
+    final fun hashCode(): kotlin/Int // com.ditchoom.buffer/ReadView.hashCode|hashCode(){}[0]
+    final fun lend(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ReadView.lend|lend(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+    final fun limit(): kotlin/Int // com.ditchoom.buffer/ReadView.limit|limit(){}[0]
+    final fun position(): kotlin/Int // com.ditchoom.buffer/ReadView.position|position(){}[0]
+    final fun position(kotlin/Int) // com.ditchoom.buffer/ReadView.position|position(kotlin.Int){}[0]
+    final fun readByte(): kotlin/Byte // com.ditchoom.buffer/ReadView.readByte|readByte(){}[0]
+    final fun readByteArray(kotlin/Int): kotlin/ByteArray // com.ditchoom.buffer/ReadView.readByteArray|readByteArray(kotlin.Int){}[0]
+    final fun readDouble(): kotlin/Double // com.ditchoom.buffer/ReadView.readDouble|readDouble(){}[0]
+    final fun readFloat(): kotlin/Float // com.ditchoom.buffer/ReadView.readFloat|readFloat(){}[0]
+    final fun readInt(): kotlin/Int // com.ditchoom.buffer/ReadView.readInt|readInt(){}[0]
+    final fun readInto(kotlin/ByteArray, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ReadView.readInto|readInto(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun readLong(): kotlin/Long // com.ditchoom.buffer/ReadView.readLong|readLong(){}[0]
+    final fun readShort(): kotlin/Short // com.ditchoom.buffer/ReadView.readShort|readShort(){}[0]
+    final fun remaining(): kotlin/Int // com.ditchoom.buffer/ReadView.remaining|remaining(){}[0]
+    final fun resetForRead() // com.ditchoom.buffer/ReadView.resetForRead|resetForRead(){}[0]
+    final fun setLimit(kotlin/Int) // com.ditchoom.buffer/ReadView.setLimit|setLimit(kotlin.Int){}[0]
+    final fun slice(com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/ReadView.slice|slice(com.ditchoom.buffer.ByteOrder){}[0]
+    final fun slice(kotlin/Int, kotlin/Int, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/ReadView.slice|slice(kotlin.Int;kotlin.Int;com.ditchoom.buffer.ByteOrder){}[0]
+    final fun toString(): kotlin/String // com.ditchoom.buffer/ReadView.toString|toString(){}[0]
+    final inline fun <#A1: kotlin/Any?> over(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int, kotlin/Function1<com.ditchoom.buffer/ReadView, #A1>): #A1 // com.ditchoom.buffer/ReadView.over|over(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int;kotlin.Function1<com.ditchoom.buffer.ReadView,0:0>){0§<kotlin.Any?>}[0]
+}
+
 final class com.ditchoom.buffer/ReleasedWhileInUse : kotlin/IllegalStateException { // com.ditchoom.buffer/ReleasedWhileInUse|null[0]
     constructor <init>(kotlin/String) // com.ditchoom.buffer/ReleasedWhileInUse.<init>|<init>(kotlin.String){}[0]
 }
@@ -573,6 +614,8 @@ final class com.ditchoom.buffer/StreamingStringDecoderConfig { // com.ditchoom.b
 }
 
 final class com.ditchoom.buffer/ViewGone : kotlin/IllegalStateException // com.ditchoom.buffer/ViewGone|null[0]
+
+final class com.ditchoom.buffer/ViewInUse : kotlin/IllegalStateException // com.ditchoom.buffer/ViewInUse|null[0]
 
 final value class com.ditchoom.buffer/ByteCount : kotlin/Comparable<com.ditchoom.buffer/ByteCount> { // com.ditchoom.buffer/ByteCount|null[0]
     final val inWholeBytes // com.ditchoom.buffer/ByteCount.inWholeBytes|{}inWholeBytes[0]
