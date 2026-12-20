@@ -230,6 +230,29 @@ class ReadViewTests {
     }
 
     @Test
+    fun writingALongViewCopiesEveryByteAtEverySizeAroundTheBulkThreshold() {
+        for (source in factories()) {
+            for (target in factories()) {
+                for (length in intArrayOf(1, 31, 32, 33, 64, 65, 1000, 4096)) {
+                    val base = source.allocate((length + 16).bytes)
+                    for (i in 0 until length + 16) base.writeByte((i * 7).toByte())
+                    base.resetForRead()
+                    val out = target.allocate((length + 8).bytes)
+                    out.writeByte(99)
+                    ReadView().over(base, 5, length) { out.write(it) }
+                    assertEquals(1 + length, out.position(), "$source -> $target $length")
+                    assertEquals(length + 8, out.limit(), "the target limit never moves")
+                    out.resetForRead()
+                    assertEquals(99, out.readByte().toInt())
+                    for (i in 0 until length) {
+                        assertEquals(((5 + i) * 7).toByte(), out.readByte(), "$source -> $target $length at $i")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun writingAViewThatDoesNotFitWritesNothing() {
         val base = base()
         val out = BufferFactory.Default.allocate(4.bytes)

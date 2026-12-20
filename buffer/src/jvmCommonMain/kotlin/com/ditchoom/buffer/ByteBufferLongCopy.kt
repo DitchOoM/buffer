@@ -2,7 +2,18 @@ package com.ditchoom.buffer
 
 import java.nio.ByteBuffer
 
-/** The eight-bytes-at-a-time body of [copyByteBufferRange] for runtimes without the bulk absolute put. */
+/**
+ * Above this many bytes one bulk relative put through a duplicate of the source beats the word loop (measured on JDK 17: a tie at
+ * 32 B, 2x at 64 B, 15x at 1 KiB, 12x at 64 KiB); at or below it the loop wins because the duplicate costs a fixed few ns.
+ */
+private const val BULK_PUT_THRESHOLD = 32
+
+/**
+ * The body of [copyByteBufferRange] for runtimes without the bulk absolute put (JDK 8-20, Android): short ranges move eight
+ * bytes at a time; longer ones use one bulk put from a duplicate of [src] limited to the range, which needs neither
+ * `--add-opens` nor Unsafe and costs one small object (the duplicate) instead of a word loop. Neither buffer's position or
+ * limit changes: [dst]'s position is restored.
+ */
 internal fun copyByteBufferRangeByLongs(
     src: ByteBuffer,
     srcIndex: Int,
@@ -10,6 +21,15 @@ internal fun copyByteBufferRangeByLongs(
     dstIndex: Int,
     length: Int,
 ) {
+    if (length > BULK_PUT_THRESHOLD) {
+        val range = src.duplicate()
+        range.limit(srcIndex + length).position(srcIndex)
+        val dstPosition = dst.position()
+        dst.position(dstIndex)
+        dst.put(range)
+        dst.position(dstPosition)
+        return
+    }
     // getLong/putLong each apply their own buffer's order; a mismatch would swap every word.
     val swap = src.order() != dst.order()
     var copied = 0
