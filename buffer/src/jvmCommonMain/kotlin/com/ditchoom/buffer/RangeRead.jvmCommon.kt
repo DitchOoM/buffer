@@ -6,7 +6,7 @@ internal actual fun ReadBuffer.getRangePlatform(
     offset: Int,
     length: Int,
 ): Boolean {
-    val actual = unwrapFully() as? BaseJvmBuffer ?: return false
+    val actual = (this as? BaseJvmBuffer) ?: (unwrapFully() as? BaseJvmBuffer) ?: return false
     val source = actual.byteBuffer
     if (source.hasArray()) {
         System.arraycopy(source.array(), source.arrayOffset() + index, dst, offset, length)
@@ -19,4 +19,4 @@ internal actual fun ReadBuffer.getRangePlatform(
 internal actual fun ReadBuffer.decodeUtf8RangePlatform(
     index: Int,
     length: Int,
-): String? = (unwrapFully() as? BaseJvmBuffer)?.decodeUtf8Range(index, length)
+): String? = ((this as? BaseJvmBuffer) ?: (unwrapFully() as? BaseJvmBuffer))?.decodeUtf8Range(index, length)

@@ -520,14 +520,15 @@ abstract class BaseJvmBuffer protected constructor(
 
     /**
      * Strict UTF-8 of `[start, start + length)` by absolute index, or null when it is ill-formed: neither this buffer's position
-     * nor limit is read or moved, so views over one base can decode at once. The same decoders as [readUtf8TextJvm].
+     * nor limit is read or moved, so views over one base can decode at once. The scratch decoder [readUtf8TextJvm] uses for a
+     * buffer that has no direct decode; a native-address decode is not used here, it measured slower than the staged one.
      */
     internal fun decodeUtf8Range(
         start: Int,
         length: Int,
     ): String? =
         try {
-            decodeUtf8Native(start, length) ?: utf8DecodeScratch.get().decode(byteBuffer, start, length, absolute = true)
+            utf8DecodeScratch.get().decode(byteBuffer, start, length, absolute = true)
         } catch (
             @Suppress("SwallowedException") e: java.nio.charset.CharacterCodingException,
         ) {
