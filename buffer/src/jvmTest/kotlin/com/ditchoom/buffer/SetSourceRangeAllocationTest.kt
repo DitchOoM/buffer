@@ -35,7 +35,7 @@ class SetSourceRangeAllocationTest {
                     for (i in 0 until SIZE) source.writeByte(i.toByte())
                     source.position(7)
                     val bytes = minAllocatedBytes { destination.set(3, source, 5, SIZE - 8) }
-                    if (PLAIN_TIER) {
+                    if (PLAIN_RANGE_COPY) {
                         assertTrue(bytes <= COPIES * DUPLICATE_BYTES, "$srcName -> $dstName: $bytes bytes per $COPIES copies")
                     } else {
                         assertEquals(0L, bytes, "$srcName -> $dstName: bytes per $COPIES copies")
@@ -49,9 +49,6 @@ class SetSourceRangeAllocationTest {
     }
 
     private companion object {
-        // The multi-release classes (FFM, the absolute bulk put) are on the classpath on JDK 21+; without them the plain tier runs.
-        val PLAIN_TIER = runCatching { Class.forName("com.ditchoom.buffer.FfmBuffer") }.isFailure
-
         // One ByteBuffer duplicate (a direct one is the larger), with headroom.
         const val DUPLICATE_BYTES = 128
         const val SIZE = 1024

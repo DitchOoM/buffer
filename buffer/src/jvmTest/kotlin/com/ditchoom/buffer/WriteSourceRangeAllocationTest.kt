@@ -42,7 +42,7 @@ class WriteSourceRangeAllocationTest {
                     destination.resetForWrite()
                     destination.write(source, 3, SIZE - 5)
                 }
-            if (PLAIN_TIER) {
+            if (PLAIN_RANGE_COPY) {
                 assertTrue(bytes <= COPIES_PER_ROUND * DUPLICATE_BYTES, "$name: $bytes bytes allocated per $COPIES_PER_ROUND copies")
             } else {
                 assertEquals(0L, bytes, "$name: bytes allocated per $COPIES_PER_ROUND copies")
@@ -67,9 +67,6 @@ class WriteSourceRangeAllocationTest {
     }
 
     private companion object {
-        // The multi-release classes (FFM, the absolute bulk put) are on the classpath on JDK 21+; without them the plain tier runs.
-        val PLAIN_TIER = runCatching { Class.forName("com.ditchoom.buffer.FfmBuffer") }.isFailure
-
         // One ByteBuffer duplicate (a direct one is the larger), with headroom.
         const val DUPLICATE_BYTES = 128
         const val SIZE = 4096
