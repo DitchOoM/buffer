@@ -891,6 +891,46 @@ public final class com/ditchoom/buffer/ReadBufferScansKt {
 	public static synthetic fun indexOf$default (Lcom/ditchoom/buffer/ReadBuffer;SZILjava/lang/Object;)I
 }
 
+public final class com/ditchoom/buffer/ReadView : com/ditchoom/buffer/ReadBuffer {
+	public fun <init> ()V
+	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
+	public final fun end ()V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun get (I)B
+	public fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
+	public fun getDouble (I)D
+	public fun getFloat (I)F
+	public fun getGeneration ()I
+	public fun getInt (I)I
+	public fun getLong (I)J
+	public fun getLongUnchecked (I)J
+	public fun getShort (I)S
+	public fun getUnchecked (I)B
+	public fun hasRemaining ()Z
+	public fun hashCode ()I
+	public fun indexOf (B)I
+	public final fun lend (Lcom/ditchoom/buffer/ReadBuffer;II)V
+	public fun limit ()I
+	public fun mismatch (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public final fun over (Lcom/ditchoom/buffer/ReadBuffer;IILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public fun position ()I
+	public fun position (I)V
+	public fun readByte ()B
+	public fun readByteArray (I)[B
+	public fun readDouble ()D
+	public fun readFloat ()F
+	public fun readInt ()I
+	public fun readInto ([BII)V
+	public fun readLong ()J
+	public fun readShort ()S
+	public fun remaining ()I
+	public fun resetForRead ()V
+	public fun setLimit (I)V
+	public fun slice (IILcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadBuffer;
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class com/ditchoom/buffer/ReadWriteBuffer : com/ditchoom/buffer/ReadBuffer, com/ditchoom/buffer/WriteBuffer {
 	public fun compact ()V
 	public abstract fun getCapacity ()I
@@ -1248,6 +1288,9 @@ public final class com/ditchoom/buffer/VariableByteIntegerKt {
 }
 
 public final class com/ditchoom/buffer/ViewGone : java/lang/IllegalStateException {
+}
+
+public final class com/ditchoom/buffer/ViewInUse : java/lang/IllegalStateException {
 }
 
 public abstract interface class com/ditchoom/buffer/ViewWrapper {

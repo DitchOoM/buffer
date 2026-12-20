@@ -602,6 +602,7 @@ class LinearBuffer(
     }
 
     override fun write(buffer: ReadBuffer) {
+        if (buffer is ReadView) return buffer.drainTo(this)
         checkNotFreed()
         val size = buffer.remaining()
         checkWriteBounds(size)

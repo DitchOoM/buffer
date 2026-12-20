@@ -60,13 +60,15 @@ internal class Utf8DecodeScratch {
      */
     @Suppress("ReturnCount")
     fun decode(
-        source: ByteBuffer,
+        owner: BaseJvmBuffer,
         start: Int,
         length: Int,
+        absolute: Boolean = false,
     ): String {
+        val source = owner.byteBuffer
         val strategy = utf8DecodeStrategy
         if (strategy is Utf8DecodeStrategy.PlatformDecoderFrom && length >= strategy.minBytes) {
-            return decodeWithPlatform(stage(source, start, length), length)
+            return decodeWithPlatform(stage(owner, start, length, absolute), length)
         }
         if (source.hasArray()) {
             val array = source.array()
@@ -76,23 +78,44 @@ internal class Utf8DecodeScratch {
             val out = charsFor(length)
             return String(out, 0, decodeArray(array, offset, length, ascii, out))
         }
-        val array = stage(source, start, length)
+        val array = stage(owner, start, length, absolute)
         val ascii = Utf8AsciiScan.prefix(array, 0, length)
         if (ascii == length) return String(array, 0, length, Charsets.ISO_8859_1)
         val out = charsFor(length)
         return String(out, 0, decodeArray(array, 0, length, ascii, out))
     }
 
+    /** Strict UTF-8 of `array[offset, offset + length)`; throws [CharacterCodingException] when it is ill-formed. */
+    fun decodeArrayRange(
+        array: ByteArray,
+        offset: Int,
+        length: Int,
+    ): String {
+        // HotSpot only (the ArrayLoop runtimes): the JDK's own intrinsic decode substitutes U+FFFD for ill-formed bytes, so none in
+        // the result means it was well-formed. ART's String(bytes, UTF_8) plus that scan took 1.7x the array path's time at 64 KiB.
+        if (utf8DecodeStrategy === Utf8DecodeStrategy.ArrayLoop) {
+            val text = String(array, offset, length, Charsets.UTF_8)
+            if (text.indexOf('\uFFFD') < 0) return text
+        }
+        val ascii = Utf8AsciiScan.prefix(array, offset, length)
+        if (ascii == length) return String(array, offset, length, Charsets.ISO_8859_1)
+        val out = charsFor(length)
+        return String(out, 0, decodeArray(array, offset, length, ascii, out))
+    }
+
     /**
      * `source[start, start + length)` copied into the staging array (a one-off array past
-     * [MAX_RETAINED]); [source]'s position is restored. The copy stays valid until the next call.
+     * [MAX_RETAINED]); [source]'s position is restored. The copy stays valid until the next call. With [absolute], the bytes
+     * are copied by absolute index and [source]'s position is not touched at all, so a base other views share is not disturbed.
      */
     @Suppress("NoByteArrayInProd") // the one staging copy the JDK's array-only decoders need
     fun stage(
-        source: ByteBuffer,
+        owner: BaseJvmBuffer,
         start: Int,
         length: Int,
+        absolute: Boolean = false,
     ): ByteArray {
+        val source = owner.byteBuffer
         val target =
             when {
                 length <= staging.size -> staging
@@ -105,6 +128,8 @@ internal class Utf8DecodeScratch {
             }
         if (source.hasArray()) {
             System.arraycopy(source.array(), source.arrayOffset() + start, target, 0, length)
+        } else if (absolute) {
+            copyByteBufferRangeToArray(owner, start, target, 0, length)
         } else {
             // Relative bulk get, then restore: the absolute overload needs JDK 13 / Android API 34.
             val view = source as Buffer
