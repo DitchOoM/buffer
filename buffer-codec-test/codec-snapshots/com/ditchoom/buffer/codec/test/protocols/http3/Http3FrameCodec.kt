@@ -12,17 +12,44 @@ import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.codec.test.protocols.quic.QuicVarintCodec
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object Http3FrameCodec : Codec<Http3Frame>, FrameDetector {
   override val wireSize: WireSize =
       Http3FrameDataCodec.wireSize.or(Http3FrameHeadersCodec.wireSize).or(Http3FrameSettingsCodec.wireSize).or(Http3FrameExtensionCodec.wireSize)
 
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 4
+
   override fun wireSize(`value`: Http3Frame, context: EncodeContext): WireSize = when (value) {
     is Http3Frame.Data -> Http3FrameDataCodec.wireSize(value, context)
     is Http3Frame.Headers -> Http3FrameHeadersCodec.wireSize(value, context)
     is Http3Frame.Settings -> Http3FrameSettingsCodec.wireSize(value, context)
     is Http3Frame.Extension -> Http3FrameExtensionCodec.wireSize(value, context)
+  }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 1
+    2 -> 4
+    3 -> 64
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 1, 4, 64 -> true
+    else -> false
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): Http3Frame {

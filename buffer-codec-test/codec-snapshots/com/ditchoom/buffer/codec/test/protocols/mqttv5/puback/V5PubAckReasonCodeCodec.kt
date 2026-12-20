@@ -10,11 +10,19 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object V5PubAckReasonCodeCodec : BoundedCodec<V5PubAckReasonCode>, FrameDetector {
   override val wireSize: WireSize =
       V5PubAckReasonCodeSuccessCodec.wireSize.or(V5PubAckReasonCodeNoMatchingSubscribersCodec.wireSize).or(V5PubAckReasonCodeUnspecifiedErrorCodec.wireSize).or(V5PubAckReasonCodeImplementationSpecificErrorCodec.wireSize).or(V5PubAckReasonCodeNotAuthorizedCodec.wireSize).or(V5PubAckReasonCodeTopicNameInvalidCodec.wireSize).or(V5PubAckReasonCodePacketIdentifierInUseCodec.wireSize).or(V5PubAckReasonCodePacketIdentifierNotFoundCodec.wireSize).or(V5PubAckReasonCodeQuotaExceededCodec.wireSize).or(V5PubAckReasonCodePayloadFormatInvalidCodec.wireSize)
+
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 10
 
   override fun wireSize(`value`: V5PubAckReasonCode, context: EncodeContext): WireSize = when (value) {
     is V5PubAckReasonCode.Success -> V5PubAckReasonCodeSuccessCodec.wireSize(value, context)
@@ -28,6 +36,38 @@ public object V5PubAckReasonCodeCodec : BoundedCodec<V5PubAckReasonCode>, FrameD
     is V5PubAckReasonCode.QuotaExceeded -> V5PubAckReasonCodeQuotaExceededCodec.wireSize(value, context)
     is V5PubAckReasonCode.PayloadFormatInvalid -> V5PubAckReasonCodePayloadFormatInvalidCodec.wireSize(value, context)
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 16
+    2 -> 128
+    3 -> 131
+    4 -> 135
+    5 -> 144
+    6 -> 145
+    7 -> 146
+    8 -> 151
+    9 -> 153
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 16, 128, 131, 135, 144, 145, 146, 151, 153 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = V5PubAckReasonCodeRaw((firstByte and 0xFF).toUByte()).id
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5PubAckReasonCode {
     val discriminatorPosition = buffer.position()

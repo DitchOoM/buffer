@@ -10,11 +10,19 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object V5ConnectReasonCodeCodec : BoundedCodec<V5ConnectReasonCode>, FrameDetector {
   override val wireSize: WireSize =
       V5ConnectReasonCodeSuccessCodec.wireSize.or(V5ConnectReasonCodeUnspecifiedErrorCodec.wireSize).or(V5ConnectReasonCodeMalformedPacketCodec.wireSize).or(V5ConnectReasonCodeProtocolErrorCodec.wireSize).or(V5ConnectReasonCodeImplementationSpecificErrorCodec.wireSize).or(V5ConnectReasonCodeUnsupportedProtocolVersionCodec.wireSize).or(V5ConnectReasonCodeClientIdentifierNotValidCodec.wireSize).or(V5ConnectReasonCodeBadUserNameOrPasswordCodec.wireSize).or(V5ConnectReasonCodeNotAuthorizedCodec.wireSize).or(V5ConnectReasonCodeServerUnavailableCodec.wireSize).or(V5ConnectReasonCodeServerBusyCodec.wireSize).or(V5ConnectReasonCodeBannedCodec.wireSize).or(V5ConnectReasonCodeBadAuthenticationMethodCodec.wireSize).or(V5ConnectReasonCodeTopicNameInvalidCodec.wireSize).or(V5ConnectReasonCodePacketTooLargeCodec.wireSize).or(V5ConnectReasonCodeQuotaExceededCodec.wireSize).or(V5ConnectReasonCodePayloadFormatInvalidCodec.wireSize).or(V5ConnectReasonCodeRetainNotSupportedCodec.wireSize).or(V5ConnectReasonCodeQoSNotSupportedCodec.wireSize).or(V5ConnectReasonCodeUseAnotherServerCodec.wireSize).or(V5ConnectReasonCodeServerMovedCodec.wireSize).or(V5ConnectReasonCodeConnectionRateExceededCodec.wireSize)
+
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 22
 
   override fun wireSize(`value`: V5ConnectReasonCode, context: EncodeContext): WireSize = when (value) {
     is V5ConnectReasonCode.Success -> V5ConnectReasonCodeSuccessCodec.wireSize(value, context)
@@ -40,6 +48,50 @@ public object V5ConnectReasonCodeCodec : BoundedCodec<V5ConnectReasonCode>, Fram
     is V5ConnectReasonCode.ServerMoved -> V5ConnectReasonCodeServerMovedCodec.wireSize(value, context)
     is V5ConnectReasonCode.ConnectionRateExceeded -> V5ConnectReasonCodeConnectionRateExceededCodec.wireSize(value, context)
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 128
+    2 -> 129
+    3 -> 130
+    4 -> 131
+    5 -> 132
+    6 -> 133
+    7 -> 134
+    8 -> 135
+    9 -> 136
+    10 -> 137
+    11 -> 138
+    12 -> 140
+    13 -> 144
+    14 -> 149
+    15 -> 151
+    16 -> 153
+    17 -> 154
+    18 -> 155
+    19 -> 156
+    20 -> 157
+    21 -> 159
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 140, 144, 149, 151, 153, 154, 155, 156, 157, 159 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = V5ConnectReasonCodeRaw((firstByte and 0xFF).toUByte()).id
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5ConnectReasonCode {
     val discriminatorPosition = buffer.position()

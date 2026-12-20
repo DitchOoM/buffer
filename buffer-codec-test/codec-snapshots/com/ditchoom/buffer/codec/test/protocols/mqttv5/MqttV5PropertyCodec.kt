@@ -10,11 +10,19 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object MqttV5PropertyCodec : Codec<MqttV5Property>, FrameDetector {
   override val wireSize: WireSize =
       MqttV5PropertyPayloadFormatIndicatorCodec.wireSize.or(MqttV5PropertyMessageExpiryIntervalCodec.wireSize).or(MqttV5PropertyContentTypeCodec.wireSize).or(MqttV5PropertyResponseTopicCodec.wireSize).or(MqttV5PropertyCorrelationDataCodec.wireSize).or(MqttV5PropertySubscriptionIdentifierCodec.wireSize).or(MqttV5PropertySessionExpiryIntervalCodec.wireSize).or(MqttV5PropertyAssignedClientIdentifierCodec.wireSize).or(MqttV5PropertyServerKeepAliveCodec.wireSize).or(MqttV5PropertyAuthenticationMethodCodec.wireSize).or(MqttV5PropertyAuthenticationDataCodec.wireSize).or(MqttV5PropertyRequestProblemInformationCodec.wireSize).or(MqttV5PropertyWillDelayIntervalCodec.wireSize).or(MqttV5PropertyRequestResponseInformationCodec.wireSize).or(MqttV5PropertyResponseInformationCodec.wireSize).or(MqttV5PropertyServerReferenceCodec.wireSize).or(MqttV5PropertyReasonStringCodec.wireSize).or(MqttV5PropertyReceiveMaximumCodec.wireSize).or(MqttV5PropertyTopicAliasMaximumCodec.wireSize).or(MqttV5PropertyTopicAliasCodec.wireSize).or(MqttV5PropertyMaximumQoSCodec.wireSize).or(MqttV5PropertyRetainAvailableCodec.wireSize).or(MqttV5PropertyUserPropertyCodec.wireSize).or(MqttV5PropertyMaximumPacketSizeCodec.wireSize).or(MqttV5PropertyWildcardSubscriptionAvailableCodec.wireSize).or(MqttV5PropertySubscriptionIdentifiersAvailableCodec.wireSize).or(MqttV5PropertySharedSubscriptionAvailableCodec.wireSize)
+
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 27
 
   override fun wireSize(`value`: MqttV5Property, context: EncodeContext): WireSize = when (value) {
     is MqttV5Property.PayloadFormatIndicator -> MqttV5PropertyPayloadFormatIndicatorCodec.wireSize(value, context)
@@ -45,6 +53,55 @@ public object MqttV5PropertyCodec : Codec<MqttV5Property>, FrameDetector {
     is MqttV5Property.SubscriptionIdentifiersAvailable -> MqttV5PropertySubscriptionIdentifiersAvailableCodec.wireSize(value, context)
     is MqttV5Property.SharedSubscriptionAvailable -> MqttV5PropertySharedSubscriptionAvailableCodec.wireSize(value, context)
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 1
+    1 -> 2
+    2 -> 3
+    3 -> 8
+    4 -> 9
+    5 -> 11
+    6 -> 17
+    7 -> 18
+    8 -> 19
+    9 -> 21
+    10 -> 22
+    11 -> 23
+    12 -> 24
+    13 -> 25
+    14 -> 26
+    15 -> 28
+    16 -> 31
+    17 -> 33
+    18 -> 34
+    19 -> 35
+    20 -> 36
+    21 -> 37
+    22 -> 38
+    23 -> 39
+    24 -> 40
+    25 -> 41
+    26 -> 42
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    1, 2, 3, 8, 9, 11, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = MqttV5PropertyId((firstByte and 0xFF).toUByte()).id
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): MqttV5Property {
     val discriminatorPosition = buffer.position()

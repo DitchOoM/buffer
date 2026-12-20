@@ -10,6 +10,8 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object EthernetFrameByEtherTypeCodec : BoundedCodec<EthernetFrameByEtherType>,
@@ -17,11 +19,36 @@ public object EthernetFrameByEtherTypeCodec : BoundedCodec<EthernetFrameByEtherT
   override val wireSize: WireSize =
       EthernetFrameByEtherTypeIpv4Codec.wireSize.or(EthernetFrameByEtherTypeArpCodec.wireSize).or(EthernetFrameByEtherTypeVlanTagCodec.wireSize).or(EthernetFrameByEtherTypeIpv6Codec.wireSize)
 
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 4
+
   override fun wireSize(`value`: EthernetFrameByEtherType, context: EncodeContext): WireSize = when (value) {
     is EthernetFrameByEtherType.Ipv4 -> EthernetFrameByEtherTypeIpv4Codec.wireSize(value, context)
     is EthernetFrameByEtherType.Arp -> EthernetFrameByEtherTypeArpCodec.wireSize(value, context)
     is EthernetFrameByEtherType.VlanTag -> EthernetFrameByEtherTypeVlanTagCodec.wireSize(value, context)
     is EthernetFrameByEtherType.Ipv6 -> EthernetFrameByEtherTypeIpv6Codec.wireSize(value, context)
+  }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 2_048
+    1 -> 2_054
+    2 -> 33_024
+    3 -> 34_525
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    2_048, 2_054, 33_024, 34_525 -> true
+    else -> false
   }
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): EthernetFrameByEtherType {

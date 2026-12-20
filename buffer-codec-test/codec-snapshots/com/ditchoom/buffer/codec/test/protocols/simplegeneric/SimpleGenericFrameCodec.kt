@@ -14,6 +14,8 @@ import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.readUByte
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.writeUByte
+import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public class SimpleGenericFrameCodec<P : Payload>(
@@ -26,6 +28,12 @@ public class SimpleGenericFrameCodec<P : Payload>(
   override val wireSize: WireSize =
       WireSize.exact(1.bytes) + commandCodec.wireSize.or(SimpleGenericFrameStatusCodec.wireSize)
 
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 2
+
   override fun wireSize(`value`: SimpleGenericFrame<P>, context: EncodeContext): WireSize {
     @Suppress("UNCHECKED_CAST")
     return when (value) {
@@ -33,6 +41,30 @@ public class SimpleGenericFrameCodec<P : Payload>(
       is SimpleGenericFrame.Status -> WireSize.exact(1.bytes) + SimpleGenericFrameStatusCodec.wireSize(value, context)
     }
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 10
+    1 -> 160
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0x0A, 0xA0 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = firstByte and 0xFF
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): SimpleGenericFrame<P> {
     val discriminatorPosition = buffer.position()

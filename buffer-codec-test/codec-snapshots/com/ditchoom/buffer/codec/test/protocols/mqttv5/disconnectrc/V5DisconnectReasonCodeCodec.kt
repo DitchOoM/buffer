@@ -10,11 +10,19 @@ import com.ditchoom.buffer.codec.FrameDetector
 import com.ditchoom.buffer.codec.FrameSize
 import com.ditchoom.buffer.codec.WireSize
 import com.ditchoom.buffer.stream.StreamProcessor
+import kotlin.Boolean
+import kotlin.IndexOutOfBoundsException
 import kotlin.Int
 
 public object V5DisconnectReasonCodeCodec : BoundedCodec<V5DisconnectReasonCode>, FrameDetector {
   override val wireSize: WireSize =
       V5DisconnectReasonCodeNormalDisconnectionCodec.wireSize.or(V5DisconnectReasonCodeDisconnectWithWillMessageCodec.wireSize).or(V5DisconnectReasonCodeUnspecifiedErrorCodec.wireSize).or(V5DisconnectReasonCodeMalformedPacketCodec.wireSize).or(V5DisconnectReasonCodeProtocolErrorCodec.wireSize).or(V5DisconnectReasonCodeImplementationSpecificErrorCodec.wireSize).or(V5DisconnectReasonCodeNotAuthorizedCodec.wireSize).or(V5DisconnectReasonCodeServerBusyCodec.wireSize).or(V5DisconnectReasonCodeServerShuttingDownCodec.wireSize).or(V5DisconnectReasonCodeKeepAliveTimeoutCodec.wireSize).or(V5DisconnectReasonCodeSessionTakenOverCodec.wireSize).or(V5DisconnectReasonCodeTopicFilterInvalidCodec.wireSize).or(V5DisconnectReasonCodeTopicNameInvalidCodec.wireSize).or(V5DisconnectReasonCodeReceiveMaximumExceededCodec.wireSize).or(V5DisconnectReasonCodeTopicAliasInvalidCodec.wireSize).or(V5DisconnectReasonCodePacketTooLargeCodec.wireSize).or(V5DisconnectReasonCodeQuotaExceededCodec.wireSize).or(V5DisconnectReasonCodeAdministrativeActionCodec.wireSize).or(V5DisconnectReasonCodePayloadFormatInvalidCodec.wireSize).or(V5DisconnectReasonCodeRetainNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeQoSNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeUseAnotherServerCodec.wireSize).or(V5DisconnectReasonCodeServerMovedCodec.wireSize).or(V5DisconnectReasonCodeSharedSubscriptionsNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeConnectionRateExceededCodec.wireSize).or(V5DisconnectReasonCodeMaximumConnectTimeCodec.wireSize).or(V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.wireSize).or(V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.wireSize)
+
+  /**
+   * How many dispatch values this dispatcher routes (one per variant).
+   */
+  public val dispatchValueCount: Int
+    get() = 28
 
   override fun wireSize(`value`: V5DisconnectReasonCode, context: EncodeContext): WireSize = when (value) {
     is V5DisconnectReasonCode.NormalDisconnection -> V5DisconnectReasonCodeNormalDisconnectionCodec.wireSize(value, context)
@@ -46,6 +54,56 @@ public object V5DisconnectReasonCodeCodec : BoundedCodec<V5DisconnectReasonCode>
     is V5DisconnectReasonCode.SubscriptionIdentifiersNotSupported -> V5DisconnectReasonCodeSubscriptionIdentifiersNotSupportedCodec.wireSize(value, context)
     is V5DisconnectReasonCode.WildcardSubscriptionsNotSupported -> V5DisconnectReasonCodeWildcardSubscriptionsNotSupportedCodec.wireSize(value, context)
   }
+
+  /**
+   * The dispatch value of the variant at [index], in declaration order.
+   */
+  public fun dispatchValueAt(index: Int): Int = when (index) {
+    0 -> 0
+    1 -> 4
+    2 -> 128
+    3 -> 129
+    4 -> 130
+    5 -> 131
+    6 -> 135
+    7 -> 137
+    8 -> 139
+    9 -> 141
+    10 -> 142
+    11 -> 143
+    12 -> 144
+    13 -> 147
+    14 -> 148
+    15 -> 149
+    16 -> 151
+    17 -> 152
+    18 -> 153
+    19 -> 154
+    20 -> 155
+    21 -> 156
+    22 -> 157
+    23 -> 158
+    24 -> 159
+    25 -> 160
+    26 -> 161
+    27 -> 162
+    else -> throw IndexOutOfBoundsException("dispatchValueAt index: " + index)
+  }
+
+  /**
+   * True when [value] is the dispatch value of one of this dispatcher's variants.
+   */
+  public fun isDispatchValue(`value`: Int): Boolean = when (value) {
+    0, 4, 128, 129, 130, 131, 135, 137, 139, 141, 142, 143, 144, 147, 148, 149, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162 -> true
+    else -> false
+  }
+
+  /**
+   * The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.
+   * Builds the discriminator from that one byte; the result may match no variant,
+   * so pair it with [isDispatchValue].
+   */
+  public fun dispatchValueOf(firstByte: Int): Int = V5DisconnectReasonCodeRaw((firstByte and 0xFF).toUByte()).id
 
   override fun decode(buffer: ReadBuffer, context: DecodeContext): V5DisconnectReasonCode {
     val discriminatorPosition = buffer.position()

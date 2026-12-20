@@ -648,6 +648,7 @@ internal fun buildDispatchFileSpec(
                     range.addTo(builder)
                 }
                 if (frames) builder.addSuperinterface(FRAME_DETECTOR_CN)
+                addDispatchValueMembers(builder, shape)
                 builder.addFunction(buildDispatchDecodeFun(shape))
                 if (framed) {
                     builder.addFunction(buildFramedByDispatchOnEncodeFun(shape, parentTypeRef))
@@ -694,6 +695,7 @@ internal fun buildDispatchFileSpec(
                 }
                 // The range reads the variant codecs held above, so it comes after them.
                 if (!framed) range.addTo(builder)
+                addDispatchValueMembers(builder, shape)
                 builder.addFunction(buildDispatchDecodeFun(shape))
                 // The `decodeAggregating` companion (per-call payload-codec
                 // selection) is a ReReadByVariant/@DispatchOn construct — it
@@ -736,6 +738,107 @@ internal fun buildDispatchFileSpec(
         .builder(shape.packageName, shape.codecSimpleName)
         .addType(codecType)
         .build()
+}
+
+/**
+ * The first-byte routing surface of a dispatcher, for protocols that share a transport port and
+ * must tell, from one byte, whether a datagram is theirs (owner decision O9).
+ *
+ * Always emitted: `dispatchValueCount`, `dispatchValueAt(index)` and `isDispatchValue(value)`. They are
+ * read-only (no shared mutable array to corrupt) and allocate nothing.
+ *
+ * Emitted only when the discriminator is exactly one wire byte: `dispatchValueOf(firstByte)`, which
+ * builds the discriminator from that byte and returns its dispatch value. A multi-byte or
+ * variable-width discriminator cannot be built from one byte, so no member is generated for it:
+ * calling it would be a guess, and a missing member is a compile error at the call site.
+ */
+private fun addDispatchValueMembers(
+    builder: TypeSpec.Builder,
+    shape: DispatchShape,
+) {
+    val values = shape.variants.map { it.dispatchValue }
+    builder.addProperty(
+        com.squareup.kotlinpoet.PropertySpec
+            .builder("dispatchValueCount", INT)
+            .getter(FunSpec.getterBuilder().addStatement("return %L", values.size).build())
+            .addKdoc("How many dispatch values this dispatcher routes (one per variant).\n")
+            .build(),
+    )
+    val at = CodeBlock.builder().beginControlFlow("return when (index)")
+    values.forEachIndexed { i, v -> at.addStatement("%L -> %L", i, v) }
+    at.addStatement(
+        "else -> throw %T(%S + index)",
+        com.squareup.kotlinpoet.ClassName("kotlin", "IndexOutOfBoundsException"),
+        "dispatchValueAt index: ",
+    )
+    at.endControlFlow()
+    builder.addFunction(
+        FunSpec
+            .builder("dispatchValueAt")
+            .addKdoc("The dispatch value of the variant at [index], in declaration order.\n")
+            .addParameter("index", INT)
+            .returns(INT)
+            .addCode(at.build())
+            .build(),
+    )
+    val matches = CodeBlock.builder()
+    if (values.isEmpty()) {
+        matches.addStatement("return false")
+    } else {
+        matches.beginControlFlow("return when (value)")
+        matches.addStatement(
+            "%L -> true",
+            shape.variants
+                .map { it.dispatchLabel(shape.discriminator.labelFormat).toString() }
+                .joinToString(", "),
+        )
+        matches.addStatement("else -> false")
+        matches.endControlFlow()
+    }
+    builder.addFunction(
+        FunSpec
+            .builder("isDispatchValue")
+            .addKdoc("True when [value] is the dispatch value of one of this dispatcher's variants.\n")
+            .addParameter("value", INT)
+            .returns(com.squareup.kotlinpoet.BOOLEAN)
+            .addCode(matches.build())
+            .build(),
+    )
+    val fromByte =
+        when (val disc = shape.discriminator) {
+            Discriminator.FixedByte -> "firstByte and 0xFF"
+            is Discriminator.ValueClass ->
+                when (disc.innerKind) {
+                    ScalarKind.UByte ->
+                        dispatchValueIntCoercion(
+                            disc.dispatchValueKind,
+                            "%T((firstByte and 0xFF).toUByte()).${disc.dispatchValueProperty}",
+                        )
+                    ScalarKind.Byte ->
+                        dispatchValueIntCoercion(
+                            disc.dispatchValueKind,
+                            "%T(firstByte.toByte()).${disc.dispatchValueProperty}",
+                        )
+                    else -> null
+                }
+            is Discriminator.Varint -> null
+        }
+    if (fromByte != null) {
+        val fn =
+            FunSpec
+                .builder("dispatchValueOf")
+                .addKdoc(
+                    "The dispatch value a datagram or frame starting with [firstByte] (0..255) would route by.\n" +
+                        "Builds the discriminator from that one byte; the result may match no variant,\n" +
+                        "so pair it with [isDispatchValue].\n",
+                ).addParameter("firstByte", INT)
+                .returns(INT)
+        when (val disc = shape.discriminator) {
+            is Discriminator.ValueClass -> fn.addStatement("return $fromByte", disc.className)
+            else -> fn.addStatement("return $fromByte")
+        }
+        builder.addFunction(fn.build())
+    }
 }
 
 /**
