@@ -108,6 +108,7 @@ class Utf8ValidateTests {
     @Test
     fun randomBytesAgreeWithTheReference() {
         var seed = 12345L
+
         fun next(): Int {
             seed = seed * 6364136223846793005L + 1442695040888963407L
             return (seed ushr 33).toInt()

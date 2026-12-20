@@ -1179,11 +1179,39 @@ public final class com/ditchoom/buffer/Utf8$Strict : com/ditchoom/buffer/FluentT
 	public fun size (Ljava/lang/CharSequence;)I
 }
 
+public abstract interface class com/ditchoom/buffer/Utf8Progress {
+}
+
+public final class com/ditchoom/buffer/Utf8Progress$Malformed : com/ditchoom/buffer/Utf8Progress {
+	public fun <init> (I)V
+	public final fun getAt ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/Utf8Progress$Valid : com/ditchoom/buffer/Utf8Progress {
+	public static final field Companion Lcom/ditchoom/buffer/Utf8Progress$Valid$Companion;
+	public final fun getPendingBytes ()I
+	public final fun isBoundary ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/Utf8Progress$Valid$Companion {
+	public final fun getStart ()Lcom/ditchoom/buffer/Utf8Progress$Valid;
+}
+
+public final class com/ditchoom/buffer/Utf8ValidateKt {
+	public static final fun validateUtf8 (Lcom/ditchoom/buffer/ReadBuffer;IILcom/ditchoom/buffer/Utf8Progress$Valid;)Lcom/ditchoom/buffer/Utf8Progress;
+	public static synthetic fun validateUtf8$default (Lcom/ditchoom/buffer/ReadBuffer;IILcom/ditchoom/buffer/Utf8Progress$Valid;ILjava/lang/Object;)Lcom/ditchoom/buffer/Utf8Progress;
+}
+
 public final class com/ditchoom/buffer/Utf8Window {
 	public static final field INSTANCE Lcom/ditchoom/buffer/Utf8Window;
 	public static final field WELL_FORMED I
 	public final fun decodeSubstituting ([BII)Ljava/lang/String;
+	public final fun firstMalformedOffset (Lcom/ditchoom/buffer/ReadBuffer;II)I
 	public final fun firstMalformedOffset ([BII)I
+	public final fun validate (Lcom/ditchoom/buffer/ReadBuffer;IILcom/ditchoom/buffer/Utf8Progress$Valid;)Lcom/ditchoom/buffer/Utf8Progress;
+	public static synthetic fun validate$default (Lcom/ditchoom/buffer/Utf8Window;Lcom/ditchoom/buffer/ReadBuffer;IILcom/ditchoom/buffer/Utf8Progress$Valid;ILjava/lang/Object;)Lcom/ditchoom/buffer/Utf8Progress;
 }
 
 public final class com/ditchoom/buffer/VariableByteIntegerKt {

@@ -307,6 +307,31 @@ sealed interface com.ditchoom.buffer/TextOutcome { // com.ditchoom.buffer/TextOu
     }
 }
 
+sealed interface com.ditchoom.buffer/Utf8Progress { // com.ditchoom.buffer/Utf8Progress|null[0]
+    final class Malformed : com.ditchoom.buffer/Utf8Progress { // com.ditchoom.buffer/Utf8Progress.Malformed|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/Utf8Progress.Malformed.<init>|<init>(kotlin.Int){}[0]
+
+        final val at // com.ditchoom.buffer/Utf8Progress.Malformed.at|{}at[0]
+            final fun <get-at>(): kotlin/Int // com.ditchoom.buffer/Utf8Progress.Malformed.at.<get-at>|<get-at>(){}[0]
+
+        final fun toString(): kotlin/String // com.ditchoom.buffer/Utf8Progress.Malformed.toString|toString(){}[0]
+    }
+
+    final class Valid : com.ditchoom.buffer/Utf8Progress { // com.ditchoom.buffer/Utf8Progress.Valid|null[0]
+        final val isBoundary // com.ditchoom.buffer/Utf8Progress.Valid.isBoundary|{}isBoundary[0]
+            final fun <get-isBoundary>(): kotlin/Boolean // com.ditchoom.buffer/Utf8Progress.Valid.isBoundary.<get-isBoundary>|<get-isBoundary>(){}[0]
+        final val pendingBytes // com.ditchoom.buffer/Utf8Progress.Valid.pendingBytes|{}pendingBytes[0]
+            final fun <get-pendingBytes>(): kotlin/Int // com.ditchoom.buffer/Utf8Progress.Valid.pendingBytes.<get-pendingBytes>|<get-pendingBytes>(){}[0]
+
+        final fun toString(): kotlin/String // com.ditchoom.buffer/Utf8Progress.Valid.toString|toString(){}[0]
+
+        final object Companion { // com.ditchoom.buffer/Utf8Progress.Valid.Companion|null[0]
+            final val Start // com.ditchoom.buffer/Utf8Progress.Valid.Companion.Start|{}Start[0]
+                final fun <get-Start>(): com.ditchoom.buffer/Utf8Progress.Valid // com.ditchoom.buffer/Utf8Progress.Valid.Companion.Start.<get-Start>|<get-Start>(){}[0]
+        }
+    }
+}
+
 final class com.ditchoom.buffer/BufferOverflowException : kotlin/RuntimeException { // com.ditchoom.buffer/BufferOverflowException|null[0]
     constructor <init>(kotlin/String) // com.ditchoom.buffer/BufferOverflowException.<init>|<init>(kotlin.String){}[0]
 }
@@ -752,7 +777,9 @@ final object com.ditchoom.buffer/Utf8Window { // com.ditchoom.buffer/Utf8Window|
         final fun <get-WELL_FORMED>(): kotlin/Int // com.ditchoom.buffer/Utf8Window.WELL_FORMED.<get-WELL_FORMED>|<get-WELL_FORMED>(){}[0]
 
     final fun decodeSubstituting(kotlin/ByteArray, kotlin/Int, kotlin/Int): kotlin/String // com.ditchoom.buffer/Utf8Window.decodeSubstituting|decodeSubstituting(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun firstMalformedOffset(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int): kotlin/Int // com.ditchoom.buffer/Utf8Window.firstMalformedOffset|firstMalformedOffset(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
     final fun firstMalformedOffset(kotlin/ByteArray, kotlin/Int, kotlin/Int): kotlin/Int // com.ditchoom.buffer/Utf8Window.firstMalformedOffset|firstMalformedOffset(kotlin.ByteArray;kotlin.Int;kotlin.Int){}[0]
+    final fun validate(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int, com.ditchoom.buffer/Utf8Progress.Valid = ...): com.ditchoom.buffer/Utf8Progress // com.ditchoom.buffer/Utf8Window.validate|validate(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int;com.ditchoom.buffer.Utf8Progress.Valid){}[0]
 }
 
 final const val com.ditchoom.buffer/DEFAULT_LINE_SEPARATOR // com.ditchoom.buffer/DEFAULT_LINE_SEPARATOR|{}DEFAULT_LINE_SEPARATOR[0]
@@ -853,6 +880,7 @@ final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/toHexString(kotli
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/toHexString(kotlin/Int, kotlin/Int, kotlin/Boolean = ...): kotlin/String // com.ditchoom.buffer/toHexString|toHexString@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/toNativeData(): com.ditchoom.buffer/NativeData // com.ditchoom.buffer/toNativeData|toNativeData@com.ditchoom.buffer.ReadBuffer(){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/unwrapFully(): com.ditchoom.buffer/ReadBuffer // com.ditchoom.buffer/unwrapFully|unwrapFully@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer/validateUtf8(kotlin/Int, kotlin/Int, com.ditchoom.buffer/Utf8Progress.Valid = ...): com.ditchoom.buffer/Utf8Progress // com.ditchoom.buffer/validateUtf8|validateUtf8@com.ditchoom.buffer.ReadBuffer(kotlin.Int;kotlin.Int;com.ditchoom.buffer.Utf8Progress.Valid){}[0]
 final fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/fill(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/fill|fill@com.ditchoom.buffer.WriteBuffer(kotlin.Int){}[0]
 final fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/fill(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/fill|fill@com.ditchoom.buffer.WriteBuffer(kotlin.Long){}[0]
 final fun (com.ditchoom.buffer/WriteBuffer).com.ditchoom.buffer/fill(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/fill|fill@com.ditchoom.buffer.WriteBuffer(kotlin.Short){}[0]
