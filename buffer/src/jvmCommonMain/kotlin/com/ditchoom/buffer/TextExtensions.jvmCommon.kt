@@ -26,6 +26,8 @@ private fun <D> ReadBuffer.readTextJvm(
     policy: TextPolicy<*, D>,
 ): D {
     if (this is BaseJvmBuffer) return readUtf8TextJvm(length, policy)
+    // A view's decode is one call from here: the wrapper chain below is deeper than JDK 17-20's inline limit (9 levels).
+    if (this is ReadView && policy !is CustomTextPolicy) return readTextIn(length, policy)
     return readTextWrapped(length, policy)
 }
 
