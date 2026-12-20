@@ -172,7 +172,7 @@ class ReadViewTests {
         pad: Int,
     ): PlatformBuffer {
         val encoded = value.encodeToByteArray()
-        val buffer = factory.allocate(pad + encoded.size + pad)
+        val buffer = factory.allocate((pad + encoded.size + pad).bytes)
         for (i in 0 until pad) buffer.writeByte(0x7F)
         for (b in encoded) buffer.writeByte(b)
         for (i in 0 until pad) buffer.writeByte(0x7F)
