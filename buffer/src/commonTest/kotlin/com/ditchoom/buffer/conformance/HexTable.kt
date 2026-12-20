@@ -90,7 +90,9 @@ class HexTable {
         val dst = df.allocate((text.size / 2 + 1).bytes)
         try {
             src.decodeHexInto(dst)
-        } catch (e: IllegalArgumentException) {
+        } catch (
+            @Suppress("SwallowedException") e: IllegalArgumentException,
+        ) {
             return null
         }
         assertEquals(text.size, src.position())
@@ -130,7 +132,9 @@ class HexTable {
         val got =
             try {
                 BufferFactory.Default.fromHexString(text)
-            } catch (e: IllegalArgumentException) {
+            } catch (
+                @Suppress("SwallowedException") e: IllegalArgumentException,
+            ) {
                 return
             }
         fail("fromHexString accepted \"${text.map { it.code.toString(16) }}\" ($why), decoded to ${got.remaining()} bytes")
@@ -247,7 +251,9 @@ class HexTable {
                     val got =
                         try {
                             BufferFactory.Default.fromHexString(text)
-                        } catch (e: IllegalArgumentException) {
+                        } catch (
+                            @Suppress("SwallowedException") e: IllegalArgumentException,
+                        ) {
                             null
                         }
                     if (got != null) failures += "U+${code.toString(16)}"

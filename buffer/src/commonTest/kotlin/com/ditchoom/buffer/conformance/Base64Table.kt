@@ -124,7 +124,9 @@ class Base64Table {
         val dst = dstF.allocate((base64DecodedMaxLength(text.size) + 1).bytes)
         try {
             src.decodeBase64Into(dst)
-        } catch (e: IllegalArgumentException) {
+        } catch (
+            @Suppress("SwallowedException") e: IllegalArgumentException,
+        ) {
             return null
         }
         assertEquals(text.size, src.position(), "relative decode consumes the source")

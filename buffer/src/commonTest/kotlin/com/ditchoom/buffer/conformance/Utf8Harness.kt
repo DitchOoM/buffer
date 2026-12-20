@@ -154,7 +154,9 @@ private fun streamStrict(
     try {
         for (i in 1 until cuts.size) decoder.decode(readBufferOf(data.copyOfRange(cuts[i - 1], cuts[i])), out)
         decoder.finish(out)
-    } catch (e: CharacterDecodingException) {
+    } catch (
+        @Suppress("SwallowedException") e: CharacterDecodingException,
+    ) {
         threw = true
     } finally {
         decoder.close()
