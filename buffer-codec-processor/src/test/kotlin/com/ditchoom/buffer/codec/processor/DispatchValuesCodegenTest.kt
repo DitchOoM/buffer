@@ -3,6 +3,7 @@ package com.ditchoom.buffer.codec.processor
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
 import com.tschuchort.compiletesting.configureKsp
+import com.tschuchort.compiletesting.kspSourcesDir
 import com.tschuchort.compiletesting.useKsp2
 import org.intellij.lang.annotations.Language
 import kotlin.test.Test
