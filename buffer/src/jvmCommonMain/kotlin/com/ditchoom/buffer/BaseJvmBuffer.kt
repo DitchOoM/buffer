@@ -89,7 +89,7 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Runs [block] with a duplicate of this buffer's ByteBuffer to re-point (position, limit) and bulk-copy through, without
      * touching this buffer's own position or limit. One duplicate is made lazily and reused: claimed with one atomic exchange,
-     * released by one store, so the steady state allocates nothing. While another thread holds it, [block] gets a fresh duplicate
+     * released by one release store, so the steady state allocates nothing. While another thread holds it, [block] gets a fresh duplicate
      * for that call only, counted in [RangeDuplicateFallbacks]. Only the runtimes without the bulk absolute get/put call this.
      */
     internal inline fun <R> withRangeDuplicate(block: (ByteBuffer) -> R): R {
@@ -97,8 +97,13 @@ abstract class BaseJvmBuffer protected constructor(
         try {
             return block(claim.buffer)
         } finally {
-            if (claim is RangeSlot.Reusable) rangeSlot = claim
+            releaseRangeDuplicate(claim)
         }
+    }
+
+    /** Frees a [RangeSlot.Reusable] claim with a release store (no full fence: the next claimant's exchange orders it); a fresh one is dropped. */
+    internal fun releaseRangeDuplicate(claim: RangeDuplicate) {
+        if (claim is RangeSlot.Reusable) RANGE_SLOT.lazySet(this, claim)
     }
 
     internal fun claimRangeDuplicate(): RangeDuplicate =
