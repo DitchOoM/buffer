@@ -6,6 +6,7 @@
 
 package com.ditchoom.buffer
 
+import com.ditchoom.buffer.pool.withPooling
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

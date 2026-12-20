@@ -60,10 +60,6 @@ final enum class com.ditchoom.buffer/DecoderErrorAction : kotlin/Enum<com.ditcho
     final fun values(): kotlin/Array<com.ditchoom.buffer/DecoderErrorAction> // com.ditchoom.buffer/DecoderErrorAction.values|values#static(){}[0]
 }
 
-abstract interface com.ditchoom.buffer.pool/PoolReleasable { // com.ditchoom.buffer.pool/PoolReleasable|null[0]
-    abstract fun releaseToPool() // com.ditchoom.buffer.pool/PoolReleasable.releaseToPool|releaseToPool(){}[0]
-}
-
 abstract interface com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/BufferFactory|null[0]
     abstract val allocatesNativeMemory // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
         abstract fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer/BufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
@@ -109,6 +105,10 @@ abstract interface com.ditchoom.buffer/PlatformBuffer : com.ditchoom.buffer/Read
     open fun freeNativeMemory() // com.ditchoom.buffer/PlatformBuffer.freeNativeMemory|freeNativeMemory(){}[0]
 
     final object Companion // com.ditchoom.buffer/PlatformBuffer.Companion|null[0]
+}
+
+abstract interface com.ditchoom.buffer/PoolReleasable { // com.ditchoom.buffer/PoolReleasable|null[0]
+    abstract fun releaseToPool() // com.ditchoom.buffer/PoolReleasable.releaseToPool|releaseToPool(){}[0]
 }
 
 abstract interface com.ditchoom.buffer/PositionBuffer { // com.ditchoom.buffer/PositionBuffer|null[0]

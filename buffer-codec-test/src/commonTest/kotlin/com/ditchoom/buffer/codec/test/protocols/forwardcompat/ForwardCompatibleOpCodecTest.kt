@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.codec.DecodeContext
@@ -13,7 +14,6 @@ import com.ditchoom.buffer.codec.test.PeekOutcome
 import com.ditchoom.buffer.codec.test.peekOutcome
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.pool.BufferPool
-import com.ditchoom.buffer.pool.PoolReleasable
 import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.writeBytes

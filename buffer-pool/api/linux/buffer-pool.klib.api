@@ -107,6 +107,24 @@ final class com.ditchoom.buffer.pool/ChainedWriteBuffer : com.ditchoom.buffer/Wr
     final inline fun settle(com.ditchoom.buffer.pool/PrefixSlot, kotlin/Int, kotlin/Function1<com.ditchoom.buffer/WriteBuffer, kotlin/Unit>) // com.ditchoom.buffer.pool/ChainedWriteBuffer.settle|settle(com.ditchoom.buffer.pool.PrefixSlot;kotlin.Int;kotlin.Function1<com.ditchoom.buffer.WriteBuffer,kotlin.Unit>){}[0]
 }
 
+final class com.ditchoom.buffer.pool/CountingBufferFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer.pool/CountingBufferFactory|null[0]
+    final val allocatedBytes // com.ditchoom.buffer.pool/CountingBufferFactory.allocatedBytes|{}allocatedBytes[0]
+        final fun <get-allocatedBytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.pool/CountingBufferFactory.allocatedBytes.<get-allocatedBytes>|<get-allocatedBytes>(){}[0]
+    final val allocatesNativeMemory // com.ditchoom.buffer.pool/CountingBufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
+        final fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer.pool/CountingBufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
+    final val allocationCount // com.ditchoom.buffer.pool/CountingBufferFactory.allocationCount|{}allocationCount[0]
+        final fun <get-allocationCount>(): kotlin/Long // com.ditchoom.buffer.pool/CountingBufferFactory.allocationCount.<get-allocationCount>|<get-allocationCount>(){}[0]
+    final val largestAllocationSize // com.ditchoom.buffer.pool/CountingBufferFactory.largestAllocationSize|{}largestAllocationSize[0]
+        final fun <get-largestAllocationSize>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer.pool/CountingBufferFactory.largestAllocationSize.<get-largestAllocationSize>|<get-largestAllocationSize>(){}[0]
+    final val wrapCount // com.ditchoom.buffer.pool/CountingBufferFactory.wrapCount|{}wrapCount[0]
+        final fun <get-wrapCount>(): kotlin/Long // com.ditchoom.buffer.pool/CountingBufferFactory.wrapCount.<get-wrapCount>|<get-wrapCount>(){}[0]
+
+    final fun allocate(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/CountingBufferFactory.allocate|allocate(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteOrder){}[0]
+    final fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/CountingBufferFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
+    final fun reset() // com.ditchoom.buffer.pool/CountingBufferFactory.reset|reset(){}[0]
+    final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer.pool/CountingBufferFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
+}
+
 final class com.ditchoom.buffer.pool/OpenSegmentsDetail { // com.ditchoom.buffer.pool/OpenSegmentsDetail|null[0]
     final val handle // com.ditchoom.buffer.pool/OpenSegmentsDetail.handle|{}handle[0]
         final fun <get-handle>(): kotlin/Long // com.ditchoom.buffer.pool/OpenSegmentsDetail.handle.<get-handle>|<get-handle>(){}[0]
@@ -169,24 +187,6 @@ final class com.ditchoom.buffer.pool/Slab { // com.ditchoom.buffer.pool/Slab|nul
     final fun equals(kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer.pool/Slab.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.ditchoom.buffer.pool/Slab.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.ditchoom.buffer.pool/Slab.toString|toString(){}[0]
-}
-
-final class com.ditchoom.buffer/CountingBufferFactory : com.ditchoom.buffer/BufferFactory { // com.ditchoom.buffer/CountingBufferFactory|null[0]
-    final val allocatedBytes // com.ditchoom.buffer/CountingBufferFactory.allocatedBytes|{}allocatedBytes[0]
-        final fun <get-allocatedBytes>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/CountingBufferFactory.allocatedBytes.<get-allocatedBytes>|<get-allocatedBytes>(){}[0]
-    final val allocatesNativeMemory // com.ditchoom.buffer/CountingBufferFactory.allocatesNativeMemory|{}allocatesNativeMemory[0]
-        final fun <get-allocatesNativeMemory>(): kotlin/Boolean // com.ditchoom.buffer/CountingBufferFactory.allocatesNativeMemory.<get-allocatesNativeMemory>|<get-allocatesNativeMemory>(){}[0]
-    final val allocationCount // com.ditchoom.buffer/CountingBufferFactory.allocationCount|{}allocationCount[0]
-        final fun <get-allocationCount>(): kotlin/Long // com.ditchoom.buffer/CountingBufferFactory.allocationCount.<get-allocationCount>|<get-allocationCount>(){}[0]
-    final val largestAllocationSize // com.ditchoom.buffer/CountingBufferFactory.largestAllocationSize|{}largestAllocationSize[0]
-        final fun <get-largestAllocationSize>(): com.ditchoom.buffer/ByteCount // com.ditchoom.buffer/CountingBufferFactory.largestAllocationSize.<get-largestAllocationSize>|<get-largestAllocationSize>(){}[0]
-    final val wrapCount // com.ditchoom.buffer/CountingBufferFactory.wrapCount|{}wrapCount[0]
-        final fun <get-wrapCount>(): kotlin/Long // com.ditchoom.buffer/CountingBufferFactory.wrapCount.<get-wrapCount>|<get-wrapCount>(){}[0]
-
-    final fun allocate(com.ditchoom.buffer/ByteCount, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/CountingBufferFactory.allocate|allocate(com.ditchoom.buffer.ByteCount;com.ditchoom.buffer.ByteOrder){}[0]
-    final fun decorate(com.ditchoom.buffer/PlatformBuffer): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/CountingBufferFactory.decorate|decorate(com.ditchoom.buffer.PlatformBuffer){}[0]
-    final fun reset() // com.ditchoom.buffer/CountingBufferFactory.reset|reset(){}[0]
-    final fun wrap(kotlin/ByteArray, com.ditchoom.buffer/ByteOrder): com.ditchoom.buffer/PlatformBuffer // com.ditchoom.buffer/CountingBufferFactory.wrap|wrap(kotlin.ByteArray;com.ditchoom.buffer.ByteOrder){}[0]
 }
 
 final value class com.ditchoom.buffer.pool/ByteSegments { // com.ditchoom.buffer.pool/ByteSegments|null[0]
@@ -292,8 +292,8 @@ final val com.ditchoom.buffer.pool/HELD_COMPACT_BELOW // com.ditchoom.buffer.poo
 final fun (com.ditchoom.buffer.pool/BufferPool).com.ditchoom.buffer.pool/attach(com.ditchoom.buffer.pool/SlabHook): kotlin/AutoCloseable // com.ditchoom.buffer.pool/attach|attach@com.ditchoom.buffer.pool.BufferPool(com.ditchoom.buffer.pool.SlabHook){}[0]
 final fun (com.ditchoom.buffer.pool/ByteSegments).com.ditchoom.buffer.pool/retainedBytesOf(): kotlin/Long // com.ditchoom.buffer.pool/retainedBytesOf|retainedBytesOf@com.ditchoom.buffer.pool.ByteSegments(){}[0]
 final fun (com.ditchoom.buffer.pool/ByteSegments).com.ditchoom.buffer.pool/runCountOf(): kotlin/Int // com.ditchoom.buffer.pool/runCountOf|runCountOf@com.ditchoom.buffer.pool.ByteSegments(){}[0]
-final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/counting(): com.ditchoom.buffer/CountingBufferFactory // com.ditchoom.buffer/counting|counting@com.ditchoom.buffer.BufferFactory(){}[0]
-final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer/withPooling(com.ditchoom.buffer.pool/BufferPool): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer/withPooling|withPooling@com.ditchoom.buffer.BufferFactory(com.ditchoom.buffer.pool.BufferPool){}[0]
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer.pool/counting(): com.ditchoom.buffer.pool/CountingBufferFactory // com.ditchoom.buffer.pool/counting|counting@com.ditchoom.buffer.BufferFactory(){}[0]
+final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer.pool/withPooling(com.ditchoom.buffer.pool/BufferPool): com.ditchoom.buffer/BufferFactory // com.ditchoom.buffer.pool/withPooling|withPooling@com.ditchoom.buffer.BufferFactory(com.ditchoom.buffer.pool.BufferPool){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/holdsPoolReference(): kotlin/Boolean // com.ditchoom.buffer.pool/holdsPoolReference|holdsPoolReference@com.ditchoom.buffer.ReadBuffer(){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isPooledChunk(): kotlin/Boolean // com.ditchoom.buffer.pool/isPooledChunk|isPooledChunk@com.ditchoom.buffer.ReadBuffer(){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isPooledIoRun(): kotlin/Boolean // com.ditchoom.buffer.pool/isPooledIoRun|isPooledIoRun@com.ditchoom.buffer.ReadBuffer(){}[0]

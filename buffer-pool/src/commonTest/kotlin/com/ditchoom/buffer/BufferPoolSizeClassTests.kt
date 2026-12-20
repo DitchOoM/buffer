@@ -3,6 +3,7 @@ package com.ditchoom.buffer
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.BufferSizeClass
 import com.ditchoom.buffer.pool.ThreadingMode
+import com.ditchoom.buffer.pool.counting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

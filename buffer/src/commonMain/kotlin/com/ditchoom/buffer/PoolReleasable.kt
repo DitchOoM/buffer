@@ -1,4 +1,4 @@
-package com.ditchoom.buffer.pool
+package com.ditchoom.buffer
 
 /**
  * Marker interface for objects that hold a reference to a pooled buffer.

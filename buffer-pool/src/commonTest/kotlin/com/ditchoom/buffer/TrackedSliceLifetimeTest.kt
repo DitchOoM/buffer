@@ -1,7 +1,6 @@
 package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.BufferPool
-import com.ditchoom.buffer.pool.PoolReleasable
 import com.ditchoom.buffer.pool.TrackedSlice
 import kotlin.test.Test
 import kotlin.test.assertEquals

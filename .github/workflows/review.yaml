@@ -44,6 +44,8 @@ jobs:
           .github/scripts/tests/central-status.test.sh
           .github/scripts/tests/test-speed-check.test.sh
           .github/scripts/tests/surrogate-check.test.sh
+      - name: Split packages
+        run: python3 scripts/check-split-packages.py
       - name: Classify
         id: filter
         env:
