@@ -107,8 +107,6 @@ internal object Utf8Machine {
 }
 
 internal const val UTF8_HIGH_BITS: Long = -0x7f7f7f7f7f7f7f80L // 0x8080808080808080
-private const val UTF8_THREE_MASK: Long = 0xC0C0F0L // lead nibble + two continuation bit pairs
-private const val UTF8_THREE: Long = 0x8080E0L
 private const val UTF8_WORD = 8
 private const val UTF8_BLOCK = 32
 
@@ -145,7 +143,7 @@ internal inline fun utf8Validate(
             i++
         }
     }
-    outer@ while (i < end) {
+    while (i < end) {
         var w = 0L
         var avail = 0 // bytes of `w` not yet consumed; the low byte of `w` is byte i
         if (i + UTF8_WORD <= end) {
@@ -173,14 +171,6 @@ internal inline fun utf8Validate(
                     avail--
                     continue
                 }
-                // Runs of three-byte text (CJK): a lead of E1..EC/EE/EF with two continuations is
-                // well-formed whatever follows, one masked compare.
-                if (avail >= 3 && (w and UTF8_THREE_MASK) == UTF8_THREE && lead != 0xE0 && lead != 0xED) {
-                    i += 3
-                    w = w ushr 24
-                    avail -= 3
-                    continue
-                }
                 val total: Int
                 var low = 0x80
                 var upper = 0xBF
@@ -199,11 +189,7 @@ internal inline fun utf8Validate(
                     }
                     else -> return Utf8Progress.Malformed(i - offset)
                 }
-                if (avail < total) {
-                    // The sequence runs past this word: reload at its lead, where a whole word fits.
-                    if (i + UTF8_WORD <= end) continue@outer
-                    break
-                }
+                if (avail < total) break
                 val b1 = (w ushr 8).toInt() and 0xFF
                 if (b1 < low || b1 > upper) return Utf8Progress.Malformed(i - offset)
                 if (total > 2) {
