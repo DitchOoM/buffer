@@ -24,6 +24,6 @@ internal actual fun ReadBuffer.validateUtf8Platform(
             byteAt = { bb.get(it).toInt() and 0xFF },
         )
     } else {
-        Utf8HeapValidate.validate(bb, offset, length, from)
+        validateHeapByteBuffer(bb, offset, length, from)
     }
 }
