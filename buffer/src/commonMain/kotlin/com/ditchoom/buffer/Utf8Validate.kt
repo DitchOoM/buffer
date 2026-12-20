@@ -144,9 +144,8 @@ internal inline fun utf8Validate(
         }
     }
     while (i < end) {
-        // `lead` is byte i; `avail` counts the bytes of `w` still ahead of it (0 when no word was read).
         var w = 0L
-        var avail = 0
+        var avail = 0 // bytes of `w` not yet consumed; the low byte of `w` is byte i
         if (i + UTF8_WORD <= end) {
             w = word(i)
             val high = w and UTF8_HIGH_BITS
@@ -163,8 +162,48 @@ internal inline fun utf8Validate(
             i += skip ushr 3
             w = w ushr skip
             avail = UTF8_WORD - (skip ushr 3)
+            // Whole sequences inside the word in hand are checked without another load.
+            while (avail > 0) {
+                val lead = (w and 0xFF).toInt()
+                if (lead < 0x80) {
+                    i++
+                    w = w ushr 8
+                    avail--
+                    continue
+                }
+                val total: Int
+                var low = 0x80
+                var upper = 0xBF
+                when {
+                    lead < 0xC2 -> return Utf8Progress.Malformed(i - offset)
+                    lead < 0xE0 -> total = 2
+                    lead < 0xF0 -> {
+                        total = 3
+                        if (lead == 0xE0) low = 0xA0
+                        if (lead == 0xED) upper = 0x9F
+                    }
+                    lead < 0xF5 -> {
+                        total = 4
+                        if (lead == 0xF0) low = 0x90
+                        if (lead == 0xF4) upper = 0x8F
+                    }
+                    else -> return Utf8Progress.Malformed(i - offset)
+                }
+                if (avail < total) break
+                val b1 = (w ushr 8).toInt() and 0xFF
+                if (b1 < low || b1 > upper) return Utf8Progress.Malformed(i - offset)
+                if (total > 2) {
+                    if ((w ushr 16).toInt() and 0xC0 != 0x80) return Utf8Progress.Malformed(i - offset)
+                    if (total > 3 && (w ushr 24).toInt() and 0xC0 != 0x80) return Utf8Progress.Malformed(i - offset)
+                }
+                i += total
+                w = w ushr (total shl 3)
+                avail -= total
+            }
+            if (avail == 0) continue
         }
-        val lead = if (avail > 0) (w and 0xFF).toInt() else byteAt(i)
+        // A sequence that runs past the word, or the last few bytes of the range: byte by byte.
+        val lead = byteAt(i)
         if (lead < 0x80) {
             i++
             continue
@@ -186,17 +225,6 @@ internal inline fun utf8Validate(
                 if (lead == 0xF4) upper = 0x8F
             }
             else -> return Utf8Progress.Malformed(i - offset)
-        }
-        if (avail >= total) {
-            // The whole sequence is in the word already read.
-            val b1 = (w ushr 8).toInt() and 0xFF
-            if (b1 < low || b1 > upper) return Utf8Progress.Malformed(i - offset)
-            if (total > 2) {
-                if ((w ushr 16).toInt() and 0xC0 != 0x80) return Utf8Progress.Malformed(i - offset)
-                if (total > 3 && (w ushr 24).toInt() and 0xC0 != 0x80) return Utf8Progress.Malformed(i - offset)
-            }
-            i += total
-            continue
         }
         var j = i + 1
         var seen = 1
