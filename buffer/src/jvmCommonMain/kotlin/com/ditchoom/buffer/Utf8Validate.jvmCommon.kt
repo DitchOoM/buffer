@@ -24,13 +24,6 @@ internal actual fun ReadBuffer.validateUtf8Platform(
             byteAt = { bb.get(it).toInt() and 0xFF },
         )
     } else {
-        val little = bb.order() == JavaByteOrder.LITTLE_ENDIAN
-        utf8Validate(
-            offset,
-            length,
-            from,
-            word = { bb.getLong(it).let { raw -> if (little) raw else java.lang.Long.reverseBytes(raw) } },
-            byteAt = { bb.get(it).toInt() and 0xFF },
-        )
+        Utf8HeapValidate.validate(bb, offset, length, from)
     }
 }
