@@ -3,10 +3,12 @@ package com.ditchoom.buffer
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * `write(source, sourceOffset, length)` allocates nothing on the JVM for heap and direct buffers
- * on either side. Measured per thread with `getThreadAllocatedBytes`, as the minimum over several
+ * on either side; on the plain tier (JDK 8-20, Android: no multi-release classes) a range over the bulk threshold costs one
+ * duplicate of the source. Measured per thread with `getThreadAllocatedBytes`, as the minimum over several
  * rounds so a one-off JIT compile request charged to the thread does not count.
  */
 class WriteSourceRangeAllocationTest {
@@ -40,7 +42,11 @@ class WriteSourceRangeAllocationTest {
                     destination.resetForWrite()
                     destination.write(source, 3, SIZE - 5)
                 }
-            assertEquals(0L, bytes, "$name: bytes allocated per $COPIES_PER_ROUND copies")
+            if (PLAIN_TIER) {
+                assertTrue(bytes <= COPIES_PER_ROUND * DUPLICATE_BYTES, "$name: $bytes bytes allocated per $COPIES_PER_ROUND copies")
+            } else {
+                assertEquals(0L, bytes, "$name: bytes allocated per $COPIES_PER_ROUND copies")
+            }
             assertEquals(7, source.position(), "$name: source position unchanged")
         } finally {
             source.freeNativeMemory()
@@ -61,6 +67,11 @@ class WriteSourceRangeAllocationTest {
     }
 
     private companion object {
+        // The multi-release classes (FFM, the absolute bulk put) are on the classpath on JDK 21+; without them the plain tier runs.
+        val PLAIN_TIER = runCatching { Class.forName("com.ditchoom.buffer.FfmBuffer") }.isFailure
+
+        // One ByteBuffer duplicate (a direct one is the larger), with headroom.
+        const val DUPLICATE_BYTES = 128
         const val SIZE = 4096
         const val WARMUP = 20_000
         const val ROUNDS = 8
