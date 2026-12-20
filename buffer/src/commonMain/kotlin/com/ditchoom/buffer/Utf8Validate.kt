@@ -107,8 +107,8 @@ internal object Utf8Machine {
 }
 
 internal const val UTF8_HIGH_BITS: Long = -0x7f7f7f7f7f7f7f80L // 0x8080808080808080
-private const val UTF8_TWO_THREES_MASK: Long = 0xC0C0F0C0C0F0L // lead nibble + two continuation bit pairs, twice
-private const val UTF8_TWO_THREES: Long = 0x8080E08080E0L
+private const val UTF8_THREE_MASK: Long = 0xC0C0F0L // lead nibble + two continuation bit pairs
+private const val UTF8_THREE: Long = 0x8080E0L
 private const val UTF8_WORD = 8
 private const val UTF8_BLOCK = 32
 
@@ -174,18 +174,12 @@ internal inline fun utf8Validate(
                     continue
                 }
                 // Runs of three-byte text (CJK): a lead of E1..EC/EE/EF with two continuations is
-                // well-formed whatever follows, so two such sequences are one masked compare each.
-                if (avail >= 6 &&
-                    (w and UTF8_TWO_THREES_MASK) == UTF8_TWO_THREES &&
-                    lead != 0xE0 && lead != 0xED
-                ) {
-                    val lead2 = (w ushr 24).toInt() and 0xFF
-                    if (lead2 != 0xE0 && lead2 != 0xED) {
-                        i += 6
-                        w = w ushr 48
-                        avail -= 6
-                        continue
-                    }
+                // well-formed whatever follows, one masked compare.
+                if (avail >= 3 && (w and UTF8_THREE_MASK) == UTF8_THREE && lead != 0xE0 && lead != 0xED) {
+                    i += 3
+                    w = w ushr 24
+                    avail -= 3
+                    continue
                 }
                 val total: Int
                 var low = 0x80
