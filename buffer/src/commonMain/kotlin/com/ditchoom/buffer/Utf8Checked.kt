@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 import kotlin.jvm.JvmInline
@@ -55,22 +57,32 @@ class Utf8Checker {
     }
 
     /**
-     * Checks the absolute range `[offset, offset + length)` of [buffer] as the next piece (position untouched). Returns
-     * [Utf8Progress.Valid] (accepted, and the piece is counted) or [Utf8Progress.Malformed]; after a malformed piece the
-     * checker is unchanged.
+     * Where the last rejected piece went wrong: the offset of the first ill-formed sequence, relative to that piece's first byte
+     * (down to -3 when the sequence began in an earlier piece). Meaningful after [check] returned false.
+     */
+    var malformedAt: Int = 0
+        private set
+
+    /**
+     * Checks the absolute range `[offset, offset + length)` of [buffer] as the next piece (position untouched). True: accepted and
+     * counted. False: ill-formed, [malformedAt] says where, and the checker is unchanged.
      */
     fun check(
         buffer: ReadBuffer,
         offset: Int,
         length: Int,
-    ): Utf8Progress {
-        val progress = Utf8Window.validate(buffer, offset, length, state)
-        if (progress is Utf8Progress.Valid) {
-            state = progress
-            checked += length
+    ): Boolean =
+        when (val progress = Utf8Window.validate(buffer, offset, length, state)) {
+            is Utf8Progress.Valid -> {
+                state = progress
+                checked += length
+                true
+            }
+            is Utf8Progress.Malformed -> {
+                malformedAt = progress.at
+                false
+            }
         }
-        return progress
-    }
 
     /**
      * The proof for everything checked since [reset]. Call only when [atBoundary].

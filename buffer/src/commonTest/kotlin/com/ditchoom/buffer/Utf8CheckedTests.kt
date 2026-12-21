@@ -97,8 +97,8 @@ class Utf8CheckedTests {
         for (cut in 0..bytes.size) {
             val buffer = bufferOf(BufferFactory.managed(), bytes, 0)
             val checker = Utf8Checker()
-            assertTrue(checker.check(buffer, 0, cut) is Utf8Progress.Valid)
-            assertTrue(checker.check(buffer, cut, bytes.size - cut) is Utf8Progress.Valid)
+            assertTrue(checker.check(buffer, 0, cut))
+            assertTrue(checker.check(buffer, cut, bytes.size - cut))
             assertTrue(checker.atBoundary)
             assertEquals(bytes.size.toLong(), checker.checkedBytes)
             assertEquals(text, buffer.readText(checker.proof()), "cut $cut")
@@ -121,11 +121,12 @@ class Utf8CheckedTests {
         }
         val checker = Utf8Checker()
         val cutOff = bufferOf(BufferFactory.managed(), bad.last(), 0)
-        assertTrue(checker.check(cutOff, 0, 2) is Utf8Progress.Valid)
+        assertTrue(checker.check(cutOff, 0, 2))
         assertFailsWith<IllegalStateException> { checker.proof() }
         val malformed = bufferOf(BufferFactory.managed(), bad.first(), 0)
         val fresh = Utf8Checker()
-        assertTrue(fresh.check(malformed, 0, 2) is Utf8Progress.Malformed)
+        assertTrue(!fresh.check(malformed, 0, 2))
+        assertEquals(0, fresh.malformedAt)
         assertEquals(0L, fresh.checkedBytes)
     }
 
