@@ -412,6 +412,60 @@ long buf_indexof_long_aligned(const uint8_t* buffer, size_t length, uint64_t val
 }
 
 /**
+ * Validates UTF-8 without decoding it. Returns -1 when [s] is well-formed, else the offset of the start of the first
+ * ill-formed subsequence (the lead byte of a bad or truncated sequence, or the stray byte itself), the same offset the
+ * Kotlin reference reports. ASCII runs are checked 32 bytes per step (four words OR-ed; clang vectorizes it to
+ * NEON / SSE2); a multibyte sequence is checked by its lead's bounds (E0 A0.., ED ..9F, F0 90.., F4 ..8F).
+ */
+int64_t buf_utf8_first_malformed(const uint8_t* s, size_t n) {
+    size_t i = 0;
+    while (i < n) {
+        if (i + 32 <= n) {
+            uint64_t a, b, c, d;
+            memcpy(&a, s + i, 8);
+            memcpy(&b, s + i + 8, 8);
+            memcpy(&c, s + i + 16, 8);
+            memcpy(&d, s + i + 24, 8);
+            if (((a | b | c | d) & 0x8080808080808080ULL) == 0) {
+                i += 32;
+                continue;
+            }
+        }
+        if (i + 8 <= n) {
+            uint64_t w;
+            memcpy(&w, s + i, 8);
+            if ((w & 0x8080808080808080ULL) == 0) {
+                i += 8;
+                continue;
+            }
+        }
+        uint8_t b0 = s[i];
+        if (b0 < 0x80) {
+            i++;
+            continue;
+        }
+        if (b0 < 0xC2 || b0 > 0xF4) return (int64_t)i;
+        size_t total = b0 < 0xE0 ? 2 : (b0 < 0xF0 ? 3 : 4);
+        uint8_t low = 0x80, high = 0xBF;
+        if (b0 == 0xE0) low = 0xA0;
+        else if (b0 == 0xED) high = 0x9F;
+        else if (b0 == 0xF0) low = 0x90;
+        else if (b0 == 0xF4) high = 0x8F;
+        if (i + total > n) {
+            // Truncated: ill-formed from the lead, unless a present byte already breaks it (same offset either way).
+            return (int64_t)i;
+        }
+        uint8_t c1 = s[i + 1];
+        if (c1 < low || c1 > high) return (int64_t)i;
+        for (size_t k = 2; k < total; k++) {
+            if ((s[i + k] & 0xC0) != 0x80) return (int64_t)i;
+        }
+        i += total;
+    }
+    return -1;
+}
+
+/**
  * Decodes UTF-8 to UTF-16 (host byte order) in one pass that also validates it, so an exact decode costs no second
  * check. Returns the number of UTF-16 code units written to [out] (which must hold [n] units), or -1 when the input
  * is ill-formed under RFC 3629 (overlong form, surrogate, above U+10FFFF, truncated or stray byte). Nothing about the

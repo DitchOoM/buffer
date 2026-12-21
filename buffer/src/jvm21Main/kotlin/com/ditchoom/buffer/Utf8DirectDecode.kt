@@ -122,3 +122,24 @@ internal fun BaseJvmBuffer.canReadUtf8FromNative(
     start: Int,
     length: Int,
 ): Boolean = length >= 0 && start.toLong() + length <= limit()
+
+/**
+ * Whether the [length] bytes at [address] open with 64 ASCII bytes (or are all ASCII, when shorter). Text like that is
+ * usually ASCII throughout (JSON, HTTP, topics) and decodes faster by staging than by [decodeUtf8FromNative]'s loop.
+ */
+internal fun opensWithAscii(
+    address: Long,
+    length: Int,
+): Boolean {
+    val probe = if (length < 64) length else 64
+    var i = 0
+    while (i + 8 <= probe) {
+        if (directGetLong(address + i) and -0x7f7f7f7f7f7f7f80L != 0L) return false
+        i += 8
+    }
+    while (i < probe) {
+        if (directGetByte(address + i) < 0) return false
+        i++
+    }
+    return true
+}

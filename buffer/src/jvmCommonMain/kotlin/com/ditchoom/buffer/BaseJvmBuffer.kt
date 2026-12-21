@@ -710,7 +710,7 @@ abstract class BaseJvmBuffer protected constructor(
     // on first use and kept in a plain field: a race only recomputes the same address. 0 = unavailable.
     private var uncheckedBase: Long = UNRESOLVED_BASE
 
-    private fun uncheckedBase(): Long {
+    internal fun uncheckedBase(): Long {
         var base = uncheckedBase
         if (base == UNRESOLVED_BASE) {
             base = uncheckedBaseAddress(view)

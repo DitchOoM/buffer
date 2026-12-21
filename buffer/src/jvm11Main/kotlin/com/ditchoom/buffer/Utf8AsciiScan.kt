@@ -17,6 +17,13 @@ internal object Utf8AsciiScan {
         length: Int,
     ): Int {
         var i = 0
+        while (i + 32 <= length) {
+            val bits =
+                (LONGS.get(array, offset + i) as Long) or (LONGS.get(array, offset + i + 8) as Long) or
+                    (LONGS.get(array, offset + i + 16) as Long) or (LONGS.get(array, offset + i + 24) as Long)
+            if (bits and -0x7f7f7f7f7f7f7f80L != 0L) break
+            i += 32
+        }
         while (i + 8 <= length) {
             if ((LONGS.get(array, offset + i) as Long) and -0x7f7f7f7f7f7f7f80L != 0L) break // 0x8080...80
             i += 8
