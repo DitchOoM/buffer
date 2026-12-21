@@ -79,7 +79,22 @@ class Utf8CheckedTests {
 
     @Test
     fun fourByteSequencesAndBoundaries() {
-        val texts = listOf("", "a", "\u007F", "\u0080", "\u07FF", "\u0800", "\uD7FF", "\uE000", "\uFFFF", "\uD800\uDC00", "\uDBFF\uDFFF", "😀😀😀", "a😀b")
+        val texts =
+            listOf(
+                "",
+                "a",
+                "\u007F",
+                "\u0080",
+                "\u07FF",
+                "\u0800",
+                "\uD7FF",
+                "\uE000",
+                "\uFFFF",
+                "\uD800\uDC00",
+                "\uDBFF\uDFFF",
+                "😀😀😀",
+                "a😀b",
+            )
         for (text in texts) {
             val bytes = text.encodeToByteArray()
             for ((name, factory) in factories) {

@@ -154,8 +154,9 @@ internal class Utf8DecodeScratch {
                     pos += 2
                 }
                 lead < 0xF0 -> {
-                    out[count++] =
-                        (((lead and 0x0F) shl 12) or ((array[pos + 1].toInt() and 0x3F) shl 6) or (array[pos + 2].toInt() and 0x3F)).toChar()
+                    val b1 = array[pos + 1].toInt() and 0x3F
+                    val b2 = array[pos + 2].toInt() and 0x3F
+                    out[count++] = (((lead and 0x0F) shl 12) or (b1 shl 6) or b2).toChar()
                     pos += 3
                 }
                 else -> {

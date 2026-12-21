@@ -1219,6 +1219,38 @@ public final class com/ditchoom/buffer/Utf8$Strict : com/ditchoom/buffer/FluentT
 	public fun size (Ljava/lang/CharSequence;)I
 }
 
+public final class com/ditchoom/buffer/Utf8Checked {
+	public static final field Companion Lcom/ditchoom/buffer/Utf8Checked$Companion;
+	public static final synthetic fun box-impl (I)Lcom/ditchoom/buffer/Utf8Checked;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public final fun getByteCount ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/ditchoom/buffer/Utf8Checked$Companion {
+	public final fun of-sjhOCvs (Lcom/ditchoom/buffer/ReadBuffer;II)Lcom/ditchoom/buffer/Utf8Checked;
+}
+
+public final class com/ditchoom/buffer/Utf8CheckedKt {
+	public static final fun readText--hDpJLc (Lcom/ditchoom/buffer/ReadBuffer;I)Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/Utf8Checker {
+	public fun <init> ()V
+	public final fun check (Lcom/ditchoom/buffer/ReadBuffer;II)Z
+	public final fun getAtBoundary ()Z
+	public final fun getCheckedBytes ()J
+	public final fun getMalformedAt ()I
+	public final fun proof-BiXhbnA ()I
+	public final fun reset ()V
+}
+
 public abstract interface class com/ditchoom/buffer/Utf8Progress {
 }
 
