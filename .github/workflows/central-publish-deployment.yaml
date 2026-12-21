@@ -21,8 +21,23 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: release  # holds the Maven Central / signing secrets; required reviewer + branch rule are set on the environment
     timeout-minutes: 70
     steps:
+      - name: Require the release environment's secrets
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          missing=""
+          for n in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+            [ -n "${!n}" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::No value for:$missing. Add them as secrets of the 'release' environment (Settings > Environments > release)."
+            exit 1
+          fi
+
       - name: Check, publish and wait
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}

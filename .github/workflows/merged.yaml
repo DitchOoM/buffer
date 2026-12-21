@@ -52,6 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Determine release flow
         id: check
         env:
@@ -195,11 +196,10 @@ jobs:
     with:
       publishing-type: ${{ needs.check-release.outputs.flow == 'draft' && 'USER_MANAGED' || 'AUTOMATIC' }}
       version: ${{ needs.version.outputs.version }}
-    secrets:
-      GPG_KEY_CONTENTS: ${{ secrets.GPG_KEY_CONTENTS }}
-      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+    # `inherit`, not by-name expressions: an expression here is read in this (environment-less) job, so it could only
+    # ever hold a repository or organization secret. The called job sets `environment: release`, which is where
+    # GitHub resolves the same names, with the environment's value winning (and its approval rule applying).
+    secrets: inherit
 
   finalize:
     name: Finalize Release
@@ -211,6 +211,7 @@ jobs:
       id-token: write # OIDC for SLSA build-provenance attestation
       attestations: write # write provenance + SBOM attestations to the GitHub attestation store
     steps:
+      # Credential kept: "Create tag and GitHub release" runs `git push origin "$tag"` with the persisted checkout credential.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create draft GitHub release

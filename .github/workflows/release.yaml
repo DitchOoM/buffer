@@ -23,10 +23,25 @@ jobs:
     name: Complete Release
     if: github.event.inputs.action == 'complete'
     runs-on: ubuntu-latest
+    environment: release  # holds the Maven Central / signing secrets; required reviewer + branch rule are set on the environment
     env:
       MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
       MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
     steps:
+      - name: Require the release environment's secrets
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          missing=""
+          for n in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+            [ -n "${!n}" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::No value for:$missing. Add them as secrets of the 'release' environment (Settings > Environments > release)."
+            exit 1
+          fi
+
       - name: Extract deployment ID from draft release
         id: extract
         env:
@@ -139,10 +154,25 @@ jobs:
     name: Cancel Release
     if: github.event.inputs.action == 'cancel'
     runs-on: ubuntu-latest
+    environment: release  # holds the Maven Central / signing secrets; required reviewer + branch rule are set on the environment
     env:
       MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
       MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
     steps:
+      - name: Require the release environment's secrets
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          missing=""
+          for n in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+            [ -n "${!n}" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::No value for:$missing. Add them as secrets of the 'release' environment (Settings > Environments > release)."
+            exit 1
+          fi
+
       - name: Extract deployment ID and drop deployment
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
