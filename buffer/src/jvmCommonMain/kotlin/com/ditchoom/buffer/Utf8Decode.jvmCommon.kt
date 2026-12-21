@@ -96,6 +96,82 @@ internal class Utf8DecodeScratch {
         return if (text.indexOf(REPLACEMENT) < 0) text else null
     }
 
+    /**
+     * `array[offset, offset + length)` decoded as UTF-8 that a validator already accepted: no check of any kind, so no ill-formed
+     * branch and no U+FFFD scan. Undefined on bytes the validator did not accept.
+     */
+    fun decodeTrusted(
+        array: ByteArray,
+        offset: Int,
+        length: Int,
+    ): String {
+        // As in decode: a text that opens with ASCII is usually ASCII, and the JDK's intrinsified decode is one pass over it. Here its
+        // result is final: the bytes are well-formed, so there is no U+FFFD to look for afterwards.
+        val probe = if (length < ASCII_PROBE) length else ASCII_PROBE
+        if (Utf8AsciiScan.prefix(array, offset, probe) == probe) return String(array, offset, length, Charsets.UTF_8)
+        val ascii = Utf8AsciiScan.prefix(array, offset, length)
+        val out = charsFor(length)
+        return String(out, 0, decodeArrayTrusted(array, offset, length, ascii, out))
+    }
+
+    /** [decodeTrusted] over `source[start, start + length)` of [owner], staging native memory by one bulk copy. */
+    fun decodeTrusted(
+        owner: BaseJvmBuffer,
+        start: Int,
+        length: Int,
+    ): String {
+        val source = owner.byteBuffer
+        return if (source.hasArray()) {
+            decodeTrusted(source.array(), source.arrayOffset() + start, length)
+        } else {
+            decodeTrusted(stage(owner, start, length, absolute = true), 0, length)
+        }
+    }
+
+    @Suppress("CyclomaticComplexMethod")
+    private fun decodeArrayTrusted(
+        array: ByteArray,
+        offset: Int,
+        length: Int,
+        ascii: Int,
+        out: CharArray,
+    ): Int {
+        for (i in 0 until ascii) out[i] = array[offset + i].toInt().toChar()
+        var count = ascii
+        var pos = offset + ascii
+        val end = offset + length
+        while (pos < end) {
+            val b0 = array[pos].toInt()
+            if (b0 >= 0) {
+                out[count++] = b0.toChar()
+                pos++
+                continue
+            }
+            val lead = b0 and 0xFF
+            when {
+                lead < 0xE0 -> {
+                    out[count++] = (((lead and 0x1F) shl 6) or (array[pos + 1].toInt() and 0x3F)).toChar()
+                    pos += 2
+                }
+                lead < 0xF0 -> {
+                    val b1 = array[pos + 1].toInt() and 0x3F
+                    val b2 = array[pos + 2].toInt() and 0x3F
+                    out[count++] = (((lead and 0x0F) shl 12) or (b1 shl 6) or b2).toChar()
+                    pos += 3
+                }
+                else -> {
+                    val scalar =
+                        ((lead and 0x07) shl 18) or ((array[pos + 1].toInt() and 0x3F) shl 12) or
+                            ((array[pos + 2].toInt() and 0x3F) shl 6) or (array[pos + 3].toInt() and 0x3F)
+                    out[count++] = (0xD7C0 + (scalar ushr 10)).toChar()
+                    out[count++] = (0xDC00 or (scalar and 0x3FF)).toChar()
+                    pos += 4
+                }
+            }
+        }
+        return count
+    }
+
     /** Strict UTF-8 of `array[offset, offset + length)`; throws [CharacterCodingException] when it is ill-formed. */
     fun decodeArrayRange(
         array: ByteArray,
