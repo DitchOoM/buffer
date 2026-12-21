@@ -152,11 +152,10 @@ jobs:
     with:
       publishing-type: USER_MANAGED
       version: ${{ needs.plan.outputs.version }}
-    secrets:
-      GPG_KEY_CONTENTS: ${{ secrets.GPG_KEY_CONTENTS }}
-      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+    # `inherit`, not by-name expressions: an expression here is read in this (environment-less) job, so it could only
+    # ever hold a repository or organization secret. The called job sets `environment: release`, which is where
+    # GitHub resolves the same names, with the environment's value winning (and its approval rule applying).
+    secrets: inherit
 
   handoff:
     name: "Publish it by hand"

@@ -41,9 +41,11 @@ jobs:
           persist-credentials: false
       - name: Script tests
         run: |
-          .github/scripts/tests/central-status.test.sh
-          .github/scripts/tests/test-speed-check.test.sh
-          .github/scripts/tests/surrogate-check.test.sh
+          for t in .github/scripts/tests/*.test.sh; do
+            echo "::group::$t"
+            bash "$t"
+            echo "::endgroup::"
+          done
       - name: Split packages
         run: python3 scripts/check-split-packages.py
       - name: Classify
@@ -137,6 +139,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up JDK 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
