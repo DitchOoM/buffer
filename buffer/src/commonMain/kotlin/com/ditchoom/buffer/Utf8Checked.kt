@@ -18,32 +18,47 @@ value class Utf8Checked internal constructor(
     val byteCount: Int,
 ) {
     companion object {
-        /**
-         * A proof for [byteCount] bytes that a validator accepted somewhere this library cannot see: a resumable check run by another
-         * layer, whose result is queued apart from the bytes. Opt-in because the caller, not this library, vouches that those exact
-         * bytes were checked ([Utf8Checker] and [of] are the unforgeable forms).
-         */
-        @InternalBufferApi
-        fun attest(byteCount: Int): Utf8Checked {
-            require(byteCount >= 0) { "byteCount must not be negative: $byteCount" }
-            return Utf8Checked(byteCount)
-        }
+        /** The proof for no bytes: the empty text is well-formed, so this is a fact, not a claim. */
+        val Empty: Utf8Checked = Utf8Checked(0)
 
         /**
-         * Validates the absolute range `[offset, offset + length)` of [buffer] (position untouched) and returns the proof, or
-         * `null` when the range is ill-formed or ends inside a character. Use [Utf8Checker] where the failure's offset matters or
-         * the text arrives in pieces.
+         * Validates the absolute range `[offset, offset + length)` of [buffer] once (position untouched): [Utf8Check.Valid] with the
+         * proof, [Utf8Check.Malformed] where the first ill-formed sequence starts, or [Utf8Check.Incomplete] where a character the end
+         * cuts off starts. Use [Utf8Checker] where the text arrives in pieces.
          */
         fun of(
             buffer: ReadBuffer,
             offset: Int,
             length: Int,
-        ): Utf8Checked? =
+        ): Utf8Check =
             when (val progress = Utf8Window.validate(buffer, offset, length)) {
-                is Utf8Progress.Valid -> if (progress.isBoundary) Utf8Checked(length) else null
-                is Utf8Progress.Malformed -> null
+                is Utf8Progress.Valid ->
+                    if (progress.isBoundary) {
+                        Utf8Check.Valid(Utf8Checked(length))
+                    } else {
+                        Utf8Check.Incomplete(length - progress.pendingBytes)
+                    }
+                is Utf8Progress.Malformed -> Utf8Check.Malformed(progress.at)
             }
     }
+}
+
+/** What a check of UTF-8 bytes came to: the proof, or why there is none. */
+sealed interface Utf8Check {
+    /** Well-formed and ending on a character boundary: [proof] is the only way to the unchecked decode. */
+    class Valid(
+        val proof: Utf8Checked,
+    ) : Utf8Check
+
+    /** An ill-formed sequence starts [at] bytes in (relative to the checked range; negative when it began in an earlier piece). */
+    class Malformed(
+        val at: Int,
+    ) : Utf8Check
+
+    /** Well-formed so far, but the text ends inside a character that starts [at] bytes in. */
+    class Incomplete(
+        val at: Int,
+    ) : Utf8Check
 }
 
 /**
@@ -96,11 +111,32 @@ class Utf8Checker {
         }
 
     /**
-     * The proof for everything checked since [reset]. Call only when [atBoundary].
-     * @throws IllegalStateException if a character is still open, or the text is longer than an Int can count
+     * What everything checked since [reset] comes to: [Utf8Check.Valid] with the proof when no character is open, otherwise
+     * [Utf8Check.Incomplete] at the byte the open character starts. Allocates the result; [prove] does not.
      */
-    fun proof(): Utf8Checked {
-        check(state.isBoundary) { "A character is cut off: ${state.pendingBytes} byte(s) still expected" }
+    fun proof(): Utf8Check = prove(onValid = { Utf8Check.Valid(it) }, onIncomplete = { Utf8Check.Incomplete(it) })
+
+    /**
+     * [proof] without the result object: [onValid] gets the proof, [onIncomplete] the offset of the open character. For a hot path
+     * that makes one per message.
+     */
+    inline fun <R> prove(
+        onValid: (Utf8Checked) -> R,
+        onIncomplete: (Int) -> R,
+    ): R {
+        val open = openBytes()
+        if (open != 0) return onIncomplete(offsetOfOpen(open))
+        return onValid(provenBytes())
+    }
+
+    @PublishedApi
+    internal fun openBytes(): Int = state.pendingBytes
+
+    @PublishedApi
+    internal fun offsetOfOpen(open: Int): Int = (checked - open).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+    @PublishedApi
+    internal fun provenBytes(): Utf8Checked {
         check(checked <= Int.MAX_VALUE) { "More than Int.MAX_VALUE bytes checked" }
         return Utf8Checked(checked.toInt())
     }

@@ -6,8 +6,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** The proof decodes exactly what the lenient decode does for valid UTF-8, and only the validator makes one. */
@@ -69,7 +68,7 @@ class Utf8CheckedTests {
                 val expected = bufferOf(factory, bytes, pad).readText(bytes.size, Utf8.Lenient)
                 assertEquals(text, expected, "reference $name round $round")
                 val buffer = bufferOf(factory, bytes, pad)
-                val proof = assertNotNull(Utf8Checked.of(buffer, pad, bytes.size), "$name round $round")
+                val proof = validProof(Utf8Checked.of(buffer, pad, bytes.size))
                 assertEquals(bytes.size, proof.byteCount)
                 assertEquals(text, buffer.readText(proof), "$name round $round")
                 assertEquals(pad + bytes.size, buffer.position(), "$name consumed")
@@ -99,7 +98,7 @@ class Utf8CheckedTests {
             val bytes = text.encodeToByteArray()
             for ((name, factory) in factories) {
                 val buffer = bufferOf(factory, bytes, 0)
-                val proof = assertNotNull(Utf8Checked.of(buffer, 0, bytes.size), name)
+                val proof = validProof(Utf8Checked.of(buffer, 0, bytes.size))
                 assertEquals(text, buffer.readText(proof), name)
             }
         }
@@ -116,7 +115,7 @@ class Utf8CheckedTests {
             assertTrue(checker.check(buffer, cut, bytes.size - cut))
             assertTrue(checker.atBoundary)
             assertEquals(bytes.size.toLong(), checker.checkedBytes)
-            assertEquals(text, buffer.readText(checker.proof()), "cut $cut")
+            assertEquals(text, buffer.readText(validProof(checker.proof())), "cut $cut")
         }
     }
 
@@ -132,12 +131,14 @@ class Utf8CheckedTests {
             )
         for (bytes in bad) {
             val buffer = bufferOf(BufferFactory.managed(), bytes, 0)
-            assertNull(Utf8Checked.of(buffer, 0, bytes.size))
+            assertTrue(Utf8Checked.of(buffer, 0, bytes.size) !is Utf8Check.Valid)
         }
         val checker = Utf8Checker()
         val cutOff = bufferOf(BufferFactory.managed(), bad.last(), 0)
         assertTrue(checker.check(cutOff, 0, 2))
-        assertFailsWith<IllegalStateException> { checker.proof() }
+        val open = checker.proof()
+        assertTrue(open is Utf8Check.Incomplete)
+        assertEquals(0, open.at)
         val malformed = bufferOf(BufferFactory.managed(), bad.first(), 0)
         val fresh = Utf8Checker()
         assertTrue(!fresh.check(malformed, 0, 2))
@@ -149,18 +150,31 @@ class Utf8CheckedTests {
     fun decodeNeedsTheBytesTheProofCounts() {
         val bytes = "hello".encodeToByteArray()
         val buffer = bufferOf(BufferFactory.managed(), bytes, 0)
-        val proof = assertNotNull(Utf8Checked.of(buffer, 0, bytes.size))
+        val proof = validProof(Utf8Checked.of(buffer, 0, bytes.size))
         buffer.setLimit(3)
         assertFailsWith<BufferUnderflowException> { buffer.readText(proof) }
         assertEquals(0, buffer.position())
     }
 
     @Test
-    @OptIn(InternalBufferApi::class)
-    fun attestedProofDecodesLikeAnyOther() {
-        val bytes = "a日😀".encodeToByteArray()
-        val buffer = bufferOf(BufferFactory.managed(), bytes, 0)
-        assertEquals("a日😀", buffer.readText(Utf8Checked.attest(bytes.size)))
-        assertFailsWith<IllegalArgumentException> { Utf8Checked.attest(-1) }
+    fun resultsNameWhyThereIsNoProof() {
+        val malformed = bufferOf(BufferFactory.managed(), byteArrayOf(0x61, 0xC0.toByte(), 0x80.toByte()), 0)
+        assertEquals(1, assertIs<Utf8Check.Malformed>(Utf8Checked.of(malformed, 0, 3)).at)
+        val cut = bufferOf(BufferFactory.managed(), byteArrayOf(0x61, 0xE6.toByte(), 0x97.toByte()), 0)
+        assertEquals(1, assertIs<Utf8Check.Incomplete>(Utf8Checked.of(cut, 0, 3)).at)
+        assertEquals(0, Utf8Checked.Empty.byteCount)
+        assertEquals("", bufferOf(BufferFactory.managed(), ByteArray(0), 0).readText(Utf8Checked.Empty))
     }
+
+    @Test
+    fun proveHandsOutTheProofWithoutAResultObject() {
+        val bytes = "a日".encodeToByteArray()
+        val buffer = bufferOf(BufferFactory.managed(), bytes, 0)
+        val checker = Utf8Checker()
+        assertTrue(checker.check(buffer, 0, bytes.size))
+        val n = checker.prove(onValid = { it.byteCount }, onIncomplete = { -1 })
+        assertEquals(bytes.size, n)
+    }
+
+    private fun validProof(check: Utf8Check): Utf8Checked = assertIs<Utf8Check.Valid>(check).proof
 }

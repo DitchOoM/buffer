@@ -307,6 +307,29 @@ sealed interface com.ditchoom.buffer/TextOutcome { // com.ditchoom.buffer/TextOu
     }
 }
 
+sealed interface com.ditchoom.buffer/Utf8Check { // com.ditchoom.buffer/Utf8Check|null[0]
+    final class Incomplete : com.ditchoom.buffer/Utf8Check { // com.ditchoom.buffer/Utf8Check.Incomplete|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/Utf8Check.Incomplete.<init>|<init>(kotlin.Int){}[0]
+
+        final val at // com.ditchoom.buffer/Utf8Check.Incomplete.at|{}at[0]
+            final fun <get-at>(): kotlin/Int // com.ditchoom.buffer/Utf8Check.Incomplete.at.<get-at>|<get-at>(){}[0]
+    }
+
+    final class Malformed : com.ditchoom.buffer/Utf8Check { // com.ditchoom.buffer/Utf8Check.Malformed|null[0]
+        constructor <init>(kotlin/Int) // com.ditchoom.buffer/Utf8Check.Malformed.<init>|<init>(kotlin.Int){}[0]
+
+        final val at // com.ditchoom.buffer/Utf8Check.Malformed.at|{}at[0]
+            final fun <get-at>(): kotlin/Int // com.ditchoom.buffer/Utf8Check.Malformed.at.<get-at>|<get-at>(){}[0]
+    }
+
+    final class Valid : com.ditchoom.buffer/Utf8Check { // com.ditchoom.buffer/Utf8Check.Valid|null[0]
+        constructor <init>(com.ditchoom.buffer/Utf8Checked) // com.ditchoom.buffer/Utf8Check.Valid.<init>|<init>(com.ditchoom.buffer.Utf8Checked){}[0]
+
+        final val proof // com.ditchoom.buffer/Utf8Check.Valid.proof|{}proof[0]
+            final fun <get-proof>(): com.ditchoom.buffer/Utf8Checked // com.ditchoom.buffer/Utf8Check.Valid.proof.<get-proof>|<get-proof>(){}[0]
+    }
+}
+
 sealed interface com.ditchoom.buffer/Utf8Progress { // com.ditchoom.buffer/Utf8Progress|null[0]
     final class Malformed : com.ditchoom.buffer/Utf8Progress { // com.ditchoom.buffer/Utf8Progress.Malformed|null[0]
         constructor <init>(kotlin/Int) // com.ditchoom.buffer/Utf8Progress.Malformed.<init>|<init>(kotlin.Int){}[0]
@@ -650,8 +673,12 @@ final class com.ditchoom.buffer/Utf8Checker { // com.ditchoom.buffer/Utf8Checker
         final fun <get-malformedAt>(): kotlin/Int // com.ditchoom.buffer/Utf8Checker.malformedAt.<get-malformedAt>|<get-malformedAt>(){}[0]
 
     final fun check(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int): kotlin/Boolean // com.ditchoom.buffer/Utf8Checker.check|check(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
-    final fun proof(): com.ditchoom.buffer/Utf8Checked // com.ditchoom.buffer/Utf8Checker.proof|proof(){}[0]
+    final fun offsetOfOpen(kotlin/Int): kotlin/Int // com.ditchoom.buffer/Utf8Checker.offsetOfOpen|offsetOfOpen(kotlin.Int){}[0]
+    final fun openBytes(): kotlin/Int // com.ditchoom.buffer/Utf8Checker.openBytes|openBytes(){}[0]
+    final fun proof(): com.ditchoom.buffer/Utf8Check // com.ditchoom.buffer/Utf8Checker.proof|proof(){}[0]
+    final fun provenBytes(): com.ditchoom.buffer/Utf8Checked // com.ditchoom.buffer/Utf8Checker.provenBytes|provenBytes(){}[0]
     final fun reset() // com.ditchoom.buffer/Utf8Checker.reset|reset(){}[0]
+    final inline fun <#A1: kotlin/Any?> prove(kotlin/Function1<com.ditchoom.buffer/Utf8Checked, #A1>, kotlin/Function1<kotlin/Int, #A1>): #A1 // com.ditchoom.buffer/Utf8Checker.prove|prove(kotlin.Function1<com.ditchoom.buffer.Utf8Checked,0:0>;kotlin.Function1<kotlin.Int,0:0>){0§<kotlin.Any?>}[0]
 }
 
 final class com.ditchoom.buffer/ViewGone : kotlin/IllegalStateException // com.ditchoom.buffer/ViewGone|null[0]
@@ -698,8 +725,10 @@ final value class com.ditchoom.buffer/Utf8Checked { // com.ditchoom.buffer/Utf8C
     final fun toString(): kotlin/String // com.ditchoom.buffer/Utf8Checked.toString|toString(){}[0]
 
     final object Companion { // com.ditchoom.buffer/Utf8Checked.Companion|null[0]
-        final fun attest(kotlin/Int): com.ditchoom.buffer/Utf8Checked // com.ditchoom.buffer/Utf8Checked.Companion.attest|attest(kotlin.Int){}[0]
-        final fun of(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int): com.ditchoom.buffer/Utf8Checked? // com.ditchoom.buffer/Utf8Checked.Companion.of|of(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
+        final val Empty // com.ditchoom.buffer/Utf8Checked.Companion.Empty|{}Empty[0]
+            final fun <get-Empty>(): com.ditchoom.buffer/Utf8Checked // com.ditchoom.buffer/Utf8Checked.Companion.Empty.<get-Empty>|<get-Empty>(){}[0]
+
+        final fun of(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int): com.ditchoom.buffer/Utf8Check // com.ditchoom.buffer/Utf8Checked.Companion.of|of(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
     }
 }
 
