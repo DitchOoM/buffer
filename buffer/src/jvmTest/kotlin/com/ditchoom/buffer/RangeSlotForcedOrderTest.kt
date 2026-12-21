@@ -66,10 +66,10 @@ class RangeSlotForcedOrderTest {
         assertEquals(before + 1, fallbacks())
 
         base.releaseRangeDuplicate(first)
-        assertSame(first, base.rangeSlot)
+        assertSame<Any>(first, base.rangeSlot)
 
         val again = base.claimRangeDuplicate()
-        assertSame(first, again, "the released duplicate is the one reclaimed")
+        assertSame<Any>(first, again, "the released duplicate is the one reclaimed")
         assertEquals(before + 1, fallbacks(), "a reclaim of a free duplicate is no fallback")
         assertSame(RangeSlot.Held, base.rangeSlot)
         base.releaseRangeDuplicate(again)
@@ -91,8 +91,8 @@ class RangeSlotForcedOrderTest {
                 base.releaseRangeDuplicate(b)
                 base.releaseRangeDuplicate(a)
             }
-            assertSame(a, base.rangeSlot, "the one created duplicate is what is stored, in either release order")
-            assertSame(a, base.claimRangeDuplicate())
+            assertSame<Any>(a, base.rangeSlot, "the one created duplicate is what is stored, in either release order")
+            assertSame<Any>(a, base.claimRangeDuplicate())
         }
     }
 
@@ -143,7 +143,7 @@ class RangeSlotForcedOrderTest {
         assertFailsWith<IllegalStateException> { base.withRangeDuplicate { throw IllegalStateException("fresh copy failed") } }
         assertSame(RangeSlot.Held, base.rangeSlot)
         base.releaseRangeDuplicate(held)
-        assertSame(held, base.rangeSlot)
+        assertSame<Any>(held, base.rangeSlot)
         assertEquals(before + 1, fallbacks())
         base.assertUntouched()
     }
