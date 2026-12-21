@@ -7,6 +7,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.TextOutcome
 import com.ditchoom.buffer.Utf8
+import com.ditchoom.buffer.Utf8Checked
 import com.ditchoom.buffer.Utf8TextDecoder
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
@@ -67,6 +68,7 @@ open class Utf8TextMatrixBenchmark {
     private var byteCount = 0
     private lateinit var encodedBytes: ByteArray
     private var lone = false
+    private var proof: Utf8Checked? = null
 
     @Setup
     fun setup() {
@@ -84,6 +86,7 @@ open class Utf8TextMatrixBenchmark {
         encoded = allocate(size)
         encoded.writeText(text, Utf8.Lenient)
         byteCount = encoded.position()
+        proof = Utf8Checked.of(encoded, 0, byteCount)
         encodedBytes = ByteArray(byteCount) { encoded.get(it) } // absolute reads: the position stays at the end for the decode rows
     }
 
@@ -117,6 +120,14 @@ open class Utf8TextMatrixBenchmark {
     fun decodeLenient(): String {
         encoded.resetForRead()
         return encoded.readText(byteCount, Utf8.Lenient)
+    }
+
+    /** `readText(proof)`: the same bytes after the validator accepted them, decoded without checking again. */
+    @Benchmark
+    fun decodeChecked(): String {
+        encoded.resetForRead()
+        val p = proof ?: return ""
+        return encoded.readText(p)
     }
 
     @Benchmark
