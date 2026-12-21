@@ -57,3 +57,8 @@ internal actual fun ReadBuffer.validateUtf8Platform(
     val native = nativeMemoryAccess ?: return validateUtf8Common(offset, length, from)
     return nativeValidateUtf8(native.nativeAddress, offset, length, from)
 }
+
+internal actual fun ReadBuffer.decodeCheckedUtf8Platform(
+    start: Int,
+    length: Int,
+): String? = decodeCheckedUtf8Managed(start, length)

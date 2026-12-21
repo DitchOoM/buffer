@@ -109,13 +109,23 @@ fun ReadBuffer.readText(proof: Utf8Checked): String {
             "Buffer underflow: cannot read $length byte(s) at position $start (limit=${limit()}, remaining=${remaining()})",
         )
     }
-    val managed = managedMemoryAccess
-    if (managed != null) {
-        val offset = managed.arrayOffset + start
-        // The stdlib's non-throwing decode: one pass, no ill-formed-input handling because the proof says there is none.
-        val text = managed.backingArray.decodeToString(offset, offset + length)
-        position(start + length)
-        return text
-    }
-    return readText(length, Utf8.Lenient)
+    val text = decodeCheckedUtf8Platform(start, length) ?: readText(length, Utf8.Lenient)
+    position(start + length)
+    return text
+}
+
+/** The platform's decode of `[start, start + length)` with no validation, or null when this buffer has no faster path than `readText`. Position untouched. */
+internal expect fun ReadBuffer.decodeCheckedUtf8Platform(
+    start: Int,
+    length: Int,
+): String?
+
+/** The stdlib's non-throwing decode over a managed array: one pass, no ill-formed-input handling because the proof says there is none. */
+internal fun ReadBuffer.decodeCheckedUtf8Managed(
+    start: Int,
+    length: Int,
+): String? {
+    val managed = managedMemoryAccess ?: return null
+    val offset = managed.arrayOffset + start
+    return managed.backingArray.decodeToString(offset, offset + length)
 }
