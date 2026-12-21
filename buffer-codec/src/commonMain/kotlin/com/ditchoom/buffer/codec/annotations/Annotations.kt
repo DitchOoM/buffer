@@ -621,6 +621,19 @@ annotation class When(
  * }
  * ```
  *
+ * ## On a type, or on an interface
+ *
+ * `@UseCodec(AlertCodec::class)` on a class names that class's codec. Every field of that type
+ * in a `@ProtocolMessage` then uses it, with no annotation on the field. The closest wins: a
+ * field's own `@UseCodec`, then the one on its type. The codec must be an `object` implementing
+ * `Codec<ThatClass>`; anything else is a build error at the class. A class is either
+ * `@ProtocolMessage` (generated codec) or `@UseCodec` (your codec), never both.
+ *
+ * On an interface it may be repeated, once per type the codec handles (the `T` of its
+ * `Codec<T>`), as the interface's default for those types. buffer-codec only checks it
+ * (an object, a `Codec<T>`, one codec per `T`); layers that generate APIs from the interface
+ * read it. A repeat on a class or a parameter is an error.
+ *
  * ## When NOT to use @UseCodec
  *
  * For nested `@ProtocolMessage` types, attach length annotations directly to the field
@@ -642,8 +655,9 @@ annotation class When(
  * @param codec A `KClass` referencing a Kotlin `object` that implements `Codec<T>`
  *   (or `BoundingLengthCodec<UInt>` when paired with `@LengthPrefixed` on a `List<T>`).
  */
-@Target(AnnotationTarget.VALUE_PARAMETER)
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.BINARY)
+@Repeatable
 annotation class UseCodec(
     val codec: kotlin.reflect.KClass<*>,
 )

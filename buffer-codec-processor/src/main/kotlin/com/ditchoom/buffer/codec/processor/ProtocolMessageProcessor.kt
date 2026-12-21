@@ -133,6 +133,7 @@ class ProtocolMessageProcessor(
                     return emptyList()
                 }
 
+        UseCodecDeclarationValidator(logger).validate(resolver)
         val sizes = SizeGraph(resolver)
         val deferred = mutableListOf<KSAnnotated>()
         val symbols = resolver.getSymbolsWithAnnotation(PROTOCOL_MESSAGE_QNAME)
@@ -179,6 +180,7 @@ class ProtocolMessageProcessor(
                 emitter.tryEmit(symbol, sizes)
                 continue
             }
+            if (rejectNotAMessageShape(symbol)) continue
             val ctor = symbol.primaryConstructor ?: continue
             for (param in ctor.parameters) {
                 // `@RemainingBytes @UseCodec(C)` where `C : ViewCodec` is the
@@ -212,6 +214,31 @@ class ProtocolMessageProcessor(
             emitter.tryEmit(symbol, sizes)
         }
         return deferred
+    }
+
+    /**
+     * A `@ProtocolMessage` that is not a data class, value class, object or sealed interface got no
+     * codec and no error. Say what to write instead. Returns true when it rejected [symbol].
+     */
+    private fun rejectNotAMessageShape(symbol: KSClassDeclaration): Boolean {
+        if (symbol.classKind != ClassKind.CLASS) return false
+        val name = symbol.qualifiedName?.asString() ?: symbol.simpleName.asString()
+        if (Modifier.SEALED in symbol.modifiers) {
+            logger.error(
+                "$name is a sealed class. Write a `sealed interface` with `data class` variants; a sealed class gets no codec.",
+                symbol,
+            )
+            return true
+        }
+        if (Modifier.DATA in symbol.modifiers || symbol.isValueClassDecl()) return false
+        // Both annotations on one class are reported once, by UseCodecDeclarationValidator.
+        if (symbol.useCodecAnnotations().isNotEmpty()) return true
+        logger.error(
+            "$name is a plain class, so it gets no codec. Make it a `data class` (or a `@JvmInline value class`) " +
+                "with its fields as `val` constructor parameters, or name your own codec with @UseCodec(YourCodec::class) on the class.",
+            symbol,
+        )
+        return true
     }
 
     /**
@@ -1391,6 +1418,8 @@ class ProtocolMessageProcessor(
                 }
                 continue
             }
+            // The type names its codec and was checked where it is declared (UseCodecDeclarationValidator).
+            if (useCodec == null && fieldType.typeLevelUseCodec() != null) continue
             if (isPayloadField && useCodec == null) {
                 logger.error(
                     "@ProtocolMessage field $ownerName.$fieldName has type extending " +
@@ -2416,6 +2445,8 @@ class ProtocolMessageProcessor(
         val fingerprint = type.toFingerprint()
         if (!visited.add(fingerprint)) return
 
+        // A type that names its codec is that codec's business; do not look inside it.
+        if (type.typeLevelUseCodec() != null) return
         val decl = type.declaration as? KSClassDeclaration
         if (decl != null) {
             // When the type implements `Payload` (but isn't the bare interface itself),
