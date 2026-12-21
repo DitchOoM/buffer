@@ -133,7 +133,8 @@ class RangeSlotForcedOrderTest {
         assertIs<RangeSlot.Reusable>(stored)
 
         // The same duplicate serves the next copy, with no fallback.
-        assertSame(stored.buffer, base.withRangeDuplicate { it })
+        val reused: ByteBuffer = base.withRangeDuplicate { it }
+        assertSame(stored.buffer, reused)
         assertEquals(before, fallbacks())
 
         // A throw on the fresh path leaves the holder's claim alone, and the holder's release restores the slot.
