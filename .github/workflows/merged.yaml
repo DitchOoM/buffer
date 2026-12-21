@@ -52,6 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Determine release flow
         id: check
         env:
@@ -211,6 +212,7 @@ jobs:
       id-token: write # OIDC for SLSA build-provenance attestation
       attestations: write # write provenance + SBOM attestations to the GitHub attestation store
     steps:
+      # Credential kept: "Create tag and GitHub release" runs `git push origin "$tag"` with the persisted checkout credential.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create draft GitHub release
