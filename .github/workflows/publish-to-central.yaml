@@ -33,6 +33,7 @@ jobs:
   publish:
     name: "Sign, Bundle & Upload"
     runs-on: ubuntu-latest
+    environment: release  # holds the Maven Central / signing secrets; required reviewer + branch rule are set on the environment
     timeout-minutes: 30
     outputs:
       deployment-id: ${{ steps.upload.outputs.deployment-id }}
@@ -42,6 +43,22 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           persist-credentials: false
+
+      - name: Require the release environment's secrets
+        env:
+          GPG_KEY_CONTENTS: ${{ secrets.GPG_KEY_CONTENTS }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          missing=""
+          for n in GPG_KEY_CONTENTS SIGNING_PASSWORD MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+            [ -n "${!n}" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::No value for:$missing. Add them as secrets of the 'release' environment (Settings > Environments > release)."
+            exit 1
+          fi
 
       - name: Download merged artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
