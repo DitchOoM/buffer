@@ -37,8 +37,9 @@ class Utf8NativeDecodeBench {
             for (chars in intArrayOf(16, 1024, 65536)) {
                 val text = build(chars)
                 val bytes = text.encodeToByteArray()
-                val buffer = BufferFactory.Default.allocate(bytes.size.bytes)
+                val buffer = BufferFactory.deterministic().allocate(bytes.size.bytes)
                 buffer.writeBytes(bytes)
+                check(buffer.nativeMemoryAccess != null) { "bench needs native memory" }
                 val proof = (Utf8Checked.of(buffer, 0, bytes.size) as Utf8Check.Valid).proof
                 val iters = (4_000_000 / (bytes.size + 64)).coerceIn(30, 200_000)
                 run("lenient", name, chars, bytes.size, iters) {
