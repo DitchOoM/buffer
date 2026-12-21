@@ -203,7 +203,9 @@ internal class RangeSlotGetThenSetClaimLincheckTest : RangeSlotModel() {
     @Test
     fun theModelCheckerRejectsAClaimThatIsNotOneAtomicExchange() {
         val found = assertFails { options().check(this::class) }
-        assertTrue("Unable to transform" !in found.message.orEmpty(), found.message)
+        // The check ran and failed on the lazy create running twice (or on a copy that read the wrong bytes).
+        val message = found.message.orEmpty()
+        assertTrue("lazy create ran more than once" in message || "Invalid execution results" in message, message)
     }
 }
 
@@ -214,6 +216,7 @@ internal class RangeSlotEarlyReleaseLincheckTest : RangeSlotModel() {
     @Test
     fun theModelCheckerRejectsAReleaseThatComesBeforeTheCopyEnds() {
         val found = assertFails { options().check(this::class) }
-        assertTrue("Unable to transform" !in found.message.orEmpty(), found.message)
+        // The check ran (not an unhooked class) and failed on a copy that read the wrong bytes.
+        assertTrue("Invalid execution results" in found.message.orEmpty(), found.message)
     }
 }
