@@ -105,8 +105,11 @@ internal class Utf8DecodeScratch {
         offset: Int,
         length: Int,
     ): String {
+        // As in decode: a text that opens with ASCII is usually ASCII, and the JDK's intrinsified decode is one pass over it. Here its
+        // result is final: the bytes are well-formed, so there is no U+FFFD to look for afterwards.
+        val probe = if (length < ASCII_PROBE) length else ASCII_PROBE
+        if (Utf8AsciiScan.prefix(array, offset, probe) == probe) return String(array, offset, length, Charsets.UTF_8)
         val ascii = Utf8AsciiScan.prefix(array, offset, length)
-        if (ascii == length) return String(array, offset, length, Charsets.ISO_8859_1)
         val out = charsFor(length)
         return String(out, 0, decodeArrayTrusted(array, offset, length, ascii, out))
     }
