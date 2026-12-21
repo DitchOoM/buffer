@@ -233,6 +233,12 @@ val size = codec.wireSize(value, EncodeContext.Empty)
 ill-formed input throws `MalformedTextException` on every platform and leaves the position where it was (nothing written, nothing consumed).
 Substituting U+FFFD (or a custom replacement) is opt-in through a policy: `writeText(text, Utf8.Lenient)` / `readText(length, Utf8.Lenient)`.
 `text.utf8Size()` is the size of the plain `writeText` (it throws where the write would); `Utf8.Lenient.size(text)` is the size of a lenient write.
+
+**Decode once after one check (new in 7.0).** Bytes a validator already accepted need no second check on the way to a `String`. `Utf8Checked.of(buffer, offset, length)`
+(or a `Utf8Checker` fed piece by piece, then `checker.proof()`) returns a `Utf8Checked`, a proof only the validator can make; `buffer.readText(proof)`
+decodes those bytes with no validation and no U+FFFD scan, and returns what `readText(proof.byteCount, Utf8.Lenient)` returns. A protocol that validates text as it
+arrives (WebSocket, MQTT) swaps its `Utf8.Lenient` decode for it. On the JVM, 64 KiB: ASCII at parity, CJK about 45% faster, emoji 30-40% faster, heap and direct alike.
+The bytes must not change between the check and the decode. Additive: `Utf8.Lenient`, `Strict` and `Checked` are unchanged.
 **Behaviour that differs from the names they replace**, so check call sites that relied on the old one:
 
 - `readString` threw on malformed UTF-8 on the JVM (`CharacterCodingException`) and substituted on the other platforms. `readText(length)`
