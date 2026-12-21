@@ -526,3 +526,52 @@ int64_t buf_utf8_decode_utf16(const uint8_t* s, size_t n, uint16_t* out) {
     return (int64_t)o;
 }
 
+/**
+ * Decodes UTF-8 that a validator has already accepted to UTF-16 (host byte order), with no checks of its own: the
+ * proof is the guarantee. Returns the number of code units written to [out], which must hold [n] units (a byte never
+ * yields more than one unit, a four-byte sequence yields two). The reads and writes still stay inside [s, s + n) and
+ * [out, out + n): a sequence the range cuts off ends the decode, so bytes changed after the check cannot cause an
+ * out-of-bounds access, only a wrong text. Same widening of ASCII runs as buf_utf8_decode_utf16.
+ */
+int64_t buf_utf8_decode_utf16_trusted(const uint8_t* s, size_t n, uint16_t* out) {
+    size_t i = 0, o = 0;
+    while (i < n) {
+        uint8_t b = s[i];
+        if (b < 0x80) {
+            while (i + 8 <= n) {
+                uint64_t w;
+                memcpy(&w, s + i, 8);
+                if (w & 0x8080808080808080ULL) break;
+                for (int k = 0; k < 8; k++) out[o + k] = s[i + k];
+                i += 8;
+                o += 8;
+            }
+            if (i >= n) break;
+            b = s[i];
+            if (b < 0x80) {
+                out[o++] = b;
+                i++;
+                continue;
+            }
+        }
+        if (b < 0xE0) {
+            if (i + 1 >= n) break;
+            out[o++] = (uint16_t)(((b & 0x1F) << 6) | (s[i + 1] & 0x3F));
+            i += 2;
+        } else if (b < 0xF0) {
+            if (i + 2 >= n) break;
+            out[o++] = (uint16_t)(((uint32_t)(b & 0x0F) << 12) | ((uint32_t)(s[i + 1] & 0x3F) << 6) | (s[i + 2] & 0x3F));
+            i += 3;
+        } else {
+            if (i + 3 >= n) break;
+            uint32_t cp = ((uint32_t)(b & 0x07) << 18) | ((uint32_t)(s[i + 1] & 0x3F) << 12) |
+                          ((uint32_t)(s[i + 2] & 0x3F) << 6) | (s[i + 3] & 0x3F);
+            cp -= 0x10000;
+            out[o++] = (uint16_t)(0xD800 + ((cp >> 10) & 0x3FF));
+            out[o++] = (uint16_t)(0xDC00 + (cp & 0x3FF));
+            i += 4;
+        }
+    }
+    return (int64_t)o;
+}
+

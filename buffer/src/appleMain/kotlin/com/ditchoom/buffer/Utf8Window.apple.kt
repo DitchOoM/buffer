@@ -6,14 +6,9 @@
 
 package com.ditchoom.buffer
 
-import com.ditchoom.buffer.cinterop.buf_utf8_decode_utf16
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.convert
 import kotlinx.cinterop.readBytes
-import kotlinx.cinterop.reinterpret
-import kotlinx.cinterop.usePinned
 
 /** Windows this short are cheaper through Kotlin's own decoder than through a pinned native call. */
 internal const val NATIVE_DECODE_MIN_BYTES = 48
@@ -61,29 +56,6 @@ internal inline fun <D> decodeUtf8Window(
     } else {
         policy.malformedRead(offset)
     }
-}
-
-/**
- * Decodes the UTF-8 at [pointer] into [out] (at least [length] chars) in one native pass that also validates it, and
- * returns the char count, or -1 when the bytes are ill-formed.
- */
-internal fun decodeUtf8ToChars(
-    pointer: CPointer<ByteVar>,
-    length: Int,
-    out: CharArray,
-): Int =
-    out.usePinned { pinned ->
-        buf_utf8_decode_utf16(pointer.reinterpret(), length.convert(), pinned.addressOf(0).reinterpret()).toInt()
-    }
-
-/** The exact text of the UTF-8 bytes (a literal U+FFFD included), or null when they are ill-formed. */
-internal fun decodeUtf8Fast(
-    pointer: CPointer<ByteVar>,
-    length: Int,
-): String? {
-    val chars = CharArray(length)
-    val count = decodeUtf8ToChars(pointer, length, chars)
-    return if (count < 0) null else chars.concatToString(0, count)
 }
 
 /**

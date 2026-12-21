@@ -6,12 +6,9 @@ import com.ditchoom.buffer.cinterop.buf_mismatch
 import com.ditchoom.buffer.cinterop.buf_xor_mask
 import com.ditchoom.buffer.cinterop.buf_xor_mask_copy
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf16le_to_utf8
-import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf8_to_chararray
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_to_well_formed_utf16le
-import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf16_length_from_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf8_length_from_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_validate_utf16le
-import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_validate_utf8
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ShortVar
@@ -252,7 +249,7 @@ class NativeBuffer private constructor(
         checkOpen()
         if (length == 0) return ""
         requireReadable(length)
-        val result = simdutfDecodeUtf8((ptr + positionValue)!!, length)
+        val result = decodeUtf8OnePass((ptr + positionValue)!!, length)
         positionValue += length
         return result
     }
@@ -826,7 +823,7 @@ internal class NativeBufferSlice(
         if (length == 0) return ""
         requireReadable(length)
         val ptr = (baseAddress + positionValue).toCPointer<ByteVar>()!!
-        val result = simdutfDecodeUtf8(ptr, length)
+        val result = decodeUtf8OnePass(ptr, length)
         positionValue += length
         return result
     }
@@ -1048,33 +1045,13 @@ internal class NativeBufferSlice(
 }
 
 /**
- * Decodes UTF-8 bytes from a native pointer to a String using simdutf SIMD acceleration.
- * Zero-copy from native memory: ptr -> CharArray -> String (no intermediate ByteArray).
+ * Decodes UTF-8 bytes from a native pointer to a String in one C pass that also validates (simd.def). Throws
+ * CharacterCodingException, matching what ByteArrayBuffer (managed) throws on this platform, for ill-formed bytes.
  */
-private fun simdutfDecodeUtf8(
+private fun decodeUtf8OnePass(
     ptr: CPointer<ByteVar>,
     length: Int,
-): String {
-    if (length == 0) return ""
-    // Validate UTF-8 before conversion -- simdutf silently replaces invalid sequences.
-    // CharacterCodingException matches what ByteArrayBuffer (managed) throws on this platform;
-    // this was IllegalArgumentException, making the failure type factory-dependent.
-    if (buf_simdutf_validate_utf8(ptr, length.convert()) == 0) {
-        throw CharacterCodingException("Malformed UTF-8 bytes")
-    }
-    val utf16Len = buf_simdutf_utf16_length_from_utf8(ptr, length.convert()).toInt()
-    if (utf16Len == 0) return ""
-    val charArray = CharArray(utf16Len)
-    val written =
-        charArray.usePinned { pinned ->
-            buf_simdutf_convert_utf8_to_chararray(
-                ptr,
-                length.convert(),
-                pinned.addressOf(0).reinterpret<ShortVar>(),
-            ).toInt()
-        }
-    return if (written > 0) charArray.concatToString(0, written) else ""
-}
+): String = decodeUtf8Fast(ptr, length) ?: throw CharacterCodingException("Malformed UTF-8 bytes")
 
 /**
  * [encodeUtf16AsUtf8] that refuses an unpaired surrogate: the bytes written, or -1 when the text has one (a byte count is never
