@@ -154,4 +154,13 @@ class Utf8CheckedTests {
         assertFailsWith<BufferUnderflowException> { buffer.readText(proof) }
         assertEquals(0, buffer.position())
     }
+
+    @Test
+    @OptIn(InternalBufferApi::class)
+    fun attestedProofDecodesLikeAnyOther() {
+        val bytes = "a日😀".encodeToByteArray()
+        val buffer = bufferOf(BufferFactory.managed(), bytes, 0)
+        assertEquals("a日😀", buffer.readText(Utf8Checked.attest(bytes.size)))
+        assertFailsWith<IllegalArgumentException> { Utf8Checked.attest(-1) }
+    }
 }

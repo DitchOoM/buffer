@@ -19,6 +19,17 @@ value class Utf8Checked internal constructor(
 ) {
     companion object {
         /**
+         * A proof for [byteCount] bytes that a validator accepted somewhere this library cannot see: a resumable check run by another
+         * layer, whose result is queued apart from the bytes. Opt-in because the caller, not this library, vouches that those exact
+         * bytes were checked ([Utf8Checker] and [of] are the unforgeable forms).
+         */
+        @InternalBufferApi
+        fun attest(byteCount: Int): Utf8Checked {
+            require(byteCount >= 0) { "byteCount must not be negative: $byteCount" }
+            return Utf8Checked(byteCount)
+        }
+
+        /**
          * Validates the absolute range `[offset, offset + length)` of [buffer] (position untouched) and returns the proof, or
          * `null` when the range is ill-formed or ends inside a character. Use [Utf8Checker] where the failure's offset matters or
          * the text arrives in pieces.
