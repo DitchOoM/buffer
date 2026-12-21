@@ -117,7 +117,9 @@ class Utf8NativeOnePassTests {
             val reference = Utf8TextDecoder.decodeSubstituting(bytes, 0, bytes.size)
             assertEquals(reference, nativeBuffer(bytes).readText(bytes.size, Utf8.Lenient), "lenient $name")
             val strict = nativeBuffer(bytes)
-            assertFailsWith<CharacterCodingException>(name) { strict.readText(bytes.size, Utf8.Strict) }
+            val expectedAt = Utf8TextDecoder.firstMalformedOffset(bytes, 0, bytes.size)
+            val thrown = assertFailsWith<MalformedTextException.IllFormedBytes>(name) { strict.readText(bytes.size, Utf8.Strict) }
+            assertEquals(expectedAt, thrown.byteOffset, "offset $name")
             assertEquals(0, strict.position(), "position unchanged $name")
             val offset = Utf8TextDecoder.firstMalformedOffset(bytes, 0, bytes.size)
             val check = Utf8Checked.of(nativeBuffer(bytes), 0, bytes.size)
