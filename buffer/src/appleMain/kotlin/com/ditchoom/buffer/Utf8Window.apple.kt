@@ -70,3 +70,8 @@ internal fun decodeUtf8Exact(
     @Suppress("NoByteArrayInProd") // Kotlin/Native's UTF-8 decoder takes a ByteArray: one memcpy at the platform edge
     return pointer.readBytes(length).decodeToString(throwOnInvalidSequence = true)
 }
+
+internal actual fun decodeProvenUtf8(
+    pointer: CPointer<ByteVar>,
+    length: Int,
+): String? = decodeUtf8Trusted(pointer, length)

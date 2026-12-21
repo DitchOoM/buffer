@@ -6,6 +6,7 @@ import com.ditchoom.buffer.cinterop.buf_mismatch
 import com.ditchoom.buffer.cinterop.buf_xor_mask
 import com.ditchoom.buffer.cinterop.buf_xor_mask_copy
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf16le_to_utf8
+import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf8_to_chararray
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_to_well_formed_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf8_length_from_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_validate_utf16le
@@ -1045,13 +1046,25 @@ internal class NativeBufferSlice(
 }
 
 /**
- * Decodes UTF-8 bytes from a native pointer to a String in one C pass that also validates (simd.def). Throws
- * CharacterCodingException, matching what ByteArrayBuffer (managed) throws on this platform, for ill-formed bytes.
+ * Decodes UTF-8 bytes from a native pointer to a String in ONE simdutf pass: the validating convert returns 0 for
+ * ill-formed input, so no separate validate or length pass is needed (a UTF-8 -> UTF-16 decode never yields more chars
+ * than bytes). Throws CharacterCodingException, matching what ByteArrayBuffer (managed) throws on this platform.
+ * The shared C decode (`decodeUtf8Fast`, simd.def) is 2-6x slower here on non-ASCII text (AVX2 simdutf wins), so Linux
+ * keeps simdutf until the C kernel is vectorized.
  */
-private fun decodeUtf8OnePass(
+internal fun decodeUtf8OnePass(
     ptr: CPointer<ByteVar>,
     length: Int,
-): String = decodeUtf8Fast(ptr, length) ?: throw CharacterCodingException("Malformed UTF-8 bytes")
+): String {
+    if (length == 0) return ""
+    val charArray = CharArray(length)
+    val written =
+        charArray.usePinned { pinned ->
+            buf_simdutf_convert_utf8_to_chararray(ptr, length.convert(), pinned.addressOf(0).reinterpret<ShortVar>()).toInt()
+        }
+    if (written <= 0) throw CharacterCodingException("Malformed UTF-8 bytes")
+    return charArray.concatToString(0, written)
+}
 
 /**
  * [encodeUtf16AsUtf8] that refuses an unpaired surrogate: the bytes written, or -1 when the text has one (a byte count is never

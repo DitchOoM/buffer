@@ -51,3 +51,13 @@ internal fun decodeUtf8Trusted(
         }
     return chars.concatToString(0, count)
 }
+
+/**
+ * The text of [length] proven bytes, by the fastest kernel measured per target: the trusted C decode on Apple, one
+ * validating simdutf pass on Linux (where AVX2 beats the scalar C by 2-6x on non-ASCII). Null when the bytes changed
+ * after the proof and the platform kernel refused them, so the caller re-decodes under the reference.
+ */
+internal expect fun decodeProvenUtf8(
+    pointer: CPointer<ByteVar>,
+    length: Int,
+): String?
