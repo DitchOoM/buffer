@@ -1287,6 +1287,7 @@ public final class com/ditchoom/buffer/Utf8Checked {
 }
 
 public final class com/ditchoom/buffer/Utf8Checked$Companion {
+	public final fun attest-Zqny5R8 (I)I
 	public final fun of-sjhOCvs (Lcom/ditchoom/buffer/ReadBuffer;II)Lcom/ditchoom/buffer/Utf8Checked;
 }
 

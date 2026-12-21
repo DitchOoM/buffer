@@ -698,6 +698,7 @@ final value class com.ditchoom.buffer/Utf8Checked { // com.ditchoom.buffer/Utf8C
     final fun toString(): kotlin/String // com.ditchoom.buffer/Utf8Checked.toString|toString(){}[0]
 
     final object Companion { // com.ditchoom.buffer/Utf8Checked.Companion|null[0]
+        final fun attest(kotlin/Int): com.ditchoom.buffer/Utf8Checked // com.ditchoom.buffer/Utf8Checked.Companion.attest|attest(kotlin.Int){}[0]
         final fun of(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int): com.ditchoom.buffer/Utf8Checked? // com.ditchoom.buffer/Utf8Checked.Companion.of|of(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
     }
 }
