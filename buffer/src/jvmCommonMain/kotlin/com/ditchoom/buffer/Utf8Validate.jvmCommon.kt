@@ -27,3 +27,12 @@ internal actual fun ReadBuffer.validateUtf8Platform(
         validateHeapByteBuffer(bb, offset, length, from)
     }
 }
+
+internal actual fun ReadBuffer.decodeCheckedUtf8Platform(
+    start: Int,
+    length: Int,
+): String? {
+    // HotSpot's array loop is the measured-fastest decode; a runtime that prefers its platform decoder for long text keeps the generic path.
+    if (this !is BaseJvmBuffer || utf8DecodeStrategy !== Utf8DecodeStrategy.ArrayLoop) return null
+    return utf8DecodeScratch.get().decodeTrusted(this, start, length)
+}
