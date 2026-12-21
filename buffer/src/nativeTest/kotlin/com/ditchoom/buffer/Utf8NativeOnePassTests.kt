@@ -21,7 +21,7 @@ class Utf8NativeOnePassTests {
         bytes: ByteArray,
         pad: Int = 0,
     ): PlatformBuffer {
-        val b = BufferFactory.Default.allocate(bytes.size + pad + 8)
+        val b = BufferFactory.Default.allocate((bytes.size + pad + 8).bytes)
         repeat(pad) { b.writeByte(0x7A) }
         b.writeBytes(bytes)
         b.resetForRead()
@@ -143,7 +143,7 @@ class Utf8NativeOnePassTests {
             val n = random.nextInt(0, 24)
             val bytes = ByteArray(n) { random.nextInt(256).toByte() }
             // A guard of 0xF0 lead bytes after the range would be read by an unbounded decoder.
-            val buffer = BufferFactory.Default.allocate(n + 16)
+            val buffer = BufferFactory.Default.allocate((n + 16).bytes)
             buffer.writeBytes(bytes)
             repeat(16) { buffer.writeByte(0xF0.toByte()) }
             val ptr = buffer.nativeMemoryAccess!!.nativeAddress.toCPointer<ByteVar>()!!
