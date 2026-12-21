@@ -340,6 +340,7 @@ kotlin {
         jvmTest.dependencies {
             // Test only: StreamProcessor over FFM buffers.
             implementation(project(":buffer-codec"))
+            implementation(libs.lincheck)
         }
         // Benchmark source sets - all share the same source directory
         val jvmBenchmark by getting {
@@ -756,6 +757,33 @@ afterEvaluate {
         val java21Output = compilations["java21"].output.classesDirs
         val java11Output = compilations["java11"].output.classesDirs
         classpath = java21Output + java11Output + jvmTestTask.classpath
+    }
+}
+
+// Model checking in its own task, so jvmTest stays quick; no coverage agent may be attached to it (Lincheck then
+// explores nothing and passes: see :buffer-pool's LincheckHarnessProbe). jvmTest and jvmFfmTest leave *Lincheck* out.
+tasks.register<Test>("lincheckTest") {
+    description = "Model checks concurrent data structures with Lincheck"
+    group = "verification"
+    dependsOn("compileTestKotlinJvm")
+    testLogging { events("started") }
+}
+
+afterEvaluate {
+    val jvmTestTask = tasks.named<Test>("jvmTest").get()
+    tasks.named<Test>("lincheckTest") {
+        testClassesDirs = jvmTestTask.testClassesDirs
+        classpath = jvmTestTask.classpath
+        jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
+        filter { includeTestsMatching("*Lincheck*") }
+    }
+    listOf("jvmTest", "jvmFfmTest").forEach { name ->
+        tasks.named<Test>(name) {
+            filter {
+                excludeTestsMatching("*Lincheck*")
+                isFailOnNoMatchingTests = false
+            }
+        }
     }
 }
 
