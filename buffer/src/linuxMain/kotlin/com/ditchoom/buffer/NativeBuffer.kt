@@ -7,8 +7,8 @@ import com.ditchoom.buffer.cinterop.buf_xor_mask
 import com.ditchoom.buffer.cinterop.buf_xor_mask_copy
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf16le_to_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf8_to_chararray
-import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf16_length_from_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_to_well_formed_utf16le
+import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf16_length_from_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf8_length_from_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_validate_utf16le
 import kotlinx.cinterop.ByteVar
