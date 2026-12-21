@@ -4,6 +4,7 @@ import com.tschuchort.compiletesting.JvmCompilationResult
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
 import com.tschuchort.compiletesting.configureKsp
+import com.tschuchort.compiletesting.kspSourcesDir
 import com.tschuchort.compiletesting.useKsp2
 import org.intellij.lang.annotations.Language
 import kotlin.test.Test
@@ -59,11 +60,14 @@ class UseCodecOnTypeValidatorTest {
         }
         """.trimIndent()
 
+    private var kspDir: java.io.File = java.io.File(".")
+
     private fun generated(
         result: JvmCompilationResult,
         name: String,
     ): String =
-        result.generatedFiles
+        kspDir
+            .walkTopDown()
             .first { it.name == name }
             .readText()
 
@@ -115,7 +119,7 @@ class UseCodecOnTypeValidatorTest {
             ),
             result.messages,
         )
-        assertTrue(result.messages.contains("Test.kt:$line"), "error is on the annotated class line $line:\n${result.messages}")
+        assertTrue(result.messages.contains("Test.kt:$line"), "error is on the class line $line:\n${result.messages}")
     }
 
     @Test
@@ -236,7 +240,8 @@ class UseCodecOnTypeValidatorTest {
     ): Pair<String, Int> {
         val marker = "class Alert(val code: Int)"
         val source = prelude.replace(marker, "@UseCodec($typeCodec::class)\n$marker") + "\n" + body.trimIndent()
-        return source to source.lines().indexOfFirst { it.startsWith("@UseCodec($typeCodec::class)") } + 1
+        // KSP reports a class at its `class` line, the one after the annotation.
+        return source to source.lines().indexOfFirst { it.startsWith("@UseCodec($typeCodec::class)") } + 2
     }
 
     private fun compile(
@@ -255,6 +260,7 @@ class UseCodecOnTypeValidatorTest {
 
     private fun run(source: String): JvmCompilationResult =
         KotlinCompilation()
+            .also { kspDir = it.kspSourcesDir }
             .apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", source))
                 inheritClassPath = true

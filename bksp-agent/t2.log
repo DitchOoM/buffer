@@ -1,0 +1,215 @@
+
+> Configure project :buffer
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+w: [33m[1m⚠️ NPM dependencies are declared in Gradle dependency scopes[0m[0m
+NPM dependencies are passed to Gradle dependency scopes:
+    - 'jsJsBenchmarkBenchmark' source set: implementation(npm("benchmark", "*"))
+    - 'jsJsBenchmarkBenchmark' source set: runtimeOnly(npm("source-map-support", "*"))
+
+This is deprecated. Declare NPM dependencies just by calling npm, npmDev, npmOptional and so on.
+Don't wrap them to Gradle dependency scopes api, implementation, runtimeOnly etc.
+[32m[1mSolutions:[0m[0m
+[32m * [3mReplace 'implementation(npm("benchmark", "*"))' with 'npm("benchmark", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+[32m * [3mReplace 'runtimeOnly(npm("source-map-support", "*"))' with 'npm("source-map-support", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+
+
+> Configure project :buffer-1brc
+w: [33m[1m⚠️ Native task 'linuxX64Test' is disabled[0m[0m
+Task 'linuxX64Test' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: tests can only run on linux_x64
+[32m[1mSolution:[0m[0m
+[32m[3mTo suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.[0m[0m
+
+w: [33m[1m⚠️ Native task 'runDebugExecutableLinuxX64' is disabled[0m[0m
+Task 'runDebugExecutableLinuxX64' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: executable can only run on linux_x64
+[32m[1mSolution:[0m[0m
+[32m[3mTo suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.[0m[0m
+
+w: [33m[1m⚠️ Native task 'runReleaseExecutableLinuxX64' is disabled[0m[0m
+Task 'runReleaseExecutableLinuxX64' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: executable can only run on linux_x64
+[32m[1mSolution:[0m[0m
+[32m[3mTo suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.[0m[0m
+
+w: [33m[1m⚠️ NPM dependencies are declared in Gradle dependency scopes[0m[0m
+NPM dependencies are passed to Gradle dependency scopes:
+    - 'jsJsBenchmarkBenchmark' source set: implementation(npm("benchmark", "*"))
+    - 'jsJsBenchmarkBenchmark' source set: runtimeOnly(npm("source-map-support", "*"))
+
+This is deprecated. Declare NPM dependencies just by calling npm, npmDev, npmOptional and so on.
+Don't wrap them to Gradle dependency scopes api, implementation, runtimeOnly etc.
+[32m[1mSolutions:[0m[0m
+[32m * [3mReplace 'implementation(npm("benchmark", "*"))' with 'npm("benchmark", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+[32m * [3mReplace 'runtimeOnly(npm("source-map-support", "*"))' with 'npm("source-map-support", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+
+
+> Configure project :buffer-codec
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-codec-kotlinx-serialization
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-compression
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-crypto
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+w: [33m[1m⚠️ NPM dependencies are declared in Gradle dependency scopes[0m[0m
+NPM dependencies are passed to Gradle dependency scopes:
+    - 'jsTest' source set: implementation(npm("fake-indexeddb", "6.0.0"))
+
+This is deprecated. Declare NPM dependencies just by calling npm, npmDev, npmOptional and so on.
+Don't wrap them to Gradle dependency scopes api, implementation, runtimeOnly etc.
+[32m[1mSolution:[0m[0m
+[32m[3mReplace 'implementation(npm("fake-indexeddb", "6.0.0"))' with 'npm("fake-indexeddb", "6.0.0")' in the 'jsTest' source set.[0m[0m
+
+
+> Configure project :buffer-kotlinx-io
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-ktor
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-okio
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-pool
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-sqldelight
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-testkit
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-text
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Task :buffer-codec-processor:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-schema:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer:compileJava11KotlinJvm UP-TO-DATE
+> Task :buffer-codec-schema:compileKotlin UP-TO-DATE
+> Task :buffer-codec-schema:compileJava NO-SOURCE
+> Task :buffer-codec-schema:processResources NO-SOURCE
+> Task :buffer-codec-schema:classes UP-TO-DATE
+> Task :buffer-codec-schema:jar UP-TO-DATE
+> Task :buffer-codec-processor:processResources UP-TO-DATE
+> Task :buffer-codec-processor:processTestResources NO-SOURCE
+> Task :buffer:compileKotlinJvm UP-TO-DATE
+> Task :buffer:compileJvmMainJava NO-SOURCE
+> Task :buffer:jvmProcessResources NO-SOURCE
+> Task :buffer:processJvmMainResources SKIPPED
+> Task :buffer:jvmMainClasses UP-TO-DATE
+> Task :buffer:compileJava21KotlinJvm UP-TO-DATE
+> Task :buffer:compileJvmJava11Java NO-SOURCE
+> Task :buffer:compileJvmJava21Java NO-SOURCE
+> Task :buffer:jvmJava11ProcessResources NO-SOURCE
+> Task :buffer:processJvmJava11Resources SKIPPED
+> Task :buffer:jvmJava11Classes UP-TO-DATE
+> Task :buffer:jvmJava21ProcessResources NO-SOURCE
+> Task :buffer:processJvmJava21Resources SKIPPED
+> Task :buffer:jvmJava21Classes UP-TO-DATE
+> Task :buffer:jvmJar UP-TO-DATE
+> Task :buffer-pool:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-pool:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-pool:compileKotlinJvm UP-TO-DATE
+> Task :buffer-pool:compileJvmMainJava NO-SOURCE
+> Task :buffer-pool:jvmProcessResources NO-SOURCE
+> Task :buffer-pool:processJvmMainResources SKIPPED
+> Task :buffer-pool:jvmMainClasses UP-TO-DATE
+> Task :buffer-pool:jvmJar UP-TO-DATE
+> Task :buffer-codec:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec:compileKotlinJvm UP-TO-DATE
+> Task :buffer-codec:compileJvmMainJava NO-SOURCE
+> Task :buffer-codec:jvmProcessResources NO-SOURCE
+> Task :buffer-codec:processJvmMainResources SKIPPED
+> Task :buffer-codec:jvmMainClasses UP-TO-DATE
+> Task :buffer-codec:jvmJar UP-TO-DATE
+> Task :buffer-codec-processor:compileKotlin UP-TO-DATE
+> Task :buffer-codec-processor:compileJava NO-SOURCE
+> Task :buffer-codec-processor:classes UP-TO-DATE
+> Task :buffer-codec-processor:jar UP-TO-DATE
+> Task :buffer-codec-processor:compileTestKotlin
+> Task :buffer-codec-processor:compileTestJava NO-SOURCE
+> Task :buffer-codec-processor:testClasses UP-TO-DATE
+> Task :buffer-codec-processor:test
+
+[Incubating] Problems report is available at: file:///Users/thebehera/git/buffer-wt-ksp/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 24s
+18 actionable tasks: 5 executed, 13 up-to-date
+
+Publishing Build Scan to Develocity...
+https://gradle.com/s/b66ihegx2b3ws
+
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.0/userguide/configuration_cache_enabling.html
