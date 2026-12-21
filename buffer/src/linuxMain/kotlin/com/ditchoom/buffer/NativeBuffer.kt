@@ -1053,14 +1053,14 @@ internal class NativeBufferSlice(
  * The shared C decode (`decodeUtf8Fast`, simd.def) is 2-6x slower here on non-ASCII text (AVX2 simdutf wins), so Linux
  * keeps simdutf until the C kernel is vectorized.
  */
-private const val EXACT_SIZE_MIN_BYTES = 4096
+private const val EXACT_SIZE_MIN_BYTES = 512
 
 internal fun decodeUtf8OnePass(
     ptr: CPointer<ByteVar>,
     length: Int,
 ): String {
     if (length == 0) return ""
-    // Past a few KB the exact char count (a cheap SIMD count of lead bytes) beats zero-filling and copying a length-sized
+    // From 512 bytes the exact char count (a cheap SIMD count of lead bytes) beats zero-filling and copying a length-sized
     // array: 3-byte text needs two thirds of it. Safe on ill-formed bytes too: only validated sequences are written, and
     // each starts at a lead byte this count includes.
     val capacity = if (length < EXACT_SIZE_MIN_BYTES) length else buf_simdutf_utf16_length_from_utf8(ptr, length.convert()).toInt()
