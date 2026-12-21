@@ -7,6 +7,7 @@ import com.ditchoom.buffer.cinterop.buf_xor_mask
 import com.ditchoom.buffer.cinterop.buf_xor_mask_copy
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf16le_to_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_convert_utf8_to_chararray
+import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf16_length_from_utf8
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_to_well_formed_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_utf8_length_from_utf16le
 import com.ditchoom.buffer.cinterop.simdutf.buf_simdutf_validate_utf16le
@@ -1052,12 +1053,19 @@ internal class NativeBufferSlice(
  * The shared C decode (`decodeUtf8Fast`, simd.def) is 2-6x slower here on non-ASCII text (AVX2 simdutf wins), so Linux
  * keeps simdutf until the C kernel is vectorized.
  */
+private const val EXACT_SIZE_MIN_BYTES = 4096
+
 internal fun decodeUtf8OnePass(
     ptr: CPointer<ByteVar>,
     length: Int,
 ): String {
     if (length == 0) return ""
-    val charArray = CharArray(length)
+    // Past a few KB the exact char count (a cheap SIMD count of lead bytes) beats zero-filling and copying a length-sized
+    // array: 3-byte text needs two thirds of it. Safe on ill-formed bytes too: only validated sequences are written, and
+    // each starts at a lead byte this count includes.
+    val capacity = if (length < EXACT_SIZE_MIN_BYTES) length else buf_simdutf_utf16_length_from_utf8(ptr, length.convert()).toInt()
+    if (capacity == 0) throw CharacterCodingException("Malformed UTF-8 bytes")
+    val charArray = CharArray(capacity)
     val written =
         charArray.usePinned { pinned ->
             buf_simdutf_convert_utf8_to_chararray(ptr, length.convert(), pinned.addressOf(0).reinterpret<ShortVar>()).toInt()
