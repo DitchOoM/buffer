@@ -78,10 +78,9 @@ internal suspend fun hpkeAeadOpen(
             require(ciphertextAndTag.remaining() >= AEAD_TAG_BYTES) {
                 "ciphertext too short: need at least $AEAD_TAG_BYTES bytes"
             }
-            val dest = factory.allocate(ciphertextAndTag.remaining() - AEAD_TAG_BYTES)
-            chaChaPolyOpen(key, nonce, aad, ciphertextAndTag, dest)
-            dest.resetForRead()
-            dest
+            allocateOrGiveBack(factory, ciphertextAndTag.remaining() - AEAD_TAG_BYTES) { dest ->
+                chaChaPolyOpen(key, nonce, aad, ciphertextAndTag, dest)
+            }
         }
     }
 
