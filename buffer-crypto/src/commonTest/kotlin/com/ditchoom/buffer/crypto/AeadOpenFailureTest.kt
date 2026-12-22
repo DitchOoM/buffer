@@ -83,9 +83,11 @@ class AeadOpenFailureTest {
     @Suppress("UNCHECKED_CAST")
     private fun algorithms(): List<Algorithm> {
         val list = mutableListOf<Algorithm>()
-        list += Algorithm("AES-GCM", aesGcmAsyncOps() as AeadAsyncOps<AeadKey, AeadKey>, AesGcmKey.of(hexBuffer(keyHex)))
+        val aes = aesGcmAsyncOps() as AeadAsyncOps<AeadKey, AeadKey>
+        list += Algorithm("AES-GCM", aes, AesGcmKey.of(hexBuffer(keyHex)))
         chaChaPolyAsyncOrNull()?.let {
-            list += Algorithm("ChaCha20-Poly1305", it as AeadAsyncOps<AeadKey, AeadKey>, ChaChaPolyKey.of(hexBuffer(keyHex)))
+            val chaCha = it as AeadAsyncOps<AeadKey, AeadKey>
+            list += Algorithm("ChaCha20-Poly1305", chaCha, ChaChaPolyKey.of(hexBuffer(keyHex)))
         }
         return list
     }
@@ -117,7 +119,9 @@ class AeadOpenFailureTest {
                 assertEquals(0, f.live, "${a.name}: open left ${f.live} of ${f.allocations} buffers unreleased")
 
                 val g = CountingFactory()
-                assertFailsWith<VerificationFailed>(a.name) { a.openNonce(hexBuffer(nonceHex), flipLast(a.sealNonce()), g) }
+                assertFailsWith<VerificationFailed>(a.name) {
+                    a.openNonce(hexBuffer(nonceHex), flipLast(a.sealNonce()), g)
+                }
                 assertEquals(0, g.live, "${a.name}: openWithNonce left ${g.live} of ${g.allocations} unreleased")
             }
         }
@@ -144,7 +148,8 @@ class AeadOpenFailureTest {
         assertFailsWith<VerificationFailed>(name) { ops.openBlocking(flipLast(sealed), key, Aad.Of(ascii(aad)), f) }
         assertEquals(0, f.live, "$name: openBlocking left ${f.live} of ${f.allocations} unreleased")
 
-        val ctTag = ops.sealWithNonceBlocking(key, hexBuffer(nonceHex), ascii(message), Aad.Of(ascii(aad)), BufferFactory.Default)
+        val nonce = hexBuffer(nonceHex)
+        val ctTag = ops.sealWithNonceBlocking(key, nonce, ascii(message), Aad.Of(ascii(aad)), BufferFactory.Default)
         val g = CountingFactory()
         assertFailsWith<VerificationFailed>(name) {
             ops.openWithNonceBlocking(hexBuffer(nonceHex), flipLast(ctTag), key, Aad.Of(ascii(aad)), g)
@@ -158,10 +163,14 @@ class AeadOpenFailureTest {
             for (a in algorithms()) {
                 val ctTag = a.sealNonce()
                 val f = CountingFactory()
-                assertFailsWith<VerificationFailed>(a.name) { a.openNonce(hexBuffer(nonceHex), copy(ctTag), f, withAad = "other") }
+                assertFailsWith<VerificationFailed>(a.name) {
+                    a.openNonce(hexBuffer(nonceHex), copy(ctTag), f, withAad = "other")
+                }
                 assertEquals(0, f.live, "${a.name}: wrong AAD leaked ${f.live}")
                 val g = CountingFactory()
-                assertFailsWith<VerificationFailed>(a.name) { a.openNonce(hexBuffer("000000000000000000000000"), copy(ctTag), g) }
+                assertFailsWith<VerificationFailed>(a.name) {
+                    a.openNonce(hexBuffer("000000000000000000000000"), copy(ctTag), g)
+                }
                 assertEquals(0, g.live, "${a.name}: wrong nonce leaked ${g.live}")
             }
         }
@@ -247,7 +256,8 @@ class AeadOpenFailureTest {
                         assertEquals(message.length, a.open(input, BufferFactory.Default).remaining(), a.name)
                     }
                     input.freeIfNeeded()
-                    assertEquals(1, pool.stats().currentPoolSize, "${a.name} tamper=$tamper: the input chunk did not come back")
+                    val pooled = pool.stats().currentPoolSize
+                    assertEquals(1, pooled, "${a.name} tamper=$tamper: the input chunk did not come back")
                     pool.clear()
                 }
             }

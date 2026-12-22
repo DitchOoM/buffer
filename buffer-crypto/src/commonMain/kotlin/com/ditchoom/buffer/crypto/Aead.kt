@@ -584,7 +584,9 @@ internal object AesGcmAsyncOps : AeadAsyncOps<AesGcmKey, SyncCapableAesGcmKey> {
         when (key) {
             is InMemoryAesGcmKey -> {
                 val parts = splitFramed(sealed)
-                parts.use { aesGcmOpenWithNonceAsync(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, factory) }
+                parts.use {
+                    aesGcmOpenWithNonceAsync(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, factory)
+                }
             }
             is ProtectedAesGcmKey -> key.openFramed(sealed, aad, factory)
         }
@@ -877,6 +879,7 @@ internal class FramedParts(
  * ends [fill] without a result (a tag that does not verify, a closed key, a cancelled coroutine) the buffer goes
  * back to the factory before the failure propagates.
  */
+@Suppress("TooGenericExceptionCaught") // whatever ends fill, the buffer goes back
 internal inline fun allocateOrGiveBack(
     factory: BufferFactory,
     size: Int,
