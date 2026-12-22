@@ -1019,6 +1019,7 @@ final fun com.ditchoom.buffer/base64DecodedMaxLength(kotlin/Int): kotlin/Int // 
 final fun com.ditchoom.buffer/base64EncodedLength(kotlin/Int, kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Int = ...): kotlin/Int // com.ditchoom.buffer/base64EncodedLength|base64EncodedLength(kotlin.Int;kotlin.Boolean;kotlin.Int;kotlin.Int){}[0]
 final fun com.ditchoom.buffer/bufferEquals(com.ditchoom.buffer/ReadBuffer, kotlin/Any?): kotlin/Boolean // com.ditchoom.buffer/bufferEquals|bufferEquals(com.ditchoom.buffer.ReadBuffer;kotlin.Any?){}[0]
 final fun com.ditchoom.buffer/bufferHashCode(com.ditchoom.buffer/ReadBuffer): kotlin/Int // com.ditchoom.buffer/bufferHashCode|bufferHashCode(com.ditchoom.buffer.ReadBuffer){}[0]
+final fun com.ditchoom.buffer/keepReachable(kotlin/Any) // com.ditchoom.buffer/keepReachable|keepReachable(kotlin.Any){}[0]
 final fun com.ditchoom.buffer/swapBytes(kotlin/Int): kotlin/Int // com.ditchoom.buffer/swapBytes|swapBytes(kotlin.Int){}[0]
 final fun com.ditchoom.buffer/swapBytes(kotlin/Long): kotlin/Long // com.ditchoom.buffer/swapBytes|swapBytes(kotlin.Long){}[0]
 final fun com.ditchoom.buffer/swapBytes(kotlin/Short): kotlin/Short // com.ditchoom.buffer/swapBytes|swapBytes(kotlin.Short){}[0]

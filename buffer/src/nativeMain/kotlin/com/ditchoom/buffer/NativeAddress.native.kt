@@ -15,3 +15,7 @@ internal actual inline fun <R> usePinnedAddress(
     offset: Int,
     block: (address: Long) -> R,
 ): R = array.usePinned { pinned -> block(pinned.addressOf(offset).toLong()) }
+
+/** The call itself is the use: a suspended caller keeps [owner] for it. */
+@PublishedApi
+internal actual fun keepReachable(owner: Any) = Unit

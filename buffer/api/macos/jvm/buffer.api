@@ -543,6 +543,10 @@ public final class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBu
 	public synthetic fun slice (Lcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/ReadWriteBuffer;
 }
 
+public final class com/ditchoom/buffer/KeepReachableKt {
+	public static final fun keepReachable (Ljava/lang/Object;)V
+}
+
 public final class com/ditchoom/buffer/LengthPrefixedStringKt {
 	public static final fun readLengthPrefixedUtf8String (Lcom/ditchoom/buffer/ReadBuffer;)Lkotlin/Pair;
 	public static final fun writeLengthPrefixedUtf8String (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/String;)Lcom/ditchoom/buffer/WriteBuffer;

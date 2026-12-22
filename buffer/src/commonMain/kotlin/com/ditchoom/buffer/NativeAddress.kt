@@ -16,8 +16,8 @@ package com.ditchoom.buffer
  * third it is a snapshot: [block] must only read it, and anything it writes there is lost. Receive into a
  * buffer that has native memory, or a backing array on Kotlin/Native.
  *
- * **Lifetime.** The address is valid only until [block] returns, and the buffer must not be freed, pooled
- * or released during it. [block] is inlined, so it may call suspending functions when the caller is
+ * **Lifetime.** The address is valid only until [block] returns: the buffer is kept reachable until then, also while [block] is
+ * suspended and when the caller has no other use for it. The buffer must not be freed, pooled or released during it. [block] is inlined, so it may call suspending functions when the caller is
  * suspending: the pin or the scratch is held across the suspension, and released when the block ends, even
  * on exception or cancellation. A kernel that still owns the memory after a cancelled call (io_uring) is
  * the caller's to wait out before the block is left.
@@ -39,7 +39,13 @@ package com.ditchoom.buffer
 inline fun <R> ReadBuffer.withNativeAddress(block: (address: Long, length: Int) -> R): R {
     val length = remaining()
     val native = nativeMemoryAccess
-    if (native != null) return block(native.nativeAddress + position(), length)
+    if (native != null) {
+        try {
+            return block(native.nativeAddress + position(), length)
+        } finally {
+            keepReachable(this)
+        }
+    }
     // An empty window owns no byte, and at the end of an array the element to pin does not exist.
     if (length == 0) return block(0L, 0)
     val managed = managedMemoryAccess
@@ -75,3 +81,10 @@ internal expect inline fun <R> usePinnedAddress(
     offset: Int,
     block: (address: Long) -> R,
 ): R
+
+/**
+ * A last use of [owner]: it and the memory it owns are not collected before this call. An address does not keep its buffer alive,
+ * and a runtime may collect an object that no later code uses while the code that got its address still runs.
+ */
+@PublishedApi
+internal expect fun keepReachable(owner: Any)
