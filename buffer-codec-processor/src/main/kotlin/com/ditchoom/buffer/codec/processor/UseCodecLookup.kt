@@ -5,6 +5,7 @@ import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.squareup.kotlinpoet.ClassName
 
 /**
  * Marks what this module offers to OTHER KSP processors (a generated client that must find a message's codec the way buffer-codec
@@ -70,3 +71,34 @@ fun lookupUseCodec(
         UseCodecLookup.NotAnObject(found.annotation, site)
     }
 }
+
+private const val PROTOCOL_MESSAGE = "com.ditchoom.buffer.codec.annotations.ProtocolMessage"
+
+/** Whether this class is annotated `@ProtocolMessage`: the processor generates a codec for it, or for its variants if it is sealed. */
+@ProcessorSupportApi
+fun KSClassDeclaration.isProtocolMessage(): Boolean =
+    annotations.any { ann ->
+        ann.shortName.asString() == "ProtocolMessage" &&
+            ann.annotationType
+                .resolve()
+                .declaration.qualifiedName
+                ?.asString() == PROTOCOL_MESSAGE
+    }
+
+/** Whether this class is annotated `@Packed`: a value class over a bit-packed storage with a generated factory and codec. */
+@ProcessorSupportApi
+fun KSClassDeclaration.isPacked(): Boolean = (this as KSAnnotated).isPacked()
+
+/**
+ * The `object` the processor generates for this class, by name: its package and simple name, or null when the class is neither
+ * `@ProtocolMessage` nor `@Packed`. A nested class is flattened (`Outer.Inner` is `OuterInnerCodec`); a sealed class has the codec of the
+ * whole hierarchy under its own name, and each variant its own. The name is a rule of the processor and need not exist yet in the round the
+ * caller asks, so a generated client can refer to it before the processor has written it.
+ */
+@ProcessorSupportApi
+fun KSClassDeclaration.generatedCodecName(): ClassName? =
+    when {
+        isPacked() -> ClassName(packageName.asString(), packedCodecName())
+        isProtocolMessage() -> ClassName(packageName.asString(), flattenedCodecName())
+        else -> null
+    }
