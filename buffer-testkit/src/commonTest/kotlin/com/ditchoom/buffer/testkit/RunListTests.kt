@@ -72,6 +72,7 @@ class RunListTests {
             seen += runs.all().filter { it.isOpen() }
             run.isOpen()
         }
-        assertEquals(List(8) { open.reversed() }, seen.toList())
+        // Asked of each run but the newest, which a sweep leaves alone.
+        assertEquals(List(7) { open.reversed() }, seen.toList())
     }
 }
