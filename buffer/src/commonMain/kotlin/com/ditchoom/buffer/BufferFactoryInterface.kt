@@ -129,7 +129,7 @@ interface BufferFactory {
  * The general-purpose factory: platform-optimal memory, GC-managed on every platform but WASM.
  *
  * Returns buffers that are garbage-collected — no explicit cleanup required:
- * - **JVM 21+**: FfmAutoBuffer (Arena.ofAuto(), GC-collected)
+ * - **JVM 21+**: FfmAutoBuffer (direct ByteBuffer, GC-collected)
  * - **JVM < 21**: DirectJvmBuffer (GC via Cleaner)
  * - **Android**: DirectJvmBuffer (GC via Cleaner)
  * - **Apple**: MutableDataBuffer (NSMutableData, ARC-managed)

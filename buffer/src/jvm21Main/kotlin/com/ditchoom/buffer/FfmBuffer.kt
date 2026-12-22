@@ -116,14 +116,12 @@ class FfmBuffer private constructor(
     }
 
     /**
-     * Returns an [FfmSliceBuffer] with a global-scope ByteBuffer view. The slice keeps the
+     * Returns an [FfmSliceBuffer] over a slice of [byteBuffer]. The slice keeps the
      * arena-scoped segment, so it throws once this buffer is freed.
      */
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         checkAlive()
         val slicedSegment = segment.asSlice(position().toLong(), remaining().toLong())
-        val globalView = MemorySegment.ofAddress(slicedSegment.address()).reinterpret(slicedSegment.byteSize())
-        val sliceByteBuffer = globalView.asByteBuffer().order(byteOrder.toJava())
-        return FfmSliceBuffer(slicedSegment, sliceByteBuffer, this)
+        return FfmSliceBuffer(slicedSegment, byteBuffer.slice().order(byteOrder.toJava()), this)
     }
 }

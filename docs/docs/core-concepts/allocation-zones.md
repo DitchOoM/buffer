@@ -43,7 +43,7 @@ val buffer = BufferFactory.Default.allocate(1024)
 | Platform | Implementation |
 |----------|---------------|
 | JVM 9-20 | [`DirectByteBuffer`](https://docs.oracle.com/javase/8/docs/api/java/nio/ByteBuffer.html#allocateDirect-int-) |
-| JVM 21+ | `FfmAutoBuffer` (`Arena.ofAuto()`, GC-managed) |
+| JVM 21+ | `FfmAutoBuffer` (direct `ByteBuffer`, GC-managed) |
 | Android | [`DirectByteBuffer`](https://developer.android.com/reference/java/nio/ByteBuffer#allocateDirect(int)) |
 | iOS/macOS | [`NSMutableData`](https://developer.apple.com/documentation/foundation/nsmutabledata) |
 | JavaScript | [`Int8Array`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Int8Array) |

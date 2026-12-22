@@ -12,6 +12,7 @@ import java.lang.foreign.MemorySegment
  *
  * **Zero-copy path:**
  * - [FfmBuffer]: Returns a slice of the owned MemorySegment (scoped to the Arena's lifetime).
+ * - [FfmAutoBuffer], [FfmSliceBuffer]: Returns a slice of the buffer's segment, which keeps the memory alive.
  * - [DirectJvmBuffer] / other direct [BaseJvmBuffer]: Creates a MemorySegment from the
  *   direct ByteBuffer's native address.
  *
@@ -29,6 +30,7 @@ fun ReadBuffer.asMemorySegment(): MemorySegment? {
     val unwrapped = unwrapFully()
     return when (unwrapped) {
         is FfmBuffer -> unwrapped.segment.asSlice(unwrapped.position().toLong(), unwrapped.remaining().toLong())
+        is FfmAutoBuffer -> unwrapped.segment.asSlice(unwrapped.position().toLong(), unwrapped.remaining().toLong())
         is FfmSliceBuffer -> unwrapped.segment.asSlice(unwrapped.position().toLong(), unwrapped.remaining().toLong())
         is BaseJvmBuffer ->
             if (unwrapped.byteBuffer.isDirect) {
