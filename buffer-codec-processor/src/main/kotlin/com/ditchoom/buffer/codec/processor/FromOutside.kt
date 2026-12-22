@@ -11,14 +11,21 @@ import com.squareup.kotlinpoet.ksp.toTypeName
 private const val FROM_OUTSIDE_QNAME = "com.ditchoom.buffer.codec.annotations.FromOutside"
 private val RESERVED_DECODE_NAMES = setOf("buffer", "context")
 
-/** Whether this constructor parameter is `@FromOutside`: its value is not in the payload; the caller of `decode` hands it in. */
+/**
+ * Whether this constructor parameter is `@FromOutside`: its value is not in the payload; the caller of `decode` hands it in. An
+ * annotation that is itself marked `@FromOutside` (a protocol's own name for the same thing, e.g. a topic level) counts too, so an
+ * API layer finds outside values through the meta-annotation and never by a protocol's annotation name.
+ */
 fun KSAnnotated.isFromOutside(): Boolean =
     annotations.any { ann ->
-        ann.shortName.asString() == "FromOutside" &&
-            ann.annotationType
-                .resolve()
-                .declaration.qualifiedName
-                ?.asString() == FROM_OUTSIDE_QNAME
+        val declaration = ann.annotationType.resolve().declaration
+        declaration.qualifiedName?.asString() == FROM_OUTSIDE_QNAME ||
+            declaration.annotations.any { meta ->
+                meta.annotationType
+                    .resolve()
+                    .declaration.qualifiedName
+                    ?.asString() == FROM_OUTSIDE_QNAME
+            }
     }
 
 private fun KSClassDeclaration.isProtocolMessage(): Boolean =
