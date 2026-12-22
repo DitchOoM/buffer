@@ -294,7 +294,7 @@ tasks.register<Test>("lincheckTest") {
     dependsOn("compileTestKotlinJvm")
     jvmArgs("-Djdk.util.jar.enableMultiRelease=false")
     // A model check runs minutes with no output: name each test as it starts, so a long silence in a log says which one.
-    testLogging { events("started") }
+    testLogging { events("started", "failed") }
 }
 
 // The chunk allocation gates again with escape analysis off: the gates warm and take the fewest bytes, which a JIT that

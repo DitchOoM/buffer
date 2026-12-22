@@ -69,6 +69,15 @@ allprojects {
     }
 }
 
+// ---- failed tests say why -------------------------------------------------------------------
+// Gradle's default log of a failed test is its name, the exception's class and one frame ("AssertionError at X.kt:69"). The whole
+// message and trace belong in the log, for every module and every kind of test.
+allprojects {
+    tasks.withType<AbstractTestTask>().configureEach {
+        testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 // Aggregate detekt run across every module — the entry point CI invokes.
 tasks.register("detektAll") {
     description = "Run detekt static analysis across all modules and Kotlin source sets (non-blocking)."

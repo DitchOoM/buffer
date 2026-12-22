@@ -322,7 +322,7 @@ tasks.register<Test>("lincheckTest") {
     // side by side: the same classes with the same bounds, in a quarter of the wall time on 4 cores.
     maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
     // A model check runs minutes with no output: name each test as it starts, so a long silence in a log says which one.
-    testLogging { events("started") }
+    testLogging { events("started", "failed") }
 }
 
 tasks.withType<Test>().configureEach {

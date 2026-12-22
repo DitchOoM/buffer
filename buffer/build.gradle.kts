@@ -768,7 +768,7 @@ tasks.register<Test>("lincheckTest") {
     description = "Model checks concurrent data structures with Lincheck"
     group = "verification"
     dependsOn("compileTestKotlinJvm")
-    testLogging { events("started") }
+    testLogging { events("started", "failed") }
 }
 
 afterEvaluate {
