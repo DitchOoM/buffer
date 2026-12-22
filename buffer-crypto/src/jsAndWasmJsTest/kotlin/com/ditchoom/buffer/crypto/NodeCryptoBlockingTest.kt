@@ -8,6 +8,10 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.hexBuffer
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -177,6 +181,30 @@ class NodeCryptoBlockingTest {
                 b.close()
             }
         }
+
+    /**
+     * The raw (EC)DHE premaster a DTLS engine feeds its key schedule is `suspend`, and js has no `runBlocking`.
+     * Under Node it must finish without ever suspending, so a synchronous caller can drive it with
+     * `startCoroutineUninterceptedOrReturn` and read the value.
+     */
+    @Test
+    fun theRawPremasterSecretNeverSuspendsUnderNode() {
+        for (curve in listOf(KeyAgreementCurve.X25519, KeyAgreementCurve.P256)) {
+            val ops = (CryptoCapabilities.keyAgreement(curve) as KeyAgreementSupport.Blocking).ops
+            val a = ops.generateKeyPairBlocking()
+            val b = ops.generateKeyPairBlocking()
+            val drive = suspend { ops.deriveTlsPremasterSecret(a.privateKey, b.publicKey) }
+            val first = drive.startCoroutineUninterceptedOrReturn(Continuation(EmptyCoroutineContext) {})
+            assertFalse(first === COROUTINE_SUSPENDED, "${curve.curveName} premaster suspended")
+            val reverse = suspend { ops.deriveTlsPremasterSecret(b.privateKey, a.publicKey) }
+            val second = reverse.startCoroutineUninterceptedOrReturn(Continuation(EmptyCoroutineContext) {})
+            assertEquals((second as PlatformBuffer).toHex(), (first as PlatformBuffer).toHex(), "both sides agree")
+            first.freeNativeMemory()
+            second.freeNativeMemory()
+            a.close()
+            b.close()
+        }
+    }
 
     @Test
     fun peerKeysAreValidatedAsOnTheOtherPlatforms() {

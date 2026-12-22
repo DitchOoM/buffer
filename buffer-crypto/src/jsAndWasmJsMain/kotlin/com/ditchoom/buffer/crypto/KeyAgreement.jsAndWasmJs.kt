@@ -216,6 +216,12 @@ internal actual suspend fun dhRawSecretInMemory(
     privateKey: KeyAgreementPrivateKey,
     peerPublicKey: KeyAgreementPublicKey,
 ): PlatformBuffer {
+    // Under Node the secret comes from node:crypto synchronously, so this suspend function returns
+    // without ever suspending: a caller that cannot block (no runBlocking on js) can drive it with
+    // `startCoroutineUninterceptedOrReturn` and get the value directly.
+    if (nodeCryptoAvailable()) {
+        return validateRawSecret(privateKey.curve, nodeRawSecret(privateKey, peerPublicKey))
+    }
     val curve = privateKey.curve
     require(curve == peerPublicKey.curve) { "private/public key curve mismatch" }
     ensureSupported(curve)
