@@ -28,8 +28,8 @@ class FromOutsideValidatorTest {
 
         """.trimIndent()
 
-    // The body starts on line 12 of the file.
-    private val first = 12
+    // The body starts on line 12 of the file; `first` is the line of its first line plus the blank one before it.
+    private val first = 13
 
     @Test
     fun generatesAnEncoderWhoseDecodeAsksForTheValue() {

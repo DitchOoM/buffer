@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.codec.processor
 
-import com.google.devtools.ksp.getAllSuperTypes
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
@@ -8,6 +7,7 @@ import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.KSTypeParameter
 import com.google.devtools.ksp.symbol.KSValueParameter
 
 private const val USE_CODEC_FQN = "com.ditchoom.buffer.codec.annotations.UseCodec"
@@ -51,18 +51,32 @@ internal fun KSAnnotation.codecClass(): KSClassDeclaration? =
             ?.value as? KSType
     )?.takeUnless { it.isError }?.declaration as? KSClassDeclaration
 
-/** The `T` of every `Codec<T>` (or its bounding / variable-length / view forms) the codec implements. */
-internal fun KSClassDeclaration.codecTargets(): List<KSType> =
-    getAllSuperTypes()
-        .filter { !it.isError && it.declaration.qualifiedName?.asString() in CODEC_FAMILY }
-        .mapNotNull {
-            it.arguments
-                .firstOrNull()
-                ?.type
-                ?.resolve()
-                ?.takeUnless { arg -> arg.isError }
-        }.filter { it.declaration !is com.google.devtools.ksp.symbol.KSTypeParameter }
-        .toList()
+/**
+ * The `T` of every `Codec<T>` (or its bounding / variable-length / view forms) the codec implements, also
+ * through a generic base class (`object C : Base<A>()` where `Base<T> : Codec<T>`): type arguments are
+ * followed down the supertypes, which `getAllSuperTypes` does not do.
+ */
+internal fun KSClassDeclaration.codecTargets(): List<KSType> = codecTargets(emptyMap())
+
+private fun KSClassDeclaration.codecTargets(bindings: Map<String, KSType>): List<KSType> =
+    superTypes
+        .map { it.resolve() }
+        .filter { !it.isError }
+        .flatMap { st ->
+            val decl = st.declaration as? KSClassDeclaration ?: return@flatMap emptyList()
+            val args =
+                st.arguments.map { arg ->
+                    val resolved = arg.type?.resolve()
+                    val parameter = resolved?.declaration as? KSTypeParameter
+                    if (parameter != null) bindings[parameter.name.asString()] else resolved
+                }
+            if (decl.qualifiedName?.asString() in CODEC_FAMILY) {
+                listOfNotNull(args.firstOrNull()?.takeUnless { it.isError })
+            } else {
+                val inner = decl.typeParameters.map { it.name.asString() }.zip(args).mapNotNull { (n, t) -> t?.let { n to it } }.toMap()
+                decl.codecTargets(inner)
+            }
+        }.toList()
 
 private fun KSClassDeclaration.display() = qualifiedName?.asString() ?: simpleName.asString()
 

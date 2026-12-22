@@ -137,7 +137,7 @@ internal class FromOutsideValidator(
         // A list element, or a nullable or annotated field, is not a plain field.
         val element =
             (type.arguments.firstOrNull()?.type?.resolve()?.declaration as? KSClassDeclaration)?.takeIf { type.arguments.isNotEmpty() }
-        val heldDecl = (type.declaration as? KSClassDeclaration) ?: element
+        val heldDecl = (type.declaration as? KSClassDeclaration)?.takeIf { it.isProtocolMessage() } ?: element
         val held = heldDecl?.takeIf { it.isProtocolMessage() }?.let { outsideParamsOf(it) }.orEmpty()
         if (held.isEmpty()) return
         val plain = q.plainMessageDecl() != null && q.annotations.none() && heldDecl === type.declaration
