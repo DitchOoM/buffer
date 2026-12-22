@@ -781,6 +781,9 @@ public abstract interface annotation class com/ditchoom/buffer/codec/annotations
 	public abstract fun codec ()Ljava/lang/Class;
 }
 
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/FromOutside : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class com/ditchoom/buffer/codec/annotations/LengthFrom : java/lang/annotation/Annotation {
 	public abstract fun field ()Ljava/lang/String;
 }
