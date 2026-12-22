@@ -216,12 +216,10 @@ internal fun NodeBytes.toReadBuffer(
     factory: BufferFactory,
     offset: Int = 0,
     length: Int = size,
-): PlatformBuffer {
-    val out = factory.allocate(length.bytes)
-    writeTo(out, offset, length)
-    out.resetForRead()
-    return out
-}
+): PlatformBuffer =
+    giveBackOnFailure(factory.allocate(length.bytes)) { out ->
+        writeTo(out, offset, length)
+    }
 
 /** Maps a null bridge result to a typed failure raised by [failure]. */
 internal inline fun NodeBytes?.orFail(failure: () -> Throwable): NodeBytes = this ?: throw failure()

@@ -437,13 +437,11 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
         plaintext: ReadBuffer,
         aad: Aad,
         factory: BufferFactory,
-    ): PlatformBuffer {
-        val out = allocateFramed(plaintext.remaining(), factory)
-        val nonce = writeFreshNonce(out)
-        aesGcmSeal(key, nonce, aad.bytesOrNull, plaintext, out)
-        out.resetForRead()
-        return out
-    }
+    ): PlatformBuffer =
+        giveBackOnFailure(allocateFramed(plaintext.remaining(), factory)) { out ->
+            val nonce = writeFreshNonce(out)
+            aesGcmSeal(key, nonce, aad.bytesOrNull, plaintext, out)
+        }
 
     override fun openBlocking(
         sealed: ReadBuffer,
@@ -467,10 +465,9 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
         factory: BufferFactory,
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
-        val out = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
-        aesGcmSeal(key, nonce, aad.bytesOrNull, plaintext, out)
-        out.resetForRead()
-        return out
+        return giveBackOnFailure(factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)) { out ->
+            aesGcmSeal(key, nonce, aad.bytesOrNull, plaintext, out)
+        }
     }
 
     override fun openWithNonceBlocking(
@@ -599,13 +596,11 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
         plaintext: ReadBuffer,
         aad: Aad,
         factory: BufferFactory,
-    ): PlatformBuffer {
-        val out = allocateFramed(plaintext.remaining(), factory)
-        val nonce = writeFreshNonce(out)
-        chaChaPolySeal(key, nonce, aad.bytesOrNull, plaintext, out)
-        out.resetForRead()
-        return out
-    }
+    ): PlatformBuffer =
+        giveBackOnFailure(allocateFramed(plaintext.remaining(), factory)) { out ->
+            val nonce = writeFreshNonce(out)
+            chaChaPolySeal(key, nonce, aad.bytesOrNull, plaintext, out)
+        }
 
     override fun openBlocking(
         sealed: ReadBuffer,
@@ -629,10 +624,9 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
         factory: BufferFactory,
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
-        val out = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
-        chaChaPolySeal(key, nonce, aad.bytesOrNull, plaintext, out)
-        out.resetForRead()
-        return out
+        return giveBackOnFailure(factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)) { out ->
+            chaChaPolySeal(key, nonce, aad.bytesOrNull, plaintext, out)
+        }
     }
 
     override fun openWithNonceBlocking(
@@ -883,8 +877,13 @@ internal inline fun allocateOrGiveBack(
     factory: BufferFactory,
     size: ByteCount,
     fill: (PlatformBuffer) -> Unit,
+): PlatformBuffer = giveBackOnFailure(factory.allocate(size), fill)
+
+/** [fill]s [out] and returns it read-ready; when [fill] throws, [out] goes back to its factory first. */
+internal inline fun giveBackOnFailure(
+    out: PlatformBuffer,
+    fill: (PlatformBuffer) -> Unit,
 ): PlatformBuffer {
-    val out = factory.allocate(size)
     try {
         fill(out)
         out.resetForRead()

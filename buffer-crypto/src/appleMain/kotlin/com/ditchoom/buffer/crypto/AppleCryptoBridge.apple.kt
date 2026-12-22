@@ -106,7 +106,9 @@ internal inline fun WriteBuffer.withWritablePointer(
     }
     val native = nativeMemoryAccess
     val ptr = native?.let { (it.nativeAddress + pos).toCPointer<ByteVar>() }
-    requireNotNull(ptr) { "dest must expose native or managed memory" }
+    requireNotNull(ptr) {
+        "dest must expose native or managed memory; a wrapper must implement BufferWrapper to expose it"
+    }
     block(ptr)
     position(pos + count)
 }

@@ -70,6 +70,10 @@ interface BufferFactory {
      * @param size The buffer capacity.
      * @param byteOrder The byte order for multi-byte operations
      * @return A new [PlatformBuffer] with position at 0 and limit at [size]
+     *
+     * A factory that hands out its own wrapper around the buffer it allocated (to count, pool or log) makes
+     * that wrapper implement [BufferWrapper]; code that needs the platform's memory (a socket, a cipher, a hash)
+     * reaches it through [BufferWrapper.wrapped], and refuses or copies a wrapper that hides it.
      */
     fun allocate(
         size: ByteCount,

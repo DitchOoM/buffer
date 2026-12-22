@@ -153,10 +153,9 @@ internal actual suspend fun aesGcmSealWithNonceAsync(
             aadHex = aad?.toHexString() ?: "",
             plaintextHex = plaintext.toHexString(),
         )
-    val out = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
-    out.writeHex(ctTagHex)
-    out.resetForRead()
-    return out
+    return giveBackOnFailure(factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)) { out ->
+        out.writeHex(ctTagHex)
+    }
 }
 
 internal actual suspend fun aesGcmOpenWithNonceAsync(
@@ -176,10 +175,9 @@ internal actual suspend fun aesGcmOpenWithNonceAsync(
             aadHex = aad?.toHexString() ?: "",
             ciphertextAndTagHex = ciphertextAndTag.toHexString(),
         ) ?: throw VerificationFailed()
-    val out = factory.allocate(maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
-    out.writeHex(ptHex)
-    out.resetForRead()
-    return out
+    return giveBackOnFailure(factory.allocate(maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)) { out ->
+        out.writeHex(ptHex)
+    }
 }
 
 // =============================================================================

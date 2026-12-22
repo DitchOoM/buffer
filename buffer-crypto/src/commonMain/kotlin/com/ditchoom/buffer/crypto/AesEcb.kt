@@ -149,24 +149,20 @@ interface AesEcbOps {
         key: AesEcbKey,
         block: ReadBuffer,
         factory: BufferFactory = BufferFactory.Default,
-    ): PlatformBuffer {
-        val out = factory.allocate(AES_ECB_BLOCK_BYTES.bytes)
-        encryptBlock(key, block, out)
-        out.resetForRead()
-        return out
-    }
+    ): PlatformBuffer =
+        giveBackOnFailure(factory.allocate(AES_ECB_BLOCK_BYTES.bytes)) { out ->
+            encryptBlock(key, block, out)
+        }
 
     /** [decryptBlock] into a fresh read-ready [AES_ECB_BLOCK_BYTES]-byte buffer from [factory]. */
     fun decryptBlock(
         key: AesEcbKey,
         block: ReadBuffer,
         factory: BufferFactory = BufferFactory.Default,
-    ): PlatformBuffer {
-        val out = factory.allocate(AES_ECB_BLOCK_BYTES.bytes)
-        decryptBlock(key, block, out)
-        out.resetForRead()
-        return out
-    }
+    ): PlatformBuffer =
+        giveBackOnFailure(factory.allocate(AES_ECB_BLOCK_BYTES.bytes)) { out ->
+            decryptBlock(key, block, out)
+        }
 }
 
 /**

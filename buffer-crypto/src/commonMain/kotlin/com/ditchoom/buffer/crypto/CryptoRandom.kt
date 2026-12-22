@@ -24,12 +24,10 @@ expect fun cryptoRandomInto(dest: WriteBuffer)
 fun cryptoRandom(
     size: ByteCount,
     factory: BufferFactory = BufferFactory.Default,
-): PlatformBuffer {
-    val out = factory.allocate(size)
-    cryptoRandomInto(out)
-    out.resetForRead()
-    return out
-}
+): PlatformBuffer =
+    giveBackOnFailure(factory.allocate(size)) { out ->
+        cryptoRandomInto(out)
+    }
 
 /**
  * A [Random] whose every draw is pulled fresh from the platform CSPRNG — the same source as

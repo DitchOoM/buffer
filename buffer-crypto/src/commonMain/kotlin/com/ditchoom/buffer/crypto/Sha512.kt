@@ -2,7 +2,6 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -68,9 +67,7 @@ fun sha512(
 fun sha512(
     input: ReadBuffer,
     factory: BufferFactory = BufferFactory.Default,
-): ReadBuffer {
-    val out: PlatformBuffer = factory.allocate(SHA512_DIGEST_BYTES.bytes)
-    Sha512Digest().update(input).digestInto(out)
-    out.resetForRead()
-    return out
-}
+): ReadBuffer =
+    giveBackOnFailure(factory.allocate(SHA512_DIGEST_BYTES.bytes)) { out ->
+        Sha512Digest().update(input).digestInto(out)
+    }

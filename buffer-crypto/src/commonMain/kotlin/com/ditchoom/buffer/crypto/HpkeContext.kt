@@ -67,10 +67,9 @@ sealed class HpkeContext protected constructor(
         // fail inside the KDF.
         val maxLength = HKDF_MAX_BLOCKS * suite.kdf.nh
         require(length <= maxLength) { "export length must be <= $maxLength bytes for this KDF, was $length" }
-        val out = factory.allocate(length.bytes)
-        labeledExpand(suite.kdf, suite.suiteId(), exporterSecret, LABEL_SEC, exporterContext.bytesOrNull, length, out)
-        out.resetForRead()
-        return out
+        return giveBackOnFailure(factory.allocate(length.bytes)) { out ->
+            labeledExpand(suite.kdf, suite.suiteId(), exporterSecret, LABEL_SEC, exporterContext.bytesOrNull, length, out)
+        }
     }
 
     /**

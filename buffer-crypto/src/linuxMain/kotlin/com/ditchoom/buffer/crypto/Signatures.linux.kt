@@ -322,10 +322,9 @@ internal actual suspend fun signAsyncPlatform(
     factory: BufferFactory,
 ): ReadBuffer {
     val sig = signToByteArray(key, message)
-    val out = factory.allocate(sig.size.bytes)
-    out.writeBytes(sig)
-    out.resetForRead()
-    return out
+    return giveBackOnFailure(factory.allocate(sig.size.bytes)) { out ->
+        out.writeBytes(sig)
+    }
 }
 
 internal actual suspend fun verifyAsyncPlatform(

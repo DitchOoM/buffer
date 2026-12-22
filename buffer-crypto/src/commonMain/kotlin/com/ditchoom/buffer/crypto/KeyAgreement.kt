@@ -7,6 +7,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.SecureBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.managed
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
@@ -138,8 +139,8 @@ sealed interface KeyAgreementPublicKey {
     companion object {
         /**
          * A public key for [curve] from its [encoded] bytes (the [KeyAgreementCurve] public-key
-         * encoding). The length is validated eagerly; the buffer is sliced so the caller may reuse
-         * theirs. Throws [IllegalArgumentException] on a wrong-length encoding.
+         * encoding). The length is validated eagerly; the bytes are copied (into GC-managed memory, so
+         * nothing is held on the caller's buffer and the caller may reuse theirs). Throws [IllegalArgumentException] on a wrong-length encoding.
          */
         fun of(
             curve: KeyAgreementCurve,
@@ -148,7 +149,7 @@ sealed interface KeyAgreementPublicKey {
             require(encoded.remaining().bytes == curve.publicKeyBytes) {
                 "${curve.curveName} public key must be ${curve.publicKeyBytes.inWholeBytes} bytes, was ${encoded.remaining()}"
             }
-            return InMemoryKeyAgreementPublicKey(curve, encoded.slice())
+            return InMemoryKeyAgreementPublicKey(curve, copyBuffer(encoded, BufferFactory.managed()))
         }
     }
 }

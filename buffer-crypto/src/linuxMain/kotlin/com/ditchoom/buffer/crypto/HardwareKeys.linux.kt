@@ -114,7 +114,7 @@ internal class Tpm2Pkcs11NativeKeyProvider(
                 if (!gate.authorize()) throw AuthorizationFailed()
                 tokenOp {
                     // CKM_ECDSA signs a caller-supplied digest; hash here, then DER-wrap the raw r||s.
-                    val digest = sha256(message.slice())
+                    val digest = sha256(message)
                     rawEcdsaToDer(token.signDigest(pair.privateHandle, digest), factory)
                 }
             },

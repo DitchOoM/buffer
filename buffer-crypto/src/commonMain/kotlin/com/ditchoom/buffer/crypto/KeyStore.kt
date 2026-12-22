@@ -304,16 +304,15 @@ private fun encodeBlob(
 ): PlatformBuffer {
     val privLen = privateEncoded.remaining()
     val pubLen = publicEncoded.remaining()
-    val out = factory.allocate((BLOB_HEADER_BYTES + privLen + pubLen).bytes)
-    out.writeByte(BLOB_VERSION.toByte())
-    out.writeByte(kind.toByte())
-    out.writeByte(tag.toByte())
-    out.writeShort(privLen.toShort())
-    out.writePreservingPosition(privateEncoded)
-    out.writeShort(pubLen.toShort())
-    out.writePreservingPosition(publicEncoded)
-    out.resetForRead()
-    return out
+    return giveBackOnFailure(factory.allocate((BLOB_HEADER_BYTES + privLen + pubLen).bytes)) { out ->
+        out.writeByte(BLOB_VERSION.toByte())
+        out.writeByte(kind.toByte())
+        out.writeByte(tag.toByte())
+        out.writeShort(privLen.toShort())
+        out.writePreservingPosition(privateEncoded)
+        out.writeShort(pubLen.toShort())
+        out.writePreservingPosition(publicEncoded)
+    }
 }
 
 /** Appends [src]'s remaining bytes without touching [src] (it may be a live key buffer shared by threads). */

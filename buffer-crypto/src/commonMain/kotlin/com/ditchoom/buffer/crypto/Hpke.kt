@@ -848,12 +848,10 @@ internal fun copyInto(
 internal fun copyBuffer(
     source: ReadBuffer,
     factory: BufferFactory,
-): PlatformBuffer {
-    val out = factory.allocate(source.remaining().bytes)
-    copyInto(source, out)
-    out.resetForRead()
-    return out
-}
+): PlatformBuffer =
+    giveBackOnFailure(factory.allocate(source.remaining().bytes)) { out ->
+        copyInto(source, out)
+    }
 
 /** A read-ready buffer of [text]'s UTF-8 bytes. */
 internal fun asciiBuffer(text: String): ReadBuffer = text.toReadBuffer()

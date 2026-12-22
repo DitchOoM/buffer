@@ -183,10 +183,9 @@ private fun cfDataToBuffer(
 ): PlatformBuffer {
     val len = CFDataGetLength(data).toInt()
     val src = CFDataGetBytePtr(data)
-    val out = factory.allocate(len.bytes)
-    for (i in 0 until len) out.writeByte(src!![i].toByte())
-    out.resetForRead()
-    return out
+    return giveBackOnFailure(factory.allocate(len.bytes)) { out ->
+        for (i in 0 until len) out.writeByte(src!![i].toByte())
+    }
 }
 
 /** Builds the `SecKey` attribute dictionary for [curve] with the given key class. Caller releases it. */

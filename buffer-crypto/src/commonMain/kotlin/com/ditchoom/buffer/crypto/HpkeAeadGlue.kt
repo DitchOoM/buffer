@@ -2,6 +2,7 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 
@@ -29,8 +30,8 @@ internal fun hpkeAeadKeyOf(
     key: ReadBuffer,
 ): AeadKey =
     when (aead) {
-        HpkeAead.Aes128Gcm, HpkeAead.Aes256Gcm -> AesGcmKey.of(viewRemaining(key), secureScratch)
-        HpkeAead.ChaCha20Poly1305 -> ChaChaPolyKey.of(viewRemaining(key), secureScratch)
+        HpkeAead.Aes128Gcm, HpkeAead.Aes256Gcm -> withView(key) { AesGcmKey.of(it, secureScratch) }
+        HpkeAead.ChaCha20Poly1305 -> withView(key) { ChaChaPolyKey.of(it, secureScratch) }
     }
 
 /** Zeroes and frees the wrapper's copied key material (each AEAD key family is closeable). */
@@ -86,4 +87,14 @@ internal suspend fun hpkeAeadOpen(
     }
 
 /** A read-ready slice over [buffer]'s remaining bytes (non-destructive, shares storage). */
-private fun viewRemaining(buffer: ReadBuffer): ReadBuffer = buffer.slice()
+private inline fun <T> withView(
+    buffer: ReadBuffer,
+    block: (ReadBuffer) -> T,
+): T {
+    val view = buffer.slice()
+    try {
+        return block(view)
+    } finally {
+        (view as? PoolReleasable)?.releaseToPool()
+    }
+}

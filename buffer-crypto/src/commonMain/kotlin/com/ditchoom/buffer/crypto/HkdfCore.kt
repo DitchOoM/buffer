@@ -158,10 +158,8 @@ internal class HkdfEngine(
         info: ReadBuffer?,
         length: Int,
         factory: BufferFactory,
-    ): ReadBuffer {
-        val out = factory.allocate(length.bytes)
-        deriveInto(salt, ikm, info, length, out)
-        out.resetForRead()
-        return out
-    }
+    ): ReadBuffer =
+        giveBackOnFailure(factory.allocate(length.bytes)) { out ->
+            deriveInto(salt, ikm, info, length, out)
+        }
 }

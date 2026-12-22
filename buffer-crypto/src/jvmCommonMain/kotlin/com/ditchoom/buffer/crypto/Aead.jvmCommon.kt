@@ -137,12 +137,10 @@ internal actual suspend fun aesGcmSealWithNonceAsync(
     aad: ReadBuffer?,
     plaintext: ReadBuffer,
     factory: BufferFactory,
-): PlatformBuffer {
-    val out = factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)
-    aesGcmSeal(key, nonce, aad, plaintext, out)
-    out.resetForRead()
-    return out
-}
+): PlatformBuffer =
+    giveBackOnFailure(factory.allocate((plaintext.remaining() + AEAD_TAG_BYTES).bytes)) { out ->
+        aesGcmSeal(key, nonce, aad, plaintext, out)
+    }
 
 internal actual suspend fun aesGcmOpenWithNonceAsync(
     key: AesGcmKey,

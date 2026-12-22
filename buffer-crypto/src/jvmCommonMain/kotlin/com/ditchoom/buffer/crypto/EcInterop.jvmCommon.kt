@@ -49,12 +49,11 @@ actual fun ecPublicKeyDecompress(
     if (y.multiply(y).mod(p) != rhs) failPointNotOnCurve() // x had no square root => not on the curve
     val chosenY = if (y.testBit(0) == cp.wantOdd) y else p.subtract(y)
 
-    val dest = factory.allocate((1 + 2 * field).bytes)
-    dest.writeByte(SEC1_UNCOMPRESSED_BYTE)
-    for (i in 0 until field) dest.writeByte(compressedPoint.get(cp.xStart + i)) // X verbatim
-    writeFixedBigEndian(dest, chosenY, field)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate((1 + 2 * field).bytes)) { dest ->
+        dest.writeByte(SEC1_UNCOMPRESSED_BYTE)
+        for (i in 0 until field) dest.writeByte(compressedPoint.get(cp.xStart + i)) // X verbatim
+        writeFixedBigEndian(dest, chosenY, field)
+    }
 }
 
 /*
@@ -109,12 +108,11 @@ internal actual suspend fun ecPublicPointFromValidScalar(
             verifiesUnder(keys, params, ECPoint(x, candidate), signature)
         } ?: error("neither square root verified the private key's signature")
 
-    val dest = factory.allocate((1 + 2 * field).bytes)
-    dest.writeByte(SEC1_UNCOMPRESSED_BYTE)
-    writeFixedBigEndian(dest, x, field)
-    writeFixedBigEndian(dest, y, field)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate((1 + 2 * field).bytes)) { dest ->
+        dest.writeByte(SEC1_UNCOMPRESSED_BYTE)
+        writeFixedBigEndian(dest, x, field)
+        writeFixedBigEndian(dest, y, field)
+    }
 }
 
 private const val PARITY_PROBE_ALGORITHM = "SHA256withECDSA"

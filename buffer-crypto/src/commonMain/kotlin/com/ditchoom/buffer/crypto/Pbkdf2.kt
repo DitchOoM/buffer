@@ -171,10 +171,9 @@ internal class BlockingPbkdf2Ops(
         factory: BufferFactory,
     ): ReadBuffer {
         requirePbkdf2Args(iterations, length)
-        val out = factory.allocate(length.bytes)
-        primitive.deriveInto(prf, password, salt, iterations, length, out)
-        out.resetForRead()
-        return out
+        return giveBackOnFailure(factory.allocate(length.bytes)) { out ->
+            primitive.deriveInto(prf, password, salt, iterations, length, out)
+        }
     }
 
     override suspend fun deriveInto(
@@ -218,9 +217,8 @@ internal class AsyncPbkdf2Ops(
         factory: BufferFactory,
     ): ReadBuffer {
         requirePbkdf2Args(iterations, length)
-        val out = factory.allocate(length.bytes)
-        primitive.deriveInto(prf, password, salt, iterations, length, out)
-        out.resetForRead()
-        return out
+        return giveBackOnFailure(factory.allocate(length.bytes)) { out ->
+            primitive.deriveInto(prf, password, salt, iterations, length, out)
+        }
     }
 }

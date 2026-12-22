@@ -2,7 +2,6 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -65,9 +64,7 @@ fun sha384(
 fun sha384(
     input: ReadBuffer,
     factory: BufferFactory = BufferFactory.Default,
-): ReadBuffer {
-    val out: PlatformBuffer = factory.allocate(SHA384_DIGEST_BYTES.bytes)
-    Sha384Digest().update(input).digestInto(out)
-    out.resetForRead()
-    return out
-}
+): ReadBuffer =
+    giveBackOnFailure(factory.allocate(SHA384_DIGEST_BYTES.bytes)) { out ->
+        Sha384Digest().update(input).digestInto(out)
+    }

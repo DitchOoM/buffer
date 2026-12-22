@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** Hands out real buffers and remembers which were given back with `freeNativeMemory`. */
-private class CountingFactory(
+internal class CountingFactory(
     private val onAllocate: (Int) -> Unit = {},
     private val releaseTwice: Boolean = false,
 ) : BufferFactory {

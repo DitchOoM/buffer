@@ -255,13 +255,12 @@ fun ecdsaSignatureToP1363(
     seq.ensureFullyConsumed()
     if (r.len > field || s.len > field) fail(EcEncodingError.IntegerTooWide)
 
-    val dest = factory.allocate((field * 2).bytes)
-    repeat(field - r.len) { dest.writeByte(0) }
-    copyWindow(derSignature, r.start, r.len, dest)
-    repeat(field - s.len) { dest.writeByte(0) }
-    copyWindow(derSignature, s.start, s.len, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate((field * 2).bytes)) { dest ->
+        repeat(field - r.len) { dest.writeByte(0) }
+        copyWindow(derSignature, r.start, r.len, dest)
+        repeat(field - s.len) { dest.writeByte(0) }
+        copyWindow(derSignature, s.start, s.len, dest)
+    }
 }
 
 /** Scans a fixed-width field of [src] at [fieldStart] for its minimal magnitude window (≥1 byte). */
@@ -316,13 +315,12 @@ fun ecdsaSignatureToDer(
     val s = trimLeadingZeros(p1363Signature, base + field, field)
 
     val body = intElementSize(p1363Signature, r) + intElementSize(p1363Signature, s)
-    val dest = factory.allocate((1 + derLengthSize(body) + body).bytes)
-    dest.writeByte(DER_SEQUENCE.toByte())
-    writeDerLength(dest, body)
-    writeIntElement(p1363Signature, r, dest)
-    writeIntElement(p1363Signature, s, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate((1 + derLengthSize(body) + body).bytes)) { dest ->
+        dest.writeByte(DER_SEQUENCE.toByte())
+        writeDerLength(dest, body)
+        writeIntElement(p1363Signature, r, dest)
+        writeIntElement(p1363Signature, s, dest)
+    }
 }
 
 // =============================================================================
@@ -422,19 +420,18 @@ fun ecPrivateKeyToPkcs8(
     val ecPriv = tlvSize(ecPrivContent)
     val algIdContent = tlvSize(OID_ID_EC_PUBLIC_KEY.size) + tlvSize(named.size)
     val pkInfoContent = INT_VERSION_TLV + tlvSize(algIdContent) + tlvSize(ecPriv)
-    val dest = factory.allocate(tlvSize(pkInfoContent).bytes)
-    writeTlvHeader(dest, DER_SEQUENCE, pkInfoContent)
-    writeIntVersion(dest, 0)
-    writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
-    writeOidElement(dest, OID_ID_EC_PUBLIC_KEY)
-    writeOidElement(dest, named)
-    writeTlvHeader(dest, DER_OCTET_STRING, ecPriv) // privateKey OCTET STRING wraps ECPrivateKey
-    writeTlvHeader(dest, DER_SEQUENCE, ecPrivContent)
-    writeIntVersion(dest, 1)
-    writeTlvHeader(dest, DER_OCTET_STRING, field)
-    copyWindow(rawScalar, scalarStart, field, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(tlvSize(pkInfoContent).bytes)) { dest ->
+        writeTlvHeader(dest, DER_SEQUENCE, pkInfoContent)
+        writeIntVersion(dest, 0)
+        writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
+        writeOidElement(dest, OID_ID_EC_PUBLIC_KEY)
+        writeOidElement(dest, named)
+        writeTlvHeader(dest, DER_OCTET_STRING, ecPriv) // privateKey OCTET STRING wraps ECPrivateKey
+        writeTlvHeader(dest, DER_SEQUENCE, ecPrivContent)
+        writeIntVersion(dest, 1)
+        writeTlvHeader(dest, DER_OCTET_STRING, field)
+        copyWindow(rawScalar, scalarStart, field, dest)
+    }
 }
 
 /**
@@ -465,11 +462,10 @@ fun pkcs8ToEcPrivateKey(
     ec.expectIntegerValue(1) // ECPrivateKey version 1
     val scalar = ec.element(DER_OCTET_STRING)
     if (scalar.len > field) fail(EcEncodingError.WrongKeyLength)
-    val dest = factory.allocate(field.bytes)
-    repeat(field - scalar.len) { dest.writeByte(0) } // left-pad a short (non-canonical) scalar
-    copyWindow(pkcs8, scalar.start, scalar.len, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(field.bytes)) { dest ->
+        repeat(field - scalar.len) { dest.writeByte(0) } // left-pad a short (non-canonical) scalar
+        copyWindow(pkcs8, scalar.start, scalar.len, dest)
+    }
 }
 
 // =============================================================================
@@ -499,16 +495,15 @@ fun ecPublicKeyToSpki(
     val algIdContent = tlvSize(OID_ID_EC_PUBLIC_KEY.size) + tlvSize(named.size)
     val bitStrContent = 1 + pointLen // leading "unused bits" byte (0x00) + the point
     val spkiContent = tlvSize(algIdContent) + tlvSize(bitStrContent)
-    val dest = factory.allocate(tlvSize(spkiContent).bytes)
-    writeTlvHeader(dest, DER_SEQUENCE, spkiContent)
-    writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
-    writeOidElement(dest, OID_ID_EC_PUBLIC_KEY)
-    writeOidElement(dest, named)
-    writeTlvHeader(dest, DER_BIT_STRING, bitStrContent)
-    dest.writeByte(0) // 0 unused bits
-    copyWindow(uncompressedPoint, base, pointLen, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(tlvSize(spkiContent).bytes)) { dest ->
+        writeTlvHeader(dest, DER_SEQUENCE, spkiContent)
+        writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
+        writeOidElement(dest, OID_ID_EC_PUBLIC_KEY)
+        writeOidElement(dest, named)
+        writeTlvHeader(dest, DER_BIT_STRING, bitStrContent)
+        dest.writeByte(0) // 0 unused bits
+        copyWindow(uncompressedPoint, base, pointLen, dest)
+    }
 }
 
 /**
@@ -538,10 +533,9 @@ fun spkiToEcPublicKey(
     if (bits.len != 1 + pointLen) fail(EcEncodingError.WrongKeyLength)
     if ((spki.get(bits.start).toInt() and BYTE_MASK) != 0) fail(EcEncodingError.MalformedDer) // unused bits
     if ((spki.get(bits.start + 1).toInt() and BYTE_MASK) != SEC1_UNCOMPRESSED) fail(EcEncodingError.WrongKeyLength)
-    val dest = factory.allocate(pointLen.bytes)
-    copyWindow(spki, bits.start + 1, pointLen, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(pointLen.bytes)) { dest ->
+        copyWindow(spki, bits.start + 1, pointLen, dest)
+    }
 }
 
 // =============================================================================
@@ -566,16 +560,15 @@ private fun rawKeyToPkcs8(
     val pkOctet = tlvSize(innerOctet) // privateKey OCTET STRING wraps the CurvePrivateKey
     val algIdContent = tlvSize(oid.size)
     val pkInfoContent = INT_VERSION_TLV + tlvSize(algIdContent) + pkOctet
-    val dest = factory.allocate(tlvSize(pkInfoContent).bytes)
-    writeTlvHeader(dest, DER_SEQUENCE, pkInfoContent)
-    writeIntVersion(dest, 0)
-    writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
-    writeOidElement(dest, oid)
-    writeTlvHeader(dest, DER_OCTET_STRING, innerOctet)
-    writeTlvHeader(dest, DER_OCTET_STRING, RFC8410_KEY_BYTES)
-    copyWindow(rawKey, start, RFC8410_KEY_BYTES, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(tlvSize(pkInfoContent).bytes)) { dest ->
+        writeTlvHeader(dest, DER_SEQUENCE, pkInfoContent)
+        writeIntVersion(dest, 0)
+        writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
+        writeOidElement(dest, oid)
+        writeTlvHeader(dest, DER_OCTET_STRING, innerOctet)
+        writeTlvHeader(dest, DER_OCTET_STRING, RFC8410_KEY_BYTES)
+        copyWindow(rawKey, start, RFC8410_KEY_BYTES, dest)
+    }
 }
 
 /** Strict inverse of [rawKeyToPkcs8]: version 0, [oid] match (no params), 32-byte inner OCTET STRING. */
@@ -594,10 +587,9 @@ private fun pkcs8ToRawKey(
     val pkOctet = info.scoped(info.element(DER_OCTET_STRING))
     val key = pkOctet.element(DER_OCTET_STRING) // CurvePrivateKey OCTET STRING(rawKey)
     if (key.len != RFC8410_KEY_BYTES) fail(EcEncodingError.WrongKeyLength)
-    val dest = factory.allocate(RFC8410_KEY_BYTES.bytes)
-    copyWindow(pkcs8, key.start, RFC8410_KEY_BYTES, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(RFC8410_KEY_BYTES.bytes)) { dest ->
+        copyWindow(pkcs8, key.start, RFC8410_KEY_BYTES, dest)
+    }
 }
 
 /** RFC 8410 SPKI: `SEQ { SEQ { oid }, BIT STRING ( 0x00 ‖ rawKey ) }` (raw key, no point prefix). */
@@ -611,15 +603,14 @@ private fun rawKeyToSpki(
     val algIdContent = tlvSize(oid.size)
     val bitStrContent = 1 + RFC8410_KEY_BYTES // leading "unused bits" byte (0x00) + the raw key
     val spkiContent = tlvSize(algIdContent) + tlvSize(bitStrContent)
-    val dest = factory.allocate(tlvSize(spkiContent).bytes)
-    writeTlvHeader(dest, DER_SEQUENCE, spkiContent)
-    writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
-    writeOidElement(dest, oid)
-    writeTlvHeader(dest, DER_BIT_STRING, bitStrContent)
-    dest.writeByte(0) // 0 unused bits
-    copyWindow(rawKey, start, RFC8410_KEY_BYTES, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(tlvSize(spkiContent).bytes)) { dest ->
+        writeTlvHeader(dest, DER_SEQUENCE, spkiContent)
+        writeTlvHeader(dest, DER_SEQUENCE, algIdContent)
+        writeOidElement(dest, oid)
+        writeTlvHeader(dest, DER_BIT_STRING, bitStrContent)
+        dest.writeByte(0) // 0 unused bits
+        copyWindow(rawKey, start, RFC8410_KEY_BYTES, dest)
+    }
 }
 
 /** Strict inverse of [rawKeyToSpki]: [oid] match (no params), BIT STRING with 0 unused bits + 32 bytes. */
@@ -638,10 +629,9 @@ private fun spkiToRawKey(
     info.ensureFullyConsumed()
     if (bits.len != 1 + RFC8410_KEY_BYTES) fail(EcEncodingError.WrongKeyLength)
     if ((spki.get(bits.start).toInt() and BYTE_MASK) != 0) fail(EcEncodingError.MalformedDer) // unused bits
-    val dest = factory.allocate(RFC8410_KEY_BYTES.bytes)
-    copyWindow(spki, bits.start + 1, RFC8410_KEY_BYTES, dest)
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate(RFC8410_KEY_BYTES.bytes)) { dest ->
+        copyWindow(spki, bits.start + 1, RFC8410_KEY_BYTES, dest)
+    }
 }
 
 /**
@@ -710,11 +700,10 @@ fun ecPublicKeyCompress(
     if (uncompressedPoint.remaining() != pointLen) fail(EcEncodingError.WrongKeyLength)
     if ((uncompressedPoint.get(base).toInt() and BYTE_MASK) != SEC1_UNCOMPRESSED) fail(EcEncodingError.WrongKeyLength)
     val yOdd = (uncompressedPoint.get(base + pointLen - 1).toInt() and 1) == 1
-    val dest = factory.allocate((1 + field).bytes)
-    dest.writeByte((if (yOdd) SEC1_COMPRESSED_ODD else SEC1_COMPRESSED_EVEN).toByte())
-    copyWindow(uncompressedPoint, base + 1, field, dest) // X
-    dest.resetForRead()
-    return dest
+    return giveBackOnFailure(factory.allocate((1 + field).bytes)) { dest ->
+        dest.writeByte((if (yOdd) SEC1_COMPRESSED_ODD else SEC1_COMPRESSED_EVEN).toByte())
+        copyWindow(uncompressedPoint, base + 1, field, dest) // X
+    }
 }
 
 /** A validated compressed SEC1 point: its X coordinate window and the required parity of Y. */

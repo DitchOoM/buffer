@@ -2,7 +2,6 @@ package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
-import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -68,9 +67,7 @@ fun hmacSha512(
     key: ReadBuffer,
     message: ReadBuffer,
     factory: BufferFactory = BufferFactory.Default,
-): ReadBuffer {
-    val out: PlatformBuffer = factory.allocate(HMAC_SHA512_BYTES.bytes)
-    HmacSha512Mac(key).update(message).doFinalInto(out)
-    out.resetForRead()
-    return out
-}
+): ReadBuffer =
+    giveBackOnFailure(factory.allocate(HMAC_SHA512_BYTES.bytes)) { out ->
+        HmacSha512Mac(key).update(message).doFinalInto(out)
+    }
