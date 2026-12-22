@@ -165,8 +165,8 @@ parameter: on JVM 21+ it selects `Arena.ofConfined()` instead of the default
 | Platform | Implementation | Allocation |
 |----------|---------------|------------|
 | JVM 21+  | `FfmBuffer` | FFM `Arena.ofShared()` / `Arena.ofConfined()` |
-| JVM 9-20 | `DeterministicDirectJvmBuffer` | DirectByteBuffer + `Unsafe.invokeCleaner` |
-| JVM 8 / Android | `DeterministicUnsafeJvmBuffer` | `Unsafe.allocateMemory`/`freeMemory` |
+| JVM 17-20 | `DeterministicDirectJvmBuffer` | DirectByteBuffer + `Unsafe.invokeCleaner` |
+| Android | `AndroidDeterministicUnsafeJvmBuffer` | `Unsafe.allocateMemory`/`freeMemory` |
 | Apple    | `MutableDataBuffer` | ARC-managed (already deterministic) |
 | Linux    | `NativeBuffer` | malloc/free |
 | WASM     | `LinearBuffer` | Linear memory, released back to `LinearMemoryAllocator` |
