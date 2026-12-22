@@ -78,6 +78,22 @@ allprojects {
     }
 }
 
+// ---- the compileSdk an app needs to use a published AAR --------------------------------------
+// AGP writes `minCompileSdk` into every AAR (META-INF/com/android/build/gradle/aar-metadata.properties), and an app whose compileSdk is
+// lower cannot use the AAR at all. Left alone it is the module's own compileSdk (36), so no app on 34 or 35 could use buffer, nor any
+// library that depends on it. It is the floor of what we really need instead: the largest minCompileSdk of the AARs we depend on
+// (androidx.startup 1.2.0: 34; androidx.biometric 1.1.0 asks less), and nothing buffer exposes needs an API above it (the platform calls
+// that are newer than minSdk are behind a runtime SDK_INT check). One value for every module; `.ci/android-consumer` compiles against exactly
+// it and `scripts/AarMetadataCheck.java` fails when a published AAR says anything else. compileSdk stays 36 for our own compilation.
+val minCompileSdkOfApps = 34
+allprojects {
+    pluginManager.withPlugin("com.android.library") {
+        extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+            defaultConfig.aarMetadata.minCompileSdk = minCompileSdkOfApps
+        }
+    }
+}
+
 // Aggregate detekt run across every module — the entry point CI invokes.
 tasks.register("detektAll") {
     description = "Run detekt static analysis across all modules and Kotlin source sets (non-blocking)."
