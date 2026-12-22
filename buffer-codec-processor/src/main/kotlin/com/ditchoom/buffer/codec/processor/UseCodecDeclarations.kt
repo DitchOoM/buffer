@@ -171,3 +171,31 @@ internal class UseCodecDeclarationValidator(
     ) = "@UseCodec($codecName::class) on $target references `$codecName`, which is not a Kotlin `object` declaration. " +
         "The generated code calls `$codecName.decode(...)` directly; write `object ${codecName.substringAfterLast('.')} : Codec<...>`."
 }
+
+/** Where a resolved `@UseCodec` was written. The closest wins: [Parameter], then [Interface], then [Type]. */
+internal enum class UseCodecSource { Parameter, Interface, Type }
+
+internal class ResolvedUseCodec(
+    val annotation: KSAnnotation,
+    val source: UseCodecSource,
+)
+
+/**
+ * The codec for a value of [type] used at [param] inside [iface] (either may be null): the parameter's own
+ * `@UseCodec`, else the interface's one whose codec handles [type] (the `T` of its `Codec<T>`), else the
+ * one written on the type. This is the rule the API layer applies; buffer-codec itself resolves a message
+ * field by parameter, then type, since a field has no interface around it.
+ */
+internal fun resolveUseCodec(
+    type: KSType,
+    param: KSAnnotated?,
+    iface: KSClassDeclaration?,
+): ResolvedUseCodec? {
+    param?.useCodecAnnotations()?.singleOrNull()?.let { return ResolvedUseCodec(it, UseCodecSource.Parameter) }
+    val wanted = type.declaration.qualifiedName?.asString()
+    iface
+        ?.useCodecAnnotations()
+        ?.firstOrNull { ann -> ann.codecClass()?.codecTargets()?.any { it.declaration.qualifiedName?.asString() == wanted } == true }
+        ?.let { return ResolvedUseCodec(it, UseCodecSource.Interface) }
+    return type.typeLevelUseCodec()?.let { ResolvedUseCodec(it, UseCodecSource.Type) }
+}
