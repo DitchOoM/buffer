@@ -817,6 +817,10 @@ public abstract interface annotation class com/ditchoom/buffer/codec/annotations
 	public abstract fun codec ()Ljava/lang/Class;
 }
 
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/UseCodec$Container : java/lang/annotation/Annotation {
+	public abstract fun value ()[Lcom/ditchoom/buffer/codec/annotations/UseCodec;
+}
+
 public abstract interface annotation class com/ditchoom/buffer/codec/annotations/UseTextPolicy : java/lang/annotation/Annotation {
 	public abstract fun policy ()Ljava/lang/Class;
 }

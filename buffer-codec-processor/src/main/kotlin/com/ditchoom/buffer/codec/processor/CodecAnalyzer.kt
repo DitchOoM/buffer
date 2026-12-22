@@ -563,6 +563,8 @@ internal fun analyzeField(
     if (type.isError) {
         return FieldAnalysis.Err(Diagnostic("field type does not resolve", param))
     }
+    // The closest codec wins: the field's own @UseCodec (above), then the one its type names.
+    if (useCodecAnn == null) useCodecAnn = type.typeLevelUseCodec()
     if (type.isMarkedNullable) {
         return FieldAnalysis.Err(
             Diagnostic("nullable field type requires @When (T? without @When is unsupported)", param),
