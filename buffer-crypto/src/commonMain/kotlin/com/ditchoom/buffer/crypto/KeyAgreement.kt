@@ -7,6 +7,10 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.SecureBuffer
 import com.ditchoom.buffer.bytes
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
 
 /**
  * Elliptic-curve key-agreement primitives: X25519 (Curve25519 ECDH, RFC 7748) and ECDH over
@@ -426,6 +430,53 @@ interface KeyAgreementBlockingOps : KeyAgreementAsyncOps {
         salt: Salt = Salt.None,
         factory: BufferFactory = BufferFactory.Default,
     ): ReadBuffer
+
+    /**
+     * Synchronous [KeyAgreementAsyncOps.deriveTlsPremasterSecret]: the raw Diffie–Hellman secret, **without** a KDF.
+     *
+     * ## This is NOT a key — read before using
+     *
+     * Exactly the warning of [KeyAgreementAsyncOps.deriveTlsPremasterSecret]: the raw secret is not uniformly random, must
+     * never be used directly as an encryption or MAC key, and exists only to seed a protocol key schedule that runs its
+     * own KDF over it (TLS/DTLS 1.2 PRF over the ECDHE premaster, TLS/DTLS 1.3 `HKDF-Extract` input). For every other use
+     * call [deriveSharedSecretBlocking]. The result is a wiped [SecureBuffer] of [KeyAgreementCurve.sharedSecretBytes]
+     * bytes, read-ready; **the caller owns it and MUST free it**. Peer-key validation is identical to
+     * [deriveSharedSecretBlocking].
+     *
+     * Needs the key's scalar in process memory: a non-exportable (hardware) key throws [UnsupportedOperationException];
+     * use the suspend variant for it.
+     *
+     * @throws InvalidPublicKey for a rejected peer point (or an X25519 all-zero secret).
+     * @throws IllegalArgumentException if [privateKey] is not on this ops' [curve].
+     */
+    fun deriveTlsPremasterSecretBlocking(
+        privateKey: KeyAgreementPrivateKey,
+        peerPublicKey: KeyAgreementPublicKey,
+    ): PlatformBuffer {
+        require(privateKey.curve == curve) {
+            "private key is for ${privateKey.curve.curveName}, not this ops' ${curve.curveName}"
+        }
+        return rawSecretBlocking(privateKey, peerPublicKey)
+    }
+}
+
+/**
+ * Runs the raw-DH seam to completion on the calling thread. On every platform that resolves a Blocking witness the
+ * in-memory seam is synchronous (JCA, CryptoKit, BoringSSL, node:crypto), so it returns without suspending; a
+ * non-exportable key, whose DH runs in a suspending closure, is refused up front.
+ */
+internal fun rawSecretBlocking(
+    privateKey: KeyAgreementPrivateKey,
+    peerPublicKey: KeyAgreementPublicKey,
+): PlatformBuffer {
+    if (privateKey is ProtectedKeyAgreementPrivateKey) {
+        throw UnsupportedOperationException("non-exportable key-agreement key has no synchronous material")
+    }
+    val value =
+        suspend { dhRawSecret(privateKey, peerPublicKey) }
+            .startCoroutineUninterceptedOrReturn(Continuation(EmptyCoroutineContext) { it.getOrThrow() })
+    check(value !== COROUTINE_SUSPENDED) { "in-memory raw DH suspended on a Blocking witness" }
+    return value as PlatformBuffer
 }
 
 /**

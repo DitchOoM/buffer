@@ -8,10 +8,10 @@ import com.ditchoom.buffer.fromHexString
 import com.ditchoom.buffer.toHexString
 
 /**
- * js/wasmJs key agreement over **WebCrypto** (`crypto.subtle`). WebCrypto's key-agreement API is
- * entirely Promise-based, so there is **no synchronous** path on the web: every `supportsSync…`
- * flag is `false` and the synchronous [generateKeyPair]/[deriveSharedSecret] throw
- * [UnsupportedOperationException]. Use the `…Async` variants, which await the WebCrypto Promises.
+ * js/wasmJs key agreement. In a browser it runs over **WebCrypto** (`crypto.subtle`), whose
+ * key-agreement API is entirely Promise-based, so the witness is async-only. Under Node the witness
+ * is Blocking, through `node:crypto` (see NodeCrypto.jsAndWasmJs.kt), and the `…Async` variants
+ * keep using WebCrypto (the cross-check the tests compare the blocking path against).
  *
  * X25519 in WebCrypto landed only in newer engines (Chrome 137+, Firefox 129+, Safari 17+, Node
  * stable). It is **feature-detected** at runtime via [webCryptoSupportsX25519]; if the engine lacks
@@ -89,18 +89,59 @@ internal fun scalarToPkcs8Hex(
     return tlv("30", tlv("02", "00") + algId + tlv("04", ecPrivateKey))
 }
 
-/** Web key agreement is async-only (WebCrypto is Promise-based); every curve resolves to AsyncOnly. */
+/**
+ * Under Node every curve is [KeyAgreementSupport.Blocking] (`createECDH` for the P-curves,
+ * `crypto.diffieHellman` for X25519; see NodeCrypto.jsAndWasmJs.kt); in a browser it stays async-only.
+ */
 actual fun CryptoCapabilities.keyAgreement(curve: KeyAgreementCurve): KeyAgreementSupport =
-    KeyAgreementSupport.AsyncOnly(KeyAgreementAsyncOpsImpl(curve))
+    if (nodeCryptoAvailable()) {
+        KeyAgreementSupport.Blocking(KeyAgreementBlockingOpsImpl(curve))
+    } else {
+        KeyAgreementSupport.AsyncOnly(KeyAgreementAsyncOpsImpl(curve))
+    }
 
-private fun unsupportedSync(curve: KeyAgreementCurve): Nothing =
-    throw UnsupportedOperationException(
-        "${curve.curveName} key agreement is async-only on this platform (WebCrypto). Use the Async variant.",
-    )
+private fun nodeId(curve: KeyAgreementCurve): Int =
+    when (curve) {
+        KeyAgreementCurve.X25519 -> 0
+        KeyAgreementCurve.P256 -> 1
+        KeyAgreementCurve.P384 -> 2
+        KeyAgreementCurve.P521 -> 3
+    }
 
-// The web witness is AsyncOnly, so the synchronous primitives are never reached; they throw as a
-// fail-fast safety net (mirroring the Signatures web bridge).
-internal actual fun generateKeyPairPlatform(curve: KeyAgreementCurve): KeyAgreementKeyPair = unsupportedSync(curve)
+internal actual fun generateKeyPairPlatform(curve: KeyAgreementCurve): KeyAgreementKeyPair {
+    val pair =
+        nodeCrypto(NODE_OP_GENERATE_KEY_AGREEMENT_KEY, nodeId(curve)) ?: throw IllegalStateException("node:crypto refused key generation")
+    try {
+        val scalarBytes = curve.privateKeyBytes.inWholeBytes.toInt()
+        val publicKey = KeyAgreementPublicKey.of(curve, pair.toReadBuffer(BufferFactory.Default, scalarBytes, pair.size - scalarBytes))
+        val privBuf = pair.toReadBuffer(secureScratch, 0, scalarBytes)
+        return keyAgreementKeyPairOf(curve, keyAgreementPrivateKeyOf(curve, privBuf), publicKey)
+    } finally {
+        pair.release()
+    }
+}
+
+/**
+ * The raw secret from node, in a wiped scratch buffer. Node rejects an off-curve / malformed peer point (ECDH) and a
+ * low-order X25519 point (OpenSSL refuses the all-zero output); both come back as `null` and become the same
+ * [InvalidPublicKey] every platform raises, with no engine message to tell the cases apart.
+ */
+private fun nodeRawSecret(
+    privateKey: KeyAgreementPrivateKey,
+    peerPublicKey: KeyAgreementPublicKey,
+): PlatformBuffer {
+    val curve = privateKey.curve
+    require(curve == peerPublicKey.curve) { "private/public key curve mismatch" }
+    val raw =
+        privateKey.requireInMemoryMaterial().withNodeBytes { k ->
+            peerPublicKey.encoded.withNodeBytes { p -> nodeCrypto(NODE_OP_DERIVE_SECRET, nodeId(curve), k, p) }
+        } ?: throw InvalidPublicKey(curve)
+    try {
+        return raw.toReadBuffer(secureScratch)
+    } finally {
+        raw.release()
+    }
+}
 
 internal actual fun deriveSharedSecretPlatform(
     privateKey: KeyAgreementPrivateKey,
@@ -109,7 +150,7 @@ internal actual fun deriveSharedSecretPlatform(
     length: Int,
     salt: ReadBuffer?,
     factory: BufferFactory,
-): ReadBuffer = unsupportedSync(privateKey.curve)
+): ReadBuffer = deriveFromRawSecret(privateKey.curve, nodeRawSecret(privateKey, peerPublicKey), info, length, salt, factory)
 
 /** WebCrypto algorithm descriptor for a curve, e.g. `"X25519"` or named-curve EC. */
 private fun ensureSupported(curve: KeyAgreementCurve) {
@@ -175,6 +216,12 @@ internal actual suspend fun dhRawSecretInMemory(
     privateKey: KeyAgreementPrivateKey,
     peerPublicKey: KeyAgreementPublicKey,
 ): PlatformBuffer {
+    // Under Node the secret comes from node:crypto synchronously, so this suspend function returns
+    // without ever suspending: a caller that cannot block (no runBlocking on js) can drive it with
+    // `startCoroutineUninterceptedOrReturn` and get the value directly.
+    if (nodeCryptoAvailable()) {
+        return validateRawSecret(privateKey.curve, nodeRawSecret(privateKey, peerPublicKey))
+    }
     val curve = privateKey.curve
     require(curve == peerPublicKey.curve) { "private/public key curve mismatch" }
     ensureSupported(curve)

@@ -4,28 +4,43 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 
 /*
- * js/wasmJs single-block AES (ECB): unavailable.
+ * js/wasmJs single-block AES (ECB).
  *
- * WebCrypto's SubtleCrypto exposes no ECB mode (only AES-GCM/CBC/CTR/KW), and DTLS 1.3 — the
- * motivating consumer of this primitive — does not run on the web, so ECB is deliberately not
- * polyfilled here. The aesEcb witness is Unavailable and both raw seam functions throw; the primitive
- * is unreachable by construction rather than via a runtime surprise.
+ * WebCrypto's SubtleCrypto exposes no ECB mode (only AES-GCM/CBC/CTR/KW), so a browser answers
+ * [AesEcb.Unavailable]. Node has it synchronously (`createCipheriv('aes-128-ecb', key, null)` with
+ * auto-padding off), found at run time: under Node the witness is [AesEcb.Blocking], which is what DTLS 1.3
+ * record-number encryption (header protection) needs.
  */
 
-private const val NO_AES_ECB =
-    "single-block AES (ECB) is not part of WebCrypto and is not polyfilled on the web"
-
-/** Single-block AES (ECB) is not available on the web. */
-actual val CryptoCapabilities.aesEcb: AesEcb get() = AesEcb.Unavailable
+/** [AesEcb.Blocking] under Node, [AesEcb.Unavailable] in a browser. */
+actual val CryptoCapabilities.aesEcb: AesEcb
+    get() = if (nodeCryptoAvailable()) AesEcb.Blocking(AesEcbBlockingOps) else AesEcb.Unavailable
 
 internal actual fun aesEcbEncryptBlock(
     key: AesEcbKey,
     block: ReadBuffer,
     dest: WriteBuffer,
-): Unit = throw UnsupportedOperationException(NO_AES_ECB)
+) = aesEcbBlock(NODE_OP_AES_ECB_ENCRYPT, key, block, dest)
 
 internal actual fun aesEcbDecryptBlock(
     key: AesEcbKey,
     block: ReadBuffer,
     dest: WriteBuffer,
-): Unit = throw UnsupportedOperationException(NO_AES_ECB)
+) = aesEcbBlock(NODE_OP_AES_ECB_DECRYPT, key, block, dest)
+
+private fun aesEcbBlock(
+    op: Int,
+    key: AesEcbKey,
+    block: ReadBuffer,
+    dest: WriteBuffer,
+) {
+    val out =
+        key.requireInMemoryMaterial().withNodeBytes { k ->
+            block.withNodeBytes { b -> nodeCrypto(op, 0, k, b) }
+        } ?: throw IllegalStateException("node:crypto refused the AES-ECB block")
+    try {
+        out.writeTo(dest)
+    } finally {
+        out.release()
+    }
+}
