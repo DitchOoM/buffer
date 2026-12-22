@@ -238,3 +238,46 @@ val checkSplitPackages by tasks.registering(Exec::class) {
     workingDir = layout.projectDirectory.asFile
 }
 tasks.matching { it.name == "check" }.configureEach { dependsOn(checkSplitPackages) }
+
+// ─── Automatic-Module-Name on every published JVM jar ────────────────────────────────────────────────
+//
+// A consumer on the JPMS module path needs a stable module name per jar; without one the module path derives it from the file
+// name (`buffer-jvm-7.0.0.jar` is `buffer.jvm`, a name nobody chose). The name is `com.ditchoom.` + the artifact id with '-' as
+// '.', except where the jar's packages say better (a module name is the root package of its jar). Same rule as socket's.
+// `checkJarModules` builds the jvm jars and fails when one has no name, two share one, a package is in two jars, or a
+// multi-release tier adds a package (scripts/JarModulesCheck.java, self-tested by .github/scripts/tests/jar-modules.test.sh).
+val automaticModuleNameOverrides =
+    mapOf(
+        "buffer-kotlinx-io" to "com.ditchoom.buffer.kotlinxio",
+        "buffer-codec-kotlinx-serialization" to "com.ditchoom.buffer.codec.kotlinx",
+        "buffer-codec-gradle-plugin" to "com.ditchoom.buffer.codec.gradle",
+    )
+allprojects {
+    val moduleName = automaticModuleNameOverrides[name] ?: ("com.ditchoom." + name.replace("-", "."))
+    plugins.withId("maven-publish") {
+        tasks.withType(Jar::class).configureEach {
+            if (name != "jvmJar" && name != "jar") return@configureEach
+            manifest {
+                attributes("Automatic-Module-Name" to moduleName)
+            }
+        }
+    }
+}
+
+val checkJarModules by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails when a published jvm jar has no module name, shares one or a package, or a versioned tier adds a package"
+    outputs.upToDateWhen { false }
+    workingDir = layout.projectDirectory.asFile
+}
+gradle.projectsEvaluated {
+    val jarTasks =
+        allprojects
+            .filter { it.plugins.hasPlugin("maven-publish") }
+            .mapNotNull { p -> (p.tasks.findByName("jvmJar") ?: p.tasks.findByName("jar")) as? Jar }
+    checkJarModules.configure {
+        dependsOn(jarTasks.map { "${it.project.path}:${it.name}" })
+        val jars = jarTasks.map { it.archiveFile.get().asFile.path }
+        commandLine(listOf("java", "scripts/JarModulesCheck.java") + jars)
+    }
+}
