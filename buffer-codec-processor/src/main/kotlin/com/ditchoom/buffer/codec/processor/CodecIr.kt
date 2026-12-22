@@ -329,6 +329,12 @@ internal sealed interface CodecVisibility {
 internal fun KModifier?.toCodecVisibility(): CodecVisibility =
     if (this == KModifier.INTERNAL) CodecVisibility.Internal else CodecVisibility.Public
 
+/** A value the caller of `decode` supplies (`@FromOutside`): the parameter's name and its Kotlin type. */
+internal data class OutsideParam(
+    val name: String,
+    val type: TypeName,
+)
+
 internal data class CodecShape(
     val packageName: String,
     val messageClassName: ClassName,
@@ -391,6 +397,13 @@ internal data class CodecShape(
      * (e.g. RFC 6455 WebSocket's escape-coded length + folded mask).
      */
     val customPeek: ClassName? = null,
+    /**
+     * Every `@FromOutside` value `decode` asks its caller for: this message's own, then those of the messages
+     * nested as direct fields. Empty for an ordinary codec. Non-empty makes the codec an `Encoder`, not a `Codec`.
+     */
+    val outside: List<OutsideParam> = emptyList(),
+    /** The subset of [outside] this message's own constructor takes (the rest go to nested messages). */
+    val ownOutside: List<String> = emptyList(),
 )
 
 /**
@@ -640,6 +653,8 @@ internal sealed interface FieldSpec {
         val ownerSimpleName: String,
         val fieldType: ClassName,
         val codecType: ClassName,
+        /** The nested message's `@FromOutside` values, passed on by name in its `decode`. Empty for most. */
+        val outside: List<String> = emptyList(),
     ) : FieldSpec
 
     /**

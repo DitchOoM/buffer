@@ -991,3 +991,34 @@ annotation class UseTextPolicy(
 annotation class Packed(
     val wireOrder: Endianness = Endianness.Default,
 )
+
+/**
+ * Marks a constructor parameter whose value does not come from the bytes: the caller of `decode` hands
+ * it in. The codec never writes it and never reads it. buffer-codec knows nothing about where such a
+ * value comes from (a topic, a request path, a connection id); that is the caller's business.
+ *
+ * ```kotlin
+ * @ProtocolMessage
+ * data class Sample(@FromOutside val sensor: SensorId, val celsius: Float)
+ *
+ * val sample = SampleCodec.decode(buffer, context, sensor = SensorId(7))   // sensor is required: no default
+ * SampleCodec.encode(buffer, sample, context)                              // writes only celsius
+ * ```
+ *
+ * ## What is generated
+ * The codec is an `Encoder<Sample>`, not a `Codec<Sample>`: its `decode` has one extra parameter per
+ * outside value, named after the property, so a missing value does not compile. A value class passes
+ * as its primitive: building and decoding allocate nothing for it.
+ *
+ * ## Rules
+ * - No default value, no nullable type, no other annotation on the parameter, and not named `buffer`
+ *   or `context`.
+ * - A message that is a direct field of another message adds its outside values to the outer decode
+ *   (same name and type merge into one parameter; the same name with another type is an error).
+ * - Not supported where the codec could not pass the value on: a list element, a length-prefixed or
+ *   conditional message, a sealed variant, a type with a payload type parameter. Each is a build error
+ *   at that line.
+ */
+@Target(AnnotationTarget.VALUE_PARAMETER)
+@Retention(AnnotationRetention.BINARY)
+annotation class FromOutside

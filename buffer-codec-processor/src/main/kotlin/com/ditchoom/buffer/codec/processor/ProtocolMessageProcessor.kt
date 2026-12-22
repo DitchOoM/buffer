@@ -183,7 +183,10 @@ class ProtocolMessageProcessor(
             }
             if (rejectNotAMessageShape(symbol)) continue
             val ctor = symbol.primaryConstructor ?: continue
+            FromOutsideValidator(logger).validate(symbol)
             for (param in ctor.parameters) {
+                // Nothing is written or read for a `@FromOutside` parameter, so its type is not a wire type.
+                if (param.isFromOutside()) continue
                 // `@RemainingBytes @UseCodec(C)` where `C : ViewCodec` is the
                 // sanctioned zero-copy escape from the raw-bytes prohibition:
                 // the codec's ViewCodec contract documents the borrowed-view

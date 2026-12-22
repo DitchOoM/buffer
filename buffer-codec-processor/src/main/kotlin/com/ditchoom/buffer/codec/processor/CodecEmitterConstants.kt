@@ -96,6 +96,7 @@ internal val BUFFER_FACTORY_CN = ClassName("com.ditchoom.buffer", "BufferFactory
 internal val BUFFER_FACTORY_DEFAULT_MN =
     MemberName("com.ditchoom.buffer", "Default")
 internal val CODEC_CN = ClassName("com.ditchoom.buffer.codec", "Codec")
+internal val ENCODER_CN = ClassName("com.ditchoom.buffer.codec", "Encoder")
 internal val DECODER_CN = ClassName("com.ditchoom.buffer.codec", "Decoder")
 internal val DECODE_CONTEXT_CN = ClassName("com.ditchoom.buffer.codec", "DecodeContext")
 internal val ENCODE_CONTEXT_CN = ClassName("com.ditchoom.buffer.codec", "EncodeContext")

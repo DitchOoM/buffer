@@ -552,8 +552,8 @@ internal class CodecEmitter(
                 TypeSpec
                     .objectBuilder(shape.codecSimpleName)
                     .withVisibility(shape.visibility)
-                    .addSuperinterface(range.codecInterface(shape.messageClassName))
-                    .also { range.addTo(it) }
+                    .addSuperinterface(range.codecInterface(shape.messageClassName, encoderOnly = shape.outside.isNotEmpty()))
+                    .also { range.addTo(it, encoderOnly = shape.outside.isNotEmpty()) }
                     .addFunction(buildDecodeFun(shape))
                     .addFunction(buildEncodeFun(shape))
                     .addFunction(buildSizeHintFun(shape))
@@ -735,7 +735,7 @@ internal class CodecEmitter(
                 .addCode(body.build())
                 .build()
         }
-        val ctorArgs = shape.fields.joinToString(", ") { "${it.name} = ${it.name}" }
+        val ctorArgs = (shape.fields.map { it.name } + shape.ownOutside).joinToString(", ") { "$it = $it" }
         if (boundingIndex < 0) {
             appendDecodeFields(body, shape.fields)
             body.addStatement("return %T(%L)", messageType, ctorArgs)
@@ -751,9 +751,11 @@ internal class CodecEmitter(
         }
         return FunSpec
             .builder("decode")
-            .addModifiers(KModifier.OVERRIDE)
+            // With `@FromOutside` values the codec is an Encoder: decode takes them, so it overrides nothing.
+            .also { if (shape.outside.isEmpty()) it.addModifiers(KModifier.OVERRIDE) }
             .addParameter("buffer", READ_BUFFER_CN)
             .addParameter("context", DECODE_CONTEXT_CN)
+            .also { f -> shape.outside.forEach { f.addParameter(it.name, it.type) } }
             .returns(messageType)
             .addCode(body.build())
             .build()
