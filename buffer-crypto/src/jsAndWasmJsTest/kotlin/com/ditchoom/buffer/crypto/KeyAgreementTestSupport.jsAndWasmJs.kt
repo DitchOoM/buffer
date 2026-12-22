@@ -11,9 +11,9 @@ actual fun asyncAgreementSupported(curve: KeyAgreementCurve): Boolean =
 
 actual val isWebPlatform: Boolean = true
 
-// The KA private encoding is now the raw big-endian scalar on web too (generation stores the JWK `d`
+// The KA private encoding is the raw big-endian scalar on web too (generation stores the JWK `d`
 // scalar; import stores the raw scalar, wrapped to PKCS#8 only transiently for the WebCrypto
-// exchange) — so raw-scalar import is byte-portable here. But the KAT/Wycheproof suites drive the
-// *synchronous* witness path, which web lacks (WebCrypto is async-only), so they stay skipped here;
-// the web raw-scalar import is covered by the async round-trip test instead (see KeyAgreementTest).
-actual fun supportsRawScalarKat(curve: KeyAgreementCurve): Boolean = false
+// exchange). The KAT/Wycheproof suites drive the *synchronous* witness path with raw scalars, which
+// exists only under Node (node:crypto); in a browser WebCrypto is async-only, so they stay skipped
+// there and the raw-scalar import is covered by the async round-trip test (see KeyAgreementTest).
+actual fun supportsRawScalarKat(curve: KeyAgreementCurve): Boolean = nodeCryptoAvailable()
