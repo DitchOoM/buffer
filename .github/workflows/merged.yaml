@@ -329,9 +329,9 @@ jobs:
       # ---- Hold the `deploy` slot until Central can be read correctly again ----
       #
       # compute-version.yaml derives the next version from a LIVE read of Central's
-      # maven-metadata.xml <latest> (see getNextVersion in gradle/setup.gradle.kts).
+      # maven-metadata.xml <versions> (the newest stable X.Y.Z; see getLatestVersion in gradle/setup.gradle.kts).
       # Central serves the artifacts well before that file reflects them, so a release
-      # cut inside the lag window reads a stale <latest> and computes a version <= the
+      # cut inside the lag window reads a stale list and computes a version <= the
       # one just shipped.
       #
       # This is not hypothetical. v6.28.0 was tagged 2026-08-10T23:43:34Z; the next
@@ -362,20 +362,26 @@ jobs:
         run: |
           set -uo pipefail
           url="https://repo1.maven.org/maven2/com/ditchoom/buffer/maven-metadata.xml"
-          latest=""
+          # The version must be among the <versions> of its own major line. <latest> is not read: it is the newest of every line,
+          # prereleases included, so with 7.0.0-alphaNN on Central it never names a 6.x release (run 51025304130, 6.31.9: 30 minutes
+          # of waiting for a release that had been indexed from the first poll). .github/scripts/central-has-version.sh.
+          meta="$(mktemp)"
+          seen=""
           for i in $(seq 1 60); do
             # `|| true` so a transient network blip is just another poll, not a job failure.
-            latest="$(curl -sf --max-time 30 "$url" \
-                      | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' || true)"
-            if [ "$latest" = "$VERSION" ]; then
-              echo "Central <latest> reports $latest after ~$((i * 30))s. Next release will read a current value."
-              exit 0
+            if curl -sf --max-time 30 -o "$meta" "$url"; then
+              if seen="$(bash .github/scripts/central-has-version.sh "$VERSION" "$meta")"; then
+                echo "Central lists $VERSION after ~$((i * 30))s ($seen). Next release will read a current value."
+                exit 0
+              fi
+            else
+              seen="metadata unreadable"
             fi
-            echo "poll $i/60: <latest>=${latest:-unreadable}, waiting for $VERSION"
+            echo "poll $i/60: $seen, waiting for $VERSION"
             sleep 30
           done
-          echo "::error::Central still reports <latest>=${latest:-unreadable} after 30m, not $VERSION. \
+          echo "::error::Central still does not list $VERSION after 30m ($seen). \
           The release SUCCEEDED — v$VERSION is tagged, released and uploaded, and nothing needs undoing. \
-          This gate protects the NEXT release, which reads <latest> to pick its version and would \
-          compute a stale one. Before releasing again, confirm $url shows $VERSION."
+          This gate protects the NEXT release, which reads the listed versions to pick its version and would \
+          compute a stale one. Before releasing again, confirm $url lists $VERSION."
           exit 1
