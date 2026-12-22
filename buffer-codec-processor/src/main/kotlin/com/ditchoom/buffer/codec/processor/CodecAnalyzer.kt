@@ -136,9 +136,7 @@ internal fun analyze(symbol: KSClassDeclaration): AnalysisResult {
     val payloadTypeParameter = detectPayloadTypeParameter(symbol)
 
     val fields = mutableListOf<FieldSpec>()
-    // `@FromOutside` parameters are not fields: nothing is written or read for them.
-    val params = ctor.parameters.filterNot { it.isFromOutside() }
-    val ownOutside = ctor.parameters.filter { it.isFromOutside() }
+    val params = ctor.parameters
     for ((index, param) in params.withIndex()) {
         val isTerminal = index == params.lastIndex
         when (
@@ -324,8 +322,6 @@ internal fun analyze(symbol: KSClassDeclaration): AnalysisResult {
             payloadTypeParameter = payloadTypeParameter,
             framedBy = detectFramedBy(symbol),
             customPeek = detectCustomFramePeek(symbol),
-            outside = outsideParamsOf(symbol),
-            ownOutside = ownOutside.mapNotNull { it.name?.asString() },
         ),
     )
 }
@@ -1735,7 +1731,6 @@ internal fun analyzeBareProtocolMessageField(
                     decl.packageName.asString(),
                     decl.flattenedCodecName(),
                 ),
-            outside = outsideParamsOf(decl).map { it.name },
         ),
     )
 }

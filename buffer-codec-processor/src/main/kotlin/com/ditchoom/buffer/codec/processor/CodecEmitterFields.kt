@@ -2019,9 +2019,7 @@ internal fun appendDecodeProtocolMessageScalar(
     body: CodeBlock.Builder,
     field: FieldSpec.ProtocolMessageScalar,
 ) {
-    // A nested message that asks for outside values gets them by the same names.
-    val passed = field.outside.joinToString("") { ", $it" }
-    body.addStatement("val %L = %T.decode(buffer, context%L)", field.name, field.codecType, passed)
+    body.addStatement("val %L = %T.decode(buffer, context)", field.name, field.codecType)
 }
 
 internal fun appendEncodeProtocolMessageScalar(

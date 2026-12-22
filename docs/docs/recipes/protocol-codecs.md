@@ -834,33 +834,6 @@ sensor)` with the class's visibility, and `object ReadingCodec : Codec<Reading>`
   equal parts mean equal values. Only the internal constructor can be handed spare bits.
 - Before the first build the getters call functions that do not exist yet; the processor still runs.
 
-### `@FromOutside` — A Value the Caller Supplies
-
-A constructor parameter marked `@FromOutside` is not on the wire. The codec neither writes nor reads it; the
-caller of `decode` hands it in. buffer-codec does not know where it comes from (a topic, a request path, a
-connection id).
-
-```kotlin
-@ProtocolMessage
-data class Sample(@FromOutside val sensor: SensorId, val celsius: Float, val seconds: Short)
-
-val sample = SampleCodec.decode(buffer, context, sensor = SensorId(7))   // `sensor` is required
-SampleCodec.encode(buffer, sample, context)                              // writes celsius and seconds
-```
-
-The generated codec is an `Encoder<Sample>`, not a `Codec<Sample>`: its `decode` has one extra parameter per
-outside value, named after the property, so a missing value does not compile. A value class passes as its
-primitive, so the value costs no allocation.
-
-- No default, no `null`, no other annotation on the parameter, and not named `buffer` or `context`.
-- A message held as a **plain, non-null field** of another message adds its outside values to the outer
-  `decode`; the same name and type is one parameter, the same name with another type is an error.
-- A message whose codec you bring with `@UseCodec` (on the class, or on a field holding it) cannot take
-  outside values: your decoder reads the whole message from the bytes. This is a build error.
-- Not supported where the value could not be passed on, each a build error at that line: a list element, a
-  length-prefixed or conditional message, a sealed variant, a message with a payload type parameter, a value
-  class.
-
 ### List Fields
 
 A `List<T>` field where `T` is a `@ProtocolMessage` data class is decoded as a

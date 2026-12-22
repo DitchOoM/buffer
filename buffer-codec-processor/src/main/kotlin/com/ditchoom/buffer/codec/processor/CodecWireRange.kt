@@ -43,28 +43,12 @@ internal class WireRange(
     val perValue: FunSpec?,
 ) {
     /** The codec's super-interface: [BOUNDED_CODEC_CN] when the range has a maximum, else `Codec`. */
-    fun codecInterface(
-        message: TypeName,
-        encoderOnly: Boolean = false,
-    ): TypeName =
-        when {
-            encoderOnly -> ENCODER_CN
-            bounded -> BOUNDED_CODEC_CN
-            else -> CODEC_CN
-        }.parameterizedBy(message)
+    fun codecInterface(message: TypeName): TypeName = (if (bounded) BOUNDED_CODEC_CN else CODEC_CN).parameterizedBy(message)
 
     /** `override val wireSize` and, when the range is not exact, `override fun wireSize(value, context)`. */
-    fun addTo(
-        builder: TypeSpec.Builder,
-        encoderOnly: Boolean = false,
-    ): TypeSpec.Builder {
-        // An `Encoder` has no `wireSize` property to override: the static size is the codec's own.
+    fun addTo(builder: TypeSpec.Builder): TypeSpec.Builder {
         builder.addProperty(
-            PropertySpec
-                .builder("wireSize", WIRE_SIZE_CN)
-                .also { if (!encoderOnly) it.addModifiers(KModifier.OVERRIDE) }
-                .initializer(static)
-                .build(),
+            PropertySpec.builder("wireSize", WIRE_SIZE_CN, KModifier.OVERRIDE).initializer(static).build(),
         )
         perValue?.let { builder.addFunction(it) }
         return builder

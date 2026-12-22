@@ -41,10 +41,6 @@ open annotation class com.ditchoom.buffer.codec.annotations/FramedBy : kotlin/An
         final fun <get-codec>(): kotlin.reflect/KClass<out com.ditchoom.buffer.codec/BoundingLengthCodec<kotlin/UInt>> // com.ditchoom.buffer.codec.annotations/FramedBy.codec.<get-codec>|<get-codec>(){}[0]
 }
 
-open annotation class com.ditchoom.buffer.codec.annotations/FromOutside : kotlin/Annotation { // com.ditchoom.buffer.codec.annotations/FromOutside|null[0]
-    constructor <init>() // com.ditchoom.buffer.codec.annotations/FromOutside.<init>|<init>(){}[0]
-}
-
 open annotation class com.ditchoom.buffer.codec.annotations/LengthFrom : kotlin/Annotation { // com.ditchoom.buffer.codec.annotations/LengthFrom|null[0]
     constructor <init>(kotlin/String) // com.ditchoom.buffer.codec.annotations/LengthFrom.<init>|<init>(kotlin.String){}[0]
 
