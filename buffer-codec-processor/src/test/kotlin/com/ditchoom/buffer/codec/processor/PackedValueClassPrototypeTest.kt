@@ -51,7 +51,7 @@ class PackedValueClassPrototypeTest {
                     get() = Float.fromBits((packed ushr 32).toInt())
 
                 val atSeconds: Int
-                    get() = ((packed shl 0) shr 32).toInt()
+                    get() = packed.toInt()
             }
             """.trimIndent(),
             reading.render().lines().dropWhile { it != "@JvmInline" }.takeWhile { it != "object ReadingCodec : Codec<Reading> {" }.joinToString("\n").trim(),
@@ -142,7 +142,7 @@ class PackedValueClassPrototypeTest {
                 private const val WARMUP = 200_000
             }
             """.trimIndent()
-        val result = compile(reading.render() + "\n" + driver)
+        val result = compile(reading.render(), driver)
         assertEquals(KotlinCompilation.ExitCode.OK, result.exitCode, result.messages)
         val allocated = result.classLoader.loadClass("test.Driver").getMethod("allocated", Int::class.java)
         val bytes = allocated.invoke(null, 1_000_000) as Long
