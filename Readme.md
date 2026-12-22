@@ -75,6 +75,21 @@ Find the latest version on [Maven Central](https://central.sonatype.com/artifact
 | `buffer-okio` | Okio interop: `Source`/`Sink`/`BufferedSource` bridges |
 | `buffer-sqldelight` | SQLDelight `ColumnAdapter` (copy-at-boundary) for storing buffers as BLOBs |
 
+## Java modules (JPMS)
+
+Every JVM jar carries a stable `Automatic-Module-Name`: `com.ditchoom.` plus the artifact id with `-` as `.` (`buffer` is `com.ditchoom.buffer`, `buffer-pool` is `com.ditchoom.buffer.pool`; the three exceptions are `com.ditchoom.buffer.kotlinxio`, `com.ditchoom.buffer.codec.kotlinx` and `com.ditchoom.buffer.codec.gradle`). No jar has a `module-info`, and no package is in two jars (`checkJarModules` fails the build otherwise).
+
+A named application module that uses `buffer` must write:
+
+```java
+module my.app {
+    requires com.ditchoom.buffer;
+    requires jdk.unsupported;   // buffer reads native memory through sun.misc.Unsafe; an automatic module cannot require it for you
+}
+```
+
+On the class path nothing is needed. On JDK 17, code that hands a direct buffer's address to native code (JNI) also needs `--add-opens java.base/java.nio=com.ditchoom.buffer` on the module path, or `=ALL-UNNAMED` on the class path. JDK 21 and later bind through FFM and need `--enable-native-access=com.ditchoom.buffer` (or `ALL-UNNAMED`) instead.
+
 ## Quick Example
 
 ```kotlin
