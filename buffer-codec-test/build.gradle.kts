@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.konan.target.HostManager
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.kotlinx.benchmark)
     alias(libs.plugins.kotlin.allopen)
@@ -99,6 +100,8 @@ kotlin {
             implementation(project(":buffer"))
             implementation(project(":buffer-text"))
             implementation(project(":buffer-codec"))
+            // The topic-id-plus-JSON-body envelope example (protocols/outside) uses the real Json.codec().
+            implementation(project(":buffer-codec-kotlinx-serialization"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

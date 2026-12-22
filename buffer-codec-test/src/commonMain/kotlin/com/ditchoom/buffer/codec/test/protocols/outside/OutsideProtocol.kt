@@ -2,10 +2,15 @@ package com.ditchoom.buffer.codec.test.protocols.outside
 
 import com.ditchoom.buffer.Utf8
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.codec.Codec
 import com.ditchoom.buffer.codec.annotations.FromOutside
 import com.ditchoom.buffer.codec.annotations.ProtocolMessage
+import com.ditchoom.buffer.codec.annotations.UseCodec
+import com.ditchoom.buffer.codec.kotlinx.codec
 import com.ditchoom.buffer.readText
 import com.ditchoom.buffer.writeText
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmInline
 
 @JvmInline
@@ -74,4 +79,21 @@ object TextBodyCodec : com.ditchoom.buffer.codec.Codec<TextBody> {
 data class Alert(
     @FromOutside val id: SensorId,
     @com.ditchoom.buffer.codec.annotations.UseCodec(TextBodyCodec::class) val body: TextBody,
+)
+
+/** What an MQTT payload often is: a JSON document. The topic is not in it. */
+@Serializable
+data class SensorReading(
+    val celsius: Double,
+    val note: String,
+)
+
+/** The JSON body's codec: `Json.codec()` reads and writes the whole remaining body. */
+object SensorReadingCodec : Codec<SensorReading> by Json.codec<SensorReading>()
+
+/** The sensor id comes from the topic (the caller); the payload is the JSON document. */
+@ProtocolMessage
+data class SensorMessage(
+    @FromOutside val sensor: SensorId,
+    @UseCodec(SensorReadingCodec::class) val reading: SensorReading,
 )

@@ -69,14 +69,8 @@ internal class FromOutsideValidator(
         val params = owner.primaryConstructor?.parameters ?: return
         val own = params.filter { it.isFromOutside() }
         if (own.isNotEmpty()) {
-            if (owner.useCodecAnnotations().isNotEmpty()) {
-                logger.error(
-                    "$name has @FromOutside parameters and its own @UseCodec: that decoder reads the whole " +
-                        "message from the bytes and cannot be given the outside values. Remove @UseCodec, " +
-                        "or move the outside values out of this message.",
-                    owner,
-                )
-            }
+            val userCodec = owner.useCodecAnnotations().firstOrNull()
+            if (userCodec != null) logger.error(envelopeAdvice(owner, name, params, userCodec), owner)
             val why = unsupportedOwner(owner)
             if (why != null) {
                 logger.error("$name has @FromOutside parameters, but $why", owner)
@@ -87,6 +81,31 @@ internal class FromOutsideValidator(
         for (p in own) p.name?.asString()?.let { byName[it] = OutsideParam(it, p.type.resolve().toTypeName()) }
         for (q in params.filterNot { it.isFromOutside() }) validateHeld(name, q, byName)
     }
+
+    /** The way out, written with the user's own names: the outside values stay on an envelope, the body keeps its codec. */
+    private fun envelopeAdvice(
+        owner: KSClassDeclaration,
+        name: String,
+        params: List<KSValueParameter>,
+        userCodec: com.google.devtools.ksp.symbol.KSAnnotation,
+    ): String {
+        val simple = owner.simpleName.asString()
+        val codec = userCodec.codecClass()?.simpleName?.asString() ?: "YourCodec"
+
+        fun KSValueParameter.line() = "${name()}: ${type.resolve().declaration.simpleName.asString()}"
+        val outside = params.filter { it.isFromOutside() }
+        val wire = params.filterNot { it.isFromOutside() }
+        val outsideNames = outside.joinToString { it.name() }
+        val body = simple + "Body"
+        val envelope = outside.joinToString(", ") { "@FromOutside val " + it.line() } + ", @UseCodec($codec::class) val body: $body"
+        return "$name has @FromOutside parameters ($outsideNames) and its own @UseCodec($codec): " +
+            "that decoder reads the whole message from the bytes and cannot be given $outsideNames. " +
+            "Keep the outside values on an envelope and let the body keep its codec: " +
+            "make `$body(" + wire.joinToString { it.line() } + ")` the class $codec handles, and write " +
+            "`@ProtocolMessage data class $simple($envelope)`."
+    }
+
+    private fun KSValueParameter.name(): String = name?.asString() ?: "_"
 
     private fun unsupportedOwner(owner: KSClassDeclaration): String? =
         when {

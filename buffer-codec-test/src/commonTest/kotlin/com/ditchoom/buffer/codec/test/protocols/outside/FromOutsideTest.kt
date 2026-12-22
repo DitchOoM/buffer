@@ -75,4 +75,18 @@ class FromOutsideTest {
         val buf = bufferOf('h'.code, 'o'.code, 't'.code)
         assertEquals(Alert(SensorId(9), TextBody("hot")), AlertCodec.decode(buf, DecodeContext.Empty, id = SensorId(9)))
     }
+
+    @Test
+    fun aJsonBodyAndATopicIdRoundTripWithTheRealJsonCodec() {
+        val message = SensorMessage(SensorId(4), SensorReading(21.5, "ok"))
+        val wire = bytesOf { SensorMessageCodec.encode(it, message, EncodeContext.Empty) }
+        assertEquals("""{"celsius":21.5,"note":"ok"}""", wire.decodeToString())
+        val buf = BufferFactory.Default.allocate(64.bytes)
+        wire.forEach { buf.writeByte(it) }
+        buf.resetForRead()
+        assertEquals(message.reading, SensorMessageCodec.decode(buf, DecodeContext.Empty, sensor = SensorId(4)).reading)
+        // The same bytes under another topic: the id is the caller's, not the payload's.
+        buf.position(0)
+        assertEquals(SensorId(77), SensorMessageCodec.decode(buf, DecodeContext.Empty, sensor = SensorId(77)).sensor)
+    }
 }

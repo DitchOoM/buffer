@@ -135,7 +135,11 @@ class FromOutsideValidatorTest {
                 object Nope
                 """,
             ),
-            "has @FromOutside parameters and its own @UseCodec: that decoder reads the whole message from the bytes",
+            "test.M has @FromOutside parameters (sensor) and its own @UseCodec(Nope): " +
+                "that decoder reads the whole message from the bytes and cannot be given sensor. " +
+                "Keep the outside values on an envelope and let the body keep its codec: " +
+                "make `MBody(x: Int)` the class Nope handles, and write " +
+                "`@ProtocolMessage data class M(@FromOutside val sensor: Sensor, @UseCodec(Nope::class) val body: MBody)`.",
             first + 2,
         )
     }

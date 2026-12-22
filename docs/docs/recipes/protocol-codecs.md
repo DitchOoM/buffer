@@ -861,6 +861,32 @@ primitive, so the value costs no allocation.
   length-prefixed or conditional message, a sealed variant, a message with a payload type parameter, a value
   class.
 
+#### A topic id plus a JSON body (the MQTT shape)
+
+When the body is a document another codec owns (JSON, say) and the id comes from outside (the topic), put
+the id on a small envelope and give the body its own codec. The JSON codec never needs the outside value,
+so nothing can fail at run time:
+
+```kotlin
+@Serializable
+data class SensorReading(val celsius: Double, val note: String)
+
+object SensorReadingCodec : Codec<SensorReading> by Json.codec<SensorReading>()
+
+@ProtocolMessage
+data class SensorMessage(
+    @FromOutside val sensor: SensorId,
+    @UseCodec(SensorReadingCodec::class) val reading: SensorReading,
+)
+
+val message = SensorMessageCodec.decode(buffer, context, sensor = SensorId(4))   // sensor is required
+SensorMessageCodec.encode(buffer, message, context)      // writes {"celsius":21.5,"note":"ok"} and nothing else
+```
+
+`@FromOutside` on a message that itself has `@UseCodec` is a build error, because that decoder reads the
+whole message from the bytes. The error names the way out with your own names (an envelope plus a body class).
+This is tested on JVM, JS and macOS with the real `Json.codec()` (`FromOutsideTest`).
+
 ### List Fields
 
 A `List<T>` field where `T` is a `@ProtocolMessage` data class is decoded as a
