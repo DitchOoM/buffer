@@ -80,7 +80,9 @@ class CryptoDemoTest {
     @Test
     fun capabilitiesReportTheWebWitnesses() {
         val caps = CryptoDemo.capabilities()
-        assertTrue(caps.contains("AES-GCM=AsyncOnly"), "AES-GCM is async-only on the web: $caps")
+        // Under Node (these tests run there) AES-GCM is Blocking through node:crypto; a browser stays AsyncOnly.
+        val expected = if (nodeCryptoAvailable()) "AES-GCM=Blocking" else "AES-GCM=AsyncOnly"
+        assertTrue(caps.contains(expected), "AES-GCM witness: $caps")
         assertTrue(
             caps.contains("ChaCha20-Poly1305=Unavailable"),
             "ChaCha20-Poly1305 is not in WebCrypto: $caps",
