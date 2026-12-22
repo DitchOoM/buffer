@@ -212,6 +212,9 @@ jobs:
         with:
           sparse-checkout: |
             .ci/validate-resolution
+            .ci/android-consumer
+            scripts/AarMetadataCheck.java
+            build.gradle.kts
             gradle/libs.versions.toml
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -228,6 +231,28 @@ jobs:
       - name: Validate with Gradle resolution
         run: |
           gradle -p .ci/validate-resolution resolveAll \
+            -PbufferVersion=${{ inputs.version }} \
+            -PmavenRepoPath=/tmp/maven-local \
+            --no-daemon
+
+      # Every published AAR carries the one compileSdk an app needs (minCompileSdkOfApps in the root build.gradle.kts): a module that
+      # forgot the shared setting would raise the floor for every app that uses it.
+      - name: Every AAR asks apps for the same compileSdk
+        run: |
+          floor=$(sed -n 's/^val minCompileSdkOfApps = \([0-9][0-9]*\).*/\1/p' build.gradle.kts)
+          java scripts/AarMetadataCheck.java --repo /tmp/maven-local --expect "$floor"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
+        with:
+          # As in build-linux.yaml: the default list also asks for the legacy `tools` package. The platform of the compileSdk is
+          # fetched by AGP (the action accepts the licenses).
+          packages: platform-tools
+
+      # An app that compiles with exactly that compileSdk, minSdk 28, uses the modules, shrinks with R8 and lints.
+      - name: Assemble and lint the consumer app at that compileSdk
+        run: |
+          gradle -p .ci/android-consumer assembleDebug assembleRelease lintRelease \
             -PbufferVersion=${{ inputs.version }} \
             -PmavenRepoPath=/tmp/maven-local \
             --no-daemon
