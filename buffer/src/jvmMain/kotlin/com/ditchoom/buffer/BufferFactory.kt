@@ -61,14 +61,12 @@ private val deterministicFactoryInstance: BufferFactory =
             size: ByteCount,
             byteOrder: ByteOrder,
         ): PlatformBuffer {
-            // JVM 9+: use invokeCleaner on a direct ByteBuffer
-            if (invokeCleanerFn != null) {
-                return JvmDeterministicDirectJvmBuffer(
-                    ByteBuffer.allocateDirect(size.toIntOrThrow()).order(byteOrder.toJava()),
-                )
-            }
-            // JVM 8: fall back to Unsafe.allocateMemory + DirectByteBuffer
-            return JvmDeterministicUnsafeJvmBuffer.allocate(size.toIntOrThrow(), byteOrder)
+            // Unsafe.invokeCleaner frees the direct buffer at once. Without sun.misc.Unsafe (jdk.unsupported not in the runtime
+            // image) there is no deterministic free on this tier: JDK 21+ gets it from FFM, through the multi-release jar.
+            checkNotNull(invokeCleanerFn) { "Deterministic buffers need sun.misc.Unsafe.invokeCleaner, which this JVM does not offer" }
+            return JvmDeterministicDirectJvmBuffer(
+                ByteBuffer.allocateDirect(size.toIntOrThrow()).order(byteOrder.toJava()),
+            )
         }
 
         override fun wrap(
@@ -84,36 +82,11 @@ actual fun PlatformBuffer.Companion.wrapNativeAddress(
     size: Int,
     byteOrder: ByteOrder,
 ): PlatformBuffer {
-    // Try FFM first (JVM 21+ at runtime, even if compiled against jvmMain)
-    tryWrapViaFfm(address, size, byteOrder)?.let { return it }
-
-    // Fall back to Unsafe DirectByteBuffer reflection. wrapAsDirectByteBuffer throws an
-    // UnsupportedOperationException with the underlying cause chained when reflection isn't
-    // available — no need to manufacture our own generic message here.
+    // This tier is JDK 17 to 20 (21+ reads the multi-release tier, which wraps through MemorySegment). wrapAsDirectByteBuffer
+    // throws an UnsupportedOperationException with the underlying cause chained when the JVM keeps java.nio closed.
     val byteBuffer = UnsafeMemory.wrapAsDirectByteBuffer(address, size)
     byteBuffer.order(byteOrder.toJava())
     return DirectJvmBuffer(byteBuffer)
 }
-
-/** Attempt to wrap via FFM (available on JVM 21+ at runtime). Returns null if FFM is not available. */
-private fun tryWrapViaFfm(
-    address: Long,
-    size: Int,
-    byteOrder: ByteOrder,
-): PlatformBuffer? =
-    try {
-        val memorySegmentClass = Class.forName("java.lang.foreign.MemorySegment")
-        val ofAddress = memorySegmentClass.getMethod("ofAddress", Long::class.javaPrimitiveType)
-        val reinterpret = memorySegmentClass.getMethod("reinterpret", Long::class.javaPrimitiveType)
-        val asByteBuffer = memorySegmentClass.getMethod("asByteBuffer")
-
-        val zeroSegment = ofAddress.invoke(null, address)
-        val segment = reinterpret.invoke(zeroSegment, size.toLong())
-        val byteBuffer = asByteBuffer.invoke(segment) as ByteBuffer
-        byteBuffer.order(byteOrder.toJava())
-        DirectJvmBuffer(byteBuffer)
-    } catch (_: Exception) {
-        null
-    }
 
 internal actual val emptyBufferFactory: BufferFactory get() = managedBufferFactory

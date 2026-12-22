@@ -5,21 +5,7 @@ package com.ditchoom.buffer
 import sun.misc.Unsafe
 
 actual object UnsafeMemory {
-    // Reflective probe for theUnsafe; failure is an intentional degrade-to-unsupported path,
-    // so the caught exception carries no actionable information and is deliberately not propagated.
-    @Suppress("SwallowedException")
-    private val unsafe: Unsafe? =
-        try {
-            val field = Unsafe::class.java.getDeclaredField("theUnsafe")
-            field.isAccessible = true
-            field.get(null) as Unsafe
-        } catch (e: ReflectiveOperationException) {
-            // theUnsafe is absent/inaccessible on this runtime; UnsafeMemory degrades to unsupported.
-            null
-        } catch (e: SecurityException) {
-            // A SecurityManager forbids the reflective lookup; degrade to unsupported.
-            null
-        }
+    private val unsafe: Unsafe? = TheUnsafe.instance
 
     actual val isSupported: Boolean = unsafe != null
 
@@ -106,27 +92,9 @@ actual object UnsafeMemory {
         unsafe!!.arrayBaseOffset(ByteArray::class.java).toLong()
     }
 
-    // The 5-arg `Unsafe.copyMemory(Object, long, Object, long, long)` is JDK
-    // 6+ on the desktop JVM but is missing from Android's `sun.misc.Unsafe`
-    // (ART only ships the 3-arg pointer-to-pointer variant). Reflectively
-    // probe once at class init so array <-> native copies short-circuit on
-    // Android with a clear error instead of `NoSuchMethodError`.
-    private val arrayCopyAvailable: Boolean by lazy {
-        if (unsafe == null) return@lazy false
-        try {
-            Unsafe::class.java.getMethod(
-                "copyMemory",
-                Any::class.java,
-                Long::class.javaPrimitiveType,
-                Any::class.java,
-                Long::class.javaPrimitiveType,
-                Long::class.javaPrimitiveType,
-            )
-            true
-        } catch (_: NoSuchMethodException) {
-            false
-        }
-    }
+    // The 5-arg `Unsafe.copyMemory(Object, long, Object, long, long)` is on every desktop JVM but missing from Android's
+    // `sun.misc.Unsafe` (ART only ships the 3-arg pointer-to-pointer variant): each platform says which it has.
+    private val arrayCopyAvailable: Boolean get() = unsafe != null && unsafeArrayCopyAvailable
 
     private fun checkArrayCopySupported() {
         if (!arrayCopyAvailable) {
