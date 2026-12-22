@@ -67,4 +67,12 @@ class FromOutsideTest {
         assertEquals(SensorId(8), shared.sample.sensor)
         assertEquals(7u.toUByte(), shared.tail)
     }
+
+    @Test
+    fun aBodyWithItsOwnCodecKeepsItAndTheEnvelopeTakesTheOutsideValue() {
+        val wire = bytesOf { AlertCodec.encode(it, Alert(SensorId(1), TextBody("hot")), EncodeContext.Empty) }
+        assertContentEquals("hot".encodeToByteArray(), wire)
+        val buf = bufferOf('h'.code, 'o'.code, 't'.code)
+        assertEquals(Alert(SensorId(9), TextBody("hot")), AlertCodec.decode(buf, DecodeContext.Empty, id = SensorId(9)))
+    }
 }
