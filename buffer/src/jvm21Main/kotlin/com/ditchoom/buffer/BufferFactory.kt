@@ -111,7 +111,13 @@ fun PlatformBuffer.Companion.wrapNativeAddress(
 }
 
 /**
- * Creates a GC-managed FFM buffer using [Arena.ofAuto].
+ * Creates a GC-managed native buffer.
+ *
+ * The memory belongs to a direct ByteBuffer that nobody else sees. The segment refers to it, and so do the segment's ByteBuffer
+ * and every slice, duplicate and read-only view of either, so the memory lives as long as any one of them is reachable.
+ *
+ * The buffer gets the segment's ByteBuffer rather than the direct one itself: a loop of `putLong` on the latter took twice the
+ * time on JDK 21 and 25.
  *
  * The returned [FfmAutoBuffer] does not implement [CloseableBuffer] — memory is reclaimed
  * by the garbage collector. This is used by [defaultBufferFactory] and [sharedBufferFactory].
@@ -120,15 +126,8 @@ internal fun allocateAutoFfmBuffer(
     size: Int,
     byteOrder: ByteOrder,
 ): FfmAutoBuffer {
-    val arena = Arena.ofAuto()
-    val segment = arena.allocate(size.toLong())
-    val byteOrderNative = byteOrder.toJavaByteOrder()
-    val globalView =
-        MemorySegment
-            .ofAddress(segment.address())
-            .reinterpret(size.toLong())
-    val byteBuffer = globalView.asByteBuffer().order(byteOrderNative)
-    return FfmAutoBuffer(segment, byteBuffer)
+    val segment = MemorySegment.ofBuffer(ByteBuffer.allocateDirect(size))
+    return FfmAutoBuffer(segment, segment.asByteBuffer().order(byteOrder.toJavaByteOrder()))
 }
 
 /**

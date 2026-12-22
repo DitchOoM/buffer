@@ -8,15 +8,16 @@ import java.nio.ByteBuffer
 /**
  * GC-managed FFM-backed PlatformBuffer for Java 21+.
  *
- * Uses [java.lang.foreign.Arena.ofAuto] — the native memory is collected by the garbage
- * collector when no references remain. Unlike [FfmBuffer], this class does **not** implement
- * [CloseableBuffer] because closing an auto arena throws [UnsupportedOperationException].
+ * The native memory is collected by the garbage collector when no references remain: neither to this
+ * buffer nor to its [byteBuffer], its [segment], or a view of one of them. Unlike [FfmBuffer], this
+ * class does **not** implement [CloseableBuffer], because nothing closes this memory explicitly.
  *
  * This is the buffer returned by [BufferFactory.Default] on JVM 21+, providing the same
  * native-memory performance as [FfmBuffer] without requiring explicit lifecycle management.
  *
- * @param segment The MemorySegment backing this buffer (auto Arena scope).
- * @param byteBuffer A global-scope ByteBuffer view for JDK API compatibility.
+ * @param segment The MemorySegment of [byteBuffer]'s memory.
+ * @param byteBuffer The ByteBuffer of that memory. Whoever takes it out of this buffer may keep nothing else, so it has to keep
+ *   the memory alive by itself: [segment]'s own ByteBuffer does, one made from a bare address does not.
  */
 class FfmAutoBuffer(
     val segment: MemorySegment,
@@ -41,7 +42,7 @@ class FfmAutoBuffer(
             null
         }
 
-    /** No-op — memory is GC-managed via [java.lang.foreign.Arena.ofAuto]. */
+    /** No-op — memory is GC-managed. */
     override fun freeNativeMemory() {
         // no-op: GC-managed memory has no explicit free.
     }
@@ -58,9 +59,7 @@ class FfmAutoBuffer(
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         val slicedSegment = segment.asSlice(position().toLong(), remaining().toLong())
-        val globalView = MemorySegment.ofAddress(slicedSegment.address()).reinterpret(slicedSegment.byteSize())
-        val sliceByteBuffer = globalView.asByteBuffer().order(byteOrder.toJava())
-        return FfmSliceBuffer(slicedSegment, sliceByteBuffer)
+        return FfmSliceBuffer(slicedSegment, byteBuffer.slice().order(byteOrder.toJava()))
     }
 
     override fun slice(
@@ -70,7 +69,6 @@ class FfmAutoBuffer(
     ): PlatformBuffer {
         checkSliceRange(offset, length)
         val slicedSegment = segment.asSlice(offset.toLong(), length.toLong())
-        val globalView = MemorySegment.ofAddress(slicedSegment.address()).reinterpret(slicedSegment.byteSize())
-        return FfmSliceBuffer(slicedSegment, globalView.asByteBuffer().order(byteOrder.toJava()))
+        return FfmSliceBuffer(slicedSegment, byteBuffer.slice(offset, length).order(byteOrder.toJava()))
     }
 }
