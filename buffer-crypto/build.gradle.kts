@@ -630,3 +630,16 @@ if (HostManager.hostIsMac) {
         }
     tasks.named("check").configure { dependsOn(verifyNoPrivateAppleSymbols) }
 }
+
+// Two classes in jsAndWasmJsTest depend on where the engine runs: NodeCryptoBlockingTest needs node:crypto, and
+// BrowserWitnessesTest proves what a real browser resolves. Each runs only where its premise holds, chosen here by
+// task name, so a class that did not run is not reported as one that passed (and neither guards itself with an early
+// return).
+tasks.withType<org.jetbrains.kotlin.gradle.targets.js.testing.KotlinJsTest>().configureEach {
+    if (name.contains("Browser")) {
+        filter.excludeTestsMatching("*NodeCryptoBlockingTest*")
+    } else {
+        filter.excludeTestsMatching("*BrowserWitnessesTest*")
+    }
+    filter.isFailOnNoMatchingTests = false
+}
