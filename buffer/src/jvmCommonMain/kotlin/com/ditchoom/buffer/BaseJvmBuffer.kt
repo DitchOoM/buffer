@@ -28,9 +28,13 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Who frees the memory behind [byteBuffer]. Every data operation checks it, so a buffer whose
      * memory was freed under it throws [IllegalStateException] instead of touching freed memory.
-     * Final classes only: the check is a type test and a field read, never a virtual call.
+     * Final classes only: the check is a reference compare and a field read, never a virtual call.
      */
     protected sealed class Lifetime {
+        /** False while the memory is there for certain. One field for every freeable kind, so that [checkAlive] needs no type test. */
+        @JvmField
+        internal var asks = false
+
         /** GC-managed, or not ours to free: nothing to check. */
         object Unmanaged : Lifetime()
 
@@ -43,16 +47,14 @@ abstract class BaseJvmBuffer protected constructor(
          * volatile read on every data operation measured about 7x slower reads on a slice.
          */
         class FreeFlag : Lifetime() {
-            private var freed = false
-
-            val isAlive: Boolean get() = !freed
+            val isAlive: Boolean get() = !asks
 
             fun free() {
-                freed = true
+                asks = true
             }
 
             fun checkAlive() {
-                if (freed) throw IllegalStateException("Buffer used after its native memory was freed")
+                if (asks) throw IllegalStateException("Buffer used after its native memory was freed")
             }
         }
 
@@ -60,20 +62,34 @@ abstract class BaseJvmBuffer protected constructor(
         class ParentState(
             private val isParentFreed: () -> Boolean,
         ) : Lifetime() {
+            init {
+                asks = true
+            }
+
             fun checkAlive() {
                 if (isParentFreed()) throw IllegalStateException("Slice used after parent buffer freed")
             }
         }
     }
 
-    /** Throws [IllegalStateException] if this buffer's memory has been freed. */
+    /**
+     * Throws [IllegalStateException] if this buffer's memory has been freed.
+     *
+     * Every scan is shared by all kinds of buffers, so the JIT compiles this for whatever a program mixes. Hence:
+     * - No call on a path that is taken: C2 left the one that was here out of line as soon as a program read deterministic
+     *   buffers now and then, and with a call in a loop nothing is hoisted out of it, for the unmanaged buffers too.
+     *   [refuse] only runs when a buffer was freed, or for [Lifetime.ParentState].
+     * - Nothing is read from [Lifetime.Unmanaged]: it is one object for the whole process, and its cache line is shared with
+     *   whatever the collector puts beside it. Reading a flag there made heap scans on eight threads 2.5 times as slow in every
+     *   third JVM.
+     */
     protected fun checkAlive() {
-        if (lifetime !== Lifetime.Unmanaged) checkFreeable()
+        val l = lifetime
+        if (l !== Lifetime.Unmanaged && l.asks) refuse(l)
     }
 
-    // Kept out of checkAlive so the unmanaged path every default buffer takes is one reference compare.
-    private fun checkFreeable() {
-        when (val l = lifetime) {
+    private fun refuse(l: Lifetime) {
+        when (l) {
             is Lifetime.FreeFlag -> l.checkAlive()
             is Lifetime.ParentState -> l.checkAlive()
             Lifetime.Unmanaged -> Unit

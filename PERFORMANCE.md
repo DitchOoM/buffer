@@ -1007,3 +1007,45 @@ macOS native (release):
 
 The whole-message rows and the exact-capacity 32 to 4096-byte rows (512, 1200, 1400, 4096) are within the spread of old on both platforms (the head version doubled the 512 to 1400-byte rows). What is slower, and why: a piece that wastes memory is copied, so 1 and 16-byte pieces cost 1.6x (about 12 ns a piece plus about 100 ns a block), and pooled pieces of 512 to 1400 bytes, each pinning a 64 KiB run, cost 1.2x to 1.4x (one copy of at most 1400 bytes), which is what keeps a held stream of them at about 2x its bytes instead of 64 KiB a piece. The pooled 1-byte row is far faster than old because old holds a 64 KiB run per byte and exhausts the pool (4096 runs a message).
 Rejected: copying every small append (the head version: doubled every 512 to 1400-byte row for no memory gain); a separate size floor (holding is faster than copying at every size, so the object's cost belongs in the pinned total); keeping a consumed block as a spare (a slice handed out of it may still read it); a plain buffer for a tail block on a pool whose acquire is oversized (a slice of it dies with the block on wasm).
+
+## Scans on the JVM: the use-after-free check no longer slows every kind of buffer
+
+**Found with** the 1BRC solver (`buffer-1brc`): on JDK 21 and 25 it read a mapped file in 0.5 to 0.6 s and the same bytes in buffers of `BufferFactory.Default` in up to 1.5 times that, one thread up to 1.8 times. The copy into those buffers is not it: 100 million rows (1.3 GB) take 22 to 31 ms on 8 threads into reused 1 MiB buffers, 55 to 61 ms into fresh memory, page faults included. The memory is not it either: the same bytes in deterministic buffers were as fast as the mapping.
+
+**Cause.** Every data operation of every JVM buffer asks `BaseJvmBuffer.checkAlive()`. For a deterministic buffer it called `checkFreeable()`, 63 bytes of bytecode. C2 inlines a method above 35 bytes only where it is hot. In a program that reads mostly ordinary buffers and now and then a deterministic one (the solver keeps its station names in one) it was not, so C2 left a call in the shared scans ("too big" in its log), and with a call in a loop nothing is hoisted out of it: limit, session and check are loaded for every byte, for the ordinary buffers too. Two proofs: forcing that one method inline (`-XX:CompileCommand=inline`) takes the solver from 881 to 522 ms with no other change, and so does a process without any deterministic buffer (516 ms).
+
+**Now** the check is a reference compare and one field read, and the only call sits behind the flag that a freed buffer sets. What it checks and throws is unchanged. `AliveCheckShapeTest` holds the shape in the class file, without a clock.
+
+Solver, `Default` buffers already filled, ms, median [least..most] of 5 JVMs, interleaved (x86-64 Linux desktop, shared with other work):
+
+| | JDK 17 | JDK 21 | JDK 25 |
+|---|---|---|---|
+| `Default`, 1 thread, 15 M rows, before | 552 [541..566] | 877 [871..894] | 885 [878..928] |
+| after | 521 [504..528] | 542 [533..555] | 531 [520..543] |
+| mapping, before | 536 [522..546] | 610 [488..768] | 598 [473..758] |
+| after | 523 [496..529] | 507 [491..531] | 517 [468..522] |
+| deterministic, before | 556 [547..570] | 518 [508..562] | 526 [524..590] |
+| after | 541 [535..548] | 533 [512..554] | 543 [506..564] |
+| heap, before | 594 [583..602] | 687 [676..710] | 722 [711..740] |
+| after | 602 [584..603] | 619 [588..634] | 609 [596..629] |
+| `Default`, 8 threads, 100 M rows, before | 497 [475..509] | 582 [463..887] | 638 [448..904] |
+| after | 525 [511..530] | 460 [441..637] | 467 [455..502] |
+
+`ScanInCompanyBenchmark`, 4 KiB, ns, median of 5 forks, interleaved, same machine; `alone` still has one deterministic buffer in the process, filled once:
+
+| `Default` buffers, `alone` | JDK 17 before / after | JDK 21 | JDK 25 |
+|---|---|---|---|
+| `get(index)`, each byte | 862 / 874 | 4201 / 255 | 4143 / 257 |
+| `getLong(index)`, each 8 bytes | 268 / 278 | 657 / 187 | 622 / 183 |
+| `indexOf`, nothing found | 449 / 425 | 4537 / 372 | 4544 / 377 |
+| `indexOf`, 16-byte lines | 1720 / 1480 | 4881 / 1042 | 4892 / 1014 |
+| line, hash, compare with a deterministic key | 3543 / 3005 | 11185 / 2740 | 9598 / 2737 |
+| `write(buffer)` | 58 / 57 | 45 / 31 | 28 / 46 |
+
+The copy has two speeds, about 25 and about 45 ns, and both occur before and after. Heap buffers gain on `get` (3190 to 256 ns on JDK 21, 3144 to 249 on 25); deterministic and pooled ones stay within their spread. No operation allocates more than before (`getLong` in a `mixed` loop shows 48 B a call before and after).
+
+**Slower, and left:** `indexOf` over 4 KiB without a match, on JDK 17 only, in a process that mixes buffer kinds: 11 to 19 % in three runs, direct and deterministic (660 to 733 ns). `hashRange` over 4 KiB of `Default` or heap memory in a process that reads one kind, JDK 21 and 25: C2 has two shapes for this loop, about 600 and about 1100 ns, and now takes the slow one nearly always instead of now and then (deterministic buffers always had it). The solver's short hashes do not show it.
+
+**Rejected:** the old check cut to 35 bytes (helps the solver as much, but C2 still leaves the call where it is rare: the `alone` rows above stayed at 3.6 to 9.5 us on JDK 21 and 25, and `indexOf` on JDK 17 became 6 times slower); one flag read for every buffer with no compare (as fast on one thread, but the flag of the object that all ordinary buffers share lies beside whatever the collector puts there: heap scans on 8 threads took 1.0 to 1.7 s instead of 0.6 in 13 of 35 JVMs, in 0 of 10 with objects 128 bytes apart, and in 0 of 15 with the compare); taking the `ByteBuffer` once before the loops of `indexOf` and `fill` (no difference left to gain).
+
+**Not measured:** Android, ARM servers. The same benchmarks on an Apple M-series Mac, which was busy, agree on the large differences (`Default` on JDK 21 and 25: `get` 5 times, `indexOf` 10 times, line lookup 6 times faster) and are too noisy for the small ones.
