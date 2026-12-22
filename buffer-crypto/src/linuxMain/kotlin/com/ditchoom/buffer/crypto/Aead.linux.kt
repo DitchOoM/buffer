@@ -296,8 +296,7 @@ internal actual suspend fun aesGcmOpenWithNonceAsync(
     aad: ReadBuffer?,
     ciphertextAndTag: ReadBuffer,
     factory: BufferFactory,
-): PlatformBuffer {
-    return allocateOrGiveBack(factory, maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes) { out ->
+): PlatformBuffer =
+    allocateOrGiveBack(factory, maxOf(0, ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes) { out ->
         aesGcmOpen(key, nonce, aad, ciphertextAndTag, out)
     }
-}
