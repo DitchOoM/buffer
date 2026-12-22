@@ -96,7 +96,11 @@ class GeneratedCodecNameTest {
             }
         val result = compilation.compile()
         assertEquals(KotlinCompilation.ExitCode.OK, result.exitCode, result.messages)
-        val generated = compilation.kspSourcesDir.walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        val generated =
+            compilation.kspSourcesDir
+                .walkTopDown()
+                .filter { it.extension == "kt" }
+                .joinToString("\n") { it.readText() }
 
         val expected =
             mapOf(
