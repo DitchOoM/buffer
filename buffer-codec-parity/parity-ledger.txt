@@ -138,6 +138,10 @@ com.ditchoom.buffer.codec.test.protocols.multibytedisc.UnsignedMagicFrame.First:
 com.ditchoom.buffer.codec.test.protocols.multibytedisc.UnsignedMagicFrame.Second: field magic: value class over ULong (8 bytes, Little)
 com.ditchoom.buffer.codec.test.protocols.multibytedisc.UnsignedMagicFrame: a sealed dispatcher
 com.ditchoom.buffer.codec.test.protocols.mysql.MySqlPacketHeader: field raw: little-endian UInt
+com.ditchoom.buffer.codec.test.protocols.packed.Envelope: field reading: UseCodecScalar
+com.ditchoom.buffer.codec.test.protocols.packed.EnvelopeTwin: field reading: ProtocolMessageScalar
+com.ditchoom.buffer.codec.test.protocols.packed.LittleReadingTwin: field celsius: little-endian Float
+com.ditchoom.buffer.codec.test.protocols.packed.MixedOrderTwin: field seconds: little-endian Short
 com.ditchoom.buffer.codec.test.protocols.partialnonterminal.CommandFrame: a generic payload type parameter
 com.ditchoom.buffer.codec.test.protocols.payload.MqttPublishV3: a generic payload type parameter
 com.ditchoom.buffer.codec.test.protocols.payload.MqttPublishV3Concrete: field payload: DeferredPayload
