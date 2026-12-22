@@ -759,6 +759,22 @@ afterEvaluate {
         val java21Output = compilations["java21"].output.classesDirs
         val java11Output = compilations["java11"].output.classesDirs
         classpath = java21Output + java11Output + jvmTestTask.classpath
+        // -PjvmTestLauncher=25 runs the lane on that JDK. From JDK 23 the lane also DENIES sun.misc.Unsafe's memory-access methods
+        // (JEP 471/498): the multi-release tier must not call one, so a call fails the test that made it.
+        providers.gradleProperty("jvmTestLauncher").orNull?.let { version ->
+            javaLauncher.set(
+                project.extensions.getByType<JavaToolchainService>().launcherFor {
+                    languageVersion.set(JavaLanguageVersion.of(version.toInt()))
+                },
+            )
+        }
+        if (javaLauncher
+                .get()
+                .metadata.languageVersion
+                .asInt() >= 23
+        ) {
+            jvmArgs("--sun-misc-unsafe-memory-access=deny")
+        }
     }
 }
 

@@ -19,6 +19,9 @@ import kotlin.test.assertTrue
  * - For bulk operations, SIMD can provide significant speedups
  */
 class SimdByteSwapTest {
+    @kotlin.test.BeforeTest
+    fun skipWhereUnsafeMemoryAccessIsDenied() = assumeUnsafeMemoryAccessAllowed()
+
     companion object {
         private val unsafe: Unsafe =
             run {

@@ -16,6 +16,9 @@ import kotlin.test.assertTrue
  * - Deterministic cleanup (manual Unsafe.freeMemory)
  */
 class FastDirectByteBufferTest {
+    @kotlin.test.BeforeTest
+    fun skipWhereUnsafeMemoryAccessIsDenied() = assumeUnsafeMemoryAccessAllowed()
+
     companion object {
         private val unsafe: Unsafe =
             run {
