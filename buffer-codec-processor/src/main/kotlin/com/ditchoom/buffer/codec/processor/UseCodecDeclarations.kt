@@ -73,7 +73,12 @@ private fun KSClassDeclaration.codecTargets(bindings: Map<String, KSType>): List
             if (decl.qualifiedName?.asString() in CODEC_FAMILY) {
                 listOfNotNull(args.firstOrNull()?.takeUnless { it.isError })
             } else {
-                val inner = decl.typeParameters.map { it.name.asString() }.zip(args).mapNotNull { (n, t) -> t?.let { n to it } }.toMap()
+                val inner =
+                    decl.typeParameters
+                        .map { it.name.asString() }
+                        .zip(args)
+                        .mapNotNull { (n, t) -> t?.let { n to it } }
+                        .toMap()
                 decl.codecTargets(inner)
             }
         }.toList()

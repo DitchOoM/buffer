@@ -69,6 +69,14 @@ internal class FromOutsideValidator(
         val params = owner.primaryConstructor?.parameters ?: return
         val own = params.filter { it.isFromOutside() }
         if (own.isNotEmpty()) {
+            if (owner.useCodecAnnotations().isNotEmpty()) {
+                logger.error(
+                    "$name has @FromOutside parameters and its own @UseCodec: that decoder reads the whole " +
+                        "message from the bytes and cannot be given the outside values. Remove @UseCodec, " +
+                        "or move the outside values out of this message.",
+                    owner,
+                )
+            }
             val why = unsupportedOwner(owner)
             if (why != null) {
                 logger.error("$name has @FromOutside parameters, but $why", owner)
@@ -96,7 +104,11 @@ internal class FromOutsideValidator(
         p: KSValueParameter,
     ) {
         val pn = p.name?.asString() ?: return
-        val others = p.annotations.filter { !it.isFromOutsideAnnotation() }.map { it.shortName.asString() }.toList()
+        val others =
+            p.annotations
+                .filter { !it.isFromOutsideAnnotation() }
+                .map { it.shortName.asString() }
+                .toList()
         if (others.isNotEmpty()) {
             logger.error(
                 "@FromOutside $owner.$pn cannot also carry @${others.first()}: the codec neither writes nor reads it, " +
@@ -136,10 +148,24 @@ internal class FromOutsideValidator(
         if (type.isError) return
         // A list element, or a nullable or annotated field, is not a plain field.
         val element =
-            (type.arguments.firstOrNull()?.type?.resolve()?.declaration as? KSClassDeclaration)?.takeIf { type.arguments.isNotEmpty() }
+            (
+                type.arguments
+                    .firstOrNull()
+                    ?.type
+                    ?.resolve()
+                    ?.declaration as? KSClassDeclaration
+            )?.takeIf { type.arguments.isNotEmpty() }
         val heldDecl = (type.declaration as? KSClassDeclaration)?.takeIf { it.isProtocolMessage() } ?: element
         val held = heldDecl?.takeIf { it.isProtocolMessage() }?.let { outsideParamsOf(it) }.orEmpty()
         if (held.isEmpty()) return
+        if (heldDecl != null && heldDecl.useCodecAnnotations().isNotEmpty()) {
+            logger.error(
+                "$owner.$qn holds ${heldDecl.simpleName.asString()}, which asks for outside values " +
+                    "(${held.joinToString { it.name }}) but has its own @UseCodec: that decoder cannot be given them.",
+                q,
+            )
+            return
+        }
         val plain = q.plainMessageDecl() != null && q.annotations.none() && heldDecl === type.declaration
         if (!plain) {
             logger.error(

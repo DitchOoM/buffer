@@ -977,6 +977,15 @@ annotation class UseTextPolicy(
  *   annotations included ([wireOrder] for the class, [WireOrder] on a property). The first part is
  *   in the highest used bits.
  *
+ * ## The order is the wire format
+ * Moving, adding or removing a property changes the bytes, and nothing fails to compile. Pin the layout
+ * with a test that holds the expected bytes of one value:
+ * ```kotlin
+ * assertContentEquals(byteArrayOf(0x3F, 0x80.toByte()), encodeToBytes(Flags.of(a = true, b = 5)))
+ * ```
+ * The generated source is also a guard: commit it as a golden file (this repo does, under
+ * `codec-snapshots`), so a reordered property shows up as a diff in review.
+ *
  * ## Equality
  * Two values are equal when their `bits` are. Parts always unpack from the used bits, so a value
  * made by the factory or the codec has zero spare bits. The internal constructor can be handed any
@@ -1015,6 +1024,8 @@ annotation class Packed(
  *   or `context`.
  * - A message that is a direct field of another message adds its outside values to the outer decode
  *   (same name and type merge into one parameter; the same name with another type is an error).
+ * - A message whose codec you bring with `@UseCodec` (on the class, or on a field holding it) cannot
+ *   have outside values: your decoder reads the whole message from the bytes. Build error.
  * - Not supported where the codec could not pass the value on: a list element, a length-prefixed or
  *   conditional message, a sealed variant, a type with a payload type parameter. Each is a build error
  *   at that line.

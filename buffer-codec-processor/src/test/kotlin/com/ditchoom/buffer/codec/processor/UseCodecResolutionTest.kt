@@ -167,8 +167,14 @@ class UseCodecResolutionTest {
                             for (fn in iface.getDeclaredFunctions()) {
                                 for (p in fn.parameters) {
                                     val r = resolveUseCodec(p.type.resolve(), p, iface)
-                                    val codec = r?.annotation?.codecClass()?.simpleName?.asString()
-                                    reported += "${fn.simpleName.asString()}.${p.name?.asString()}=${if (r == null) "none" else "$codec@${r.source}"}"
+                                    val codec =
+                                        r
+                                            ?.annotation
+                                            ?.codecClass()
+                                            ?.simpleName
+                                            ?.asString()
+                                    reported +=
+                                        "${fn.simpleName.asString()}.${p.name?.asString()}=${if (r == null) "none" else "$codec@${r.source}"}"
                                 }
                             }
                         }

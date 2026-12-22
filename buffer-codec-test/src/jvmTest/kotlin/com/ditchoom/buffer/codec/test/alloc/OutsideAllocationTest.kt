@@ -23,7 +23,9 @@ class OutsideAllocationTest {
     private var sink = 0L
 
     private inline fun measure(block: (Int) -> Long): Long {
-        val mx = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val mx =
+            java.lang.management.ManagementFactory
+                .getThreadMXBean() as com.sun.management.ThreadMXBean
         val id = Thread.currentThread().id
         repeat(WARMUP) { sink += block(it) }
         val before = mx.getThreadAllocatedBytes(id)

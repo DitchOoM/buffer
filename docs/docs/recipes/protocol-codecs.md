@@ -827,6 +827,9 @@ sensor)` with the class's visibility, and `object ReadingCodec : Codec<Reading>`
   constructor. The parts may need fewer bytes than it holds (the spare high bits are zero, and the wire
   carries only the parts' bytes), never more: the error names both numbers.
 - The first part sits in the highest used bits.
+- **The order of the properties is the wire format.** Moving, adding or removing one changes the bytes and
+  nothing fails to compile. Guard it with a test holding the expected bytes of one value, and commit the
+  generated source as a golden file (this repo's `codec-snapshots`) so a reorder shows as a diff in review.
 - **Equality** is equality of `bits`. Anything built by the factory or decoded has zero spare bits, so
   equal parts mean equal values. Only the internal constructor can be handed spare bits.
 - Before the first build the getters call functions that do not exist yet; the processor still runs.
@@ -852,6 +855,8 @@ primitive, so the value costs no allocation.
 - No default, no `null`, no other annotation on the parameter, and not named `buffer` or `context`.
 - A message held as a **plain, non-null field** of another message adds its outside values to the outer
   `decode`; the same name and type is one parameter, the same name with another type is an error.
+- A message whose codec you bring with `@UseCodec` (on the class, or on a field holding it) cannot take
+  outside values: your decoder reads the whole message from the bytes. This is a build error.
 - Not supported where the value could not be passed on, each a build error at that line: a list element, a
   length-prefixed or conditional message, a sealed variant, a message with a payload type parameter, a value
   class.

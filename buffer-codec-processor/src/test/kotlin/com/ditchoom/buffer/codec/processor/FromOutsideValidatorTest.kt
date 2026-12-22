@@ -98,8 +98,8 @@ class FromOutsideValidatorTest {
                 data class Outer(val items: List<Inner>)
                 """,
             ),
-            "test.Outer.items holds Inner, which asks for outside values (sensor), so it can only be a plain, non-null field of a message: " +
-                "not a list element, not length-prefixed, not conditional, not a sealed parent.",
+            "test.Outer.items holds Inner, which asks for outside values (sensor), " +
+                "so it can only be a plain, non-null field of a message: not a list element, not length-prefixed, not conditional, not a sealed parent.",
             first + 4,
         )
         assertError(
@@ -124,6 +124,23 @@ class FromOutsideValidatorTest {
     }
 
     @Test
+    fun aUserCodecCannotTakeOutsideValues() {
+        assertError(
+            compile(
+                """
+                @ProtocolMessage
+                @com.ditchoom.buffer.codec.annotations.UseCodec(Nope::class)
+                data class M(@FromOutside val sensor: Sensor, val x: Int)
+
+                object Nope
+                """,
+            ),
+            "has @FromOutside parameters and its own @UseCodec: that decoder reads the whole message from the bytes",
+            first + 2,
+        )
+    }
+
+    @Test
     fun theSameNameWithAnotherTypeIsAnError() {
         assertError(
             compile(
@@ -135,7 +152,8 @@ class FromOutsideValidatorTest {
                 data class Outer(@FromOutside val sensor: Int, val inner: Inner)
                 """,
             ),
-            "needs outside value `sensor: test.Sensor` but Outer already has `sensor: kotlin.Int`. One name is one value: give them the same type or rename one.",
+            "needs outside value `sensor: test.Sensor` but Outer already has `sensor: kotlin.Int`. " +
+                "One name is one value: give them the same type or rename one.",
             first + 4,
         )
     }
