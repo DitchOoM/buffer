@@ -22,7 +22,7 @@ private val CODEC_FAMILY =
     )
 
 /** Every `@UseCodec` written on this declaration, in source order. */
-internal fun KSAnnotated.useCodecAnnotations(): List<KSAnnotation> =
+fun KSAnnotated.useCodecAnnotations(): List<KSAnnotation> =
     annotations
         .filter { ann ->
             ann.shortName.asString() == "UseCodec" &&
@@ -37,14 +37,14 @@ internal fun KSAnnotated.useCodecAnnotations(): List<KSAnnotation> =
  * callers look at the parameter first. Only a class counts: an interface's `@UseCodec` is a
  * default for the layer that generates from it, not for a field.
  */
-internal fun KSType.typeLevelUseCodec(): KSAnnotation? =
+fun KSType.typeLevelUseCodec(): KSAnnotation? =
     (declaration as? KSClassDeclaration)
         ?.takeIf { it.classKind != ClassKind.INTERFACE }
         ?.useCodecAnnotations()
         ?.singleOrNull()
 
 /** The `object` a `@UseCodec` names, or null when it names something else. */
-internal fun KSAnnotation.codecClass(): KSClassDeclaration? =
+fun KSAnnotation.codecClass(): KSClassDeclaration? =
     (
         arguments
             .firstOrNull { it.name?.asString() == "codec" }
@@ -56,7 +56,7 @@ internal fun KSAnnotation.codecClass(): KSClassDeclaration? =
  * through a generic base class (`object C : Base<A>()` where `Base<T> : Codec<T>`): type arguments are
  * followed down the supertypes, which `getAllSuperTypes` does not do.
  */
-internal fun KSClassDeclaration.codecTargets(): List<KSType> = codecTargets(emptyMap())
+fun KSClassDeclaration.codecTargets(): List<KSType> = codecTargets(emptyMap())
 
 private fun KSClassDeclaration.codecTargets(bindings: Map<String, KSType>): List<KSType> =
     superTypes
@@ -191,10 +191,13 @@ internal class UseCodecDeclarationValidator(
         "The generated code calls `$codecName.decode(...)` directly; write `object ${codecName.substringAfterLast('.')} : Codec<...>`."
 }
 
-/** Where a resolved `@UseCodec` was written. The closest wins: [Parameter], then [Interface], then [Type]. */
-internal enum class UseCodecSource { Parameter, Interface, Type }
+/**
+ * Where a resolved `@UseCodec` was written. The closest wins: [Parameter], then [Interface], then [Type]. Public so the
+ * API layers' processors (the generated clients) find a codec the same way buffer-codec does.
+ */
+enum class UseCodecSource { Parameter, Interface, Type }
 
-internal class ResolvedUseCodec(
+class ResolvedUseCodec(
     val annotation: KSAnnotation,
     val source: UseCodecSource,
 )
@@ -205,7 +208,7 @@ internal class ResolvedUseCodec(
  * one written on the type. This is the rule the API layer applies; buffer-codec itself resolves a message
  * field by parameter, then type, since a field has no interface around it.
  */
-internal fun resolveUseCodec(
+fun resolveUseCodec(
     type: KSType,
     param: KSAnnotated?,
     iface: KSClassDeclaration?,

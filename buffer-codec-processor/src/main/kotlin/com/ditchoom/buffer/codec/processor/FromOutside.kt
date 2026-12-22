@@ -11,7 +11,8 @@ import com.squareup.kotlinpoet.ksp.toTypeName
 private const val FROM_OUTSIDE_QNAME = "com.ditchoom.buffer.codec.annotations.FromOutside"
 private val RESERVED_DECODE_NAMES = setOf("buffer", "context")
 
-internal fun KSAnnotated.isFromOutside(): Boolean =
+/** Whether this constructor parameter is `@FromOutside`: its value is not in the payload; the caller of `decode` hands it in. */
+fun KSAnnotated.isFromOutside(): Boolean =
     annotations.any { ann ->
         ann.shortName.asString() == "FromOutside" &&
             ann.annotationType
