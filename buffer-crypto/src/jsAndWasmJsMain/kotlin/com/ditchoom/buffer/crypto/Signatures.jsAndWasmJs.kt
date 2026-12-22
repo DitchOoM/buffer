@@ -10,9 +10,12 @@ import com.ditchoom.buffer.toHexString
 /**
  * js/wasmJs signature support.
  *
- * WebCrypto's `SubtleCrypto.sign` / `.verify` are **async-only**, so every scheme's witness is
- * [SignatureSupport.AsyncOnly] — the synchronous ops are not members of it and cannot be reached.
- * The real work is in the async witness ops, which call WebCrypto through a per-engine bridge
+ * WebCrypto's `SubtleCrypto.sign` / `.verify` are **async-only**, so in a browser every scheme's
+ * witness is [SignatureSupport.AsyncOnly] — the synchronous ops are not members of it and cannot be
+ * reached. Under Node the witness is [SignatureSupport.Blocking] for all four schemes, through
+ * `node:crypto` (`crypto.sign` / `crypto.verify`, `dsaEncoding: 'ieee-p1363'`); see
+ * NodeCrypto.jsAndWasmJs.kt for how the module is loaded and what zeroing means there.
+ * The async witness ops call WebCrypto through a per-engine bridge
  * (`dynamic` on JS, `@JsFun` externals on wasmJs).
  *
  * ECDSA signatures on WebCrypto are **raw P1363** (`r ‖ s`, fixed-width), pinned by
@@ -38,24 +41,83 @@ actual val ecdsaSignatureEncoding: EcdsaSignatureEncoding get() = EcdsaSignature
  * time (see [ed25519AsyncAvailable]); the async ops throw [UnsupportedOperationException] if absent.
  */
 actual fun CryptoCapabilities.signatures(scheme: SignatureScheme): SignatureSupport =
-    SignatureSupport.AsyncOnly(SignatureAsyncOpsImpl(scheme))
+    if (nodeCryptoAvailable()) {
+        // Node: synchronous node:crypto for every scheme (see NodeCrypto.jsAndWasmJs.kt).
+        SignatureSupport.Blocking(SignatureBlockingOpsImpl(scheme))
+    } else {
+        SignatureSupport.AsyncOnly(SignatureAsyncOpsImpl(scheme))
+    }
 
+// Node scheme number in the bridge: 0 Ed25519, 1 P-256, 2 P-384, 3 P-521.
+private fun nodeId(scheme: SignatureScheme): Int =
+    when (scheme) {
+        SignatureScheme.Ed25519 -> 0
+        SignatureScheme.EcdsaP256 -> 1
+        SignatureScheme.EcdsaP384 -> 2
+        SignatureScheme.EcdsaP521 -> 3
+    }
+
+private fun nodeScalarBytes(scheme: SignatureScheme): Int =
+    when (scheme) {
+        SignatureScheme.Ed25519 -> ED25519_SEED_BYTES
+        SignatureScheme.EcdsaP256 -> P256_SCALAR_BYTES
+        SignatureScheme.EcdsaP384 -> P384_SCALAR_BYTES
+        SignatureScheme.EcdsaP521 -> P521_SCALAR_BYTES
+    }
+
+/** `crypto.sign` over a KeyObject node builds from the raw scalar; ECDSA is IEEE P1363 `r || s`. */
 internal actual fun signIntoPlatform(
     key: SigningKey,
     message: ReadBuffer,
     dest: WriteBuffer,
-): Int = throw UnsupportedOperationException("synchronous signing is unavailable on JS/WASM; use the async ops")
+): Int {
+    val signature =
+        key.requireInMemoryMaterial().withNodeBytes { k ->
+            message.withNodeBytes { m -> nodeCrypto(NODE_OP_SIGN, nodeId(key.scheme), k, m) }
+        } ?: throw IllegalStateException("node:crypto refused to sign")
+    try {
+        val size = signature.size
+        require(dest.remaining() >= size) { "dest needs $size bytes remaining, has ${dest.remaining()}" }
+        signature.writeTo(dest)
+        return size
+    } finally {
+        signature.release()
+    }
+}
 
+/** Generates through node (`createECDH` for the P-curves, `generateKeyPairSync` for Ed25519). */
 internal actual fun generateSigningKeyPlatform(
     scheme: SignatureScheme,
     factory: BufferFactory,
-): SyncCapableSigningKey = throw UnsupportedOperationException("synchronous key generation is unavailable on JS/WASM; use the async ops")
+): SyncCapableSigningKey {
+    val pair = nodeCrypto(NODE_OP_GENERATE_SIGNING_KEY, nodeId(scheme)) ?: throw IllegalStateException("node:crypto refused key generation")
+    val scalarBytes = nodeScalarBytes(scheme)
+    try {
+        val verifyKey = verifyKeyOf(scheme, pair.toReadBuffer(BufferFactory.Default, scalarBytes, pair.size - scalarBytes))
+        val privBuf = pair.toReadBuffer(secureScratch, 0, scalarBytes)
+        return try {
+            signingKeyOf(scheme, privBuf, verifyKey, factory)
+        } finally {
+            privBuf.freeNativeMemory()
+        }
+    } finally {
+        pair.release()
+    }
+}
 
+/** A malformed key or signature is a failed verification, as on the other platforms. */
 internal actual fun verifyPlatform(
     key: VerifyKey,
     message: ReadBuffer,
     signature: ReadBuffer,
-): Boolean = throw UnsupportedOperationException("synchronous verification is unavailable on JS/WASM; use the async ops")
+): Boolean {
+    // The bridge answers a one-byte array for a valid signature and null for everything else.
+    return key.requireInMemoryMaterial().withNodeBytes { k ->
+            message.withNodeBytes { m ->
+                signature.withNodeBytes { s -> nodeCrypto(NODE_OP_VERIFY, nodeId(key.scheme), k, m, s) }
+            }
+        } != null
+}
 
 // ---------------------------------------------------------------------------
 // Per-engine WebCrypto bridge (dynamic on JS, @JsFun on wasmJs).
