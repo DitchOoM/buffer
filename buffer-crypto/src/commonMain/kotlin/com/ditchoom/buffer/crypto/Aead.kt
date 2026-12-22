@@ -4,6 +4,7 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
@@ -251,8 +252,8 @@ private suspend fun ProtectedAesGcmKey.openFramed(
     aad: Aad,
     factory: BufferFactory,
 ): PlatformBuffer {
-    val (nonce, ctAndTag, _) = splitFramed(sealed)
-    return gatedOpen(nonce, aad.bytesOrNull, ctAndTag, factory)
+    val parts = splitFramed(sealed)
+    return parts.use { gatedOpen(parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, factory) }
 }
 
 /** Copies [source]'s remaining bytes into a fresh read-ready buffer (non-destructive). */
@@ -450,11 +451,12 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
         aad: Aad,
         factory: BufferFactory,
     ): PlatformBuffer {
-        val (nonce, ctAndTag, ptLen) = splitFramed(sealed)
-        val out = factory.allocate(ptLen.bytes)
-        aesGcmOpen(key, nonce, aad.bytesOrNull, ctAndTag, out)
-        out.resetForRead()
-        return out
+        val parts = splitFramed(sealed)
+        return parts.use {
+            allocateOrGiveBack(factory, parts.plaintextLen.bytes) { out ->
+                aesGcmOpen(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, out)
+            }
+        }
     }
 
     override fun sealWithNonceBlocking(
@@ -480,10 +482,9 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
         requireCiphertextAndTag(ciphertextAndTag)
-        val out = factory.allocate((ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
-        aesGcmOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
-        out.resetForRead()
-        return out
+        return allocateOrGiveBack(factory, (ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes) { out ->
+            aesGcmOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
+        }
     }
 
     // Native async == sync for the explicit-nonce ops too.
@@ -584,8 +585,8 @@ internal object AesGcmAsyncOps : AeadAsyncOps<AesGcmKey, SyncCapableAesGcmKey> {
     ): PlatformBuffer =
         when (key) {
             is InMemoryAesGcmKey -> {
-                val (nonce, ctAndTag, _) = splitFramed(sealed)
-                aesGcmOpenWithNonceAsync(key, nonce, aad.bytesOrNull, ctAndTag, factory)
+                val parts = splitFramed(sealed)
+                parts.use { aesGcmOpenWithNonceAsync(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, factory) }
             }
             is ProtectedAesGcmKey -> key.openFramed(sealed, aad, factory)
         }
@@ -612,11 +613,12 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
         aad: Aad,
         factory: BufferFactory,
     ): PlatformBuffer {
-        val (nonce, ctAndTag, ptLen) = splitFramed(sealed)
-        val out = factory.allocate(ptLen.bytes)
-        chaChaPolyOpen(key, nonce, aad.bytesOrNull, ctAndTag, out)
-        out.resetForRead()
-        return out
+        val parts = splitFramed(sealed)
+        return parts.use {
+            allocateOrGiveBack(factory, parts.plaintextLen.bytes) { out ->
+                chaChaPolyOpen(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, out)
+            }
+        }
     }
 
     override fun sealWithNonceBlocking(
@@ -642,10 +644,9 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
         requireCiphertextAndTag(ciphertextAndTag)
-        val out = factory.allocate((ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes)
-        chaChaPolyOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
-        out.resetForRead()
-        return out
+        return allocateOrGiveBack(factory, (ciphertextAndTag.remaining() - AEAD_TAG_BYTES).bytes) { out ->
+            chaChaPolyOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
+        }
     }
 
     override suspend fun seal(
@@ -852,6 +853,15 @@ private fun sliceView(
     return view
 }
 
+/** Runs [block], then gives the pooled input the two views took a reference on back to its pool. */
+internal inline fun <T> FramedParts.use(block: () -> T): T =
+    try {
+        block()
+    } finally {
+        (nonce as? PoolReleasable)?.releaseToPool()
+        (ciphertextAndTag as? PoolReleasable)?.releaseToPool()
+    }
+
 internal class FramedParts(
     val nonce: ReadBuffer,
     val ciphertextAndTag: ReadBuffer,
@@ -862,4 +872,29 @@ internal class FramedParts(
     operator fun component2() = ciphertextAndTag
 
     operator fun component3() = plaintextLen
+}
+
+/**
+ * Allocates the result buffer from [factory], lets [fill] write into it and returns it read-ready. When anything
+ * ends [fill] without a result (a tag that does not verify, a closed key, a cancelled coroutine) the buffer goes
+ * back to the factory before the failure propagates.
+ */
+internal inline fun allocateOrGiveBack(
+    factory: BufferFactory,
+    size: ByteCount,
+    fill: (PlatformBuffer) -> Unit,
+): PlatformBuffer {
+    val out = factory.allocate(size)
+    try {
+        fill(out)
+        out.resetForRead()
+        return out
+    } catch (t: Throwable) {
+        try {
+            out.freeNativeMemory()
+        } catch (suppressed: Throwable) {
+            t.addSuppressed(suppressed)
+        }
+        throw t
+    }
 }
