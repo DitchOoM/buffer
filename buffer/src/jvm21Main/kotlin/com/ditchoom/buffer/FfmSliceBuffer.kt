@@ -8,21 +8,21 @@ import java.nio.ByteBuffer
 /**
  * Slice of an [FfmAutoBuffer] or an [FfmBuffer].
  *
- * The [byteBuffer] is a global-scope view of the slice's memory, created via
- * `MemorySegment.ofAddress(...).reinterpret(...)`. This makes it compatible with all
- * JDK APIs (Deflater, Inflater, CRC32, NIO channels) that reject ByteBuffers from
- * closeable sessions.
+ * The [byteBuffer] is a slice of the parent's: compatible with all JDK APIs (Deflater, Inflater,
+ * CRC32, NIO channels), which reject ByteBuffers from closeable sessions, and keeping alive whatever
+ * the parent's keeps alive.
  *
  * [nativeAddress] and [nativeSize] check the segment's scope. A slice of a freeable [FfmBuffer]
  * (and every slice of it) shares the parent's lifetime, so its data operations throw
  * [IllegalStateException] once the parent is freed instead of touching freed memory. A slice of
- * an [FfmAutoBuffer] is unmanaged: its memory lives as long as the slice is reachable.
+ * an [FfmAutoBuffer] is unmanaged: its memory lives as long as the slice, its [byteBuffer] or its [segment] is
+ * reachable.
  *
  * Unlike [FfmBuffer], this class does **not** own the Arena and [freeNativeMemory] is a
  * no-op. The parent [FfmBuffer] is solely responsible for closing the Arena.
  *
  * @param segment Arena-scoped MemorySegment (retains scope for [nativeAddress] / [nativeSize]).
- * @param byteBuffer Global-scope ByteBuffer view for JDK API compatibility.
+ * @param byteBuffer The slice of the parent's ByteBuffer.
  */
 class FfmSliceBuffer :
     BaseJvmBuffer,
@@ -63,7 +63,6 @@ class FfmSliceBuffer :
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         checkScope()
         val sliced = segment.asSlice(position().toLong(), remaining().toLong())
-        val globalView = MemorySegment.ofAddress(sliced.address()).reinterpret(sliced.byteSize())
-        return FfmSliceBuffer(sliced, globalView.asByteBuffer().order(byteOrder.toJava()), this)
+        return FfmSliceBuffer(sliced, byteBuffer.slice().order(byteOrder.toJava()), this)
     }
 }
