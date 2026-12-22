@@ -150,6 +150,20 @@ jobs:
       - name: Run ${{ matrix.name }} tests
         run: ./gradlew ${{ matrix.tasks }} ${{ inputs.gradle-args }}
 
+      # The message of a failed test is in the log (testLogging in the root build); this is the rest of it: every test's output.
+      - name: Upload test reports
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: test-reports-linux-${{ matrix.name }}
+          path: |
+            */build/reports/tests/
+            */build/test-results/
+            */hs_err_pid*.log
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
   # ---------------------------------------------------------------------------
   # Linux native: run the linuxX64 tests here, and link (but do not run) every module's
   # linuxArm64 test binary for `linux-arm64` below.
@@ -247,6 +261,20 @@ jobs:
           ./gradlew :buffer:linuxX64Test :buffer-compression:linuxX64Test :buffer-flow:linuxX64Test
           :buffer-codec:linuxX64Test :buffer-codec-test:linuxX64Test :buffer-crypto:linuxX64Test
           ${{ inputs.gradle-args }}
+
+      # The message of a failed test is in the log (testLogging in the root build); this is the rest of it: every test's output.
+      - name: Upload test reports
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: test-reports-linux-x64-native
+          path: |
+            */build/reports/tests/
+            */build/test-results/
+            */hs_err_pid*.log
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
 
       # Kotlin/Native links linuxArm64 from an x64 host. Left UNQUALIFIED on purpose so it
       # links every module that has linuxArm64 tests; the check below then fails if that set

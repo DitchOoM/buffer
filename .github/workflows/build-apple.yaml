@@ -201,6 +201,20 @@ jobs:
       - name: Run ${{ matrix.name }} tests
         run: ./gradlew ${{ matrix.tasks }} ${{ inputs.gradle-args }}
 
+      # The message of a failed test is in the log (testLogging in the root build); this is the rest of it: every test's output.
+      - name: Upload test reports
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: test-reports-apple-${{ matrix.name }}
+          path: |
+            */build/reports/tests/
+            */build/test-results/
+            */hs_err_pid*.log
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
   # ---------------------------------------------------------------------------
   # The artifact producer. Runs concurrently with the test shards.
   publish:
