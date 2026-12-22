@@ -58,7 +58,7 @@ public class TrackingBufferFactory(
     private val delegate: BufferFactory,
     private val capture: Capture = Capture.Site,
 ) : BufferFactory {
-    private val runs = AtomicReference<Runs>(Runs.End)
+    private val runs = RunList()
     private val misuses = AtomicReference<MisuseList>(MisuseList.End)
     private val open = MutableStateFlow(0)
     private val appended = AtomicInt(0)
@@ -81,10 +81,7 @@ public class TrackingBufferFactory(
 
     private fun track(made: PlatformBuffer): PlatformBuffer {
         val run = RunEntry(made.capacity.bytes, Site.here(capture), this)
-        while (true) {
-            val seen = runs.load()
-            if (runs.compareAndSet(seen, Runs.Cons(run, seen))) break
-        }
+        runs.add(run)
         open.update { it + 1 }
         if ((appended.fetchAndAdd(1) + 1) >= compactAt.load()) compact()
         return wrapperFor(made, run, run.owner)
@@ -92,20 +89,14 @@ public class TrackingBufferFactory(
 
     /**
      * Forgets the runs that are fully given back, so a test that allocates and frees in a loop does not keep every buffer
-     * it ever made. A race with another allocation just skips this round; the next one tries again.
+     * it ever made.
      */
     private fun compact() {
         appended.store(0)
-        val seen = runs.load()
-        val stillOut = ArrayList<RunEntry>()
-        var node = seen
-        while (node is Runs.Cons) {
-            if (node.run.isOpen()) stillOut += node.run
-            node = node.next
+        when (val swept = runs.sweep { it.isOpen() }) {
+            is Swept.Kept -> compactAt.store(maxOf(COMPACT_FLOOR, swept.runs * 2))
+            is Swept.Elsewhere -> Unit
         }
-        var kept: Runs = Runs.End
-        for (i in stillOut.indices.reversed()) kept = Runs.Cons(stillOut[i], kept)
-        if (runs.compareAndSet(seen, kept)) compactAt.store(maxOf(COMPACT_FLOOR, stillOut.size * 2))
     }
 
     internal fun slicedOf(
@@ -137,11 +128,7 @@ public class TrackingBufferFactory(
     /** What is out right now: runs with at least one open handle, oldest first. */
     public fun outstanding(): Outstanding {
         val out = ArrayList<OutRun>()
-        var node = runs.load()
-        while (node is Runs.Cons) {
-            node.run.outRun()?.let { out += it }
-            node = node.next
-        }
+        runs.forEach { run -> run.outRun()?.let { out += it } }
         out.reverse()
         return Outstanding(out)
     }
@@ -184,15 +171,6 @@ public class TrackingBufferFactory(
 }
 
 private const val COMPACT_FLOOR = 1024
-
-private sealed interface Runs {
-    data object End : Runs
-
-    class Cons(
-        val run: RunEntry,
-        val next: Runs,
-    ) : Runs
-}
 
 private sealed interface MisuseList {
     data object End : MisuseList
