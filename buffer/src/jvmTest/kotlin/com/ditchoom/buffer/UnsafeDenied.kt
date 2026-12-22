@@ -17,3 +17,8 @@ internal fun unsafeMemoryAccessDenied(): Boolean =
     } catch (_: UnsupportedOperationException) {
         true
     }
+
+/** Skips the calling test where [unsafeMemoryAccessDenied]. */
+internal fun assumeUnsafeMemoryAccessAllowed() {
+    org.junit.Assume.assumeFalse("sun.misc.Unsafe memory access is denied", unsafeMemoryAccessDenied())
+}

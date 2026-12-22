@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
  */
 class FastDirectByteBufferTest {
     @kotlin.test.BeforeTest
-    fun skipWhereUnsafeMemoryAccessIsDenied() = org.junit.Assume.assumeFalse("sun.misc.Unsafe memory access is denied", unsafeMemoryAccessDenied())
+    fun skipWhereUnsafeMemoryAccessIsDenied() = assumeUnsafeMemoryAccessAllowed()
 
     companion object {
         private val unsafe: Unsafe =
