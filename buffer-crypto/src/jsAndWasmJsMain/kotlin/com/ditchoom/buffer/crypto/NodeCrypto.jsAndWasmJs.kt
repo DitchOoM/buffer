@@ -88,71 +88,79 @@ internal const val NODE_CRYPTO_BRIDGE: String = """
   };
   const publicKeyObject = (pub) =>
     cr.createPublicKey({ key: tlv(0x30, algId(), tlv(3, cat(Uint8Array.of(0), pub))), format: 'der', type: 'spki' });
-  try {
-    switch (op) {
-      case 1: { // AES-GCM seal: a=key b=iv c=aad|null d=plaintext -> ciphertext || tag
-        const k = cr.createCipheriv('aes-' + (a.length * 8) + '-gcm', a, b, { authTagLength: 16 });
-        if (c !== null) k.setAAD(c);
-        const ct = k.update(d); k.final();
-        const out = new Uint8Array(ct.length + 16);
-        out.set(ct, 0); out.set(k.getAuthTag(), ct.length);
-        ct.fill(0);
-        return out;
-      }
-      case 2: { // AES-GCM open: a=key b=iv c=aad|null d=ciphertext || tag -> plaintext | null
-        const n = d.length - 16;
-        const k = cr.createDecipheriv('aes-' + (a.length * 8) + '-gcm', a, b, { authTagLength: 16 });
-        k.setAuthTag(d.subarray(n));
-        if (c !== null) k.setAAD(c);
-        const pt = k.update(d.subarray(0, n));
-        try { k.final(); } catch (e) { pt.fill(0); return null; }
-        const out = new Uint8Array(pt.length); out.set(pt); pt.fill(0);
-        return out;
-      }
-      case 3: case 4: { // AES-ECB single block: a=key b=block
-        const k = (op === 3 ? cr.createCipheriv : cr.createDecipheriv)('aes-' + (a.length * 8) + '-ecb', a, null);
-        k.setAutoPadding(false);
-        const o = k.update(b); k.final();
-        const out = new Uint8Array(o.length); out.set(o);
-        return out;
-      }
-      case 5: { // sign: a=private scalar/seed b=message -> signature (r||s for ECDSA)
-        const key = privateKeyObject(a);
-        const s = id === 0 ? cr.sign(null, b, key) : cr.sign(curve.hash, b, { key, dsaEncoding: 'ieee-p1363' });
-        const out = new Uint8Array(s.length); out.set(s);
-        return out;
-      }
-      case 6: { // verify: a=public key b=message c=signature -> [1] when valid, null otherwise
-        const key = publicKeyObject(a);
-        const ok = id === 0 ? cr.verify(null, b, key, c) : cr.verify(curve.hash, b, { key, dsaEncoding: 'ieee-p1363' }, c);
-        return ok ? Uint8Array.of(1) : null;
-      }
-      case 7: case 8: { // generate: -> private scalar/seed || public key
-        if (id !== 0) {
-          const e = cr.createECDH(curve.name); e.generateKeys();
-          const priv = pad(e.getPrivateKey(), curve.n), pub = e.getPublicKey(null, 'uncompressed');
-          const out = cat(priv, pub); priv.fill(0);
-          return out;
-        }
-        const kp = cr.generateKeyPairSync(op === 7 ? 'ed25519' : 'x25519', {
-          privateKeyEncoding: { type: 'pkcs8', format: 'der' }, publicKeyEncoding: { type: 'spki', format: 'der' } });
-        const out = cat(kp.privateKey.subarray(kp.privateKey.length - 32), kp.publicKey.subarray(kp.publicKey.length - 32));
-        kp.privateKey.fill(0);
-        return out;
-      }
-      case 9: { // key agreement: a=private scalar b=peer public key -> raw secret
-        if (id !== 0) {
-          const e = cr.createECDH(curve.name); e.setPrivateKey(a);
-          const s = e.computeSecret(b);
-          const out = pad(new Uint8Array(s), curve.n); s.fill(0);
-          return out;
-        }
-        const s = cr.diffieHellman({ privateKey: privateKeyObject(a), publicKey: publicKeyObject(b) });
-        const out = new Uint8Array(s.length); out.set(s); s.fill(0);
-        return out;
-      }
-      default: return null;
+  // One arrow function per operation: Kotlin/JS drops the braces of a `case` block, so a shared switch scope
+  // would redeclare the names.
+  const aesGcmSeal = () => { // a=key b=iv c=aad|null d=plaintext -> ciphertext || tag
+    const k = cr.createCipheriv('aes-' + (a.length * 8) + '-gcm', a, b, { authTagLength: 16 });
+    if (c !== null) k.setAAD(c);
+    const ct = k.update(d); k.final();
+    const out = new Uint8Array(ct.length + 16);
+    out.set(ct, 0); out.set(k.getAuthTag(), ct.length);
+    ct.fill(0);
+    return out;
+  };
+  const aesGcmOpen = () => { // a=key b=iv c=aad|null d=ciphertext || tag -> plaintext | null
+    const n = d.length - 16;
+    const k = cr.createDecipheriv('aes-' + (a.length * 8) + '-gcm', a, b, { authTagLength: 16 });
+    k.setAuthTag(d.subarray(n));
+    if (c !== null) k.setAAD(c);
+    const pt = k.update(d.subarray(0, n));
+    try { k.final(); } catch (e) { pt.fill(0); return null; }
+    const out = new Uint8Array(pt.length); out.set(pt); pt.fill(0);
+    return out;
+  };
+  const aesEcb = (encrypt) => { // a=key b=block
+    const k = (encrypt ? cr.createCipheriv : cr.createDecipheriv)('aes-' + (a.length * 8) + '-ecb', a, null);
+    k.setAutoPadding(false);
+    const o = k.update(b); k.final();
+    const out = new Uint8Array(o.length); out.set(o);
+    return out;
+  };
+  const sign = () => { // a=private scalar/seed b=message -> signature (r||s for ECDSA)
+    const key = privateKeyObject(a);
+    const s = id === 0 ? cr.sign(null, b, key) : cr.sign(curve.hash, b, { key, dsaEncoding: 'ieee-p1363' });
+    const out = new Uint8Array(s.length); out.set(s);
+    return out;
+  };
+  const verify = () => { // a=public key b=message c=signature -> [1] when valid, null otherwise
+    const key = publicKeyObject(a);
+    const ok = id === 0 ? cr.verify(null, b, key, c) : cr.verify(curve.hash, b, { key, dsaEncoding: 'ieee-p1363' }, c);
+    return ok ? Uint8Array.of(1) : null;
+  };
+  const generate = () => { // -> private scalar/seed || public key
+    if (id !== 0) {
+      const e = cr.createECDH(curve.name); e.generateKeys();
+      const priv = pad(e.getPrivateKey(), curve.n), pub = e.getPublicKey(null, 'uncompressed');
+      const out = cat(priv, pub); priv.fill(0);
+      return out;
     }
+    const kp = cr.generateKeyPairSync(op === 7 ? 'ed25519' : 'x25519', {
+      privateKeyEncoding: { type: 'pkcs8', format: 'der' }, publicKeyEncoding: { type: 'spki', format: 'der' } });
+    const out = cat(kp.privateKey.subarray(kp.privateKey.length - 32), kp.publicKey.subarray(kp.publicKey.length - 32));
+    kp.privateKey.fill(0);
+    return out;
+  };
+  const derive = () => { // a=private scalar b=peer public key -> raw secret
+    if (id !== 0) {
+      const e = cr.createECDH(curve.name); e.setPrivateKey(a);
+      const s = e.computeSecret(b);
+      const out = pad(new Uint8Array(s), curve.n); s.fill(0);
+      return out;
+    }
+    const s = cr.diffieHellman({ privateKey: privateKeyObject(a), publicKey: publicKeyObject(b) });
+    const out = new Uint8Array(s.length); out.set(s); s.fill(0);
+    return out;
+  };
+  try {
+    if (op === 1) return aesGcmSeal();
+    if (op === 2) return aesGcmOpen();
+    if (op === 3) return aesEcb(true);
+    if (op === 4) return aesEcb(false);
+    if (op === 5) return sign();
+    if (op === 6) return verify();
+    if (op === 7 || op === 8) return generate();
+    if (op === 9) return derive();
+    return null;
   } catch (e) {
     return null;
   }
