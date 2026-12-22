@@ -752,6 +752,8 @@ afterEvaluate {
         val jvmTestTask = tasks.named<Test>("jvmTest").get()
         // Depend on test class compilation, not on jvmTest execution
         dependsOn("compileTestKotlinJvm", "compileJava21KotlinJvm", "compileJava11KotlinJvm")
+        // ByteBufferOwnsMemoryTest checks that this lane really runs the FFM classes.
+        systemProperty("buffer.test.lane", "ffm")
         testClassesDirs = jvmTestTask.testClassesDirs
         val compilations = kotlin.jvm().compilations
         val java21Output = compilations["java21"].output.classesDirs

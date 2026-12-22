@@ -34,9 +34,8 @@ fun ReadBuffer.asMemorySegment(): MemorySegment? {
         is FfmSliceBuffer -> unwrapped.segment.asSlice(unwrapped.position().toLong(), unwrapped.remaining().toLong())
         is BaseJvmBuffer ->
             if (unwrapped.byteBuffer.isDirect) {
-                MemorySegment
-                    .ofBuffer(unwrapped.byteBuffer)
-                    .asSlice(unwrapped.position().toLong(), unwrapped.remaining().toLong())
+                // From the position to the limit already.
+                MemorySegment.ofBuffer(unwrapped.byteBuffer)
             } else {
                 null
             }

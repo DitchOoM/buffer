@@ -108,6 +108,11 @@ BufferFactory.deterministic().allocate(1024.bytes).use { buffer ->
 } // freed immediately, no GC needed
 ```
 
+A `slice()` of such a buffer throws `IllegalStateException` once the buffer is freed. On the JVM and Android, a
+`java.nio.ByteBuffer` that you took out of it earlier (`byteBuffer`, `toNativeData()`, `toMutableNativeData()`, or a view of one)
+does not notice the free: it reads and writes freed memory without an error. Do not use it after the free. A `ByteBuffer`
+taken out of a garbage-collected buffer (`BufferFactory.Default`) keeps the memory alive by itself.
+
 **Platform behavior:**
 | Platform | Implementation |
 |----------|---------------|

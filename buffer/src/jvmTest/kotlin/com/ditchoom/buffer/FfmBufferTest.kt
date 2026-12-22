@@ -552,6 +552,18 @@ class FfmBufferTest {
     }
 
     @Test
+    fun `asMemorySegment of a DirectJvmBuffer starts at its position`() {
+        val bytes = java.nio.ByteBuffer.allocateDirect(64)
+        val buffer = DirectJvmBuffer(bytes)
+        buffer.position(8)
+        buffer.setLimit(24)
+
+        val segment = assertNotNull(buffer.asMemorySegment())
+        assertEquals(MemorySegment.ofBuffer(bytes.duplicate().clear()).address() + 8, segment.address())
+        assertEquals(16L, segment.byteSize())
+    }
+
+    @Test
     fun `asMemorySegment returns valid segment for FfmSliceBuffer`() =
         createFfmBuffer(64).use { buffer ->
             buffer.writeInt(0x12345678)

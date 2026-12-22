@@ -5,7 +5,8 @@ import java.nio.ByteBuffer
 /**
  * JVM/Android native data wrapper containing a direct ByteBuffer.
  *
- * Access the underlying ByteBuffer via [byteBuffer] property.
+ * Access the underlying ByteBuffer via [byteBuffer] property. When it shares the memory of a [BufferFactory.deterministic] buffer,
+ * it is valid until that buffer is freed; using it later reads or writes freed memory without an error.
  */
 actual class NativeData(
     val byteBuffer: ByteBuffer,
@@ -14,7 +15,8 @@ actual class NativeData(
 /**
  * JVM/Android mutable native data wrapper containing a direct ByteBuffer.
  *
- * Access the underlying ByteBuffer via [byteBuffer] property.
+ * Access the underlying ByteBuffer via [byteBuffer] property. When it shares the memory of a [BufferFactory.deterministic] buffer,
+ * it is valid until that buffer is freed; using it later reads or writes freed memory without an error.
  */
 actual class MutableNativeData(
     val byteBuffer: ByteBuffer,

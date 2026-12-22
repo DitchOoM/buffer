@@ -13,12 +13,11 @@ package com.ditchoom.buffer
  *
  * Example usage:
  * ```kotlin
- * val buffer = BufferFactory.Default.allocate(1024.bytes)
- * buffer.nativeMemoryAccess?.let { native ->
- *     val address = native.nativeAddress
- *     val size = native.nativeSize
- *     // Pass to native code
- * }
+ * BufferFactory.deterministic().allocate(1024.bytes).use { buffer ->
+ *     buffer.nativeMemoryAccess?.let { native ->
+ *         passToNativeCode(native.nativeAddress, native.nativeSize)
+ *     }
+ * } // freed here, after the native code is done with the address
  * ```
  */
 interface NativeMemoryAccess {
@@ -30,6 +29,11 @@ interface NativeMemoryAccess {
      * - **JVM**: Direct buffer address (use with Unsafe or FFM `MemorySegment`)
      * - **Apple**: Pointer address (use with `CPointer`)
      * - **JS**: Byte offset within the ArrayBuffer
+     *
+     * An address keeps nothing alive. It is valid while the buffer is reachable and not freed, so the buffer has to stay in use
+     * until the last access through the address: free it afterwards (`use { }` does), or, for a garbage-collected buffer on the
+     * JVM, call `java.lang.ref.Reference.reachabilityFence(buffer)` after that access. A local variable that is not read again
+     * does not keep the buffer reachable.
      */
     val nativeAddress: Long
 
@@ -49,14 +53,15 @@ interface NativeMemoryAccess {
  * This is useful for checking if a buffer can be passed to native code without copying.
  * Unwraps pooled buffers and TrackedSlice wrappers to reach the underlying platform buffer.
  *
- * Example:
+ * Example, with a buffer that `use` frees once the native code is done (see [NativeMemoryAccess.nativeAddress] for how long the
+ * address is valid):
  * ```kotlin
- * val buffer = BufferFactory.Default.allocate(1024.bytes)
- * buffer.nativeMemoryAccess?.let { native ->
- *     // Buffer supports native access
- *     passToNativeCode(native.nativeAddress, native.nativeSize)
- * } ?: run {
- *     // Fallback: copy to a native buffer
+ * BufferFactory.deterministic().allocate(1024.bytes).use { buffer ->
+ *     buffer.nativeMemoryAccess?.let { native ->
+ *         passToNativeCode(native.nativeAddress, native.nativeSize)
+ *     } ?: run {
+ *         // Fallback: copy to a native buffer
+ *     }
  * }
  * ```
  */

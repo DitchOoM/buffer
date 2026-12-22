@@ -121,6 +121,10 @@ abstract class BaseJvmBuffer protected constructor(
      * `open` only for binary compatibility; nothing in this library overrides it), so a call site
      * that sees many buffer types still binds it statically: a field load and a reference compare,
      * plus a type test and a plain field read for a deterministic buffer.
+     *
+     * Once taken out, the ByteBuffer and every view of it keep the memory of a garbage-collected buffer alive by themselves.
+     * They do not stop an explicit free: after a buffer of [BufferFactory.deterministic] is freed, this getter throws, but a
+     * ByteBuffer taken out before that reads and writes freed memory without an error. Drop it before you free the buffer.
      */
     open val byteBuffer: ByteBuffer
         get() {
