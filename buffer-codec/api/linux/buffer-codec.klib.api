@@ -55,6 +55,13 @@ open annotation class com.ditchoom.buffer.codec.annotations/LengthPrefixed : kot
         final fun <get-prefix>(): com.ditchoom.buffer.codec.annotations/LengthPrefix // com.ditchoom.buffer.codec.annotations/LengthPrefixed.prefix.<get-prefix>|<get-prefix>(){}[0]
 }
 
+open annotation class com.ditchoom.buffer.codec.annotations/Packed : kotlin/Annotation { // com.ditchoom.buffer.codec.annotations/Packed|null[0]
+    constructor <init>(com.ditchoom.buffer.codec.annotations/Endianness = ...) // com.ditchoom.buffer.codec.annotations/Packed.<init>|<init>(com.ditchoom.buffer.codec.annotations.Endianness){}[0]
+
+    final val wireOrder // com.ditchoom.buffer.codec.annotations/Packed.wireOrder|{}wireOrder[0]
+        final fun <get-wireOrder>(): com.ditchoom.buffer.codec.annotations/Endianness // com.ditchoom.buffer.codec.annotations/Packed.wireOrder.<get-wireOrder>|<get-wireOrder>(){}[0]
+}
+
 open annotation class com.ditchoom.buffer.codec.annotations/PacketType : kotlin/Annotation { // com.ditchoom.buffer.codec.annotations/PacketType|null[0]
     constructor <init>(kotlin/Int, kotlin/Int = ...) // com.ditchoom.buffer.codec.annotations/PacketType.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
 

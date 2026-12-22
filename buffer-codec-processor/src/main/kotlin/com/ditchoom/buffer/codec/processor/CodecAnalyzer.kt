@@ -565,6 +565,23 @@ internal fun analyzeField(
     }
     // The closest codec wins: the field's own @UseCodec (above), then the one its type names.
     if (useCodecAnn == null) useCodecAnn = type.typeLevelUseCodec()
+    // A `@Packed` value class is one fixed-width value on the wire, not its storage property: its
+    // generated `<Name>Codec` is the field's codec.
+    if (useCodecAnn == null) {
+        val packedDecl = (type.declaration as? KSClassDeclaration)?.takeIf { it.isPacked() }
+        if (packedDecl != null) {
+            return FieldAnalysis.Ok(
+                FieldSpec.UseCodecScalar(
+                    name = name,
+                    ownerSimpleName = ownerSimpleName,
+                    fieldType = classNameOf(packedDecl),
+                    codecType = ClassName(packedDecl.packageName.asString(), packedDecl.packedCodecName()),
+                    isBounding = false,
+                    isVariableLength = false,
+                ),
+            )
+        }
+    }
     if (type.isMarkedNullable) {
         return FieldAnalysis.Err(
             Diagnostic("nullable field type requires @When (T? without @When is unsupported)", param),

@@ -359,6 +359,22 @@ data class TaggedValue(
 // Generated: narrow buffer.limit() by dataLength, run RgbCodec.decode, restore the limit
 ```
 
+**On a type** — name a type's codec once, and every `@ProtocolMessage` field of that type uses it:
+
+```kotlin
+@UseCodec(AlertCodec::class)
+class Alert(val code: Int)
+
+@ProtocolMessage
+data class Frame(val id: Int, val alert: Alert)   // uses AlertCodec, nothing written on the field
+```
+
+The closest wins: the field's own `@UseCodec`, then the one on its type. The codec must be an
+`object` implementing `Codec<Alert>`; a codec of another type, or one that is not an object, is a build
+error at the class. A class is `@ProtocolMessage` or `@UseCodec`, never both. On an **interface**
+`@UseCodec` may be repeated, one codec per type (the `T` of its `Codec<T>`): it is that interface's
+default, which API generators read.
+
 When the field's type is itself a `@ProtocolMessage`, **do not** use
 `@UseCodec` — declare the field with that type directly and the processor
 generates and wires the codec by convention. `@UseCodec` cannot
@@ -774,6 +790,46 @@ data class Acknowledgement(
     val packetId: PacketId, // reads 2 bytes, wraps in PacketId
 )
 ```
+
+### `@Packed` — Several Small Values in One `Int` or `Long`
+
+Where a value class wraps one value, `@Packed` packs several into one, with no object per part and no
+shifts written by you. You write the class and the part types; the build writes the rest.
+
+```kotlin
+@Packed
+@JvmInline
+value class Reading internal constructor(val bits: Long) {
+    val celsius: Float get() = unpackCelsius()
+    val seconds: Short get() = unpackSeconds()
+    val sensor: Short get() = unpackSensor()
+}
+
+val r = Reading(celsius = 21.5f, seconds = 90, sensor = 3)   // generated factory
+ReadingCodec.encode(buffer, r, EncodeContext.Empty)          // generated codec: 8 bytes
+```
+
+Generated: `internal fun Reading.unpackCelsius(): Float` (one per part), the factory `Reading(celsius, seconds,
+sensor)` with the class's visibility, and `object ReadingCodec : Codec<Reading>`. A `@ProtocolMessage` with a
+`Reading` field uses `ReadingCodec`. Building, reading a part, encoding and decoding allocate nothing.
+
+- **The wire bytes are those of a `data class` with the same fields in the same order**, byte order
+  annotations included: `@Packed(wireOrder = Endianness.Little)` for the class, `@WireOrder` on a
+  property for one part. This is tested against a twin data class in both directions.
+- **Parts** are the public properties declared in the class body, in declaration order. Each needs an
+  explicit type and a getter written exactly `get() = unpackName()`. A computed property cannot live in
+  the class (KSP cannot read getter bodies, so a computed property would be taken for a part): write it as
+  an extension function, `val Reading.isHot: Boolean get() = celsius > 30f`.
+- **Part types:** `Boolean`, `Byte`, `UByte` (1 byte), `Short`, `UShort` (2), `Int`, `UInt`, `Float` (4), or
+  a value class over one of these. `Long`, `ULong`, `Double` fill a `Long` alone: wrap them with a plain
+  value class instead. An enum has no fixed width. At least two parts.
+- **Storage** is the one constructor property: `Int`, `UInt`, `Long` or `ULong`, with an `internal`
+  constructor. The parts may need fewer bytes than it holds (the spare high bits are zero, and the wire
+  carries only the parts' bytes), never more: the error names both numbers.
+- The first part sits in the highest used bits.
+- **Equality** is equality of `bits`. Anything built by the factory or decoded has zero spare bits, so
+  equal parts mean equal values. Only the internal constructor can be handed spare bits.
+- Before the first build the getters call functions that do not exist yet; the processor still runs.
 
 ### List Fields
 

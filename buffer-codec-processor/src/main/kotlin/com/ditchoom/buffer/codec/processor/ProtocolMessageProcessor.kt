@@ -136,6 +136,7 @@ class ProtocolMessageProcessor(
         UseCodecDeclarationValidator(logger).validate(resolver)
         val sizes = SizeGraph(resolver)
         val deferred = mutableListOf<KSAnnotated>()
+        deferred += PackedProcessing(codeGenerator, logger).process(resolver)
         val symbols = resolver.getSymbolsWithAnnotation(PROTOCOL_MESSAGE_QNAME)
         for (symbol in symbols) {
             if (symbol !is KSClassDeclaration) continue

@@ -424,7 +424,7 @@ enum class Endianness {
  *
  * @param order The byte order for this field on the wire.
  */
-@Target(AnnotationTarget.VALUE_PARAMETER)
+@Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.BINARY)
 annotation class WireOrder(
     val order: Endianness,
@@ -938,4 +938,56 @@ annotation class EnumDefault
 @Retention(AnnotationRetention.BINARY)
 annotation class UseTextPolicy(
     val policy: kotlin.reflect.KClass<*>,
+)
+
+/**
+ * Packs several small values into one `Int` or `Long`, with no object per value and no shifts
+ * written by you. You write the class and the property types; the build writes the packing, a
+ * factory function and the codec.
+ *
+ * ```kotlin
+ * @Packed
+ * @JvmInline
+ * value class Reading internal constructor(val bits: Long) {
+ *     val celsius: Float get() = unpackCelsius()
+ *     val seconds: Short get() = unpackSeconds()
+ *     val sensor: Short get() = unpackSensor()
+ * }
+ *
+ * val r = Reading(celsius = 21.5f, seconds = 90, sensor = 3)   // generated factory
+ * ReadingCodec.encode(buffer, r, EncodeContext.Empty)          // generated codec
+ * ```
+ *
+ * ## What is generated
+ * - `internal fun Reading.unpackCelsius(): Float` (one per part), which your getters call.
+ * - `fun Reading(celsius: Float, seconds: Short, sensor: Short): Reading`, with the class's visibility.
+ * - `object ReadingCodec : Codec<Reading>`.
+ *
+ * ## Rules
+ * - The storage is the one constructor property: `Int`, `UInt`, `Long` or `ULong`. The constructor
+ *   is `internal`, so the factory is the way in.
+ * - **The parts are the public properties declared in the class body, in declaration order.** Each
+ *   needs an explicit type and a getter written `get() = unpackName()` on one line. A computed
+ *   property cannot live in this class; write it as an extension function.
+ * - A part is a `Boolean`, `Byte`, `UByte` (1 byte), `Short`, `UShort` (2), `Int`, `UInt`, `Float` (4),
+ *   or a value class over one of these. `Long`, `ULong` and `Double` need 8 bytes and so cannot share
+ *   a value; an enum has no fixed width. At least two parts.
+ * - The parts need at most the storage's bytes. Fewer is fine: the spare high bits are zero.
+ * - **The wire bytes are those of a `data class` with the same fields in the same order**, byte order
+ *   annotations included ([wireOrder] for the class, [WireOrder] on a property). The first part is
+ *   in the highest used bits.
+ *
+ * ## Equality
+ * Two values are equal when their `bits` are. Parts always unpack from the used bits, so a value
+ * made by the factory or the codec has zero spare bits. The internal constructor can be handed any
+ * number: two such values with different spare bits are not equal although every part is.
+ *
+ * Cost: building, reading a part, encoding and decoding allocate nothing.
+ *
+ * @param wireOrder The byte order for every part, unless a property carries its own [WireOrder].
+ */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.BINARY)
+annotation class Packed(
+    val wireOrder: Endianness = Endianness.Default,
 )

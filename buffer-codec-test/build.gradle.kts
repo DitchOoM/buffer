@@ -217,14 +217,17 @@ tasks
 // The allocation test again with escape analysis off: a zero there holds by construction,
 // not because C2 scalar-replaced a box. Runs after every jvmTest, so CI's jvm lane covers it.
 val jvmTestNoEscapeAnalysis by tasks.registering(Test::class) {
-    description = "FrameSizeAllocationTest with -XX:-DoEscapeAnalysis"
+    description = "FrameSizeAllocationTest and PackedAllocationTest with -XX:-DoEscapeAnalysis"
     group = "verification"
     val jvmTest = tasks.named<Test>("jvmTest").get()
     testClassesDirs = jvmTest.testClassesDirs
     classpath = jvmTest.classpath
     javaLauncher.set(jvmTest.javaLauncher)
     jvmArgs("-XX:-UseTLAB", "-XX:-DoEscapeAnalysis")
-    filter { includeTestsMatching("com.ditchoom.buffer.codec.test.alloc.FrameSizeAllocationTest") }
+    filter {
+        includeTestsMatching("com.ditchoom.buffer.codec.test.alloc.FrameSizeAllocationTest")
+        includeTestsMatching("com.ditchoom.buffer.codec.test.alloc.PackedAllocationTest")
+    }
 }
 tasks.named<Test>("jvmTest") { finalizedBy(jvmTestNoEscapeAnalysis) }
 // check waits for the lane itself, so a gate that passes only where C2 scalar-replaced a box cannot go green.

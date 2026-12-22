@@ -798,6 +798,10 @@ public abstract interface annotation class com/ditchoom/buffer/codec/annotations
 	public abstract fun prefix ()Lcom/ditchoom/buffer/codec/annotations/LengthPrefix;
 }
 
+public abstract interface annotation class com/ditchoom/buffer/codec/annotations/Packed : java/lang/annotation/Annotation {
+	public abstract fun wireOrder ()Lcom/ditchoom/buffer/codec/annotations/Endianness;
+}
+
 public abstract interface annotation class com/ditchoom/buffer/codec/annotations/PacketType : java/lang/annotation/Annotation {
 	public abstract fun value ()I
 	public abstract fun wire ()I
