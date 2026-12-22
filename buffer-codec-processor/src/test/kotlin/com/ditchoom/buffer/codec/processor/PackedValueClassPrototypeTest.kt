@@ -54,7 +54,14 @@ class PackedValueClassPrototypeTest {
                     get() = packed.toInt()
             }
             """.trimIndent(),
-            reading.render().lines().dropWhile { it != "@JvmInline" }.takeWhile { it != "object ReadingCodec : Codec<Reading> {" }.joinToString("\n").trim(),
+            reading
+                .render()
+                .lines()
+                .dropWhile {
+                    it != "@JvmInline"
+                }.takeWhile { it != "object ReadingCodec : Codec<Reading> {" }
+                .joinToString("\n")
+                .trim(),
         )
     }
 
@@ -189,6 +196,9 @@ class PackedValueClassPrototypeTest {
                 "fun result(): String {\n$body\n}\n"
         val result = compile(generated, helper)
         assertEquals(KotlinCompilation.ExitCode.OK, result.exitCode, result.messages)
-        return result.classLoader.loadClass("test.Test1Kt").getMethod("result").invoke(null) as String
+        return result.classLoader
+            .loadClass("test.Test1Kt")
+            .getMethod("result")
+            .invoke(null) as String
     }
 }

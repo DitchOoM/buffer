@@ -1,0 +1,1462 @@
+
+> Configure project :buffer
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+w: [33m[1m⚠️ NPM dependencies are declared in Gradle dependency scopes[0m[0m
+NPM dependencies are passed to Gradle dependency scopes:
+    - 'jsJsBenchmarkBenchmark' source set: implementation(npm("benchmark", "*"))
+    - 'jsJsBenchmarkBenchmark' source set: runtimeOnly(npm("source-map-support", "*"))
+
+This is deprecated. Declare NPM dependencies just by calling npm, npmDev, npmOptional and so on.
+Don't wrap them to Gradle dependency scopes api, implementation, runtimeOnly etc.
+[32m[1mSolutions:[0m[0m
+[32m * [3mReplace 'implementation(npm("benchmark", "*"))' with 'npm("benchmark", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+[32m * [3mReplace 'runtimeOnly(npm("source-map-support", "*"))' with 'npm("source-map-support", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+
+
+> Configure project :buffer-1brc
+w: [33m[1m⚠️ Native task 'linuxX64Test' is disabled[0m[0m
+Task 'linuxX64Test' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: tests can only run on linux_x64
+[32m[1mSolution:[0m[0m
+[32m[3mTo suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.[0m[0m
+
+w: [33m[1m⚠️ Native task 'runDebugExecutableLinuxX64' is disabled[0m[0m
+Task 'runDebugExecutableLinuxX64' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: executable can only run on linux_x64
+[32m[1mSolution:[0m[0m
+[32m[3mTo suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.[0m[0m
+
+w: [33m[1m⚠️ Native task 'runReleaseExecutableLinuxX64' is disabled[0m[0m
+Task 'runReleaseExecutableLinuxX64' for target 'linux_x64' cannot run on the current host (macos_arm64).
+Reason: executable can only run on linux_x64
+[32m[1mSolution:[0m[0m
+[32m[3mTo suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.[0m[0m
+
+w: [33m[1m⚠️ NPM dependencies are declared in Gradle dependency scopes[0m[0m
+NPM dependencies are passed to Gradle dependency scopes:
+    - 'jsJsBenchmarkBenchmark' source set: implementation(npm("benchmark", "*"))
+    - 'jsJsBenchmarkBenchmark' source set: runtimeOnly(npm("source-map-support", "*"))
+
+This is deprecated. Declare NPM dependencies just by calling npm, npmDev, npmOptional and so on.
+Don't wrap them to Gradle dependency scopes api, implementation, runtimeOnly etc.
+[32m[1mSolutions:[0m[0m
+[32m * [3mReplace 'implementation(npm("benchmark", "*"))' with 'npm("benchmark", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+[32m * [3mReplace 'runtimeOnly(npm("source-map-support", "*"))' with 'npm("source-map-support", "*")' in the 'jsJsBenchmarkBenchmark' source set.[0m[0m
+
+
+> Configure project :buffer-codec
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-codec-kotlinx-serialization
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-compression
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-crypto
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+w: [33m[1m⚠️ NPM dependencies are declared in Gradle dependency scopes[0m[0m
+NPM dependencies are passed to Gradle dependency scopes:
+    - 'jsTest' source set: implementation(npm("fake-indexeddb", "6.0.0"))
+
+This is deprecated. Declare NPM dependencies just by calling npm, npmDev, npmOptional and so on.
+Don't wrap them to Gradle dependency scopes api, implementation, runtimeOnly etc.
+[32m[1mSolution:[0m[0m
+[32m[3mReplace 'implementation(npm("fake-indexeddb", "6.0.0"))' with 'npm("fake-indexeddb", "6.0.0")' in the 'jsTest' source set.[0m[0m
+
+
+> Configure project :buffer-kotlinx-io
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-ktor
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-okio
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-pool
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-sqldelight
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-testkit
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+
+> Configure project :buffer-text
+w: [33m[1m⚠️ The 'org.jetbrains.kotlin.multiplatform' plugin deprecated compatibility with Android Gradle plugin: 'com.android.library'[0m[0m
+The 'org.jetbrains.kotlin.multiplatform' plugin is not compatible with 'com.android.library' starting with Android Gradle Plugin 9.0.0.
+[32m[1mSolution:[0m[0m
+[32m[3mPlease use the 'com.android.kotlin.multiplatform.library' plugin instead of 'com.android.library'.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-new-kmp[0m[36m for more details.[0m
+
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Mocha test framework for Wasm target is not supported. For KotlinWasmNode used
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsBenchmarkNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsJsBenchmarkBenchmarkNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+Configuration 'jsTestNpmAggregated' was resolved during configuration time.
+This is a build performance and scalability issue.
+See https://github.com/gradle/gradle/issues/2298
+Run with --info for a stacktrace.
+6.31.8
+e: [31m[1m❌ KMP Dependencies Resolution Failure[0m[0m
+Source set 'appleMain' couldn't resolve dependencies for all target platforms
+Couldn't resolve dependency 'project ':buffer'' in 'appleMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64, macosArm64]
+Unresolved platforms: [iosArm64, iosSimulatorArm64]
+
+
+Couldn't resolve dependency 'project ':buffer-text'' in 'appleMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64, macosArm64]
+Unresolved platforms: [iosArm64, iosSimulatorArm64]
+
+
+Run the build with '--info' for more details.
+[32m[1mSolution:[0m[0m
+[32m[3mMake sure you are using a dependency that targets all required platforms or move your dependency and relevant code to a more applicable source set: https://kotl.in/57b2-source-set-dependencies[0m[0m
+
+e: [31m[1m❌ KMP Dependencies Resolution Failure[0m[0m
+Source set 'commonMain' couldn't resolve dependencies for all target platforms
+Couldn't resolve dependency 'project ':buffer'' in 'commonMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64, js, jvm, linuxArm64, linuxX64, macosArm64, wasmJs]
+Unresolved platforms: [iosArm64, iosSimulatorArm64, linuxArm64, linuxX64]
+
+
+Couldn't resolve dependency 'project ':buffer-text'' in 'commonMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64, js, jvm, linuxArm64, linuxX64, macosArm64, wasmJs]
+Unresolved platforms: [iosArm64, iosSimulatorArm64, linuxArm64, linuxX64]
+
+
+Run the build with '--info' for more details.
+[32m[1mSolution:[0m[0m
+[32m[3mMake sure you are using a dependency that targets all required platforms or move your dependency and relevant code to a more applicable source set: https://kotl.in/57b2-source-set-dependencies[0m[0m
+
+e: [31m[1m❌ KMP Dependencies Resolution Failure[0m[0m
+Source set 'iosMain' couldn't resolve dependencies for all target platforms
+Couldn't resolve dependency 'project ':buffer'' in 'iosMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64]
+Unresolved platforms: [iosArm64, iosSimulatorArm64]
+
+
+Couldn't resolve dependency 'project ':buffer-text'' in 'iosMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64]
+Unresolved platforms: [iosArm64, iosSimulatorArm64]
+
+
+Run the build with '--info' for more details.
+[32m[1mSolution:[0m[0m
+[32m[3mMake sure you are using a dependency that targets all required platforms or move your dependency and relevant code to a more applicable source set: https://kotl.in/57b2-source-set-dependencies[0m[0m
+
+e: [31m[1m❌ KMP Dependencies Resolution Failure[0m[0m
+Source set 'linuxMain' couldn't resolve dependencies for all target platforms
+Couldn't resolve dependency 'project ':buffer'' in 'linuxMain' for all target platforms.
+The dependency should target platforms: [linuxArm64, linuxX64]
+Unresolved platforms: [linuxArm64, linuxX64]
+
+
+Couldn't resolve dependency 'project ':buffer-text'' in 'linuxMain' for all target platforms.
+The dependency should target platforms: [linuxArm64, linuxX64]
+Unresolved platforms: [linuxArm64, linuxX64]
+
+
+Run the build with '--info' for more details.
+[32m[1mSolution:[0m[0m
+[32m[3mMake sure you are using a dependency that targets all required platforms or move your dependency and relevant code to a more applicable source set: https://kotl.in/57b2-source-set-dependencies[0m[0m
+
+e: [31m[1m❌ KMP Dependencies Resolution Failure[0m[0m
+Source set 'nativeMain' couldn't resolve dependencies for all target platforms
+Couldn't resolve dependency 'project ':buffer'' in 'nativeMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64, linuxArm64, linuxX64, macosArm64]
+Unresolved platforms: [iosArm64, iosSimulatorArm64, linuxArm64, linuxX64]
+
+
+Couldn't resolve dependency 'project ':buffer-text'' in 'nativeMain' for all target platforms.
+The dependency should target platforms: [iosArm64, iosSimulatorArm64, linuxArm64, linuxX64, macosArm64]
+Unresolved platforms: [iosArm64, iosSimulatorArm64, linuxArm64, linuxX64]
+
+
+Run the build with '--info' for more details.
+[32m[1mSolution:[0m[0m
+[32m[3mMake sure you are using a dependency that targets all required platforms or move your dependency and relevant code to a more applicable source set: https://kotl.in/57b2-source-set-dependencies[0m[0m
+
+
+> Task :buffer:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-pool:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-testkit:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-pool:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-pool:jvmProcessResources NO-SOURCE
+> Task :buffer-codec:jvmProcessResources NO-SOURCE
+> Task :buffer-codec:processJvmMainResources SKIPPED
+> Task :buffer-testkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-pool:processJvmMainResources SKIPPED
+> Task :buffer-codec:jvmTestProcessResources NO-SOURCE
+> Task :buffer-codec:processJvmTestResources SKIPPED
+> Task :buffer-testkit:jvmProcessResources NO-SOURCE
+> Task :buffer-testkit:processJvmMainResources SKIPPED
+> Task :buffer-codec:jsProcessResources NO-SOURCE
+> Task :buffer-codec:jsTestProcessResources NO-SOURCE
+> Task :kotlinKotlinNpmCachesSetup
+> Task :kotlinRestoreYarnLock
+> Task :buffer:compileJava11KotlinJvm
+> Task :buffer:jvmProcessResources NO-SOURCE
+> Task :buffer:processJvmMainResources SKIPPED
+> Task :buffer:compileJvmJava11Java NO-SOURCE
+> Task :buffer:jvmJava11ProcessResources NO-SOURCE
+> Task :buffer:processJvmJava11Resources SKIPPED
+> Task :buffer:jvmJava11Classes
+> Task :buffer:jvmJava21ProcessResources NO-SOURCE
+> Task :buffer:processJvmJava21Resources SKIPPED
+> Task :buffer:jsPackageJson
+> Task :buffer-text:jsPackageJson
+> Task :buffer-1brc:jsBenchmarkPackageJson
+> Task :buffer-1brc:jsJsBenchmarkBenchmarkPackageJson
+> Task :buffer-1brc:jsPackageJson
+> Task :buffer-1brc:jsTestPackageJson
+> Task :buffer-kotlinx-io:jsPackageJson
+> Task :buffer-okio:jsPackageJson
+> Task :buffer-sqldelight:jsPackageJson
+> Task :buffer-sqldelight:jsTestPackageJson
+> Task :buffer-text:jsTestPackageJson
+> Task :buffer:jsPublicPackageJson
+> Task :buffer-1brc:jsBenchmarkPublicPackageJson
+> Task :buffer-1brc:jsJsBenchmarkBenchmarkPublicPackageJson
+> Task :buffer-1brc:jsPublicPackageJson
+> Task :buffer-1brc:jsTestPublicPackageJson
+> Task :buffer-kotlinx-io:jsPublicPackageJson
+> Task :buffer-okio:jsPublicPackageJson
+> Task :buffer-sqldelight:jsPublicPackageJson
+> Task :buffer-sqldelight:jsTestPublicPackageJson
+> Task :buffer-text:jsPublicPackageJson
+> Task :buffer-text:jsTestPublicPackageJson
+
+> Task :buffer:compileKotlinJs
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/Crc32.kt:63:9 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:130:14 Unused return value of 'fetchAndAdd'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:134:18 Unused return value of 'fetchAndAdd'.
+
+> Task :buffer:compileKotlinJvm
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/Crc32.kt:63:9 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:130:14 Unused return value of 'fetchAndAdd'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:134:18 Unused return value of 'fetchAndAdd'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/BaseJvmBuffer.kt:110:9 'when' subject of type 'RangeSlot!' can be null in Java, but null is not handled in any branch. Consider adding a 'null' branch.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.jvmCommon.kt:128:21 Expression is unused.
+
+> Task :buffer-codec:kotlinNodeJsSetup
+> Task :buffer-testkit:downloadKotlinNativeDistribution
+> Task :buffer-pool:downloadKotlinNativeDistribution
+> Task :buffer-pool:jsPackageJson
+> Task :buffer-codec:downloadKotlinNativeDistribution
+> Task :buffer-testkit:jsPackageJson
+> Task :buffer-codec:jsPackageJson
+> Task :buffer:compileJvmMainJava NO-SOURCE
+> Task :buffer:jvmMainClasses
+> Task :buffer-codec:jsTestPackageJson
+> Task :buffer-codec-kotlinx-serialization:jsPackageJson
+> Task :buffer:jsBenchmarkPackageJson
+> Task :buffer:jsJsBenchmarkBenchmarkPackageJson
+> Task :buffer:jsTestPackageJson
+> Task :buffer-codec-test:jsPackageJson
+> Task :buffer-codec-kotlinx-serialization:jsTestPackageJson
+> Task :buffer-codec-parity:jsPackageJson
+> Task :buffer-codec-parity:jsTestPackageJson
+> Task :buffer-codec-test:jsTestPackageJson
+> Task :buffer-compression:jsPackageJson
+> Task :buffer-compression:jsTestPackageJson
+> Task :buffer-crypto:jsPackageJson
+> Task :buffer-crypto:jsTestPackageJson
+> Task :buffer-kotlinx-io:jsTestPackageJson
+> Task :kotlinNodeJsSetup
+> Task :kotlinYarnSetup
+> Task :buffer-okio:jsTestPackageJson
+> Task :buffer-ktor:jsPackageJson
+> Task :buffer-pool:jsTestPackageJson
+> Task :buffer-ktor:jsTestPackageJson
+> Task :buffer-testkit:jsTestPackageJson
+> Task :buffer:jsBenchmarkPublicPackageJson
+> Task :buffer:jsJsBenchmarkBenchmarkPublicPackageJson
+> Task :buffer-codec:jsPublicPackageJson
+> Task :buffer:jsTestPublicPackageJson
+> Task :buffer-codec:jsTestPublicPackageJson
+> Task :buffer-codec-kotlinx-serialization:jsPublicPackageJson
+> Task :buffer-codec-parity:jsPublicPackageJson
+> Task :buffer-codec-kotlinx-serialization:jsTestPublicPackageJson
+> Task :buffer-codec-parity:jsTestPublicPackageJson
+> Task :buffer-codec-test:jsPublicPackageJson
+> Task :buffer-compression:jsPublicPackageJson
+> Task :buffer-codec-test:jsTestPublicPackageJson
+> Task :buffer-compression:jsTestPublicPackageJson
+> Task :buffer-kotlinx-io:jsTestPublicPackageJson
+> Task :buffer-crypto:jsPublicPackageJson
+> Task :buffer-crypto:jsTestPublicPackageJson
+> Task :buffer-ktor:jsPublicPackageJson
+> Task :buffer-okio:jsTestPublicPackageJson
+> Task :buffer-ktor:jsTestPublicPackageJson
+> Task :buffer-testkit:jsPublicPackageJson
+> Task :buffer-pool:jsPublicPackageJson
+> Task :buffer-pool:jsTestPublicPackageJson
+> Task :buffer-testkit:jsTestPublicPackageJson
+> Task :kotlinPackageJsonUmbrella
+> Task :rootPackageJson
+> Task :buffer:compileJava21KotlinJvm
+> Task :buffer:compileJvmJava21Java NO-SOURCE
+> Task :buffer:jvmJava21Classes
+
+> Task :buffer:cinteropSimdMacosArm64
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by kotlinx.cinterop.JvmUtilsKt in an unnamed module (file:/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/konan/lib/kotlin-native-compiler-embeddable.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+
+> Task :buffer:jvmJar
+
+> Task :buffer-pool:compileKotlinJs
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/PooledState.kt:16:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/SingleThreadedBufferPool.kt:99:13 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/jsMain/kotlin/com/ditchoom/buffer/pool/PooledState.js.kt:4:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :buffer-pool:compileKotlinJvm
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/PooledState.kt:16:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/SingleThreadedBufferPool.kt:99:13 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/jvmCommonMain/kotlin/com/ditchoom/buffer/pool/PoolAllocation.jvmCommon.kt:20:71 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/jvmCommonMain/kotlin/com/ditchoom/buffer/pool/PooledState.jvmCommon.kt:5:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :buffer-pool:compileJvmMainJava NO-SOURCE
+> Task :buffer-pool:jvmMainClasses
+> Task :buffer-pool:jvmJar
+> Task :buffer:downloadKotlinNativeDistribution
+> Task :kotlinNpmInstall
+> Task :kotlinStoreYarnLock
+> Task :buffer-pool:exportCrossCompilationMetadataForMacosArm64ApiElements
+> Task :buffer-1brc:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-codec-kotlinx-serialization:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-codec-test:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-compression:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-crypto:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-kotlinx-io:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-ktor:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-okio:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-pool:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-sqldelight:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-text:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-codec-processor:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-schema:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-schema:compileKotlin
+> Task :buffer-testkit:compileKotlinJvm
+> Task :buffer-testkit:compileJvmMainJava NO-SOURCE
+> Task :buffer-testkit:jvmMainClasses
+> Task :buffer-testkit:jvmJar
+
+> Task :buffer-codec:compileKotlinJs
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/OwnedBytesHandle.kt:36:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/RangeDecoding.kt:43:106 Redundant call of conversion method.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jsMain/kotlin/com/ditchoom/buffer/codec/OwnedBytesHandle.js.kt:7:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :buffer-codec:jsMainClasses
+> Task :buffer-codec:macosArm64ProcessResources NO-SOURCE
+> Task :buffer-codec:validateLocalSwiftPMDependencies
+> Task :buffer-codec:computeLocalPackageDependencyInputFiles
+> Task :buffer-codec:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-codec:fingerprintSyntheticPackage
+> Task :buffer-codec:generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump SKIPPED
+> Task :buffer-codec:fingerprintXcodebuildMacosx
+> Task :buffer-codec-schema:compileJava NO-SOURCE
+> Task :buffer-codec-schema:processResources NO-SOURCE
+> Task :buffer-codec-schema:classes UP-TO-DATE
+> Task :buffer-codec-schema:jar
+> Task :buffer-codec-processor:processResources
+> Task :buffer-codec-processor:processTestResources NO-SOURCE
+> Task :buffer-codec-test:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec-test:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-pool:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer-pool:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer-pool:macosArm64MetadataElements
+> Task :buffer-codec:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer-pool:exportRootPublicationCoordinatesForMetadataApiElements
+> Task :buffer-codec:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer-codec:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer-codec:macosArm64MetadataElements
+> Task :buffer-text:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-text:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-text:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer-text:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer-text:macosArm64MetadataElements
+
+> Task :buffer-codec:compileKotlinJvm
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/OwnedBytesHandle.kt:36:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/RangeDecoding.kt:43:106 Redundant call of conversion method.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmCommonMain/kotlin/com/ditchoom/buffer/codec/OwnedBytesHandle.jvmCommon.kt:14:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :buffer-codec:compileJvmMainJava NO-SOURCE
+> Task :buffer-codec:jvmMainClasses
+> Task :buffer-codec:jvmJar
+
+> Task :buffer:compileKotlinMacosArm64
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/appleMain/kotlin/com/ditchoom/buffer/MutableDataBuffer.kt:72:30 This declaration needs opt-in. Its usage should be marked with '@kotlinx.cinterop.BetaInteropApi' or '@OptIn(kotlinx.cinterop.BetaInteropApi::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/appleMain/kotlin/com/ditchoom/buffer/MutableDataBuffer.kt:594:86 Unnecessary non-null assertion (!!) on a non-null receiver of type 'CPointer<ByteVarOf<Byte>>'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/Crc32.kt:63:9 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:130:14 Unused return value of 'fetchAndAdd'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:134:18 Unused return value of 'fetchAndAdd'.
+
+> Task :buffer:exportCrossCompilationMetadataForMacosArm64ApiElements
+
+> Task :buffer-pool:compileKotlinMacosArm64
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/PooledState.kt:16:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/SingleThreadedBufferPool.kt:99:13 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/nativeMain/kotlin/com/ditchoom/buffer/pool/PooledState.native.kt:8:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :buffer-text:compileKotlinJvm
+> Task :buffer-testkit:compileKotlinJs
+> Task :buffer:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer-testkit:compileKotlinMacosArm64
+> Task :buffer-testkit:exportCrossCompilationMetadataForMacosArm64ApiElements
+> Task :buffer-testkit:serializeSwiftPMDependenciesMetadataForLockFiles
+> Task :buffer:generateUmbrellaPackageIdentifierBasedResolutionForDefault SKIPPED
+> Task :buffer:fetchUmbrellaPackageIdentifierForDefault SKIPPED
+
+> Task :buffer-codec:compileTestKotlinJvm
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonTest/kotlin/com/ditchoom/buffer/StreamProcessorSegmentsTests.kt:390:16 Cast is redundant.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/StreamProcessorChunkAllocationTest.kt:20:100 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/StreamProcessorSegmentsAllocationTest.kt:21:100 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/codec/CodecRangeAllocationTest.kt:29:84 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/codec/CodecRangeAllocationTest.kt:31:72 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/codec/GrowableTextAllocationTest.kt:20:84 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/codec/GrowableTextAllocationTest.kt:22:72 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/codec/WireSizeAllocationTest.kt:20:84 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/jvmTest/kotlin/com/ditchoom/buffer/codec/WireSizeAllocationTest.kt:22:72 'val id: Long' is deprecated. Deprecated in Java.
+
+> Task :buffer-text:compileJvmMainJava NO-SOURCE
+> Task :buffer-text:jvmProcessResources NO-SOURCE
+> Task :buffer-text:processJvmMainResources SKIPPED
+> Task :buffer-text:jvmMainClasses
+> Task :buffer-text:jvmJar
+
+> Task :buffer-codec:compileKotlinMacosArm64
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/OwnedBytesHandle.kt:36:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/RangeDecoding.kt:43:106 Redundant call of conversion method.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/nativeMain/kotlin/com/ditchoom/buffer/codec/OwnedBytesHandle.native.kt:7:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :buffer-codec:compileJvmTestJava NO-SOURCE
+> Task :buffer-codec:jvmTestClasses
+> Task :buffer-text:compileKotlinJs
+> Task :buffer-codec-test:jsProcessResources NO-SOURCE
+> Task :buffer-codec-test:jsTestProcessResources NO-SOURCE
+> Task :buffer-codec-test:kotlinNodeJsSetup
+> Task :buffer-codec-test:downloadKotlinNativeDistribution
+> Task :buffer-text:downloadKotlinNativeDistribution
+> Task :buffer-text:compileKotlinMacosArm64
+> Task :buffer-text:exportCrossCompilationMetadataForMacosArm64ApiElements
+> Task :buffer-codec-test:macosArm64ProcessResources NO-SOURCE
+> Task :buffer-codec-test:validateLocalSwiftPMDependencies
+> Task :buffer-codec-test:computeLocalPackageDependencyInputFiles
+> Task :buffer-codec-test:fingerprintSyntheticPackage
+> Task :buffer-codec-test:generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump SKIPPED
+> Task :buffer-codec-test:fetchSyntheticImportProjectPackages SKIPPED
+> Task :buffer-codec-test:fingerprintXcodebuildMacosx
+> Task :buffer-codec-test:dumpXcodebuildArgsMacosx SKIPPED
+> Task :buffer-codec-test:convertSyntheticImportProjectIntoDefFileMacosx
+
+> Task :buffer-codec-processor:compileKotlin
+w: Opt-in requirement marker 'org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi' is unresolved. Make sure it's present in the module dependencies.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/CodecEmitterDispatch.kt:1003:40 Cast is redundant.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/CodecEmitterDispatch.kt:1431:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/CodecEmitterDispatch.kt:1464:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/CodecEmitterEncodeInto.kt:446:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/CodecEmitterFields.kt:108:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/CodecEmitterPeek.kt:993:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/ProtocolMessageProcessor.kt:142:25 'fun KSNode.validate(predicate: (KSNode?, KSNode) -> Boolean = ...): Boolean' is deprecated. KSNode.validate is deprecated in favor of KSNode.validate(predicate, enableNewFeatures).
+Please specify enableNewFeatures to indicate whether new language features (such as backing fields and context parameters) should be validated.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/main/kotlin/com/ditchoom/buffer/codec/processor/ProtocolMessageProcessor.kt:1705:20 Unnecessary non-null assertion (!!) on a non-null receiver of type 'KSClassDeclaration'.
+
+> Task :buffer-codec-processor:compileJava NO-SOURCE
+> Task :buffer-codec-processor:classes
+> Task :buffer-codec-processor:jar
+> Task :buffer:transformCommonMainDependenciesMetadata
+> Task :buffer-codec-processor:compileTestKotlin
+> Task :buffer-codec-processor:compileTestJava NO-SOURCE
+> Task :buffer-codec-processor:testClasses UP-TO-DATE
+
+> Task :buffer:compileCommonMainKotlinMetadata
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/Crc32.kt:63:9 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:130:14 Unused return value of 'fetchAndAdd'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:134:18 Unused return value of 'fetchAndAdd'.
+
+> Task :buffer:metadataCommonMainProcessResources NO-SOURCE
+> Task :buffer:metadataCommonMainClasses
+> Task :buffer:transformJvmCommonMainDependenciesMetadata
+> Task :buffer:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer:transformNonJvmMainDependenciesMetadata
+> Task :buffer-1brc:loadKtlintReporters
+> Task :buffer:transformWebMainDependenciesMetadata
+> Task :buffer:compileNonJvmMainKotlinMetadata
+> Task :buffer:generateProjectStructureMetadata
+> Task :buffer:metadataJvmCommonMainProcessResources NO-SOURCE
+> Task :buffer:metadataJvmCommonMainClasses UP-TO-DATE
+> Task :buffer:metadataNonJvmMainProcessResources NO-SOURCE
+> Task :buffer:metadataNonJvmMainClasses
+> Task :buffer:metadataWebMainProcessResources NO-SOURCE
+> Task :buffer:macosArm64MetadataElements
+> Task :buffer:exportRootPublicationCoordinatesForMetadataApiElements
+> Task :buffer-pool:generateProjectStructureMetadata
+> Task :buffer:compileWebMainKotlinMetadata
+> Task :buffer:metadataWebMainClasses
+> Task :buffer-text:generateProjectStructureMetadata
+> Task :buffer-1brc:runKtlintCheckOverAppleMainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintAppleMainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverAppleTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintAppleTestSourceSetCheck SKIPPED
+> Task :buffer:allMetadataJar
+> Task :buffer:exportCommonSourceSetsMetadataLocationsForMetadataApiElements
+> Task :buffer-pool:transformCommonMainDependenciesMetadata
+
+> Task :buffer-pool:compileCommonMainKotlinMetadata
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/PooledState.kt:16:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/SingleThreadedBufferPool.kt:99:13 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+
+> Task :buffer-pool:metadataCommonMainClasses
+> Task :buffer-pool:transformJvmCommonMainDependenciesMetadata
+> Task :buffer-pool:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer-pool:transformWebMainDependenciesMetadata
+> Task :buffer-pool:compileWebMainKotlinMetadata NO-SOURCE
+> Task :buffer-pool:metadataJvmCommonMainClasses UP-TO-DATE
+> Task :buffer-pool:metadataWebMainClasses UP-TO-DATE
+> Task :buffer-pool:allMetadataJar
+> Task :buffer-pool:exportCommonSourceSetsMetadataLocationsForMetadataApiElements
+> Task :buffer-text:transformCommonMainDependenciesMetadata
+> Task :buffer-text:compileCommonMainKotlinMetadata
+> Task :buffer-text:metadataCommonMainClasses
+> Task :buffer-text:transformJvmCommonMainDependenciesMetadata
+> Task :buffer-text:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer-text:transformWebMainDependenciesMetadata
+> Task :buffer-text:compileWebMainKotlinMetadata NO-SOURCE
+> Task :buffer-text:metadataJvmCommonMainClasses UP-TO-DATE
+> Task :buffer-text:metadataWebMainClasses UP-TO-DATE
+> Task :buffer-text:allMetadataJar
+> Task :buffer-text:exportCommonSourceSetsMetadataLocationsForMetadataApiElements
+> Task :buffer:loadKtlintReporters
+> Task :buffer:runKtlintCheckOverAndroidBenchmarkSourceSet NO-SOURCE
+> Task :buffer:ktlintAndroidBenchmarkSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverAndroidDebugSourceSet NO-SOURCE
+> Task :buffer:ktlintAndroidDebugSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverAndroidInstrumentedTestBenchmarkSourceSet NO-SOURCE
+> Task :buffer:ktlintAndroidInstrumentedTestBenchmarkSourceSetCheck SKIPPED
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.jetbrains.kotlin.com.intellij.util.containers.Unsafe (file:/Users/thebehera/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.1.0/988bf980588bbbcfa1ba19c1ffd7aa869b335a31/kotlin-compiler-embeddable-2.1.0.jar)
+WARNING: Please consider reporting this to the maintainers of class org.jetbrains.kotlin.com.intellij.util.containers.Unsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.jetbrains.kotlin.com.intellij.util.containers.Unsafe (file:/Users/thebehera/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.1.0/988bf980588bbbcfa1ba19c1ffd7aa869b335a31/kotlin-compiler-embeddable-2.1.0.jar)
+WARNING: Please consider reporting this to the maintainers of class org.jetbrains.kotlin.com.intellij.util.containers.Unsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+> Task :buffer-codec:jvmTest
+> Task :buffer-1brc:runKtlintCheckOverCommonMainSourceSet
+> Task :buffer:runKtlintCheckOverAndroidInstrumentedTestSourceSet
+> Task :buffer-1brc:ktlintCommonMainSourceSetCheck
+> Task :buffer:ktlintAndroidInstrumentedTestSourceSetCheck
+> Task :buffer:runKtlintCheckOverAndroidReleaseSourceSet NO-SOURCE
+> Task :buffer:ktlintAndroidReleaseSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverAndroidUnitTestBenchmarkSourceSet NO-SOURCE
+> Task :buffer:ktlintAndroidUnitTestBenchmarkSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverAndroidUnitTestSourceSet
+> Task :buffer:ktlintAndroidUnitTestSourceSetCheck
+> Task :buffer:runKtlintCheckOverAndroidMainSourceSet
+> Task :buffer:runKtlintCheckOverAppleMainSourceSet
+> Task :buffer-codec:jvmTestNoEscapeAnalysis
+> Task :buffer:ktlintAndroidMainSourceSetCheck
+> Task :buffer-1brc:runKtlintCheckOverCommonTestSourceSet
+> Task :buffer-codec:macosArm64MainKlibrary
+> Task :buffer:ktlintAppleMainSourceSetCheck
+> Task :buffer:runKtlintCheckOverAppleTestSourceSet
+> Task :buffer:ktlintAppleTestSourceSetCheck
+
+> Task :buffer-codec:compileTestKotlinJs
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonTest/kotlin/com/ditchoom/buffer/StreamProcessorSegmentsTests.kt:390:16 Cast is redundant.
+
+> Task :buffer:runKtlintCheckOverCommonMainSourceSet
+> Task :buffer-1brc:ktlintCommonTestSourceSetCheck
+> Task :buffer:ktlintCommonMainSourceSetCheck
+> Task :buffer:runKtlintCheckOverJsBenchmarkSourceSet
+> Task :buffer:runKtlintCheckOverCommonTestSourceSet
+> Task :buffer-1brc:runKtlintCheckOverIosArm64MainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintIosArm64MainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverIosArm64TestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintIosArm64TestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverIosMainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintIosMainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverIosSimulatorArm64MainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintIosSimulatorArm64MainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverIosSimulatorArm64TestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintIosSimulatorArm64TestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverIosTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintIosTestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverJsBenchmarkSourceSet
+> Task :buffer:ktlintJsBenchmarkSourceSetCheck
+> Task :buffer:runKtlintCheckOverJsJsBenchmarkBenchmarkSourceSet NO-SOURCE
+> Task :buffer:ktlintJsJsBenchmarkBenchmarkSourceSetCheck SKIPPED
+> Task :buffer:ktlintCommonTestSourceSetCheck
+> Task :buffer:runKtlintCheckOverJsTestSourceSet
+> Task :buffer:ktlintJsTestSourceSetCheck
+> Task :buffer:runKtlintCheckOverJsMainSourceSet
+> Task :buffer:ktlintJsMainSourceSetCheck
+> Task :buffer:runKtlintCheckOverJvmCommonMainSourceSet
+> Task :buffer:runKtlintCheckOverJvmBenchmarkSourceSet
+
+> Task :buffer-codec:compileTestKotlinMacosArm64
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonTest/kotlin/com/ditchoom/buffer/StreamProcessorSegmentsTests.kt:390:16 Cast is redundant.
+
+> Task :buffer-codec:jsTestClasses
+> Task :buffer-1brc:ktlintJsBenchmarkSourceSetCheck
+> Task :buffer-codec:fetchSyntheticImportProjectPackages SKIPPED
+> Task :buffer-codec:dumpXcodebuildArgsMacosx SKIPPED
+> Task :buffer:ktlintJvmCommonMainSourceSetCheck
+> Task :buffer-codec:convertSyntheticImportProjectIntoDefFileMacosx
+> Task :buffer:ktlintJvmBenchmarkSourceSetCheck
+> Task :buffer:runKtlintCheckOverJvmCommonTestSourceSet
+> Task :buffer:ktlintJvmCommonTestSourceSetCheck
+> Task :buffer:runKtlintCheckOverJvmJava11SourceSet
+> Task :buffer:ktlintJvmJava11SourceSetCheck
+> Task :buffer:runKtlintCheckOverJvmJava21SourceSet
+> Task :buffer:ktlintJvmJava21SourceSetCheck
+> Task :buffer:runKtlintCheckOverJvmMainSourceSet
+> Task :buffer-codec:compileTestDevelopmentExecutableKotlinJs
+> Task :buffer-1brc:runKtlintCheckOverJsJsBenchmarkBenchmarkSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintJsJsBenchmarkBenchmarkSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverJsMainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintJsMainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverJsTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintJsTestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverJvmBenchmarkSourceSet
+> Task :buffer:ktlintJvmMainSourceSetCheck
+
+> Task :buffer-codec:linkDebugTestMacosArm64
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.posix-cache/bin/liborg.jetbrains.kotlin.native.platform.posix-cache.a(liborg.jetbrains.kotlin.native.platform.posix-cache.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.darwin-cache/bin/liborg.jetbrains.kotlin.native.platform.darwin-cache.a(liborg.jetbrains.kotlin.native.platform.darwin-cache.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.CoreFoundationBase-cache/bin/liborg.jetbrains.kotlin.native.platform.CoreFoundationBase-cache.a(liborg.jetbrains.kotlin.native.platform.CoreFoundationBase-cache.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.CoreFoundation-cache/bin/liborg.jetbrains.kotlin.native.platform.CoreFoundation-cache.a(liborg.jetbrains.kotlin.native.platform.CoreFoundation-cache.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/org.jetbrains.kotlin.native.platform.Foundation-cache/bin/liborg.jetbrains.kotlin.native.platform.Foundation-cache.a(liborg.jetbrains.kotlin.native.platform.Foundation-cache.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.vg3yc3/bin/libkotlin.vg3yc3.a(libkotlin.vg3yc3.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.c01mda/bin/libkotlin.c01mda.a(libkotlin.c01mda.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-x827e3/bin/libkotlin.-x827e3.a(libkotlin.-x827e3.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-k3h3y9/bin/libkotlin.-k3h3y9.a(libkotlin.-k3h3y9.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-19bzdj/bin/libkotlin.-19bzdj.a(libkotlin.-19bzdj.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-vwtbw2/bin/libkotlin.-vwtbw2.a(libkotlin.-vwtbw2.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ojviqo/bin/libkotlin.ojviqo.a(libkotlin.ojviqo.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.mpi0cz/bin/libkotlin.mpi0cz.a(libkotlin.mpi0cz.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-i6m2ga/bin/libkotlin.native.internal.-i6m2ga.a(libkotlin.native.internal.-i6m2ga.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-g4189q/bin/libkotlin.reflect.-g4189q.a(libkotlin.reflect.-g4189q.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-50ptsi/bin/libkotlin.reflect.-50ptsi.a(libkotlin.reflect.-50ptsi.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.gyvv7y/bin/libkotlin.reflect.gyvv7y.a(libkotlin.reflect.gyvv7y.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-m8xcmt/bin/libkotlin.-m8xcmt.a(libkotlin.-m8xcmt.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.c1do82/bin/libkotlin.native.internal.c1do82.a(libkotlin.native.internal.c1do82.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-sxm5p1/bin/libkotlin.-sxm5p1.a(libkotlin.-sxm5p1.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.native.internal.-o5brpo/bin/libkotlin.coroutines.native.internal.-o5brpo.a(libkotlin.coroutines.native.internal.-o5brpo.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.lhtik8/bin/libkotlin.coroutines.lhtik8.a(libkotlin.coroutines.lhtik8.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.-q6vd6x/bin/libkotlin.io.-q6vd6x.a(libkotlin.io.-q6vd6x.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.7ynzqk/bin/libkotlin.native.internal.test.7ynzqk.a(libkotlin.native.internal.test.7ynzqk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-aca0gl/bin/libkotlin.-aca0gl.a(libkotlin.-aca0gl.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-8f2w5n/bin/libkotlin.-8f2w5n.a(libkotlin.-8f2w5n.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-7c2jve/bin/libkotlinx.cinterop.-7c2jve.a(libkotlinx.cinterop.-7c2jve.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.osn4ee/bin/libkotlin.osn4ee.a(libkotlin.osn4ee.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-z3p02r/bin/libkotlin.-z3p02r.a(libkotlin.-z3p02r.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-x1zy29/bin/libkotlin.text.-x1zy29.a(libkotlin.text.-x1zy29.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-tkakqs/bin/libkotlin.native.internal.-tkakqs.a(libkotlin.native.internal.-tkakqs.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-s9rwn1/bin/libkotlinx.cinterop.-s9rwn1.a(libkotlinx.cinterop.-s9rwn1.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.i63puw/bin/libkotlin.native.internal.i63puw.a(libkotlin.native.internal.i63puw.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-fz54u5/bin/libkotlin.-fz54u5.a(libkotlin.-fz54u5.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-hlybgc/bin/libkotlin.text.-hlybgc.a(libkotlin.text.-hlybgc.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-8fsjtf/bin/libkotlinx.cinterop.-8fsjtf.a(libkotlinx.cinterop.-8fsjtf.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.fk0l7m/bin/libkotlin.native.internal.fk0l7m.a(libkotlin.native.internal.fk0l7m.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-50hlbp/bin/libkotlinx.cinterop.-50hlbp.a(libkotlinx.cinterop.-50hlbp.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.ppdy6t/bin/libkotlinx.cinterop.ppdy6t.a(libkotlinx.cinterop.ppdy6t.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-ed2ddr/bin/libkotlin.text.-ed2ddr.a(libkotlin.text.-ed2ddr.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-wpn1qb/bin/libkotlin.-wpn1qb.a(libkotlin.-wpn1qb.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.wrv36f/bin/libkotlin.wrv36f.a(libkotlin.wrv36f.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.comparisons.knytyn/bin/libkotlin.comparisons.knytyn.a(libkotlin.comparisons.knytyn.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.kktjiu/bin/libkotlin.collections.kktjiu.a(libkotlin.collections.kktjiu.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-gfu3hj/bin/libkotlin.-gfu3hj.a(libkotlin.-gfu3hj.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.a8i0ia/bin/libkotlin.a8i0ia.a(libkotlin.a8i0ia.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-5yh2e/bin/libkotlin.-5yh2e.a(libkotlin.-5yh2e.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.i23212/bin/libkotlin.i23212.a(libkotlin.i23212.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.enums.-4ddm33/bin/libkotlin.enums.-4ddm33.a(libkotlin.enums.-4ddm33.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-3kb28j/bin/libkotlin.collections.-3kb28j.a(libkotlin.collections.-3kb28j.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.fzg974/bin/libkotlin.fzg974.a(libkotlin.fzg974.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.atomics.-arjg59/bin/libkotlin.concurrent.atomics.-arjg59.a(libkotlin.concurrent.atomics.-arjg59.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-yl0gi3/bin/libkotlin.-yl0gi3.a(libkotlin.-yl0gi3.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.owm3ne/bin/libkotlin.owm3ne.a(libkotlin.owm3ne.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.24z484/bin/libkotlin.internal.24z484.a(libkotlin.internal.24z484.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.l403go/bin/libkotlin.collections.l403go.a(libkotlin.collections.l403go.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.vpdqso/bin/libkotlin.collections.vpdqso.a(libkotlin.collections.vpdqso.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-h3obxz/bin/libkotlin.collections.-h3obxz.a(libkotlin.collections.-h3obxz.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-6zr570/bin/libkotlin.native.internal.-6zr570.a(libkotlin.native.internal.-6zr570.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.l4usvi/bin/libkotlin.reflect.l4usvi.a(libkotlin.reflect.l4usvi.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.av6veh/bin/libkotlin.native.internal.av6veh.a(libkotlin.native.internal.av6veh.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-69rumd/bin/libkotlin.-69rumd.a(libkotlin.-69rumd.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.771936/bin/libkotlin.771936.a(libkotlin.771936.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.5pp2e0/bin/libkotlin.5pp2e0.a(libkotlin.5pp2e0.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-ply7fc/bin/libkotlin.-ply7fc.a(libkotlin.-ply7fc.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.kfzq5s/bin/libkotlin.text.kfzq5s.a(libkotlin.text.kfzq5s.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.xs1x6z/bin/libkotlin.text.xs1x6z.a(libkotlin.text.xs1x6z.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.6mbqc9/bin/libkotlin.6mbqc9.a(libkotlin.6mbqc9.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.vponay/bin/libkotlin.ranges.vponay.a(libkotlin.ranges.vponay.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ov97ky/bin/libkotlin.collections.-ov97ky.a(libkotlin.collections.-ov97ky.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.atomics.-tbelle/bin/libkotlin.concurrent.atomics.-tbelle.a(libkotlin.concurrent.atomics.-tbelle.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-yhefn3/bin/libkotlin.collections.-yhefn3.a(libkotlin.collections.-yhefn3.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.uzafr6/bin/libkotlin.collections.uzafr6.a(libkotlin.collections.uzafr6.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.ireg5v/bin/libkotlin.collections.ireg5v.a(libkotlin.collections.ireg5v.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-32g36d/bin/libkotlin.-32g36d.a(libkotlin.-32g36d.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.3ezxg0/bin/libkotlin.internal.3ezxg0.a(libkotlin.internal.3ezxg0.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.k9lgcq/bin/libkotlin.collections.k9lgcq.a(libkotlin.collections.k9lgcq.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.-7vtj7w/bin/libkotlin.native.-7vtj7w.a(libkotlin.native.-7vtj7w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.j951n/bin/libkotlin.text.j951n.a(libkotlin.text.j951n.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-vfxmok/bin/libkotlin.sequences.-vfxmok.a(libkotlin.sequences.-vfxmok.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-w6pc7/bin/libkotlin.-w6pc7.a(libkotlin.-w6pc7.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-diqyw4/bin/libkotlin.collections.-diqyw4.a(libkotlin.collections.-diqyw4.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-99wy86/bin/libkotlin.collections.-99wy86.a(libkotlin.collections.-99wy86.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-28896l/bin/libkotlin.text.-28896l.a(libkotlin.text.-28896l.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.x6tp6d/bin/libkotlin.text.x6tp6d.a(libkotlin.text.x6tp6d.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-6cttvg/bin/libkotlin.collections.-6cttvg.a(libkotlin.collections.-6cttvg.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.intrinsics.du6rdc/bin/libkotlin.coroutines.intrinsics.du6rdc.a(libkotlin.coroutines.intrinsics.du6rdc.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.jp9tt8/bin/libkotlin.collections.jp9tt8.a(libkotlin.collections.jp9tt8.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-mb4jmg/bin/libkotlin.collections.-mb4jmg.a(libkotlin.collections.-mb4jmg.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-oj6y6y/bin/libkotlin.collections.-oj6y6y.a(libkotlin.collections.-oj6y6y.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.test.-ouqvai/bin/libkotlin.test.-ouqvai.a(libkotlin.test.-ouqvai.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.test.-ikn9lb/bin/libkotlin.test.-ikn9lb.a(libkotlin.test.-ikn9lb.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.p9cx6a/bin/libkotlin.ranges.p9cx6a.a(libkotlin.ranges.p9cx6a.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.-hcnyvf/bin/libkotlin.internal.-hcnyvf.a(libkotlin.internal.-hcnyvf.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-lgl4ks/bin/libkotlin.collections.-lgl4ks.a(libkotlin.collections.-lgl4ks.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-wgp65y/bin/libkotlin.text.-wgp65y.a(libkotlin.text.-wgp65y.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.g3eo8x/bin/libkotlin.io.g3eo8x.a(libkotlin.io.g3eo8x.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-od4l9i/bin/libkotlin.collections.-od4l9i.a(libkotlin.collections.-od4l9i.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.-ihoxbg/bin/libkotlin.random.-ihoxbg.a(libkotlin.random.-ihoxbg.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-7kifb8/bin/libkotlin.text.-7kifb8.a(libkotlin.text.-7kifb8.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.-54zhs4/bin/libkotlin.native.internal.test.-54zhs4.a(libkotlin.native.internal.test.-54zhs4.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.-9oo969/bin/libkotlin.native.-9oo969.a(libkotlin.native.-9oo969.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.q0coko/bin/libkotlin.native.internal.q0coko.a(libkotlin.native.internal.q0coko.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.mltahy/bin/libkotlin.collections.mltahy.a(libkotlin.collections.mltahy.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-lqt017/bin/libkotlinx.cinterop.-lqt017.a(libkotlinx.cinterop.-lqt017.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.-do5h5a/bin/libkotlin.native.concurrent.-do5h5a.a(libkotlin.native.concurrent.-do5h5a.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-6k8ls2/bin/libkotlin.native.internal.-6k8ls2.a(libkotlin.native.internal.-6k8ls2.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.mgzl16/bin/libkotlin.native.internal.mgzl16.a(libkotlin.native.internal.mgzl16.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.ref.w1flrh/bin/libkotlin.native.ref.w1flrh.a(libkotlin.native.ref.w1flrh.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.ref.kvoazc/bin/libkotlin.native.ref.kvoazc.a(libkotlin.native.ref.kvoazc.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.runtime.-9quyre/bin/libkotlin.native.runtime.-9quyre.a(libkotlin.native.runtime.-9quyre.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.-26gw33/bin/libkotlin.native.concurrent.-26gw33.a(libkotlin.native.concurrent.-26gw33.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.2w7l7w/bin/libkotlin.native.concurrent.2w7l7w.a(libkotlin.native.concurrent.2w7l7w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.9pqd34/bin/libkotlin.collections.9pqd34.a(libkotlin.collections.9pqd34.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-shd0vl/bin/libkotlin.collections.-shd0vl.a(libkotlin.collections.-shd0vl.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-9hppkb/bin/libkotlin.collections.-9hppkb.a(libkotlin.collections.-9hppkb.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.intrinsics.7dvvel/bin/libkotlin.coroutines.intrinsics.7dvvel.a(libkotlin.coroutines.intrinsics.7dvvel.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.xkrda0/bin/libkotlin.coroutines.xkrda0.a(libkotlin.coroutines.xkrda0.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.native.internal.1c7oa5/bin/libkotlin.coroutines.native.internal.1c7oa5.a(libkotlin.coroutines.native.internal.1c7oa5.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.-4c098v/bin/libkotlin.coroutines.-4c098v.a(libkotlin.coroutines.-4c098v.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.347p2w/bin/libkotlin.coroutines.347p2w.a(libkotlin.coroutines.347p2w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.m0d36o/bin/libkotlin.internal.m0d36o.a(libkotlin.internal.m0d36o.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.kh37io/bin/libkotlin.coroutines.kh37io.a(libkotlin.coroutines.kh37io.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.azlwpm/bin/libkotlin.native.internal.azlwpm.a(libkotlin.native.internal.azlwpm.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-psr8d/bin/libkotlin.native.internal.-psr8d.a(libkotlin.native.internal.-psr8d.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-7yq8i/bin/libkotlin.text.-7yq8i.a(libkotlin.text.-7yq8i.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.ceobx2/bin/libkotlin.text.ceobx2.a(libkotlin.text.ceobx2.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-796ic6/bin/libkotlin.text.-796ic6.a(libkotlin.text.-796ic6.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-9vxyzr/bin/libkotlin.text.-9vxyzr.a(libkotlin.text.-9vxyzr.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.dtoa.ervv34/bin/libkotlin.internal.dtoa.ervv34.a(libkotlin.internal.dtoa.ervv34.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.dtoa.-w69kbk/bin/libkotlin.internal.dtoa.-w69kbk.a(libkotlin.internal.dtoa.-w69kbk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-2b2h/bin/libkotlin.text.-2b2h.a(libkotlin.text.-2b2h.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.dtoa.-rc5biz/bin/libkotlin.internal.dtoa.-rc5biz.a(libkotlin.internal.dtoa.-rc5biz.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-kmzxap/bin/libkotlin.-kmzxap.a(libkotlin.-kmzxap.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.dtoa.-uvq48c/bin/libkotlin.internal.dtoa.-uvq48c.a(libkotlin.internal.dtoa.-uvq48c.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.dtoa.-76r10p/bin/libkotlin.internal.dtoa.-76r10p.a(libkotlin.internal.dtoa.-76r10p.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.math.-ysw9io/bin/libkotlin.math.-ysw9io.a(libkotlin.math.-ysw9io.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.kg782g/bin/libkotlin.collections.kg782g.a(libkotlin.collections.kg782g.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-cxmczi/bin/libkotlin.-cxmczi.a(libkotlin.-cxmczi.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-oplz3m/bin/libkotlin.-oplz3m.a(libkotlin.-oplz3m.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-5ppop1/bin/libkotlin.text.-5ppop1.a(libkotlin.text.-5ppop1.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-73rjw7/bin/libkotlin.text.-73rjw7.a(libkotlin.text.-73rjw7.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.zv3pj/bin/libkotlin.ranges.zv3pj.a(libkotlin.ranges.zv3pj.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.2woz83/bin/libkotlin.text.2woz83.a(libkotlin.text.2woz83.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.pt81ay/bin/libkotlin.text.regex.pt81ay.a(libkotlin.text.regex.pt81ay.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-2z5y1k/bin/libkotlin.text.regex.-2z5y1k.a(libkotlin.text.regex.-2z5y1k.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-r6tydx/bin/libkotlin.sequences.-r6tydx.a(libkotlin.sequences.-r6tydx.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ihikrc/bin/libkotlin.ihikrc.a(libkotlin.ihikrc.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-gcphul/bin/libkotlin.sequences.-gcphul.a(libkotlin.sequences.-gcphul.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.t6zx9j/bin/libkotlin.ranges.t6zx9j.a(libkotlin.ranges.t6zx9j.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-8zeoiq/bin/libkotlin.text.regex.-8zeoiq.a(libkotlin.text.regex.-8zeoiq.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.2hxxgw/bin/libkotlin.text.2hxxgw.a(libkotlin.text.2hxxgw.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.zg3bzc/bin/libkotlin.text.regex.zg3bzc.a(libkotlin.text.regex.zg3bzc.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.8bvtpn/bin/libkotlin.text.regex.8bvtpn.a(libkotlin.text.regex.8bvtpn.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-nk8in6/bin/libkotlin.text.regex.-nk8in6.a(libkotlin.text.regex.-nk8in6.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-dlbbih/bin/libkotlin.text.regex.-dlbbih.a(libkotlin.text.regex.-dlbbih.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-rjxoo2/bin/libkotlin.text.regex.-rjxoo2.a(libkotlin.text.regex.-rjxoo2.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-xzxiz5/bin/libkotlin.text.regex.-xzxiz5.a(libkotlin.text.regex.-xzxiz5.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.i0rh36/bin/libkotlin.text.regex.i0rh36.a(libkotlin.text.regex.i0rh36.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.q66bnt/bin/libkotlin.text.regex.q66bnt.a(libkotlin.text.regex.q66bnt.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.3a8v54/bin/libkotlin.text.regex.3a8v54.a(libkotlin.text.regex.3a8v54.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-wp7xz2/bin/libkotlin.text.regex.-wp7xz2.a(libkotlin.text.regex.-wp7xz2.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.7bsa5w/bin/libkotlin.text.regex.7bsa5w.a(libkotlin.text.regex.7bsa5w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-gwyb1b/bin/libkotlin.text.regex.-gwyb1b.a(libkotlin.text.regex.-gwyb1b.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-t5a1ny/bin/libkotlin.text.regex.-t5a1ny.a(libkotlin.text.regex.-t5a1ny.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-gunbbe/bin/libkotlin.text.regex.-gunbbe.a(libkotlin.text.regex.-gunbbe.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-ee4rtj/bin/libkotlin.text.regex.-ee4rtj.a(libkotlin.text.regex.-ee4rtj.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-lixh7w/bin/libkotlin.text.regex.-lixh7w.a(libkotlin.text.regex.-lixh7w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.f5p7hq/bin/libkotlin.text.regex.f5p7hq.a(libkotlin.text.regex.f5p7hq.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-y833ji/bin/libkotlin.text.regex.-y833ji.a(libkotlin.text.regex.-y833ji.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.xnk2a1/bin/libkotlin.text.regex.xnk2a1.a(libkotlin.text.regex.xnk2a1.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.4xvj9j/bin/libkotlin.text.regex.4xvj9j.a(libkotlin.text.regex.4xvj9j.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.9i5r7i/bin/libkotlin.text.regex.9i5r7i.a(libkotlin.text.regex.9i5r7i.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.dylaka/bin/libkotlin.text.regex.dylaka.a(libkotlin.text.regex.dylaka.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.clying/bin/libkotlin.text.regex.clying.a(libkotlin.text.regex.clying.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.unvqm7/bin/libkotlin.text.regex.unvqm7.a(libkotlin.text.regex.unvqm7.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-1hytyg/bin/libkotlin.text.regex.-1hytyg.a(libkotlin.text.regex.-1hytyg.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-kw1ekq/bin/libkotlin.text.regex.-kw1ekq.a(libkotlin.text.regex.-kw1ekq.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-2awb0w/bin/libkotlin.text.regex.-2awb0w.a(libkotlin.text.regex.-2awb0w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.c7p9yz/bin/libkotlin.text.regex.c7p9yz.a(libkotlin.text.regex.c7p9yz.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.kgzudi/bin/libkotlin.text.regex.kgzudi.a(libkotlin.text.regex.kgzudi.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.oz496w/bin/libkotlin.text.regex.oz496w.a(libkotlin.text.regex.oz496w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-gzkbhv/bin/libkotlin.text.regex.-gzkbhv.a(libkotlin.text.regex.-gzkbhv.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-k623f1/bin/libkotlin.text.regex.-k623f1.a(libkotlin.text.regex.-k623f1.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.avkl6i/bin/libkotlin.text.regex.avkl6i.a(libkotlin.text.regex.avkl6i.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.36gkdo/bin/libkotlin.text.regex.36gkdo.a(libkotlin.text.regex.36gkdo.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.mxho50/bin/libkotlin.text.regex.mxho50.a(libkotlin.text.regex.mxho50.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.u6drop/bin/libkotlin.text.regex.u6drop.a(libkotlin.text.regex.u6drop.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.p19hwn/bin/libkotlin.text.regex.p19hwn.a(libkotlin.text.regex.p19hwn.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.pouw3c/bin/libkotlin.text.regex.pouw3c.a(libkotlin.text.regex.pouw3c.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.ppjzxm/bin/libkotlin.text.regex.ppjzxm.a(libkotlin.text.regex.ppjzxm.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-m5w2gi/bin/libkotlin.text.regex.-m5w2gi.a(libkotlin.text.regex.-m5w2gi.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.hui5et/bin/libkotlin.text.regex.hui5et.a(libkotlin.text.regex.hui5et.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-heqy3u/bin/libkotlin.text.regex.-heqy3u.a(libkotlin.text.regex.-heqy3u.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-3mg182/bin/libkotlin.text.regex.-3mg182.a(libkotlin.text.regex.-3mg182.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-wbuwql/bin/libkotlin.text.regex.-wbuwql.a(libkotlin.text.regex.-wbuwql.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.crswda/bin/libkotlin.crswda.a(libkotlin.crswda.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.bzvwya/bin/libkotlin.native.bzvwya.a(libkotlin.native.bzvwya.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-watc2d/bin/libkotlin.text.-watc2d.a(libkotlin.text.-watc2d.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.kkcczh/bin/libkotlin.text.kkcczh.a(libkotlin.text.kkcczh.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-8zlpd/bin/libkotlin.text.-8zlpd.a(libkotlin.text.-8zlpd.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-6c48us/bin/libkotlin.text.regex.-6c48us.a(libkotlin.text.regex.-6c48us.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.x77mzo/bin/libkotlin.collections.x77mzo.a(libkotlin.collections.x77mzo.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.regex.-9hnskq/bin/libkotlin.text.regex.-9hnskq.a(libkotlin.text.regex.-9hnskq.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-t92pf3/bin/libkotlin.collections.-t92pf3.a(libkotlin.collections.-t92pf3.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-69dyb8/bin/libkotlin.collections.-69dyb8.a(libkotlin.collections.-69dyb8.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-erfemd/bin/libkotlin.-erfemd.a(libkotlin.-erfemd.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.2xh9hr/bin/libkotlin.collections.2xh9hr.a(libkotlin.collections.2xh9hr.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.abw3mt/bin/libkotlin.abw3mt.a(libkotlin.abw3mt.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.8349lk/bin/libkotlin.8349lk.a(libkotlin.8349lk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.icwuyy/bin/libkotlin.collections.icwuyy.a(libkotlin.collections.icwuyy.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.comparisons.-v2mua/bin/libkotlin.comparisons.-v2mua.a(libkotlin.comparisons.-v2mua.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.k2enct/bin/libkotlin.collections.k2enct.a(libkotlin.collections.k2enct.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-dkd3cf/bin/libkotlin.collections.-dkd3cf.a(libkotlin.collections.-dkd3cf.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ndsd1j/bin/libkotlin.collections.-ndsd1j.a(libkotlin.collections.-ndsd1j.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-uh2qsh/bin/libkotlin.collections.-uh2qsh.a(libkotlin.collections.-uh2qsh.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-ondbon/bin/libkotlin.-ondbon.a(libkotlin.-ondbon.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.-vm374/bin/libkotlin.sequences.-vm374.a(libkotlin.sequences.-vm374.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.7ky29t/bin/libkotlin.collections.7ky29t.a(libkotlin.collections.7ky29t.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-am1y6n/bin/libkotlin.collections.-am1y6n.a(libkotlin.collections.-am1y6n.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.sequences.r7vy8a/bin/libkotlin.sequences.r7vy8a.a(libkotlin.sequences.r7vy8a.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-culdup/bin/libkotlin.text.-culdup.a(libkotlin.text.-culdup.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.ywt2v3/bin/libkotlin.text.ywt2v3.a(libkotlin.text.ywt2v3.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.gwbcko/bin/libkotlin.text.gwbcko.a(libkotlin.text.gwbcko.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-nxg3el/bin/libkotlin.text.-nxg3el.a(libkotlin.text.-nxg3el.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-5grz18/bin/libkotlin.text.-5grz18.a(libkotlin.text.-5grz18.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-x0gq6w/bin/libkotlin.text.-x0gq6w.a(libkotlin.text.-x0gq6w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.x62igo/bin/libkotlin.text.x62igo.a(libkotlin.text.x62igo.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-2ld23b/bin/libkotlin.text.-2ld23b.a(libkotlin.text.-2ld23b.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-7fxvev/bin/libkotlin.text.-7fxvev.a(libkotlin.text.-7fxvev.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-c51yby/bin/libkotlin.text.-c51yby.a(libkotlin.text.-c51yby.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-ze2khx/bin/libkotlin.-ze2khx.a(libkotlin.-ze2khx.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.b937vn/bin/libkotlin.internal.b937vn.a(libkotlin.internal.b937vn.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-d7mte7/bin/libkotlin.native.internal.-d7mte7.a(libkotlin.native.internal.-d7mte7.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-8k7o62/bin/libkotlin.reflect.-8k7o62.a(libkotlin.reflect.-8k7o62.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.8qq3t/bin/libkotlin.reflect.8qq3t.a(libkotlin.reflect.8qq3t.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-jrdn2j/bin/libkotlin.reflect.-jrdn2j.a(libkotlin.reflect.-jrdn2j.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-frnqw7/bin/libkotlin.reflect.-frnqw7.a(libkotlin.reflect.-frnqw7.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.v339ar/bin/libkotlin.collections.v339ar.a(libkotlin.collections.v339ar.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.a9mb5s/bin/libkotlinx.cinterop.a9mb5s.a(libkotlinx.cinterop.a9mb5s.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.-653stg/bin/libkotlinx.cinterop.-653stg.a(libkotlinx.cinterop.-653stg.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.4xan9n/bin/libkotlin.ranges.4xan9n.a(libkotlin.ranges.4xan9n.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.e2cd9v/bin/libkotlin.ranges.e2cd9v.a(libkotlin.ranges.e2cd9v.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.27gde7/bin/libkotlin.internal.27gde7.a(libkotlin.internal.27gde7.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.xneu5w/bin/libkotlin.ranges.xneu5w.a(libkotlin.ranges.xneu5w.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.-ciolep/bin/libkotlin.random.-ciolep.a(libkotlin.random.-ciolep.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.-icc9qk/bin/libkotlin.ranges.-icc9qk.a(libkotlin.ranges.-icc9qk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-ttanci/bin/libkotlin.text.-ttanci.a(libkotlin.text.-ttanci.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.unicode.txpoqk/bin/libkotlin.text.unicode.txpoqk.a(libkotlin.text.unicode.txpoqk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.unicode.lqde0j/bin/libkotlin.text.unicode.lqde0j.a(libkotlin.text.unicode.lqde0j.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.f9d75r/bin/libkotlin.text.f9d75r.a(libkotlin.text.f9d75r.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.jdmky0/bin/libkotlin.jdmky0.a(libkotlin.jdmky0.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-8iben9/bin/libkotlin.-8iben9.a(libkotlin.-8iben9.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.unicode.p0uzdh/bin/libkotlin.text.unicode.p0uzdh.a(libkotlin.text.unicode.p0uzdh.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.2lm114/bin/libkotlin.text.2lm114.a(libkotlin.text.2lm114.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.math.-n0dodk/bin/libkotlin.math.-n0dodk.a(libkotlin.math.-n0dodk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.unicode.c88xh1/bin/libkotlin.text.unicode.c88xh1.a(libkotlin.text.unicode.c88xh1.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.-3e4nts/bin/libkotlin.internal.-3e4nts.a(libkotlin.internal.-3e4nts.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.vx6zvt/bin/libkotlin.vx6zvt.a(libkotlin.vx6zvt.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.h46ihw/bin/libkotlinx.cinterop.h46ihw.a(libkotlinx.cinterop.h46ihw.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.wr2krj/bin/libkotlin.reflect.wr2krj.a(libkotlin.reflect.wr2krj.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.-ip9mds/bin/libkotlin.reflect.-ip9mds.a(libkotlin.reflect.-ip9mds.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.89xvr5/bin/libkotlin.native.internal.89xvr5.a(libkotlin.native.internal.89xvr5.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-r7f1fr/bin/libkotlin.native.internal.-r7f1fr.a(libkotlin.native.internal.-r7f1fr.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.-sm1sxm/bin/libkotlin.-sm1sxm.a(libkotlin.-sm1sxm.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.internal.kawmvv/bin/libkotlin.internal.kawmvv.a(libkotlin.internal.kawmvv.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-jmw55c/bin/libkotlin.text.-jmw55c.a(libkotlin.text.-jmw55c.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.zbcvri/bin/libkotlin.collections.zbcvri.a(libkotlin.collections.zbcvri.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-aj0avn/bin/libkotlin.text.-aj0avn.a(libkotlin.text.-aj0avn.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-vtrvvs/bin/libkotlin.collections.-vtrvvs.a(libkotlin.collections.-vtrvvs.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.enums.1yvr0e/bin/libkotlin.enums.1yvr0e.a(libkotlin.enums.1yvr0e.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-gilgsp/bin/libkotlin.collections.-gilgsp.a(libkotlin.collections.-gilgsp.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-ynuemd/bin/libkotlin.collections.-ynuemd.a(libkotlin.collections.-ynuemd.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.experimental.o64m45/bin/libkotlin.experimental.o64m45.a(libkotlin.experimental.o64m45.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.jdchef/bin/libkotlin.collections.jdchef.a(libkotlin.collections.jdchef.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-j1me9t/bin/libkotlin.collections.-j1me9t.a(libkotlin.collections.-j1me9t.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.cewbzg/bin/libkotlin.reflect.cewbzg.a(libkotlin.reflect.cewbzg.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.m563oh/bin/libkotlin.reflect.m563oh.a(libkotlin.reflect.m563oh.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.reflect.kxb5d/bin/libkotlin.reflect.kxb5d.a(libkotlin.reflect.kxb5d.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.snhy3f/bin/libkotlin.native.concurrent.snhy3f.a(libkotlin.native.concurrent.snhy3f.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.yx8g5g/bin/libkotlin.native.concurrent.yx8g5g.a(libkotlin.native.concurrent.yx8g5g.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.atomics.-74hh71/bin/libkotlin.concurrent.atomics.-74hh71.a(libkotlin.concurrent.atomics.-74hh71.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.-ffoh31/bin/libkotlin.text.-ffoh31.a(libkotlin.text.-ffoh31.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.ranges.-lw5thc/bin/libkotlin.ranges.-lw5thc.a(libkotlin.ranges.-lw5thc.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-n02okd/bin/libkotlin.collections.-n02okd.a(libkotlin.collections.-n02okd.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-twmnke/bin/libkotlin.collections.-twmnke.a(libkotlin.collections.-twmnke.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-k3j7vn/bin/libkotlin.collections.-k3j7vn.a(libkotlin.collections.-k3j7vn.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.uxy4yu/bin/libkotlin.collections.uxy4yu.a(libkotlin.collections.uxy4yu.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.test.yyi4xi/bin/libkotlin.test.yyi4xi.a(libkotlin.test.yyi4xi.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.test.-axiawb/bin/libkotlin.test.-axiawb.a(libkotlin.test.-axiawb.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.test.-j1ooel/bin/libkotlin.test.-j1ooel.a(libkotlin.test.-j1ooel.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.collections.-i5s6hk/bin/libkotlin.collections.-i5s6hk.a(libkotlin.collections.-i5s6hk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.-hzwr7t/bin/libkotlin.native.internal.-hzwr7t.a(libkotlin.native.internal.-hzwr7t.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.io.-dpv2l1/bin/libkotlin.io.-dpv2l1.a(libkotlin.io.-dpv2l1.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.5o67yo/bin/libkotlin.random.5o67yo.a(libkotlin.random.5o67yo.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.random.d1ypgw/bin/libkotlin.random.d1ypgw.a(libkotlin.random.d1ypgw.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.system.-pzxtwr/bin/libkotlin.system.-pzxtwr.a(libkotlin.system.-pzxtwr.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.-7twmpy/bin/libkotlin.native.internal.test.-7twmpy.a(libkotlin.native.internal.test.-7twmpy.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.concurrent.qpm81x/bin/libkotlin.native.concurrent.qpm81x.a(libkotlin.native.concurrent.qpm81x.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.-48l59z/bin/libkotlin.native.internal.test.-48l59z.a(libkotlin.native.internal.test.-48l59z.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.text.e48lyy/bin/libkotlin.text.e48lyy.a(libkotlin.text.e48lyy.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.-xp04qk/bin/libkotlin.native.internal.test.-xp04qk.a(libkotlin.native.internal.test.-xp04qk.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.yl5fa2/bin/libkotlin.native.internal.test.yl5fa2.a(libkotlin.native.internal.test.yl5fa2.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.ul06ra/bin/libkotlin.native.internal.test.ul06ra.a(libkotlin.native.internal.test.ul06ra.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.-2hn4cn/bin/libkotlin.time.-2hn4cn.a(libkotlin.time.-2hn4cn.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.dqonot/bin/libkotlin.time.dqonot.a(libkotlin.time.dqonot.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.-ve3psu/bin/libkotlin.time.-ve3psu.a(libkotlin.time.-ve3psu.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.native.internal.test.-vpcsih/bin/libkotlin.native.internal.test.-vpcsih.a(libkotlin.native.internal.test.-vpcsih.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.qsqt5r/bin/libkotlin.time.qsqt5r.a(libkotlin.time.qsqt5r.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.-6jbf0b/bin/libkotlin.time.-6jbf0b.a(libkotlin.time.-6jbf0b.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.ozy8i4/bin/libkotlin.time.ozy8i4.a(libkotlin.time.ozy8i4.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.vz8i1e/bin/libkotlin.time.vz8i1e.a(libkotlin.time.vz8i1e.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.qargzt/bin/libkotlin.time.qargzt.a(libkotlin.time.qargzt.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.qdptsv/bin/libkotlin.concurrent.qdptsv.a(libkotlin.concurrent.qdptsv.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.coroutines.cancellation.-yngxf7/bin/libkotlin.coroutines.cancellation.-yngxf7.a(libkotlin.coroutines.cancellation.-yngxf7.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlinx.cinterop.4ulubb/bin/libkotlinx.cinterop.4ulubb.a(libkotlinx.cinterop.4ulubb.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.concurrent.-n24cu6/bin/libkotlin.concurrent.-n24cu6.a(libkotlin.concurrent.-n24cu6.a.o)'
+warning: could not open '/Users/thebehera/.konan/kotlin-native-prebuilt-macos-aarch64-2.5.0/klib/cache/macos_arm64-gSTATIC-system/stdlib-per-file-cache/kotlin.time.-64lw66/bin/libkotlin.time.-64lw66.a(libkotlin.time.-64lw66.a.o)'
+
+> Task :buffer-codec:jsTestTestDevelopmentExecutableCompileSync
+> Task :buffer-1brc:ktlintJvmBenchmarkSourceSetCheck
+> Task :buffer:runKtlintCheckOverKotlinScripts
+> Task :buffer:ktlintKotlinScriptCheck
+> Task :buffer:runKtlintCheckOverMacosArm64BenchmarkSourceSet
+> Task :buffer:runKtlintCheckOverJvmTestSourceSet
+> Task :buffer:ktlintMacosArm64BenchmarkSourceSetCheck
+> Task :buffer-1brc:runKtlintCheckOverJvmMainSourceSet
+> Task :buffer:runKtlintCheckOverMacosArm64MacosArm64BenchmarkBenchmarkSourceSet NO-SOURCE
+> Task :buffer:ktlintMacosArm64MacosArm64BenchmarkBenchmarkSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverMacosArm64MainSourceSet NO-SOURCE
+> Task :buffer:ktlintMacosArm64MainSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverMacosArm64TestSourceSet NO-SOURCE
+> Task :buffer:ktlintMacosArm64TestSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverMacosMainSourceSet NO-SOURCE
+> Task :buffer:ktlintMacosMainSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverMacosTestSourceSet NO-SOURCE
+> Task :buffer:ktlintMacosTestSourceSetCheck SKIPPED
+> Task :buffer:ktlintJvmTestSourceSetCheck
+> Task :buffer:runKtlintCheckOverNativeTestSourceSet
+> Task :buffer:runKtlintCheckOverNativeMainSourceSet
+> Task :buffer:ktlintNativeTestSourceSetCheck
+> Task :buffer:ktlintNativeMainSourceSetCheck
+> Task :buffer:runKtlintCheckOverNonJvmTestSourceSet NO-SOURCE
+> Task :buffer:ktlintNonJvmTestSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverNonJvmMainSourceSet
+> Task :buffer:ktlintNonJvmMainSourceSetCheck
+> Task :buffer:runKtlintCheckOverWasmJsMainSourceSet
+> Task :buffer:runKtlintCheckOverWasmJsBenchmarkSourceSet
+> Task :buffer-codec-processor:test
+> Task :buffer-1brc:ktlintJvmMainSourceSetCheck
+> Task :buffer:ktlintWasmJsMainSourceSetCheck
+> Task :buffer:ktlintWasmJsBenchmarkSourceSetCheck
+> Task :buffer:runKtlintCheckOverWasmJsWasmJsBenchmarkBenchmarkSourceSet NO-SOURCE
+> Task :buffer:ktlintWasmJsWasmJsBenchmarkBenchmarkSourceSetCheck SKIPPED
+> Task :buffer:runKtlintCheckOverWebMainSourceSet
+> Task :buffer:ktlintWebMainSourceSetCheck
+> Task :buffer:runKtlintCheckOverWebTestSourceSet NO-SOURCE
+> Task :buffer:ktlintWebTestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverJvmTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintJvmTestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverKotlinScripts
+> Task :buffer:runKtlintCheckOverWasmJsTestSourceSet
+> Task :buffer-1brc:ktlintKotlinScriptCheck
+> Task :buffer-1brc:runKtlintCheckOverLinuxArm64MainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintLinuxArm64MainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverLinuxArm64TestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintLinuxArm64TestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverLinuxMainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintLinuxMainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverLinuxTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintLinuxTestSourceSetCheck SKIPPED
+> Task :buffer:ktlintWasmJsTestSourceSetCheck
+> Task :buffer:ktlintCheck
+> Task :buffer-1brc:runKtlintCheckOverLinuxX64MainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintLinuxX64MainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverLinuxX64TestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintLinuxX64TestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverLinuxX64BenchmarkSourceSet
+> Task :buffer-1brc:runKtlintCheckOverMacosArm64BenchmarkSourceSet
+> Task :buffer-1brc:ktlintLinuxX64BenchmarkSourceSetCheck
+> Task :buffer-1brc:runKtlintCheckOverMacosArm64MacosArm64BenchmarkBenchmarkSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintMacosArm64MacosArm64BenchmarkBenchmarkSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverMacosArm64MainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintMacosArm64MainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverMacosArm64TestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintMacosArm64TestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverMacosMainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintMacosMainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverMacosTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintMacosTestSourceSetCheck SKIPPED
+> Task :buffer-1brc:ktlintMacosArm64BenchmarkSourceSetCheck
+> Task :buffer-1brc:runKtlintCheckOverNativeTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintNativeTestSourceSetCheck SKIPPED
+> Task :buffer-codec:jsNodeTest
+> Task :buffer-1brc:runKtlintCheckOverWasmJsBenchmarkSourceSet
+> Task :buffer-1brc:runKtlintCheckOverNativeMainSourceSet
+> Task :buffer-1brc:ktlintWasmJsBenchmarkSourceSetCheck
+> Task :buffer-1brc:ktlintNativeMainSourceSetCheck
+> Task :buffer-codec-gradle-plugin:loadKtlintReporters
+> Task :buffer-1brc:runKtlintCheckOverWasmJsMainSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintWasmJsMainSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverWasmJsTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintWasmJsTestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverWasmJsWasmJsBenchmarkBenchmarkSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintWasmJsWasmJsBenchmarkBenchmarkSourceSetCheck SKIPPED
+> Task :buffer-codec-gradle-plugin:runKtlintCheckOverKotlinScripts
+> Task :buffer-1brc:runKtlintCheckOverWebTestSourceSet NO-SOURCE
+> Task :buffer-1brc:ktlintWebTestSourceSetCheck SKIPPED
+> Task :buffer-1brc:runKtlintCheckOverWebMainSourceSet
+> Task :buffer-codec-gradle-plugin:ktlintKotlinScriptCheck
+> Task :buffer-1brc:ktlintWebMainSourceSetCheck
+> Task :buffer-1brc:ktlintCheck
+> Task :buffer-codec-kotlinx-serialization:loadKtlintReporters
+> Task :buffer-codec-gradle-plugin:runKtlintCheckOverMainSourceSet
+> Task :buffer-codec-gradle-plugin:runKtlintCheckOverTestSourceSet
+> Task :buffer-codec-gradle-plugin:ktlintMainSourceSetCheck
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAndroidDebugSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAndroidDebugSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAndroidInstrumentedTestDebugSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAndroidInstrumentedTestDebugSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAndroidInstrumentedTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAndroidInstrumentedTestSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAndroidMainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAndroidMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAndroidReleaseSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAndroidReleaseSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAndroidUnitTestDebugSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAndroidUnitTestDebugSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAndroidUnitTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAndroidUnitTestSourceSetCheck SKIPPED
+> Task :buffer-codec-gradle-plugin:ktlintTestSourceSetCheck
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAppleMainSourceSet NO-SOURCE
+> Task :buffer-codec-gradle-plugin:ktlintCheck
+> Task :buffer-codec-kotlinx-serialization:ktlintAppleMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverAppleTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintAppleTestSourceSetCheck SKIPPED
+> Task :buffer-codec-parity:loadKtlintReporters
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverCommonMainSourceSet
+> Task :buffer-codec-kotlinx-serialization:ktlintCommonMainSourceSetCheck
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverJsMainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintJsMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverJsTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintJsTestSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverJvmMainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintJvmMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverCommonTestSourceSet
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverJvmTestSourceSet
+> Task :buffer-codec-kotlinx-serialization:ktlintCommonTestSourceSetCheck
+> Task :buffer-codec-kotlinx-serialization:ktlintJvmTestSourceSetCheck
+> Task :buffer-codec-parity:kmpPartiallyResolvedDependenciesChecker
+> Task :buffer-codec-parity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buffer-codec-parity:jsProcessResources NO-SOURCE
+> Task :buffer-codec:macosArm64Test
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverKotlinScripts
+> Task :buffer-codec-schema:loadKtlintReporters
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverMacosArm64MainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintMacosArm64MainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverMacosArm64TestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintMacosArm64TestSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverMacosMainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintMacosMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverMacosTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintMacosTestSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverNativeMainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintNativeMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverNativeTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintNativeTestSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverWasmJsMainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintWasmJsMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverWasmJsTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintWasmJsTestSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverWebMainSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintWebMainSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:runKtlintCheckOverWebTestSourceSet NO-SOURCE
+> Task :buffer-codec-kotlinx-serialization:ktlintWebTestSourceSetCheck SKIPPED
+> Task :buffer-codec-kotlinx-serialization:ktlintKotlinScriptCheck
+> Task :buffer-codec-kotlinx-serialization:ktlintCheck
+> Task :buffer-codec-schema:runKtlintCheckOverKotlinScripts
+> Task :buffer-codec-schema:runKtlintCheckOverMainSourceSet
+> Task :buffer-codec-schema:ktlintKotlinScriptCheck
+> Task :buffer-codec-schema:runKtlintCheckOverTestSourceSet NO-SOURCE
+> Task :buffer-codec-schema:ktlintTestSourceSetCheck SKIPPED
+> Task :buffer-codec-schema:ktlintMainSourceSetCheck
+> Task :buffer-codec-schema:ktlintCheck
+> Task :buffer-codec-test:loadKtlintReporters
+> Task :buffer-codec-test:runKtlintCheckOverAppleMainSourceSet NO-SOURCE
+> Task :buffer-codec-test:ktlintAppleMainSourceSetCheck SKIPPED
+> Task :buffer-codec-test:runKtlintCheckOverAppleTestSourceSet NO-SOURCE
+> Task :buffer-codec-test:ktlintAppleTestSourceSetCheck SKIPPED
+
+> Task :buffer:compileKotlinWasmJs
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/Crc32.kt:63:9 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:130:14 Unused return value of 'fetchAndAdd'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/commonMain/kotlin/com/ditchoom/buffer/LoopView.kt:134:18 Unused return value of 'fetchAndAdd'.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:250:35 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:252:16 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:256:47 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:262:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:267:19 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:288:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:292:19 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:311:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:315:19 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:333:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:361:25 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:362:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:380:21 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:381:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:419:30 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:420:30 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:421:17 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:421:34 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:440:25 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:441:17 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:527:25 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:572:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:663:25 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:681:29 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:682:41 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:706:29 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:707:41 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:733:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:733:51 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:737:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:737:51 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:742:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:742:51 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:746:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt:746:51 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt:314:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt:343:24 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt:524:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt:585:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt:604:64 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt:617:17 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/NativeDataConversions.wasmJs.kt:46:45 Cast is redundant.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:51:37 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:51:47 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:53:47 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:59:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:62:49 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:68:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:71:45 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:77:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:80:47 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:86:9 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:116:21 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:126:23 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:148:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/UnsafeMemory.wasmJs.kt:154:13 This declaration needs opt-in. Its usage should be marked with '@kotlin.wasm.ExperimentalWasmInterop' or '@OptIn(kotlin.wasm.ExperimentalWasmInterop::class)'
+
+> Task :buffer-codec-test:runKtlintCheckOverCommonTestSourceSet
+> Task :buffer-codec-processor:loadKtlintReporters
+> Task :buffer-codec-test:runKtlintCheckOverKotlinScripts
+> Task :buffer-codec-processor:runKtlintCheckOverKotlinScripts
+> Task :buffer-codec-processor:ktlintKotlinScriptCheck
+> Task :buffer-codec:transformCommonMainDependenciesMetadata
+
+> Task :buffer-codec:compileCommonMainKotlinMetadata
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/OwnedBytesHandle.kt:36:1 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/RangeDecoding.kt:43:106 Redundant call of conversion method.
+
+> Task :buffer-codec:metadataCommonMainClasses
+
+> Task :buffer-pool:compileKotlinWasmJs
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/PooledState.kt:16:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/SingleThreadedBufferPool.kt:99:13 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-pool/src/wasmJsMain/kotlin/com/ditchoom/buffer/pool/PooledState.wasmJs.kt:4:10 'expect'/'actual' classes (including interfaces, objects, annotations, enums, and 'actual' typealiases) are in Beta. Consider using the '-Xexpect-actual-classes' flag to suppress this warning. Also see: https://youtrack.jetbrains.com/issue/KT-61573
+
+> Task :buffer-codec-processor:runKtlintCheckOverTestSourceSet
+> Task :buffer-codec-processor:runKtlintCheckOverMainSourceSet
+> Task :buffer-codec:transformJvmCommonMainDependenciesMetadata
+> Task :buffer-codec:compileJvmCommonMainKotlinMetadata SKIPPED
+> Task :buffer-codec-test:ktlintCommonTestSourceSetCheck
+
+> Task :buffer-codec-processor:ktlintTestSourceSetCheck FAILED
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:20 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:29 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:37 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:48 Newline expected after opening brace (standard:function-literal)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:49 Missing newline after "{" (standard:wrapping)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:69 Newline expected before closing brace (standard:function-literal)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:70 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:81 Newline expected after opening brace (standard:function-literal)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:82 Missing newline after "{" (standard:wrapping)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:130 Newline expected before closing brace (standard:function-literal)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:131 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:141 Exceeded max line length (140) (cannot be auto-corrected) (standard:max-line-length)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:145 Argument should be on a separate line (unless all arguments can fit a single line) (standard:argument-list-wrapping)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:149 Missing newline before ")" (standard:argument-list-wrapping)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:57:150 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:192:34 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:192:60 Expected newline before '.' (standard:chain-method-continuation)
+/private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/src/test/kotlin/com/ditchoom/buffer/codec/processor/PackedValueClassPrototypeTest.kt:192:80 Expected newline before '.' (standard:chain-method-continuation)
+
+> Task :buffer-codec-processor:ktlintMainSourceSetCheck
+> Task :buffer-codec:transformWebMainDependenciesMetadata
+> Task :buffer-text:compileKotlinWasmJs
+
+[Incubating] Problems report is available at: file:///private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':buffer-codec-processor:ktlintTestSourceSetCheck' (registered by plugin 'org.jlleitschuh.gradle.ktlint').
+> A failure occurred while executing org.jlleitschuh.gradle.ktlint.worker.ConsoleReportWorkAction
+   > KtLint found code style violations. Please see the following reports:
+     - /private/tmp/claude-501/gate-snapshots/buffer-a8cdc5fcffec-20261221-180307-2996/buffer-codec-processor/build/reports/ktlint/ktlintTestSourceSetCheck/ktlintTestSourceSetCheck.txt
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 2m 12s
+304 actionable tasks: 304 executed
+gate-snapshot: commit=a8cdc5fcffec tasks=":buffer-codec:jvmTest :buffer-codec:jsNodeTest :buffer-codec:macosArm64Test :buffer-codec-processor:test :buffer-codec-test:jvmTest :buffer-codec-test:jsNodeTest :buffer-codec-test:macosArm64Test ktlintCheck checkKotlinAbi" result=FAIL(1) duration=135s free-at-start=1219GB daemons-started=[10557,8328] (idle-exit 10 min) log=/private/tmp/claude-501/s/373225996888/scratchpad/bksp/gate1 left behind: 0 worktrees, 0 bundles
