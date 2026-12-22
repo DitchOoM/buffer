@@ -64,7 +64,10 @@ class NodeCryptoBlockingTest {
             val key = gcmKey()
             val nonce = hexBuffer("cafebabefacedbaddecaf888")
             val aad = hexBuffer("feedfacedeadbeeffeedfacedeadbeefabaddad2")
-            val plaintext = hexBuffer("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39")
+            val plaintext =
+                hexBuffer(
+                    "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+                )
             val blocking = (CryptoCapabilities.aesGcm as Aead.Blocking).ops
 
             val sealedBlocking = blocking.sealWithNonceBlocking(key, nonce, plaintext, Aad.Of(aad), factory)
@@ -150,8 +153,13 @@ class NodeCryptoBlockingTest {
         runTest {
             val ops = (CryptoCapabilities.keyAgreement(KeyAgreementCurve.X25519) as KeyAgreementSupport.Blocking).ops
             // RFC 7748 section 6.1: Alice's private key, Bob's public key, the shared secret.
-            val alice = importPrivateKey(KeyAgreementCurve.X25519, hexBuffer("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"))
-            val bobPublic = KeyAgreementPublicKey.of(KeyAgreementCurve.X25519, hexBuffer("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"))
+            val alice =
+                importPrivateKey(KeyAgreementCurve.X25519, hexBuffer("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"))
+            val bobPublic =
+                KeyAgreementPublicKey.of(
+                    KeyAgreementCurve.X25519,
+                    hexBuffer("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"),
+                )
             val shared = ops.deriveTlsPremasterSecret(alice, bobPublic)
             assertEquals("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742", shared.toHex())
             shared.freeNativeMemory()

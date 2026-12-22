@@ -113,10 +113,10 @@ internal actual fun verifyPlatform(
 ): Boolean {
     // The bridge answers a one-byte array for a valid signature and null for everything else.
     return key.requireInMemoryMaterial().withNodeBytes { k ->
-            message.withNodeBytes { m ->
-                signature.withNodeBytes { s -> nodeCrypto(NODE_OP_VERIFY, nodeId(key.scheme), k, m, s) }
-            }
-        } != null
+        message.withNodeBytes { m ->
+            signature.withNodeBytes { s -> nodeCrypto(NODE_OP_VERIFY, nodeId(key.scheme), k, m, s) }
+        }
+    } != null
 }
 
 // ---------------------------------------------------------------------------

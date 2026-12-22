@@ -109,7 +109,8 @@ private fun nodeId(curve: KeyAgreementCurve): Int =
     }
 
 internal actual fun generateKeyPairPlatform(curve: KeyAgreementCurve): KeyAgreementKeyPair {
-    val pair = nodeCrypto(NODE_OP_GENERATE_KEY_AGREEMENT_KEY, nodeId(curve)) ?: throw IllegalStateException("node:crypto refused key generation")
+    val pair =
+        nodeCrypto(NODE_OP_GENERATE_KEY_AGREEMENT_KEY, nodeId(curve)) ?: throw IllegalStateException("node:crypto refused key generation")
     try {
         val scalarBytes = curve.privateKeyBytes.inWholeBytes.toInt()
         val publicKey = KeyAgreementPublicKey.of(curve, pair.toReadBuffer(BufferFactory.Default, scalarBytes, pair.size - scalarBytes))

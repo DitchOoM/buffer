@@ -28,7 +28,9 @@ import kotlin.wasm.unsafe.wasmMemory
  * between creating the views and the call returning.
  */
 
-@JsFun("() => typeof process !== 'undefined' && process.versions != null && process.versions.node != null && (typeof process.getBuiltinModule === 'function' || (process.mainModule != null && typeof process.mainModule.require === 'function'))")
+@JsFun(
+    "() => typeof process !== 'undefined' && process.versions != null && process.versions.node != null && (typeof process.getBuiltinModule === 'function' || (process.mainModule != null && typeof process.mainModule.require === 'function'))",
+)
 private external fun jsNodeCryptoAvailable(): Boolean
 
 internal actual fun nodeCryptoAvailable(): Boolean = jsNodeCryptoAvailable()
