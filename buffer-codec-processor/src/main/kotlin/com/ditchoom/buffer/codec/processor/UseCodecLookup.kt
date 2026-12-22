@@ -13,7 +13,7 @@ import com.google.devtools.ksp.symbol.KSType
  */
 @RequiresOptIn(
     level = RequiresOptIn.Level.ERROR,
-    message = "This is support API for other KSP processors and may change between releases; opt in with @OptIn(ProcessorSupportApi::class).",
+    message = "Support API for other KSP processors; it may change between releases. Opt in with @OptIn(ProcessorSupportApi::class).",
 )
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
