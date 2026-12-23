@@ -20,6 +20,10 @@ import com.ditchoom.buffer.bufferHashCode
  *
  * All read/write operations throw [IllegalStateException] after [freeNativeMemory] is called,
  * preventing use-after-free bugs where the inner buffer may have been reused by another caller.
+ *
+ * That holds on the thread that called it and on any thread that learned of the call (a channel, a lock, a join orders the
+ * two). A use on another thread that races the call is a bug in the caller, which this check does not promise to catch: it
+ * could always come between the check and the access.
  */
 @OptIn(InternalBufferApi::class)
 internal class PooledBuffer(

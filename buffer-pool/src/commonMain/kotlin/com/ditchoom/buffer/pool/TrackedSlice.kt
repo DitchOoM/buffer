@@ -35,7 +35,8 @@ import com.ditchoom.buffer.bufferHashCode
  * that carry default implementations, since Kotlin interface delegation shadows
  * defaults. The overrides are therefore exhaustive across the read, write,
  * absolute-index, bulk, search, fill and slice surfaces. The check is a single
- * boolean field read (no locking); [ReadBuffer.unwrapFully] and the
+ * plain field read (no locking, not volatile: a use on another thread that races the release is a bug in the caller, see
+ * [PooledBuffer]); [ReadBuffer.unwrapFully] and the
  * `nativeMemoryAccess` / `managedMemoryAccess` extensions resolve through the same
  * guard, so interop bridges (`toNativeData`, `toByteArray`, …) fail fast too.
  *
