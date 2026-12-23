@@ -1,11 +1,18 @@
 package com.ditchoom.buffer.pool
 
+import com.ditchoom.buffer.CheckedBuffer
+import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.Lender
+import com.ditchoom.buffer.PlatformBuffer
 import java.util.concurrent.atomic.AtomicIntegerFieldUpdater
 
+@OptIn(InternalBufferApi::class)
 internal actual abstract class PooledState actual constructor(
     initial: Int,
     @Suppress("UNUSED_PARAMETER") shared: Boolean,
-) {
+    memory: PlatformBuffer,
+    lender: Lender,
+) : CheckedBuffer(memory, lender, FIRST_TURN) {
     // Public in the bytecode because the updater below reaches it from the companion class; `internal` keeps it out of Kotlin's API.
     @Volatile
     @JvmField

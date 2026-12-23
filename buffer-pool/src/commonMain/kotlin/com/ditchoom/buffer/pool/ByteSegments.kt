@@ -6,6 +6,7 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.Lender
 import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.OpenedHere
 import com.ditchoom.buffer.PlatformBuffer
@@ -14,6 +15,7 @@ import com.ditchoom.buffer.ReleasedWhileInUse
 import com.ditchoom.buffer.StrictBorrows
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
+import com.ditchoom.buffer.unwrapFully
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicIntArray
 import kotlin.concurrent.atomics.AtomicLong
@@ -31,7 +33,7 @@ import kotlin.jvm.JvmInline
  *
  * **One owner.** A handle is used by one thread at a time; the exceptions are [close], which any number of threads may
  * race (the runs go back once), and a stale copy of a handle, which is refused (never read) whenever it is used. A run
- * lent by [forEachRun] is valid only inside its call.
+ * lent by [forEachRun] is valid only inside its call: after the close it is refused, not read.
  */
 @JvmInline
 value class ByteSegments
@@ -282,7 +284,8 @@ internal class FreeList<T : FreeNode>(
  */
 internal class SegLink(
     override val index: Int,
-) : FreeNode {
+) : Lender(),
+    FreeNode {
     override var next: Int = -1
 
     // One reference while free or held by one handle: a free link keeps it, so taking one stores nothing.
@@ -292,6 +295,20 @@ internal class SegLink(
 
     /** The link's limit when it was sealed: restored before a slice, so every run's end is inside it. */
     var cap: Int = 0
+
+    private var view: RunView? = null
+
+    /** [buffer] for its one reader, in place. */
+    fun lendInPlace(buffer: PlatformBuffer): RunView {
+        val lent = view ?: RunView(this, buffer, turn).also { view = it }
+        return lent.lend(buffer)
+    }
+
+    /** The memory goes back: every [RunView] of it is refused from here on. */
+    fun goBack() {
+        endTurn()
+        if (StrictBorrows.enabled) view = null
+    }
 }
 
 /**
@@ -557,10 +574,13 @@ internal open class SegTable {
             buffer.setLimit(link.cap)
             buffer.position(start)
             buffer.setLimit(end)
-            view = buffer
+            // Memory somebody lent to this value is lent on as it is; a pooled handle among it has its own check.
+            view = if (link.kind is RunKind.Pooled) link.lendInPlace(buffer as PlatformBuffer) else buffer
         } else {
             // Another handle holds it, possibly reading it now: leave its cursor alone and lend a slice.
-            view = buffer.slice(start, end - start)
+            // Cut from the memory itself: a slice of a pooled handle holds a reference that nobody would give back.
+            val slice = buffer.unwrapFully().slice(start, end - start, buffer.byteOrder)
+            view = if (slice is PlatformBuffer) RunView(link, slice, link.turn) else slice
         }
         // A third, after: a close that raced the write above is refused rather than handed a view of a returned buffer.
         if (slot.state.load() != open) throw SegmentsGone()
@@ -787,6 +807,7 @@ internal open class SegTable {
         val buffer = link.buffer
         val kind = link.kind
         link.buffer = NoBuffer
+        link.goBack()
         if (closing == null || !closing.park(link)) links.push(link)
         when (kind) {
             is RunKind.Pooled -> kind.pool.release(buffer as PlatformBuffer)

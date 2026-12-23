@@ -4,10 +4,11 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.BufferWrapper
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.CheckedBuffer
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.Lender
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.bytes
@@ -221,6 +222,7 @@ internal class IoBufferPool(
                 birthSlab(home)
             }
         if (rawPoolChecks) check(taken.out.compareAndSet(0, 1)) { "io run handed out while still out" }
+        taken.taken()
         taken.resetForWrite()
         return taken
     }
@@ -333,6 +335,7 @@ internal class IoBufferPool(
             return
         }
         if (rawPoolChecks) check(buffer.out.compareAndSet(1, 0)) { "io run released twice" }
+        buffer.givenBack() // before the push, which publishes it to the next owner
         val home = homeStripe()
         push(home, buffer)
         // The cheap test is this stripe's own count; only when it is a stripe's share of the cap is the sum taken.
@@ -667,16 +670,18 @@ internal class IoBufferPool(
     }
 }
 
-/** One 64 KiB run: a view onto its slab, handed out and taken back as itself (no wrapper per take). */
+/**
+ * One 64 KiB run: a view onto its slab, handed out and taken back as itself (no wrapper per take). While it is in the pool it is
+ * refused, like a handle; once it is out again, an old reference to it reads the new owner's bytes, as [RawPoolApi] says of a raw buffer.
+ */
 @OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 internal class IoRun(
-    private val view: PlatformBuffer,
+    view: PlatformBuffer,
     val slab: IoSlab,
     val pool: IoBufferPool,
     private val k: Int,
     runSize: Int,
-) : PlatformBuffer by view,
-    BufferWrapper {
+) : CheckedBuffer(view, Lender.Itself, FIRST_TURN) {
     /** The run's id in the free stack: its slab's table index and its place in the slab. */
     val id: Int get() = (slab.index shl 4) or k
 
@@ -689,7 +694,31 @@ internal class IoRun(
     /** 1 while out of the pool; kept only while the raw-release checks are on. */
     val out = AtomicInt(0)
 
-    override fun wrapped(): PlatformBuffer = view
+    init {
+        end() // born in the pool
+    }
+
+    /** A caller has it from here on. Plain writes: the free stack's compare-and-set hands them to the next owner. */
+    fun taken() = begin()
+
+    /** The pool has it: refused until it is [taken]. */
+    fun givenBack() = end()
+
+    override fun refuse(): Nothing = throw IllegalStateException("io run used while it is in the pool")
+
+    /** The run itself, not its bytes: the pool and a transport keep runs in sets while they are idle too. */
+    override fun equals(other: Any?): Boolean = this === other
+
+    override fun hashCode(): Int = id
+
+    /** A plain view, for the run's owner: it is not refused when the run goes back. What is lent to others is a [RunView]. */
+    override fun slice(byteOrder: ByteOrder): PlatformBuffer = live().slice(byteOrder)
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer = live().slice(offset, length, byteOrder)
 
     override fun freeNativeMemory(): Unit =
         throw IllegalStateException("an io run goes back with BufferPool.release or releaseRaw, not freeNativeMemory()")

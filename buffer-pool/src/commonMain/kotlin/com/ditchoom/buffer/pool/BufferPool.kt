@@ -341,6 +341,7 @@ fun ReadBuffer.isPooledIoRun(): Boolean =
     when (this) {
         is IoRun -> true
         is PooledBuffer -> inner is IoRun
+        is RunView -> ofIoRun
         else -> false
     }
 
