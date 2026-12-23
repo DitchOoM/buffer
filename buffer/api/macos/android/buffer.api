@@ -326,6 +326,14 @@ public final class com/ditchoom/buffer/ByteSwapKt {
 	public static final fun reverseBytes (S)S
 }
 
+public final class com/ditchoom/buffer/CachedFileRead {
+	public static final field INSTANCE Lcom/ditchoom/buffer/CachedFileRead;
+	public static final field NOT_SUPPORTED J
+	public static final field NO_LIBRARY J
+	public final fun load ()Z
+	public final fun read (IJIJ)J
+}
+
 public abstract interface class com/ditchoom/buffer/ChainTextSink {
 	public fun refusesFill (Lcom/ditchoom/buffer/WriteBuffer;)Z
 	public abstract fun writeSubstituting (Lcom/ditchoom/buffer/WriteBuffer;Ljava/lang/CharSequence;)I
