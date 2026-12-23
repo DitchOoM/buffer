@@ -214,6 +214,7 @@ jobs:
             .ci/validate-resolution
             .ci/android-consumer
             scripts/AarMetadataCheck.java
+            scripts/AarJniRulesCheck.java
             build.gradle.kts
             gradle/libs.versions.toml
           sparse-checkout-cone-mode: false
@@ -241,6 +242,11 @@ jobs:
         run: |
           floor=$(sed -n 's/^val minCompileSdkOfApps = \([0-9][0-9]*\).*/\1/p' build.gradle.kts)
           java scripts/AarMetadataCheck.java --repo /tmp/maven-local --expect "$floor"
+
+      # An AAR with a native library keeps the classes its functions are bound to by name: an app that shrinks without AGP's default rules
+      # (which keep native methods) would otherwise have R8 rename them, and its first native call fails with UnsatisfiedLinkError.
+      - name: Every AAR with a native library carries the rule that keeps its native methods
+        run: java scripts/AarJniRulesCheck.java --repo /tmp/maven-local
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
