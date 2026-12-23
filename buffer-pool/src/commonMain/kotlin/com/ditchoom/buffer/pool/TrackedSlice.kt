@@ -64,8 +64,8 @@ internal class TrackedSlice(
     /** The chunk's handout: a slice is stale exactly when its chunk is. */
     override val generation: Int get() = parent.generation
 
-    private val isReleased: Boolean
-        get() = loadState() != 0
+    /** What [checkNotReleased] reads: a plain field beside the claimed word, for the reason given at [PooledBuffer]'s. */
+    private var released = false
 
     /**
      * Fails fast if this slice has been released back to the pool. Mirrors
@@ -74,10 +74,11 @@ internal class TrackedSlice(
      * resolution on it.
      */
     internal fun checkNotReleased() {
-        if (isReleased) throw IllegalStateException("Buffer slice has been released back to the pool")
+        if (released) throw IllegalStateException("Buffer slice has been released back to the pool")
     }
 
     override fun releaseToPool() {
+        released = true // also for a caller that loses the claim below: its own later use has to be refused
         // Claim the release before acting on it, so exactly one caller ever reaches releaseRef().
         val claimed =
             if (shared) {

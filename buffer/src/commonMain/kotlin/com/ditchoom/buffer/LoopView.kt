@@ -38,9 +38,16 @@ class ViewGone internal constructor() :
  */
 @InternalBufferApi
 class LoopView : CheckedView() {
-    /** Moves on at every [end]; a lease is the value it had when its frame was lent. */
-    @Volatile
+    /**
+     * Moves on at every [end]; a lease is the value it had when its frame was lent. A plain field: every read of the view checks
+     * it, and a volatile read there makes the compiler load the lent buffer, its memory and its limit again at each byte. A use
+     * that comes after [end], on its thread or on one that learned of it, sees it; strict mode is for the ones that race it.
+     */
     private var turn: Long = 0
+
+    /** [turn] for strict mode, whose pins need one order of this write and the reads of the pin count. */
+    @Volatile
+    private var strictTurn: Long = 0
 
     private var lease: Long = -1
     private var lent: ReadBuffer = ReadBuffer.EMPTY_BUFFER
@@ -55,8 +62,10 @@ class LoopView : CheckedView() {
     /** Ends the lending: every use of this view or a slice of it throws [ViewGone] from here on. */
     fun end() {
         turn = lease + 1
+        if (!StrictBorrows.enabled) return
         // Strict: the turn moved first, so a read that pins after this sees it, and one that pinned before is seen here.
-        if (StrictBorrows.enabled && pins.load() != 0) {
+        strictTurn = turn
+        if (pins.load() != 0) {
             val failure = ReleasedWhileInUse("a loop callback's view")
             StrictBorrows.failed(failure)
             throw failure
@@ -71,11 +80,11 @@ class LoopView : CheckedView() {
     @Suppress("UNCHECKED_CAST")
     fun <T> valueOf(value: T): T = if (value === this) slice() as T else value
 
-    internal fun isLent(lease: Long): Boolean = turn == lease
+    internal fun isLent(lease: Long): Boolean = turn == lease && (!StrictBorrows.enabled || strictTurn <= lease)
 
     override fun live(): ReadBuffer {
         val bytes = lent
-        if (turn != lease) throw ViewGone()
+        if (!isLent(lease)) throw ViewGone()
         return bytes
     }
 
@@ -83,7 +92,7 @@ class LoopView : CheckedView() {
 
     override fun sliceOf(inner: ReadBuffer): ReadBuffer = LoopViewSlice(this, lease, inner)
 
-    override fun toString(): String = if (turn == lease) "LoopView(${lent.remaining()} bytes)" else "LoopView(over)"
+    override fun toString(): String = if (isLent(lease)) "LoopView(${lent.remaining()} bytes)" else "LoopView(over)"
 }
 
 /** A slice a codec took from a [LoopView]: valid for the frame it was taken in. */

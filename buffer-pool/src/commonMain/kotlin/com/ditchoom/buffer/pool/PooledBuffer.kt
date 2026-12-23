@@ -52,8 +52,18 @@ internal class PooledBuffer(
     // The reference count (low 30 bits) and the freed flag (bit 30) are ONE word, kept in this object ([PooledState]):
     // no counter objects beside the handle. A `SingleThreaded` pool's handle writes it with plain stores, a
     // `MultiThreaded` pool's with compare-and-set; the counting and the freed guard are as they were when each was its own field.
+
+    /**
+     * What [checkNotFreed] reads before every operation: a plain field, written before the count is touched, not [loadState].
+     * A volatile read there makes the compiler load everything behind it again at each byte (`inner`, its memory, its limit),
+     * which cost a byte loop on the JVM 10 to 30 times its speed. A use that comes after [freeNativeMemory], on the freeing
+     * thread or on one that learned of it, is refused as before. One that races it is refused once the thread sees the write;
+     * it was never safe, because the free could always land between the check and the access.
+     */
+    private var freed = false
+
     private fun checkNotFreed() {
-        if (loadState() and STATE_FREED != 0) throw IllegalStateException("Buffer has been freed and returned to pool")
+        if (freed) throw IllegalStateException("Buffer has been freed and returned to pool")
     }
 
     internal fun addRef() {
@@ -109,6 +119,7 @@ internal class PooledBuffer(
     }
 
     override fun freeNativeMemory() {
+        freed = true // also for a caller that loses the claim below: its own later use has to be refused
         // Claim the free before acting on it: exactly one caller sees the flag go up, and only that caller drops the reference.
         val claimed =
             if (shared) {
