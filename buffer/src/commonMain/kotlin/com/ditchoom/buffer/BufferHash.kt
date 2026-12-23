@@ -15,6 +15,19 @@ internal const val FNV64_OFFSET_BASIS: Long = -3750763034362895579L // 0xcbf29ce
 internal const val FNV64_PRIME: Long = 0x100000001b3L
 
 /**
+ * How many of [length] bytes lie in whole words of [wordSize] bytes (a power of two): the bound of a word loop, `while (i < words)`.
+ *
+ * Worked out once before the loop, never as `while (i + 8 <= length)`: with the sum in the condition C2 does not see a counted
+ * loop, so it neither unrolls it nor moves the checks of the word read out of it, and in some processes it carries a register of
+ * the caller's through every turn, which takes longer than the work (PERFORMANCE.md, "Word loops").
+ */
+@Suppress("NOTHING_TO_INLINE")
+internal inline fun wholeWords(
+    length: Int,
+    wordSize: Int,
+): Int = length - (length and (wordSize - 1))
+
+/**
  * FNV-1a-64 over an absolute byte range, mixing whole 8-byte words then the byte tail.
  *
  * @param seed starting hash state (use [FNV64_OFFSET_BASIS] for a fresh digest)
@@ -32,7 +45,8 @@ internal inline fun fnv1aHashRange(
 ): Long {
     var h = seed
     var i = 0
-    while (i + Long.SIZE_BYTES <= length) {
+    val words = wholeWords(length, Long.SIZE_BYTES)
+    while (i < words) {
         h = (h xor getLong(offset + i)) * FNV64_PRIME
         i += Long.SIZE_BYTES
     }

@@ -471,8 +471,9 @@ fun bufferHashCode(self: ReadBuffer): Int {
     // accesses / pointer materializations on non-JIT backends), then fold each byte in index order.
     // Bit-identical to the per-byte 31-multiplier loop; the [position, limit) range is in-bounds so
     // the unchecked accessors are safe (see ReadBuffer.getUnchecked).
+    val words = i + wholeWords(end - i, Long.SIZE_BYTES)
     if (self.byteOrder == ByteOrder.BIG_ENDIAN) {
-        while (i + Long.SIZE_BYTES <= end) {
+        while (i < words) {
             val w = self.getLongUnchecked(i)
             h = HASH_MULTIPLIER * h + (w shr SHIFT_BYTE7).toByte().toInt()
             h = HASH_MULTIPLIER * h + (w shr SHIFT_BYTE6).toByte().toInt()
@@ -485,7 +486,7 @@ fun bufferHashCode(self: ReadBuffer): Int {
             i += Long.SIZE_BYTES
         }
     } else {
-        while (i + Long.SIZE_BYTES <= end) {
+        while (i < words) {
             val w = self.getLongUnchecked(i)
             h = HASH_MULTIPLIER * h + w.toByte().toInt()
             h = HASH_MULTIPLIER * h + (w shr SHIFT_BYTE1).toByte().toInt()

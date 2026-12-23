@@ -47,8 +47,9 @@ internal inline fun bulkCompareEquals(
     // (re-comparing a few bytes) is harmless, and it keeps the whole path on 8-byte loads — fewer
     // memory accesses, and on non-JIT backends no per-byte pointer materialization.
     if (length >= Long.SIZE_BYTES) {
+        val words = wholeWords(length, Long.SIZE_BYTES)
         var i = 0
-        while (i + Long.SIZE_BYTES <= length) {
+        while (i < words) {
             if (getLong(thisPos + i) != otherGetLong(otherPos + i)) {
                 return false
             }
@@ -100,9 +101,10 @@ internal inline fun bulkMismatch(
     getByte: (Int) -> Byte,
     otherGetByte: (Int) -> Byte,
 ): Int {
+    val words = wholeWords(minLength, Long.SIZE_BYTES)
     var i = 0
     // Compare 8 bytes at a time
-    while (i + Long.SIZE_BYTES <= minLength) {
+    while (i < words) {
         if (getLong(thisPos + i) != otherGetLong(otherPos + i)) {
             // Found mismatch in this Long, find exact position
             for (j in 0 until Long.SIZE_BYTES) {
@@ -145,10 +147,11 @@ internal inline fun bulkIndexOf(
 
     // Create a Long with the target byte repeated 8 times
     val targetLong = (byte.toLong() and BYTE_MASK.toLong()) * SWAR_LOW_BITS_LONG
+    val words = wholeWords(length, Long.SIZE_BYTES)
     var i = 0
 
     // Search 8 bytes at a time using XOR trick
-    while (i + Long.SIZE_BYTES <= length) {
+    while (i < words) {
         val value = getLong(startPos + i)
         val xor = value xor targetLong
         // Check if any byte is zero (meaning we found the target)
@@ -191,9 +194,10 @@ internal inline fun bulkIndexOfInt(
         (byte.toInt() and BYTE_MASK).let { b ->
             b or (b shl BYTE_1_SHIFT) or (b shl BYTE_2_SHIFT) or (b shl BYTE_3_SHIFT)
         }
+    val words = wholeWords(length, Int.SIZE_BYTES)
     var i = 0
 
-    while (i + Int.SIZE_BYTES <= length) {
+    while (i < words) {
         val value = getInt(startPos + i)
         val xor = value xor targetInt
         val hasZero = (xor - SWAR_LOW_BITS) and xor.inv() and SWAR_HIGH_BITS
@@ -229,9 +233,10 @@ internal inline fun bulkCompareEqualsInt(
     getByte: (Int) -> Byte,
     otherGetByte: (Int) -> Byte,
 ): Boolean {
+    val words = wholeWords(length, Int.SIZE_BYTES)
     var i = 0
     // Compare 4 bytes at a time
-    while (i + Int.SIZE_BYTES <= length) {
+    while (i < words) {
         if (getInt(thisPos + i) != otherGetInt(otherPos + i)) {
             return false
         }
@@ -262,9 +267,10 @@ internal inline fun bulkMismatchInt(
     getByte: (Int) -> Byte,
     otherGetByte: (Int) -> Byte,
 ): Int {
+    val words = wholeWords(minLength, Int.SIZE_BYTES)
     var i = 0
     // Compare 4 bytes at a time
-    while (i + Int.SIZE_BYTES <= minLength) {
+    while (i < words) {
         if (getInt(thisPos + i) != otherGetInt(otherPos + i)) {
             // Found mismatch in this Int, find exact position
             for (j in 0 until Int.SIZE_BYTES) {
@@ -315,8 +321,9 @@ internal inline fun bulkXorMask(
     val maskByte2 = (mask ushr BYTE_1_SHIFT).toByte()
     val maskByte3 = mask.toByte()
 
+    val words = wholeWords(size, Long.SIZE_BYTES)
     var i = 0
-    while (i + Long.SIZE_BYTES <= size) {
+    while (i < words) {
         setLong(pos + i, getLong(pos + i) xor maskLong)
         i += Long.SIZE_BYTES
     }
@@ -360,8 +367,9 @@ internal inline fun bulkXorMaskCopy(
     val maskByte2 = (mask ushr BYTE_1_SHIFT).toByte()
     val maskByte3 = mask.toByte()
 
+    val words = wholeWords(size, Long.SIZE_BYTES)
     var i = 0
-    while (i + Long.SIZE_BYTES <= size) {
+    while (i < words) {
         dstSetLong(dstPos + i, srcGetLong(srcPos + i) xor maskLong)
         i += Long.SIZE_BYTES
     }
@@ -398,8 +406,9 @@ internal inline fun bulkXorMaskInt(
     val maskByte2 = (mask ushr BYTE_1_SHIFT).toByte()
     val maskByte3 = mask.toByte()
 
+    val words = wholeWords(size, Int.SIZE_BYTES)
     var i = 0
-    while (i + Int.SIZE_BYTES <= size) {
+    while (i < words) {
         setInt(pos + i, getInt(pos + i) xor maskInt)
         i += Int.SIZE_BYTES
     }
@@ -437,8 +446,9 @@ internal inline fun bulkXorMaskCopyInt(
     val maskByte2 = (mask ushr BYTE_1_SHIFT).toByte()
     val maskByte3 = mask.toByte()
 
+    val words = wholeWords(size, Int.SIZE_BYTES)
     var i = 0
-    while (i + Int.SIZE_BYTES <= size) {
+    while (i < words) {
         dstSetInt(dstPos + i, srcGetInt(srcPos + i) xor maskInt)
         i += Int.SIZE_BYTES
     }
