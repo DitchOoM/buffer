@@ -30,12 +30,10 @@ internal actual class JsByteArray(
 
 internal actual fun JsByteArray.byteLength(): Int = array.length
 
-internal actual fun ReadBuffer.toJsByteArray(): JsByteArray = toJsByteArrayImpl()
+internal actual fun ReadBuffer.copyToJsByteArray(): JsByteArray = JsByteArray(Int8Array(toJsByteArrayView().array))
 
-internal actual fun ReadBuffer.toJsByteArrayView(): JsByteArray = toJsByteArrayImpl()
-
-// JS is always zero-copy via subarray — no distinction needed between view and copy.
-private fun ReadBuffer.toJsByteArrayImpl(): JsByteArray {
+/** `readByteArray` gives a view too when the bytes are those of a [JsBuffer], as in a pooled buffer. */
+internal actual fun ReadBuffer.toJsByteArrayView(): JsByteArray {
     val remaining = remaining()
     return if (this is JsBuffer) {
         val sub = buffer.subarray(position(), position() + remaining)
@@ -51,6 +49,7 @@ internal actual fun combineJsByteArrays(
     arrays: List<JsByteArray>,
     totalSize: Int,
 ): JsByteArray {
+    if (arrays.size == 1) return arrays[0]
     val combined = Int8Array(totalSize)
     var offset = 0
     for (a in arrays) {

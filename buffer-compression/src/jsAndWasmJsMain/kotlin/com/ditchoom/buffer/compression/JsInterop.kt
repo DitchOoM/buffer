@@ -22,10 +22,10 @@ internal expect class JsByteArray
 internal expect fun JsByteArray.byteLength(): Int
 
 /**
- * Convert a [ReadBuffer] to a [JsByteArray] copy, consuming remaining bytes.
- * Safe for async operations — the copy won't be invalidated by memory growth.
+ * Copies the remaining bytes of a [ReadBuffer] and consumes them. For what is kept after the call that was given the buffer: the caller may
+ * overwrite or free it then, and on wasmJs its memory may grow.
  */
-internal expect fun ReadBuffer.toJsByteArray(): JsByteArray
+internal expect fun ReadBuffer.copyToJsByteArray(): JsByteArray
 
 /**
  * Convert a [ReadBuffer] to a [JsByteArray] view, consuming remaining bytes.
@@ -33,11 +33,11 @@ internal expect fun ReadBuffer.toJsByteArray(): JsByteArray
  *
  * **Only safe for synchronous consumption** — on wasmJs, the view is invalidated
  * if `memory.grow()` is called (which can happen during any Kotlin allocation).
- * Use [toJsByteArray] for async paths.
+ * On both, the caller may overwrite the bytes once the call that was given the buffer returned: [copyToJsByteArray] what is kept.
  */
 internal expect fun ReadBuffer.toJsByteArrayView(): JsByteArray
 
-/** Combine multiple [JsByteArray]s into a single one. */
+/** Combine multiple [JsByteArray]s into a single one; one alone is given back as it is. */
 internal expect fun combineJsByteArrays(
     arrays: List<JsByteArray>,
     totalSize: Int,

@@ -8,13 +8,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * What a stream gives out is freed, in this library and in what it teaches. Three rules, all by form:
+ * What a stream gives out is freed, in this library and in what it teaches. Four rules, all by form:
  *
  * 1. Production source (every module's main source sets, the text that the code generator writes included) frees a `ReadBuffer` with
  *    `freeIfNeeded()`, not through a cast to `PlatformBuffer`.
  * 2. A `StreamProcessor` that a function of production source makes for itself is released there.
  * 3. A Kotlin sample in the docs, the READMEs, CLAUDE.md, the release notes or KDoc that takes a buffer with `.readBuffer(` or `.peekBuffer(` frees as
  *    many as it takes (`freeIfNeeded()`, `freeAll()`), returns it to its caller, or uses the scoped form. A comment frees nothing.
+ * 4. An `onOutput = { ... }` in such a sample, or in a KDoc sample that names no language, owns its chunk: it frees it, or collects it with `+=`.
  *
  *   java scripts/ResultsFreedCheck.java --selftest
  *   java scripts/ResultsFreedCheck.java .
@@ -34,6 +35,8 @@ public class ResultsFreedCheck {
     static final Pattern OWN_PROCESSOR = Pattern.compile("(?m)^ {4,}val\\s+(\\w+)\\s*=\\s*(?:Suspending)?StreamProcessor\\s*\\.\\s*(?:create|builder)\\(");
     static final Pattern TAKEN = Pattern.compile("\\.(?:readBuffer|peekBuffer)\\(");
     static final Pattern FREED = Pattern.compile("\\bfreeIfNeeded\\(\\)|\\bfreeAll\\(\\)");
+    static final Pattern ON_OUTPUT = Pattern.compile("\\bonOutput\\s*=\\s*\\{");
+    static final Pattern KEPT_OR_FREED = Pattern.compile(FREED.pattern() + "|\\+=");
     /** The taking line gives the buffer to the caller of the sample's function. */
     static final Pattern HANDED_ON = Pattern.compile("^\\s*(?:\\*\\s*)?(?:return\\b|(?:\\w+\\s+)*fun\\b.*=).*\\.(?:readBuffer|peekBuffer)\\(");
     static final Pattern FENCE = Pattern.compile("^(\\s*(?:\\*\\s?)?\\s*)```(\\w*).*$");
@@ -85,7 +88,27 @@ public class ResultsFreedCheck {
                 }
                 if (taken > freed) out.add(new Finding(path, first, "this sample takes " + taken + " buffer(s) and frees " + freed));
             }
+            if (open.group(2).equals("kotlin") || open.group(2).isEmpty()) out.addAll(chunks(path, lines, i + 1, end));
             i = end;
+        }
+        return out;
+    }
+
+    /** Each `onOutput` lambda of the sample in lines [from, end) that neither frees its chunk nor collects it. */
+    static List<Finding> chunks(String path, String[] lines, int from, int end) {
+        List<Finding> out = new ArrayList<>();
+        StringBuilder code = new StringBuilder();
+        for (int k = from; k < end; k++) code.append(withoutComments(lines[k])).append('\n');
+        Matcher m = ON_OUTPUT.matcher(code);
+        while (m.find()) {
+            int close = m.end();
+            for (int depth = 1; close < code.length() && depth > 0; close++) {
+                if (code.charAt(close) == '{') depth++;
+                if (code.charAt(close) == '}') depth--;
+            }
+            if (!KEPT_OR_FREED.matcher(code.substring(m.end(), close)).find()) {
+                out.add(new Finding(path, from + lineOf(code.toString(), m.start()), "this onOutput owns its chunk, free it in a finally"));
+            }
         }
         return out;
     }
@@ -170,6 +193,8 @@ public class ResultsFreedCheck {
             " * ```kotlin\n * val p = stream.readBuffer(4)\n * ```",
             "```kotlin\nval a = s.readBuffer(1)\nval b = s.readBuffer(1)\na.freeIfNeeded()\n```",
             "```kotlin\nval a = s.peekBuffer(0, 1)\n```\na.freeIfNeeded()",
+            "```kotlin\nz.use(onOutput = { send(it) }) { compress -> compress(a); a.freeIfNeeded() }\n```",
+            " * ```\n * z.use(\n *     onOutput = { chunk ->\n *         send(chunk) // chunk.freeIfNeeded()\n *     },\n * ) { compress -> compress(a) }\n * ```",
         };
         for (String one : kept) if (samples("a", one).size() != 1) failures += fail("missed", one);
         String[] given = {
@@ -179,6 +204,8 @@ public class ResultsFreedCheck {
             "```kotlin\nfun next(): ReadBuffer {\n    return stream.readBuffer(4)\n}\n```",
             "```text\nstream.readBuffer(4)\n```",
             "`stream.readBuffer(4)` in a sentence",
+            "```kotlin\nz.use(onOutput = { try { send(it) } finally { it.freeIfNeeded() } }) { compress -> compress(a) }\n```",
+            " * ```\n * z.use(onOutput = { output += it }) { compress -> compress(a) }\n * ```",
         };
         for (String one : given) if (!samples("a", one).isEmpty()) failures += fail("flagged", one);
         if (failures == 0) {

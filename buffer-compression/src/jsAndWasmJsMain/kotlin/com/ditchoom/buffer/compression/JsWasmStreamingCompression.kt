@@ -24,7 +24,7 @@ actual fun StreamingCompressor.Companion.create(
 ): StreamingCompressor {
     requireDictionarySupport(algorithm, dictionary)
     return if (isNodeJs) {
-        JsNodeStreamingCompressor(algorithm, level, bufferFactory, windowBits, dictionary?.toJsByteArray())
+        JsNodeStreamingCompressor(algorithm, level, bufferFactory, windowBits, dictionary?.copyToJsByteArray())
     } else {
         throw UnsupportedOperationException(
             "Synchronous streaming compression not supported in browser. " +
@@ -42,7 +42,7 @@ actual fun StreamingDecompressor.Companion.create(
 ): StreamingDecompressor {
     requireDictionarySupport(algorithm, dictionary)
     return if (isNodeJs) {
-        JsNodeStreamingDecompressor(algorithm, bufferFactory, dictionary?.toJsByteArray())
+        JsNodeStreamingDecompressor(algorithm, bufferFactory, dictionary?.copyToJsByteArray())
     } else {
         throw UnsupportedOperationException(
             "Synchronous streaming decompression not supported in browser. " +
@@ -59,7 +59,7 @@ actual fun SuspendingStreamingCompressor.Companion.create(
 ): SuspendingStreamingCompressor {
     requireDictionarySupport(algorithm, dictionary)
     return if (isNodeJs) {
-        NodeTransformStreamingCompressor(algorithm, level, bufferFactory, dictionary?.toJsByteArray())
+        NodeTransformStreamingCompressor(algorithm, level, bufferFactory, dictionary?.copyToJsByteArray())
     } else {
         BrowserStreamingCompressor(algorithm, bufferFactory)
     }
@@ -72,7 +72,7 @@ actual fun SuspendingStreamingDecompressor.Companion.create(
 ): SuspendingStreamingDecompressor {
     requireDictionarySupport(algorithm, dictionary)
     return if (isNodeJs) {
-        NodeTransformStreamingDecompressor(algorithm, bufferFactory, dictionary?.toJsByteArray())
+        NodeTransformStreamingDecompressor(algorithm, bufferFactory, dictionary?.copyToJsByteArray())
     } else {
         BrowserStreamingDecompressor(algorithm, bufferFactory)
     }
@@ -130,7 +130,7 @@ private class JsNodeStreamingCompressor(
         check(!closed) { "Compressor is closed" }
         val remaining = input.remaining()
         if (remaining > 0) {
-            accumulatedChunks.add(input.toJsByteArray())
+            accumulatedChunks.add(input.copyToJsByteArray())
             totalBytes += remaining
         }
     }
@@ -209,7 +209,7 @@ private class NodeInflater(
     /** Keeps the unread bytes of [input] for the next [drain]. */
     fun keep(input: ReadBuffer) {
         pendingBytes += input.remaining()
-        pending.add(input.toJsByteArray())
+        pending.add(input.copyToJsByteArray())
     }
 
     fun drain(): List<JsByteArray> = drainBy { handle, input -> listOf(handle.processSync(input, zlibSyncFlushFlag())) }
@@ -254,7 +254,7 @@ private class NodeInflater(
         val before = handle.bytesConsumed()
         val output =
             try {
-                closingOnFailure(handle) { handle.processSync((closing + 0).toJsByteArray(), zlibSyncFlushFlag()) }
+                closingOnFailure(handle) { handle.processSync((closing + 0).copyToJsByteArray(), zlibSyncFlushFlag()) }
             } catch (_: CompressionException) {
                 return InflaterStand.Midway
             }
@@ -265,12 +265,12 @@ private class NodeInflater(
         }
     }
 
-    private fun ByteArray.toJsByteArray(): JsByteArray {
+    private fun ByteArray.copyToJsByteArray(): JsByteArray {
         val buffer = BufferFactory.Default.allocate(size.bytes)
         try {
             buffer.writeBytes(this)
             buffer.resetForRead()
-            return buffer.toJsByteArray()
+            return buffer.copyToJsByteArray()
         } finally {
             buffer.freeNativeMemory()
         }
@@ -327,7 +327,8 @@ private class JsNodeStreamingDecompressor(
 // Browser CompressionStream/DecompressionStream (async)
 // ============================================================================
 
-private class BrowserStreamingCompressor(
+/** Internal for its tests, as [BrowserStreamingDecompressor] is. */
+internal class BrowserStreamingCompressor(
     private val algorithm: CompressionAlgorithm,
     override val bufferFactory: BufferFactory,
 ) : SuspendingStreamingCompressor {
@@ -339,7 +340,7 @@ private class BrowserStreamingCompressor(
         check(!closed) { "Compressor is closed" }
         val remaining = input.remaining()
         if (remaining > 0) {
-            accumulatedChunks.add(input.toJsByteArray())
+            accumulatedChunks.add(input.copyToJsByteArray())
             totalBytes += remaining
         }
         return emptyList()
@@ -387,7 +388,7 @@ internal class BrowserStreamingDecompressor(
     override suspend fun decompress(input: ReadBuffer): List<ReadBuffer> {
         life.take(input) {
             totalBytes += input.remaining()
-            accumulatedChunks.add(input.toJsByteArray())
+            accumulatedChunks.add(input.copyToJsByteArray())
         }
         return emptyList()
     }
@@ -438,7 +439,7 @@ private class NodeTransformStreamingCompressor(
     override suspend fun compress(input: ReadBuffer): List<ReadBuffer> {
         check(!closed) { "Compressor is closed" }
         if (input.remaining() == 0) return emptyList()
-        pendingChunks.add(input.toJsByteArray())
+        pendingChunks.add(input.copyToJsByteArray())
         return emptyList()
     }
 

@@ -296,96 +296,76 @@ suspend fun decompressAsync(
     factory: BufferFactory = BufferFactory.Default,
     expectedOutputSize: ByteCount = ByteCount.ZERO,
     dictionary: ReadBuffer? = null,
-): PlatformBuffer {
-    val decompressor = SuspendingStreamingDecompressor.create(algorithm, dictionary = dictionary)
-    return if (expectedOutputSize > ByteCount.ZERO) {
+): PlatformBuffer =
+    if (expectedOutputSize > ByteCount.ZERO) {
         // Optimized path: write directly to pre-allocated buffer
-        decompressToBuffer(decompressor, buffer, factory, expectedOutputSize.toIntOrThrow())
+        decompressToBuffer(algorithm, dictionary, buffer, factory, expectedOutputSize.toIntOrThrow())
     } else {
         // Default path: collect chunks then combine
+        val decompressor = SuspendingStreamingDecompressor.create(algorithm, dictionary = dictionary)
         combined(factory) { take -> decompressor.use(take) { decompress -> decompress(buffer) } }
     }
-}
 
-/**
- * Decompresses directly to a pre-allocated buffer, growing if needed.
- * Returns a buffer sliced to exact size (no wasted capacity).
- */
+/** Decompresses into one buffer of [expectedSize], which grows if needed. The result holds exactly what was decompressed. */
 @Suppress("TooGenericExceptionCaught") // rethrown
 private suspend fun decompressToBuffer(
-    decompressor: SuspendingStreamingDecompressor,
+    algorithm: CompressionAlgorithm,
+    dictionary: ReadBuffer?,
     input: ReadBuffer,
     factory: BufferFactory,
     expectedSize: Int,
 ): PlatformBuffer {
-    var output = factory.allocate(expectedSize.bytes)
-    var capacity = expectedSize // Track capacity since it's not exposed in API
-
+    val output = ResultInProgress(factory, expectedSize)
     try {
-        decompressor.use(
+        SuspendingStreamingDecompressor.create(algorithm, dictionary = dictionary).use(
             onOutput = { chunk ->
                 try {
-                    val result = ensureCapacityAndWrite(output, capacity, chunk, factory)
-                    output = result.first
-                    capacity = result.second
+                    output.append(chunk)
                 } finally {
                     chunk.freeIfNeeded()
                 }
             },
         ) { decompress -> decompress(input) }
+        return output.toResult()
     } catch (e: Throwable) {
-        output.freeNativeMemory()
+        output.free()
         throw e
-    }
-
-    // Slice to exact size if we have excess capacity
-    val actualSize = output.position()
-    return if (actualSize == capacity) {
-        output.resetForRead()
-        output
-    } else {
-        // Return a right-sized buffer to avoid memory waste
-        output.position(0)
-        output.setLimit(actualSize)
-        val result = factory.allocate(actualSize.bytes)
-        result.write(output)
-        output.freeNativeMemory()
-        result.resetForRead()
-        result
     }
 }
 
-/**
- * Ensures the output buffer has capacity for the chunk, growing if needed.
- * Returns the (possibly new) output buffer and its capacity.
- */
-private fun ensureCapacityAndWrite(
-    output: PlatformBuffer,
-    capacity: Int,
-    chunk: ReadBuffer,
-    factory: BufferFactory,
-): Pair<PlatformBuffer, Int> {
-    val needed = chunk.remaining()
-    val available = capacity - output.position()
+/** The one owner of an output buffer that grows: whatever throws, it holds exactly one buffer, and [free] gives that back. */
+private class ResultInProgress(
+    private val factory: BufferFactory,
+    private var capacity: Int,
+) {
+    private var buffer = factory.allocate(capacity.bytes)
 
-    return if (needed <= available) {
-        output.write(chunk)
-        Pair(output, capacity)
-    } else {
-        // Grow buffer: double size or add needed space, whichever is larger
-        val newCapacity = maxOf(capacity * 2, capacity + needed)
-        val newOutput = factory.allocate(newCapacity.bytes)
+    fun append(chunk: ReadBuffer) {
+        val needed = chunk.remaining()
+        if (needed > capacity - buffer.position()) moveTo(maxOf(capacity * 2, capacity + needed))
+        buffer.write(chunk)
+    }
 
-        // Copy existing data
-        val written = output.position()
-        output.position(0)
-        output.setLimit(written)
-        newOutput.write(output)
-        output.freeNativeMemory()
+    /** The bytes, ready to read, in a buffer of their size. It is the caller's: neither [append] nor [free] may follow. */
+    fun toResult(): PlatformBuffer {
+        if (buffer.position() < capacity) moveTo(buffer.position())
+        buffer.resetForRead()
+        return buffer
+    }
 
-        // Write new chunk
-        newOutput.write(chunk)
-        Pair(newOutput, newCapacity)
+    fun free() = buffer.freeNativeMemory()
+
+    /** The new buffer is owned before anything is written to it, and the old one is freed whether or not that succeeds. */
+    private fun moveTo(size: Int) {
+        val old = buffer
+        buffer = factory.allocate(size.bytes)
+        capacity = size
+        try {
+            old.resetForRead()
+            buffer.write(old)
+        } finally {
+            old.freeNativeMemory()
+        }
     }
 }
 
@@ -406,14 +386,20 @@ private suspend inline fun combined(
 /**
  * Combines multiple buffers into a single buffer.
  */
+@Suppress("TooGenericExceptionCaught") // rethrown
 internal fun combineBuffers(
     buffers: List<ReadBuffer>,
     factory: BufferFactory = BufferFactory.Default,
 ): PlatformBuffer {
     val totalSize = buffers.sumOf { it.remaining() }
     val result = factory.allocate(totalSize.bytes)
-    for (buf in buffers) {
-        result.write(buf)
+    try {
+        for (buf in buffers) {
+            result.write(buf)
+        }
+    } catch (e: Throwable) {
+        result.freeNativeMemory()
+        throw e
     }
     result.resetForRead()
     return result

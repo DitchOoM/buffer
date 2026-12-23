@@ -58,4 +58,31 @@ class BrowserDecompressorTests {
                 assertFailsWith<IllegalStateException> { decompressor.finish() }
             }
         }
+
+    /** What they are given is the caller's again when the call returns, also where all the work is done in `finish()`. */
+    @Test
+    fun theInputIsOverwrittenBeforeTheEnd() =
+        runTest {
+            val algorithm = CompressionAlgorithm.Gzip
+            val compressor = BrowserStreamingCompressor(algorithm, BufferFactory.Default)
+            overwrittenAfter(plain) { compressor.compress(it) }
+            val stream = compressor.finish().bytes()
+            compressor.close()
+            val decompressor = BrowserStreamingDecompressor(algorithm, BufferFactory.Default)
+            overwrittenAfter(stream) { decompressor.decompress(it) }
+            assertContentEquals(plain, decompressor.finish().bytes())
+            decompressor.close()
+        }
+
+    private inline fun overwrittenAfter(
+        bytes: ByteArray,
+        call: (ReadBuffer) -> Unit,
+    ) {
+        val lent = BufferFactory.Default.allocate(bytes.size.bytes)
+        lent.writeBytes(bytes)
+        lent.resetForRead()
+        call(lent)
+        lent.resetForWrite()
+        lent.writeBytes(ByteArray(bytes.size))
+    }
 }

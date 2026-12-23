@@ -61,7 +61,7 @@ private external fun jsCopyFromWasmMemory(
     length: Int,
 ): JsAny
 
-internal actual fun ReadBuffer.toJsByteArray(): JsByteArray {
+internal actual fun ReadBuffer.copyToJsByteArray(): JsByteArray {
     val remaining = remaining()
     if (remaining == 0) return emptyJsByteArray()
     // Single copy from WASM linear memory to a new JS Uint8Array.
@@ -194,6 +194,7 @@ internal actual fun combineJsByteArrays(
     arrays: List<JsByteArray>,
     totalSize: Int,
 ): JsByteArray {
+    if (arrays.size == 1) return arrays[0]
     val jsArr = jsNewArray()
     for (a in arrays) jsArrayPush(jsArr, a.ref)
     return JsByteArray(jsCombineArrays(jsArr, totalSize))

@@ -52,13 +52,21 @@ For large data or network scenarios where data arrives in chunks:
 
 ```kotlin
 suspend fun sendCompressed(socket: Socket, data: String) {
-    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use(onOutput = { socket.write(it) }) { compress ->
+    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use(
+        onOutput = { chunk ->
+            try {
+                socket.write(chunk)
+            } finally {
+                chunk.freeIfNeeded()
+            }
+        },
+    ) { compress ->
         compress(data.toReadBuffer())
     }
 }
 ```
 
-`use` passes every chunk to `onOutput`, those of `finish()` too, and closes. The chunks are yours: free what comes from a pool (`freeIfNeeded()`).
+`use` passes every chunk to `onOutput`, those of `finish()` too, and closes. A chunk belongs to `onOutput` once it is given it, also when `onOutput` throws or is cancelled: free it in a `finally`. What you pass to `compress` or `decompress` is yours again when the call returns.
 
 ### Flush vs Finish
 
@@ -70,18 +78,20 @@ The streaming compressor provides two ways to emit output:
 Use `flush()` when you need independently decompressible messages within a single compression context:
 
 ```kotlin
+fun send(chunk: ReadBuffer) = try { socket.write(chunk) } finally { chunk.freeIfNeeded() }
+
 val compressor = StreamingCompressor.create(algorithm = CompressionAlgorithm.Raw)
 try {
     // First message - can be decompressed immediately
     compressor.compress("message1".toReadBuffer()) {}
-    compressor.flush { socket.write(it) }
+    compressor.flush(::send)
 
     // Second message - still using same compression context
     compressor.compress("message2".toReadBuffer()) {}
-    compressor.flush { socket.write(it) }
+    compressor.flush(::send)
 
     // When done, call finish
-    compressor.finish { socket.write(it) }
+    compressor.finish(::send)
 } finally {
     compressor.close()
 }
@@ -102,8 +112,9 @@ suspend fun receiveDecompressed(socket: Socket): PlatformBuffer {
     }
     // Combine chunks
     val totalSize = output.sumOf { it.remaining() }
-    val result = BufferFactory.Default.allocate(totalSize)
+    val result = BufferFactory.Default.allocate(totalSize.bytes)
     output.forEach { result.write(it) }
+    output.freeAll()
     result.resetForRead()
     return result
 }
@@ -124,7 +135,7 @@ suspend fun receiveDecompressed(socket: Socket): PlatformBuffer {
 - After `finish()` a decompressor takes no more until `reset()`. When `decompress`, `flush` or `finish` throws, every further call throws until `reset()`.
 - `release()` of a `StreamProcessor` and `close()` only free. Call `finish()` to ask for the end.
 
-In a browser the stream is read by `DecompressionStream`: gzip of one member and zlib, no raw deflate, and all output comes with `finish()` (`flush()` is the same there).
+In a browser the stream is read by `DecompressionStream`: gzip of one member and zlib, no raw deflate, and all output comes with `finish()` (`flush()` is the same there). On Node too a decompressor gives no output before `flush()` or `finish()`.
 
 ## Compression Algorithms
 
@@ -225,14 +236,17 @@ For large files, process in chunks to avoid loading everything into memory:
 suspend fun compressFile(input: FileChannel, output: FileChannel) {
     val chunkSize = 64 * 1024  // 64KB chunks
 
-    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use(onOutput = { output.write(it) }) { compress ->
+    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use(
+        onOutput = { try { output.write(it) } finally { it.freeIfNeeded() } },
+    ) { compress ->
         val buffer = BufferFactory.Default.allocate(chunkSize.bytes)
 
         while (input.read(buffer) > 0) {
             buffer.resetForRead()
             compress(buffer)
-            buffer.clear()
+            buffer.resetForWrite() // yours again: compress has returned
         }
+        buffer.freeIfNeeded()
     }
 }
 ```
@@ -320,7 +334,7 @@ The sync API avoids coroutine overhead and is slightly faster:
 // Compression with callback
 StreamingCompressor.create(CompressionAlgorithm.Gzip).use(
     onOutput = { compressedChunk ->
-        socket.write(compressedChunk)
+        try { socket.write(compressedChunk) } finally { compressedChunk.freeIfNeeded() }
     }
 ) { compress ->
     compress("First chunk".toReadBuffer())
@@ -331,7 +345,7 @@ StreamingCompressor.create(CompressionAlgorithm.Gzip).use(
 // Decompression with callback
 StreamingDecompressor.create(CompressionAlgorithm.Gzip).use(
     onOutput = { decompressedChunk ->
-        processData(decompressedChunk)
+        try { processData(decompressedChunk) } finally { decompressedChunk.freeIfNeeded() }
     }
 ) { decompress ->
     decompress(compressedChunk1)
@@ -344,13 +358,19 @@ StreamingDecompressor.create(CompressionAlgorithm.Gzip).use(
 When reading from a network socket (suspending) but using sync compression:
 
 ```kotlin
-StreamingCompressor.create(CompressionAlgorithm.Gzip).useSuspending(
-    onOutput = { chunk -> channel.send(chunk) }
-) { compress ->
-    while (socket.hasData()) {
-        val data = socket.read()  // suspend call is OK here
-        compress(data)            // sync compression
+val output = mutableListOf<ReadBuffer>()
+try {
+    StreamingCompressor.create(CompressionAlgorithm.Gzip).useSuspending(
+        onOutput = { chunk -> output += chunk } // cannot suspend: collect
+    ) { compress ->
+        while (socket.hasData()) {
+            val data = socket.read()  // suspend call is OK here
+            compress(data)            // sync compression
+        }
     }
+    output.forEach { file.write(it) }
+} finally {
+    output.freeAll()
 }
 ```
 

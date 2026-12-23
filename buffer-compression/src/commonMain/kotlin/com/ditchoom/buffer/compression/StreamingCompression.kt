@@ -18,12 +18,12 @@ import com.ditchoom.buffer.freeAll
  * try {
  *     while (hasMoreData) {
  *         val chunk = receiveChunk()
- *         compressor.compress(chunk) { compressedChunk ->
- *             send(compressedChunk)
+ *         compressor.compress(chunk) { compressed ->
+ *             try { send(compressed) } finally { compressed.freeIfNeeded() }
  *         }
  *     }
- *     compressor.finish { finalChunk ->
- *         send(finalChunk)
+ *     compressor.finish { last ->
+ *         try { send(last) } finally { last.freeIfNeeded() }
  *     }
  * } finally {
  *     compressor.close()
@@ -40,8 +40,8 @@ interface StreamingCompressor : AutoCloseable {
      * Compresses input data, invoking the callback for each output chunk.
      * May invoke callback zero or more times depending on buffering.
      *
-     * @param input The input buffer to compress. Position is advanced.
-     * @param onOutput Called with each compressed output chunk.
+     * @param input The input buffer to compress. Position is advanced. It is yours again when the call returns.
+     * @param onOutput Called with each compressed output chunk, which is yours: free it with `freeIfNeeded()`.
      */
     fun compress(
         input: ReadBuffer,
@@ -94,8 +94,10 @@ interface StreamingDecompressor : AutoCloseable {
      * When a call throws, of this function, [flush] or [finish], the stream has failed: each further call throws a [CompressionException]
      * until [reset].
      *
-     * @param input The compressed input buffer. Position is advanced to the limit.
-     * @param onOutput Called with each decompressed output chunk.
+     * On Node there is no output before [flush] or [finish].
+     *
+     * @param input The compressed input buffer. Position is advanced to the limit. It is yours again when the call returns.
+     * @param onOutput Called with each decompressed output chunk, which is yours: free it with `freeIfNeeded()`.
      */
     fun decompress(
         input: ReadBuffer,
@@ -151,11 +153,12 @@ interface StreamingDecompressor : AutoCloseable {
 /**
  * Convenience function that handles compress, finish, and close automatically.
  * All output chunks (from both compress and finish) go to the same callback.
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws: free it in a `finally`.
  * When the block throws, the stream is closed without [StreamingCompressor.finish]: what failed halfway gets no valid end.
  *
  * Usage:
  * ```
- * StreamingCompressor.create().use(onOutput = { send(it) }) { compress ->
+ * StreamingCompressor.create().use(onOutput = { try { send(it) } finally { it.freeIfNeeded() } }) { compress ->
  *     compress(chunk1)
  *     compress(chunk2)
  *     // finish() and close() called automatically
@@ -184,6 +187,7 @@ inline fun <R> StreamingCompressor.use(
 
 /**
  * Convenience function that handles decompress, finish, and close automatically.
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws: free it in a `finally`.
  */
 @Suppress("TooGenericExceptionCaught") // rethrown: it only tells a failed block from one that ended or returned
 inline fun <R> StreamingDecompressor.use(
@@ -211,7 +215,8 @@ inline fun <R> StreamingDecompressor.use(
  *
  * Usage with network I/O:
  * ```
- * StreamingCompressor.create().useSuspending(onOutput = { channel.send(it) }) { compress ->
+ * val output = mutableListOf<ReadBuffer>()
+ * StreamingCompressor.create().useSuspending(onOutput = { output += it }) { compress ->
  *     while (socket.hasData()) {
  *         val chunk = socket.read()  // suspend OK
  *         compress(chunk)
@@ -331,8 +336,8 @@ interface SuspendingStreamingCompressor : AutoCloseable {
     val bufferFactory: BufferFactory
 
     /**
-     * Compresses input data, returning output chunks.
-     * May return empty list if data is buffered.
+     * Compresses input data, returning output chunks, which are yours to free.
+     * May return empty list if data is buffered. [input] is yours again when the call returns.
      */
     suspend fun compress(input: ReadBuffer): List<ReadBuffer>
 
@@ -365,7 +370,8 @@ interface SuspendingStreamingDecompressor : AutoCloseable {
     val bufferFactory: BufferFactory
 
     /**
-     * Decompresses input data, returning output chunks.
+     * Decompresses input data, returning output chunks, which are yours to free. [input] is yours again when the call returns.
+     * In JavaScript there is no output before [flush] or [finish], on Node as in a browser.
      */
     suspend fun decompress(input: ReadBuffer): List<ReadBuffer>
 
@@ -391,13 +397,14 @@ interface SuspendingStreamingDecompressor : AutoCloseable {
 }
 
 /**
- * Convenience function that handles compress, finish, and close automatically. All output, that of `finish()` too, goes to [onOutput], which
- * owns each chunk it is given. When the block throws, the stream is closed without [SuspendingStreamingCompressor.finish]: what failed
+ * Convenience function that handles compress, finish, and close automatically. All output, that of `finish()` too, goes to [onOutput].
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws or is cancelled: free it in a `finally`.
+ * When the block throws, the stream is closed without [SuspendingStreamingCompressor.finish]: what failed
  * halfway gets no valid end.
  *
  * Usage:
  * ```
- * SuspendingStreamingCompressor.create().use(onOutput = { send(it) }) { compress ->
+ * SuspendingStreamingCompressor.create().use(onOutput = { try { send(it) } finally { it.freeIfNeeded() } }) { compress ->
  *     compress(chunk1)
  *     compress(chunk2)
  *     // finish() and close() called automatically
@@ -425,8 +432,8 @@ suspend inline fun <R> SuspendingStreamingCompressor.use(
 }
 
 /**
- * Convenience function that handles decompress, finish, and close automatically. All output, that of `finish()` too, goes to [onOutput], which
- * owns each chunk it is given.
+ * Convenience function that handles decompress, finish, and close automatically. All output, that of `finish()` too, goes to [onOutput].
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws or is cancelled: free it in a `finally`.
  *
  * @throws CompressionException as [StreamingDecompressor.finish], when the block ended and the compressed data is not whole.
  */

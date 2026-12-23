@@ -131,7 +131,7 @@ class LargePayloadPoolIntegrityTest {
      * the copy-back fallback is the path taken. Neither end may retain a pool block.
      */
     private fun stageBothDirections(payload: ByteArray) {
-        val js = BufferFactory.Default.wrap(payload).toJsByteArray()
+        val js = BufferFactory.Default.wrap(payload).copyToJsByteArray()
         js.toPlatformBuffer(BufferFactory.managed())
     }
 }

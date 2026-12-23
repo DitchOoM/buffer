@@ -98,6 +98,25 @@ private fun Deflater.setInputFrom(buffer: ReadBuffer) {
 }
 
 /**
+ * Gives [input] to the deflater for [deflate] only. A `Deflater` holds on to the last `ByteBuffer` it was given and asks it again for its
+ * remaining bytes at the next flush or finish, when it is the caller's again and may hold others.
+ */
+private inline fun Deflater.lend(
+    input: ReadBuffer,
+    deflate: () -> Unit,
+) {
+    try {
+        setInputFrom(input)
+        deflate()
+    } finally {
+        setInput(NO_BYTES)
+    }
+}
+
+@Suppress("NoByteArrayInProd") // java.util.zip.Deflater.setInput
+private val NO_BYTES = ByteArray(0)
+
+/**
  * Deflates into a ByteBuffer, using the most efficient method available.
  */
 private fun Deflater.deflateInto(
@@ -402,8 +421,7 @@ private class JvmDeflateStreamingCompressor(
         onOutput: (ReadBuffer) -> Unit,
     ) {
         check(!closed) { "Compressor is closed" }
-        deflater.setInputFrom(input)
-        drainDeflater(onOutput)
+        deflater.lend(input) { drainDeflater(onOutput) }
     }
 
     override fun flush(onOutput: (ReadBuffer) -> Unit) {
@@ -506,8 +524,7 @@ private class JvmGzipStreamingCompressor(
         }
 
         totalInputBytes += crc.updateFrom(input)
-        deflater.setInputFrom(input)
-        drainDeflater(onOutput)
+        deflater.lend(input) { drainDeflater(onOutput) }
     }
 
     override fun flush(onOutput: (ReadBuffer) -> Unit) {
