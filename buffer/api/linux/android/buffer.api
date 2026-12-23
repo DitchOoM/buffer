@@ -329,6 +329,8 @@ public final class com/ditchoom/buffer/ByteSwapKt {
 public final class com/ditchoom/buffer/CachedFileRead {
 	public static final field INSTANCE Lcom/ditchoom/buffer/CachedFileRead;
 	public static final field NOT_SUPPORTED J
+	public static final field NO_LIBRARY J
+	public final fun load ()Z
 	public final fun read (IJIJ)J
 }
 
