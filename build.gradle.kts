@@ -207,6 +207,10 @@ tasks.register("connectedAndroidTestCompatible") {
             Triple(":buffer", ":buffer:connectedBenchmarkAndroidTest", 21),
             Triple(":buffer-compression", ":buffer-compression:connectedDebugAndroidTest", 21),
             Triple(":buffer-codec", ":buffer-codec:connectedDebugAndroidTest", 21),
+            Triple(":buffer-pool", ":buffer-pool:connectedDebugAndroidTest", 28),
+            Triple(":buffer-text", ":buffer-text:connectedDebugAndroidTest", 28),
+            // On an emulator without a screen lock the tests of keys bound to the user say that they need one and are reported as skipped.
+            Triple(":buffer-crypto", ":buffer-crypto:connectedDebugAndroidTest", 28),
         )
 
     androidConnectedTests.forEach { (_, testTaskPath, minSdk) ->

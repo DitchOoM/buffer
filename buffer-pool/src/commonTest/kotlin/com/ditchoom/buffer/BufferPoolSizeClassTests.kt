@@ -12,6 +12,35 @@ import kotlin.test.assertTrue
 class BufferPoolSizeClassTests {
     private val mib = 1 shl 20
 
+    /**
+     * Buffers of any [capacity] over 16 bytes of memory. The pool files a buffer by its capacity alone, so that is all a test of the size classes
+     * above 16 MiB needs, and it runs where no array of 48 MiB is to be had (an Android app's heap may end at 192 MiB, in pieces).
+     */
+    private object InNameOnly : BufferFactory by BufferFactory.managed() {
+        override fun allocate(
+            size: ByteCount,
+            byteOrder: ByteOrder,
+        ): PlatformBuffer = Named(BufferFactory.managed().allocate(16.bytes, byteOrder), size.toIntOrThrow())
+
+        private class Named(
+            inner: PlatformBuffer,
+            override val capacity: Int,
+        ) : PlatformBuffer by inner {
+            private var limit = capacity
+
+            override fun limit() = limit
+
+            override fun setLimit(limit: Int) {
+                this.limit = limit
+            }
+
+            override fun resetForWrite() {
+                position(0)
+                limit = capacity
+            }
+        }
+    }
+
     @Test
     fun sameSizeChurnAboveOneMiBHitsThePool() {
         for (mode in ThreadingMode.entries) {
@@ -44,7 +73,7 @@ class BufferPoolSizeClassTests {
     fun sameSizeChurnAboveSixteenMiBAllocatesOnce() {
         for (mode in ThreadingMode.entries) {
             for (size in listOf(17 * mib, 20 * mib, 33_000_000, 33 * mib, 48 * mib)) {
-                val counting = BufferFactory.managed().counting()
+                val counting = InNameOnly.counting()
                 val pool = BufferPool(mode, maxPoolSize = 4, defaultBufferSize = 1024.bytes, factory = counting)
                 repeat(5) {
                     val buffer = pool.acquire(size.bytes)
@@ -61,7 +90,7 @@ class BufferPoolSizeClassTests {
     @Test
     fun aCachedBufferTooSmallForALargeRequestIsKeptForTheRequestsItFits() {
         for (mode in ThreadingMode.entries) {
-            val counting = BufferFactory.managed().counting()
+            val counting = InNameOnly.counting()
             val pool = BufferPool(mode, maxPoolSize = 4, defaultBufferSize = 1024.bytes, factory = counting)
             pool.release(pool.acquire((17 * mib).bytes))
             val larger = pool.acquire((20 * mib).bytes)
