@@ -393,6 +393,7 @@ android {
     ndkVersion = "28.2.13676358"
     defaultConfig {
         minSdk = 28
+        consumerProguardFiles("consumer-rules.pro")
         testInstrumentationRunner = "androidx.benchmark.junit4.AndroidBenchmarkRunner"
         testInstrumentationRunnerArguments["androidx.benchmark.output.enable"] = "true"
         // Allow benchmarks to run on an emulator. Real timings still aren't representative

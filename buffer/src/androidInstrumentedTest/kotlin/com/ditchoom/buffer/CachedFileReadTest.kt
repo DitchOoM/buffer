@@ -5,6 +5,7 @@ import android.system.OsConstants
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -20,6 +21,11 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 class CachedFileReadTest {
     private val dir = InstrumentationRegistry.getInstrumentation().targetContext.filesDir
+
+    @Before
+    fun libraryIsLoaded() {
+        assertTrue(CachedFileRead.load(), "the library of this module did not load")
+    }
 
     private fun <T> withFile(block: (File, ParcelFileDescriptor) -> T): T {
         val file = File.createTempFile("cached", "read", dir)
@@ -53,6 +59,12 @@ class CachedFileReadTest {
                 assertEquals("..bcd...", room.readText(8))
             }
         }
+
+    @Test
+    fun loadingAgainIsHarmless() {
+        assertTrue(CachedFileRead.load())
+        assertTrue(CachedFileRead.load())
+    }
 
     @Test
     fun aDescriptorThatIsNotOpenIsAnAnswerAndNoCrash() =

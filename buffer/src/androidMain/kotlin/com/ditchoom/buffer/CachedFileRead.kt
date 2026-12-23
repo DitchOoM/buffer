@@ -5,33 +5,51 @@ package com.ditchoom.buffer
  *
  * It is here because this module's library is in every app that uses buffers already. Not for apps: it takes a raw descriptor and a raw
  * address and checks neither.
+ *
+ * [load] finds the library, which reads the disk (StrictMode counts it), so it is called off the main thread, where a file is opened. [read]
+ * never loads: before a successful [load] it answers [NO_LIBRARY].
  */
 @InternalBufferApi
 object CachedFileRead {
-    /** The answer where the kernel has no such call, or this module's library could not be loaded (a unit test on a host JVM). */
-    const val NOT_SUPPORTED: Long = -38 // -ENOSYS
+    /** The answer where the kernel has no such call, or a library without the function (an unit test on a host JVM): `-ENOSYS`. */
+    const val NOT_SUPPORTED: Long = -38
 
-    private fun interface Call {
-        fun read(
-            descriptor: Int,
-            address: Long,
-            length: Int,
-            offset: Long,
-        ): Long
-    }
+    /** The answer when this module's library was not loaded ([load] was not called, or failed). No `errno` is as large. */
+    const val NO_LIBRARY: Long = -1_000_000
 
-    private val call: Call =
-        try {
-            System.loadLibrary("ditchoom_buffer_jni")
-            Call(::preadNoWait)
-        } catch (_: UnsatisfiedLinkError) {
-            Call { _, _, _, _ -> NOT_SUPPORTED }
+    private const val UNLOADED = 0
+    private const val LOADED = 1
+    private const val FAILED = 2
+
+    @Volatile
+    private var state = UNLOADED
+
+    /**
+     * Loads this module's library if that has not happened: whether it is there. A library that failed to load is not tried again. It may read
+     * the disk, so not on a thread that must not.
+     */
+    fun load(): Boolean {
+        when (state) {
+            LOADED -> return true
+            FAILED -> return false
         }
+        // Two threads may both load: the system takes the second call as the first.
+        val loaded =
+            try {
+                System.loadLibrary("ditchoom_buffer_jni")
+                true
+            } catch (_: UnsatisfiedLinkError) {
+                false
+            }
+        state = if (loaded) LOADED else FAILED
+        return loaded
+    }
 
     /**
      * Reads up to [length] bytes at [offset] of the open file [descriptor] to [address]: how many came, which may be fewer than are in the
-     * file, 0 at its end, or the negative `errno`. `-EAGAIN` says the next byte is not in memory; [NOT_SUPPORTED], `-EOPNOTSUPP` and
-     * `-EINVAL` that this system or this file's volume has no such read.
+     * file, 0 at its end, or the negative `errno`. `-EAGAIN` says the next byte is not in memory (older kernels say it at the end of a file
+     * that is a whole number of pages too); [NOT_SUPPORTED], `-EOPNOTSUPP` and `-EINVAL` that this system or this file's volume has no such
+     * read; [NO_LIBRARY] that [load] did not find the library.
      *
      * The caller keeps [descriptor] open, and [length] bytes at [address] its own, until this returns.
      */
@@ -40,7 +58,15 @@ object CachedFileRead {
         address: Long,
         length: Int,
         offset: Long,
-    ): Long = call.read(descriptor, address, length, offset)
+    ): Long {
+        if (state != LOADED) return NO_LIBRARY
+        return try {
+            preadNoWait(descriptor, address, length, offset)
+        } catch (_: UnsatisfiedLinkError) {
+            // A library without the function: one an app took the function out of, or an older one.
+            NOT_SUPPORTED
+        }
+    }
 
     // Bound by its name, so a change here that buffer_jni.cpp does not follow is not seen by either compiler: CachedFileReadTest checks each argument.
     @JvmStatic
