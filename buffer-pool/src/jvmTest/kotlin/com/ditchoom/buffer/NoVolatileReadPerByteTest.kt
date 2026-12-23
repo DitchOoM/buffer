@@ -3,7 +3,12 @@
 package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.ChainSeal
+import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.RawPoolApi
+import com.ditchoom.buffer.pool.handleOf
+import com.ditchoom.buffer.pool.segmentsRunSlice
+import com.ditchoom.buffer.pool.segmentsRunWindow
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AbstractInsnNode
@@ -45,6 +50,23 @@ class NoVolatileReadPerByteTest {
         val raw = BufferPool.io.acquireRaw(SIZE.bytes)
         check(raw)
         BufferPool.io.releaseRaw(raw)
+    }
+
+    @Test
+    fun runsOfAValue() {
+        val chain = ChainedWriteBuffer(BufferPool.io)
+        repeat(SIZE / Long.SIZE_BYTES) { chain.writeLong(0) }
+        val segments = (chain.seal() as ChainSeal.Fits).segments
+        segments.forEachRun {
+            check(it)
+            check(it.slice())
+        }
+        check(segmentsRunWindow(handleOf(segments), run = 0, consumed = 8))
+        val kept = segmentsRunSlice(handleOf(segments), 0, 0, SIZE)
+        check(kept)
+        check(kept.slice())
+        (kept as PlatformBuffer).freeNativeMemory()
+        segments.close()
     }
 
     @Test
