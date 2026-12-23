@@ -273,28 +273,7 @@ interface WriteBuffer : PositionBuffer {
      * @param value The byte value to fill with
      * @return This buffer for chaining
      */
-    fun fill(value: Byte): WriteBuffer {
-        val count = remaining()
-        if (count == 0) return this
-
-        // Create a Long with the byte repeated 8 times for bulk writing
-        val b = value.toLong() and BufferConstants.BYTE_MASK.toLong()
-        val longValue = b * BufferConstants.BYTE_BROADCAST
-
-        // Write 8 bytes at a time
-        var remaining = count
-        while (remaining >= Long.SIZE_BYTES) {
-            writeLong(longValue)
-            remaining -= Long.SIZE_BYTES
-        }
-
-        // Write remaining bytes
-        while (remaining > 0) {
-            writeByte(value)
-            remaining--
-        }
-        return this
-    }
+    fun fill(value: Byte): WriteBuffer = fillPlatform(value)
 
     /**
      * Fills `[index, index + length)` with [value]: the absolute counterpart of [fill], as `set(index, byte)`

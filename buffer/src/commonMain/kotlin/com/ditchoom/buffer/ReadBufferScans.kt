@@ -266,18 +266,51 @@ internal fun ReadBuffer.decodeBase64IntoCommon(
     decodeBase64Fallback(offset, length, { getUnchecked(it) }, { dest.writeByte(it) })
 }
 
+/**
+ * The first start (relative to the position) at which a [width]-byte value begins, for a search that may start at any byte. The scan
+ * moves a word of 8 bytes a turn looking for the value's first byte ([bulkIndexOf]), and only a hit is compared as a whole value with
+ * [matches]; a start-by-start `getInt(pos + i) == value` reads the buffer once a byte, which on a 64 KiB range is eight times the reads.
+ */
+private inline fun ReadBuffer.indexOfUnaligned(
+    width: Int,
+    firstByte: Byte,
+    matches: (Int) -> Boolean,
+): Int {
+    val size = remaining()
+    if (size < width) return -1
+    val pos = position()
+    val starts = size - width + 1 // the number of positions where the value fits
+    var from = 0
+    while (from < starts) {
+        val hit = bulkIndexOf(pos + from, starts - from, firstByte, { getLong(it) }, { get(it) })
+        if (hit < 0) return -1
+        val at = from + hit
+        if (matches(pos + at)) return at
+        from = at + 1
+    }
+    return -1
+}
+
+/** "Not found" in fewer bytes than the value has. A view whose time is over is refused here as well, though nothing would be read. */
+internal fun ReadBuffer.tooShort(): Int {
+    unwrapFully()
+    return -1
+}
+
 internal fun ReadBuffer.indexOfShortCommon(
     value: Short,
     aligned: Boolean,
 ): Int {
     val size = remaining()
-    if (size < 2) return -1
+    if (size < Short.SIZE_BYTES) return tooShort()
 
     val pos = position()
-    val step = if (aligned) 2 else 1
-    val searchLimit = size - 1
-
-    for (i in 0 until searchLimit step step) {
+    if (!aligned) {
+        val first = if (byteOrder == ByteOrder.BIG_ENDIAN) (value.toInt() ushr Byte.SIZE_BITS).toByte() else value.toByte()
+        return indexOfUnaligned(Short.SIZE_BYTES, first) { getShort(it) == value }
+    }
+    val searchLimit = size - (Short.SIZE_BYTES - 1)
+    for (i in 0 until searchLimit step Short.SIZE_BYTES) {
         if (getShort(pos + i) == value) {
             return i
         }
@@ -290,13 +323,15 @@ internal fun ReadBuffer.indexOfIntCommon(
     aligned: Boolean,
 ): Int {
     val size = remaining()
-    if (size < Int.SIZE_BYTES) return -1
+    if (size < Int.SIZE_BYTES) return tooShort()
 
     val pos = position()
-    val step = if (aligned) Int.SIZE_BYTES else 1
+    if (!aligned) {
+        val first = if (byteOrder == ByteOrder.BIG_ENDIAN) (value ushr (Int.SIZE_BITS - Byte.SIZE_BITS)).toByte() else value.toByte()
+        return indexOfUnaligned(Int.SIZE_BYTES, first) { getInt(it) == value }
+    }
     val searchLimit = size - (Int.SIZE_BYTES - 1)
-
-    for (i in 0 until searchLimit step step) {
+    for (i in 0 until searchLimit step Int.SIZE_BYTES) {
         if (getInt(pos + i) == value) {
             return i
         }
@@ -309,13 +344,15 @@ internal fun ReadBuffer.indexOfLongCommon(
     aligned: Boolean,
 ): Int {
     val size = remaining()
-    if (size < Long.SIZE_BYTES) return -1
+    if (size < Long.SIZE_BYTES) return tooShort()
 
     val pos = position()
-    val step = if (aligned) Long.SIZE_BYTES else 1
+    if (!aligned) {
+        val first = if (byteOrder == ByteOrder.BIG_ENDIAN) (value ushr (Long.SIZE_BITS - Byte.SIZE_BITS)).toByte() else value.toByte()
+        return indexOfUnaligned(Long.SIZE_BYTES, first) { getLong(it) == value }
+    }
     val searchLimit = size - (Long.SIZE_BYTES - 1)
-
-    for (i in 0 until searchLimit step step) {
+    for (i in 0 until searchLimit step Long.SIZE_BYTES) {
         if (getLong(pos + i) == value) {
             return i
         }

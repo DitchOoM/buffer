@@ -21,12 +21,14 @@ internal actual fun ReadBuffer.hashRangePlatform(
     offset: Int,
     length: Int,
 ): Long {
-    val native = nativeMemoryAccess ?: return hashRangeCommon(offset, length)
-    return nativeFnv1aHashRange(
-        (native.nativeAddress + offset).toCPointer<ByteVar>()!!,
-        length,
-        bigEndian = byteOrder == ByteOrder.BIG_ENDIAN,
-    )
+    if (length == 0) return unwrapFully().hashRangeCommon(offset, length)
+    return withRawAddress(nativeMemoryAccess, managedMemoryAccess, limit(), { hashRangeCommon(offset, length) }) { address ->
+        nativeFnv1aHashRange(
+            (address + offset).toCPointer<ByteVar>()!!,
+            length,
+            bigEndian = byteOrder == ByteOrder.BIG_ENDIAN,
+        )
+    }
 }
 
 internal actual fun ReadBuffer.encodeHexIntoPlatform(
@@ -69,40 +71,43 @@ internal actual fun ReadBuffer.decodeBase64IntoPlatform(
 }
 
 // The C scans compare host-order words; the host is little-endian on every K/N target.
-private fun ReadBuffer.scanStart(native: NativeMemoryAccess) = (native.nativeAddress + position()).toCPointer<UByteVar>()!!
+private fun ReadBuffer.scanStart(address: Long) = (address + position()).toCPointer<UByteVar>()!!
 
 internal actual fun ReadBuffer.indexOfShortPlatform(
     value: Short,
     aligned: Boolean,
 ): Int {
-    val native = nativeMemoryAccess ?: return indexOfShortCommon(value, aligned)
     val size = remaining()
-    if (size < Short.SIZE_BYTES) return -1
+    if (size < Short.SIZE_BYTES) return tooShort()
     val v = (if (byteOrder == ByteOrder.BIG_ENDIAN) value.reverseBytes() else value).toUShort()
-    val p = scanStart(native)
-    return (if (aligned) buf_indexof_short_aligned(p, size.convert(), v) else buf_indexof_short(p, size.convert(), v)).toInt()
+    return withRawAddress(nativeMemoryAccess, managedMemoryAccess, limit(), { indexOfShortCommon(value, aligned) }) { address ->
+        val p = scanStart(address)
+        (if (aligned) buf_indexof_short_aligned(p, size.convert(), v) else buf_indexof_short(p, size.convert(), v)).toInt()
+    }
 }
 
 internal actual fun ReadBuffer.indexOfIntPlatform(
     value: Int,
     aligned: Boolean,
 ): Int {
-    val native = nativeMemoryAccess ?: return indexOfIntCommon(value, aligned)
     val size = remaining()
-    if (size < Int.SIZE_BYTES) return -1
+    if (size < Int.SIZE_BYTES) return tooShort()
     val v = (if (byteOrder == ByteOrder.BIG_ENDIAN) value.reverseBytes() else value).toUInt()
-    val p = scanStart(native)
-    return (if (aligned) buf_indexof_int_aligned(p, size.convert(), v) else buf_indexof_int(p, size.convert(), v)).toInt()
+    return withRawAddress(nativeMemoryAccess, managedMemoryAccess, limit(), { indexOfIntCommon(value, aligned) }) { address ->
+        val p = scanStart(address)
+        (if (aligned) buf_indexof_int_aligned(p, size.convert(), v) else buf_indexof_int(p, size.convert(), v)).toInt()
+    }
 }
 
 internal actual fun ReadBuffer.indexOfLongPlatform(
     value: Long,
     aligned: Boolean,
 ): Int {
-    val native = nativeMemoryAccess ?: return indexOfLongCommon(value, aligned)
     val size = remaining()
-    if (size < Long.SIZE_BYTES) return -1
+    if (size < Long.SIZE_BYTES) return tooShort()
     val v = (if (byteOrder == ByteOrder.BIG_ENDIAN) value.reverseBytes() else value).toULong()
-    val p = scanStart(native)
-    return (if (aligned) buf_indexof_long_aligned(p, size.convert(), v) else buf_indexof_long(p, size.convert(), v)).toInt()
+    return withRawAddress(nativeMemoryAccess, managedMemoryAccess, limit(), { indexOfLongCommon(value, aligned) }) { address ->
+        val p = scanStart(address)
+        (if (aligned) buf_indexof_long_aligned(p, size.convert(), v) else buf_indexof_long(p, size.convert(), v)).toInt()
+    }
 }

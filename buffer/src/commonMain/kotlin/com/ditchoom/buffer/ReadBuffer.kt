@@ -327,24 +327,7 @@ interface ReadBuffer : PositionBuffer {
      * @param other The buffer to compare with
      * @return true if the remaining bytes in both buffers are identical
      */
-    fun contentEquals(other: ReadBuffer): Boolean {
-        if (remaining() != other.remaining()) return false
-        val size = remaining()
-        if (size == 0) return true
-
-        // Reads cover [position, position+size) on both buffers (size == remaining), so every access
-        // is provably in-bounds — use the unchecked accessors to skip per-element checks on non-JIT
-        // backends (see getUnchecked).
-        return bulkCompareEquals(
-            thisPos = position(),
-            otherPos = other.position(),
-            length = size,
-            getLong = { getLongUnchecked(it) },
-            otherGetLong = { other.getLongUnchecked(it) },
-            getByte = { getUnchecked(it) },
-            otherGetByte = { other.getUnchecked(it) },
-        )
-    }
+    fun contentEquals(other: ReadBuffer): Boolean = contentEqualsPlatform(other)
 
     /**
      * Finds the first position where this buffer differs from another buffer.
@@ -358,29 +341,7 @@ interface ReadBuffer : PositionBuffer {
      *         within the common length. If buffers have different remaining sizes but
      *         match up to the shorter length, returns the length of the shorter buffer.
      */
-    fun mismatch(other: ReadBuffer): Int {
-        val thisRemaining = remaining()
-        val otherRemaining = other.remaining()
-        val minLength = minOf(thisRemaining, otherRemaining)
-
-        if (minLength == 0) {
-            return if (thisRemaining != otherRemaining) 0 else -1
-        }
-
-        // minLength <= remaining on both buffers, so all reads are in-bounds — unchecked accessors
-        // skip per-element checks on non-JIT backends (see getUnchecked).
-        return bulkMismatch(
-            thisPos = position(),
-            otherPos = other.position(),
-            minLength = minLength,
-            thisRemaining = thisRemaining,
-            otherRemaining = otherRemaining,
-            getLong = { getLongUnchecked(it) },
-            otherGetLong = { other.getLongUnchecked(it) },
-            getByte = { getUnchecked(it) },
-            otherGetByte = { other.getUnchecked(it) },
-        )
-    }
+    fun mismatch(other: ReadBuffer): Int = mismatchPlatform(other)
 
     /**
      * Finds the first occurrence of a single byte within this buffer.
@@ -391,14 +352,7 @@ interface ReadBuffer : PositionBuffer {
      * @return The relative index where the byte is found (relative to current position),
      *         or -1 if not found
      */
-    fun indexOf(byte: Byte): Int =
-        bulkIndexOf(
-            startPos = position(),
-            length = remaining(),
-            byte = byte,
-            getLong = { getLong(it) },
-            getByte = { get(it) },
-        )
+    fun indexOf(byte: Byte): Int = indexOfBytePlatform(byte)
 
     // ===== Bulk Primitive Read Operations =====
     // These methods read arrays of primitives efficiently.

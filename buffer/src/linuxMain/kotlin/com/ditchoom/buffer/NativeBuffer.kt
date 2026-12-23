@@ -74,7 +74,12 @@ class NativeBuffer private constructor(
     // directly (the UnsafeMemory.getByte alternative measured slower).
     private val baseAddress: Long = ptr.toLong()
 
-    override val nativeAddress: Long get() = baseAddress
+    // The address is handed out only while the memory is the buffer's: freed memory is somebody else's (every function that goes by
+    // address reads it through here). The buffer's own accessors use baseAddress, after their own check.
+    override val nativeAddress: Long get() {
+        checkOpen()
+        return baseAddress
+    }
     override val nativeSize: Long get() = capacity.toLong()
 
     private val littleEndian = byteOrder == ByteOrder.LITTLE_ENDIAN
@@ -161,7 +166,7 @@ class NativeBuffer private constructor(
     override fun readShort(): Short {
         checkOpen()
         requireReadable(2)
-        val raw = UnsafeMemory.getShort(nativeAddress + positionValue)
+        val raw = UnsafeMemory.getShort(baseAddress + positionValue)
         positionValue += 2
         return if (littleEndian == nativeIsLittleEndian) raw else raw.reverseBytes()
     }
@@ -169,14 +174,14 @@ class NativeBuffer private constructor(
     override fun getShort(index: Int): Short {
         checkOpen()
         requireIndex(index, 2)
-        val raw = UnsafeMemory.getShort(nativeAddress + index)
+        val raw = UnsafeMemory.getShort(baseAddress + index)
         return if (littleEndian == nativeIsLittleEndian) raw else raw.reverseBytes()
     }
 
     override fun readInt(): Int {
         checkOpen()
         requireReadable(Int.SIZE_BYTES)
-        val raw = UnsafeMemory.getInt(nativeAddress + positionValue)
+        val raw = UnsafeMemory.getInt(baseAddress + positionValue)
         positionValue += Int.SIZE_BYTES
         return if (littleEndian == nativeIsLittleEndian) raw else raw.reverseBytes()
     }
@@ -184,14 +189,14 @@ class NativeBuffer private constructor(
     override fun getInt(index: Int): Int {
         checkOpen()
         requireIndex(index, Int.SIZE_BYTES)
-        val raw = UnsafeMemory.getInt(nativeAddress + index)
+        val raw = UnsafeMemory.getInt(baseAddress + index)
         return if (littleEndian == nativeIsLittleEndian) raw else raw.reverseBytes()
     }
 
     override fun readLong(): Long {
         checkOpen()
         requireReadable(Long.SIZE_BYTES)
-        val raw = UnsafeMemory.getLong(nativeAddress + positionValue)
+        val raw = UnsafeMemory.getLong(baseAddress + positionValue)
         positionValue += Long.SIZE_BYTES
         return if (littleEndian == nativeIsLittleEndian) raw else raw.reverseBytes()
     }
@@ -199,7 +204,7 @@ class NativeBuffer private constructor(
     override fun getLong(index: Int): Long {
         checkOpen()
         requireIndex(index, Long.SIZE_BYTES)
-        val raw = UnsafeMemory.getLong(nativeAddress + index)
+        val raw = UnsafeMemory.getLong(baseAddress + index)
         return if (littleEndian == nativeIsLittleEndian) raw else raw.reverseBytes()
     }
 
@@ -209,7 +214,7 @@ class NativeBuffer private constructor(
     override fun getUnchecked(index: Int): Byte = ptr[index]
 
     override fun getLongUnchecked(index: Int): Long {
-        val raw = UnsafeMemory.getLong(nativeAddress + index)
+        val raw = UnsafeMemory.getLong(baseAddress + index)
         return if (littleEndian == nativeIsLittleEndian) raw else raw.reverseBytes()
     }
 
@@ -223,7 +228,7 @@ class NativeBuffer private constructor(
         if (size < 1) return ByteArray(0)
         requireReadable(size)
         val array = ByteArray(size)
-        UnsafeMemory.copyMemoryToArray(nativeAddress + positionValue, array, 0, size)
+        UnsafeMemory.copyMemoryToArray(baseAddress + positionValue, array, 0, size)
         positionValue += size
         return array
     }
@@ -237,7 +242,7 @@ class NativeBuffer private constructor(
         if (length == 0) return
         requireReadable(length)
         checkArrayRange(dst, offset, length)
-        UnsafeMemory.copyMemoryToArray(nativeAddress + positionValue, dst, offset, length)
+        UnsafeMemory.copyMemoryToArray(baseAddress + positionValue, dst, offset, length)
         positionValue += length
     }
 
@@ -252,7 +257,7 @@ class NativeBuffer private constructor(
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         checkOpen()
-        val sliceAddress = nativeAddress + positionValue
+        val sliceAddress = baseAddress + positionValue
         return NativeBufferSlice(sliceAddress, remaining(), byteOrder, this)
     }
 
@@ -263,7 +268,7 @@ class NativeBuffer private constructor(
     ): PlatformBuffer {
         checkOpen()
         checkAbsoluteReadRange(offset, length)
-        return NativeBufferSlice(nativeAddress + offset, length, byteOrder, this)
+        return NativeBufferSlice(baseAddress + offset, length, byteOrder, this)
     }
 
     // === Write operations ===
@@ -300,7 +305,7 @@ class NativeBuffer private constructor(
         checkOpen()
         checkIndexBounds(index, 2)
         val value = if (littleEndian == nativeIsLittleEndian) short else short.reverseBytes()
-        UnsafeMemory.putShort(nativeAddress + index, value)
+        UnsafeMemory.putShort(baseAddress + index, value)
         return this
     }
 
@@ -319,7 +324,7 @@ class NativeBuffer private constructor(
         checkOpen()
         checkIndexBounds(index, Int.SIZE_BYTES)
         val value = if (littleEndian == nativeIsLittleEndian) int else int.reverseBytes()
-        UnsafeMemory.putInt(nativeAddress + index, value)
+        UnsafeMemory.putInt(baseAddress + index, value)
         return this
     }
 
@@ -338,7 +343,7 @@ class NativeBuffer private constructor(
         checkOpen()
         checkIndexBounds(index, Long.SIZE_BYTES)
         val value = if (littleEndian == nativeIsLittleEndian) long else long.reverseBytes()
-        UnsafeMemory.putLong(nativeAddress + index, value)
+        UnsafeMemory.putLong(baseAddress + index, value)
         return this
     }
 
@@ -350,7 +355,7 @@ class NativeBuffer private constructor(
         checkOpen()
         checkWriteBounds(length)
         checkArrayRange(bytes, offset, length)
-        UnsafeMemory.copyMemoryFromArray(bytes, offset, nativeAddress + positionValue, length)
+        UnsafeMemory.copyMemoryFromArray(bytes, offset, baseAddress + positionValue, length)
         positionValue += length
         return this
     }
@@ -365,7 +370,7 @@ class NativeBuffer private constructor(
         writeRange(source, sourceOffset, length) { unwrapped ->
             if (unwrapped is NativeMemoryAccess) {
                 memmove(
-                    (nativeAddress + positionValue).toCPointer<ByteVar>(),
+                    (baseAddress + positionValue).toCPointer<ByteVar>(),
                     (unwrapped.nativeAddress + sourceOffset).toCPointer<ByteVar>(),
                     length.convert(),
                 )
@@ -388,7 +393,7 @@ class NativeBuffer private constructor(
         if (srcNative != null) {
             UnsafeMemory.copyMemory(
                 srcNative.nativeAddress + buffer.position(),
-                nativeAddress + positionValue,
+                baseAddress + positionValue,
                 size.toLong(),
             )
             positionValue += size
@@ -402,7 +407,7 @@ class NativeBuffer private constructor(
             UnsafeMemory.copyMemoryFromArray(
                 srcManaged.backingArray,
                 srcManaged.arrayOffset + buffer.position(),
-                nativeAddress + positionValue,
+                baseAddress + positionValue,
                 size,
             )
             positionValue += size
@@ -423,7 +428,7 @@ class NativeBuffer private constructor(
         // encoded UTF-8 byte length, then transcode. This replaces the former str.utf8Length()
         // Kotlin char loop (CharSequence#get virtual dispatch + Int boxing), which walked the
         // string a second time purely for the bounds check.
-        val written = encodeUtf16AsUtf8(str, nativeAddress + positionValue, remaining()) { checkWriteBounds(it) }
+        val written = encodeUtf16AsUtf8(str, baseAddress + positionValue, remaining()) { checkWriteBounds(it) }
         positionValue += written
     }
 
@@ -439,7 +444,7 @@ class NativeBuffer private constructor(
         checkOpen()
         val str = text.toString()
         if (str.isEmpty()) return 0
-        val written = encodeUtf16AsUtf8Strict(str, nativeAddress + positionValue, remaining()) { checkWriteBounds(it) }
+        val written = encodeUtf16AsUtf8Strict(str, baseAddress + positionValue, remaining()) { checkWriteBounds(it) }
         if (written < 0) return Utf8TextEncoder.firstMalformedIndex(text).inv()
         positionValue += written
         return written
@@ -680,7 +685,10 @@ internal class NativeBufferSlice(
     private var positionValue: Int = 0
     private var limitValue: Int = capacity
 
-    override val nativeAddress: Long get() = baseAddress
+    override val nativeAddress: Long get() {
+        checkOpen()
+        return baseAddress
+    }
     override val nativeSize: Long get() = capacity.toLong()
 
     private val littleEndian = byteOrder == ByteOrder.LITTLE_ENDIAN

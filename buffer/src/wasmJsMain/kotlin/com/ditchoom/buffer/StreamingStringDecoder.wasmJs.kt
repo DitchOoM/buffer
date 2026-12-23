@@ -128,6 +128,7 @@ private class WasmJsStreamingStringDecoder(
     ): Int {
         val ascii = config.charset == Charset.ASCII
         val start = buffer.position()
+        // per-byte: a single-byte charset has no bulk widening call here
         for (i in 0 until remaining) {
             val b = buffer.get(start + i).toInt() and BufferConstants.BYTE_MASK
             if (ascii && b > ASCII_MAX) {

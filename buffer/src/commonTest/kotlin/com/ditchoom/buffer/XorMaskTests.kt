@@ -487,6 +487,41 @@ class XorMaskTests {
         }
     }
 
+    /** Hands out its bytes one call at a time, and names no memory behind them. */
+    private class OutOfReach(
+        inner: ReadBuffer,
+    ) : ReadBuffer by inner
+
+    /**
+     * The same bytes whatever the two byte orders are and wherever the source lies, for every length
+     * around a word and every offset into the mask.
+     */
+    @Test
+    fun xorMaskCopyOfAnySourceInAnyOrder() {
+        val mask = 0xCAFEBABE.toInt()
+        for (to in ByteOrder.entries) {
+            for (from in ByteOrder.entries) {
+                for (size in 1..25) {
+                    for (offset in 0..3) {
+                        for (outOfReach in listOf(false, true)) {
+                            val case = "$from to $to, $size bytes, offset $offset, out of reach: $outOfReach"
+                            val source = BufferFactory.Default.allocate(size.bytes, from)
+                            for (i in 0 until size) source.writeByte((i * 7 + 1).toByte())
+                            source.resetForRead()
+                            val target = BufferFactory.Default.allocate(size.bytes, to) as ReadWriteBuffer
+                            target.xorMaskCopy(if (outOfReach) OutOfReach(source) else source, mask, offset)
+                            target.resetForRead()
+                            val want = List(size) { ((it * 7 + 1) xor (mask ushr (24 - (it + offset) % 4 * 8))).toByte() }
+                            assertEquals(want, List(size) { target.readByte() }, case)
+                            (target as PlatformBuffer).freeNativeMemory()
+                            source.freeNativeMemory()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun xorMaskCopyWithOffset() {
         for (factory in listOf(BufferFactory.managed(), BufferFactory.Default)) {

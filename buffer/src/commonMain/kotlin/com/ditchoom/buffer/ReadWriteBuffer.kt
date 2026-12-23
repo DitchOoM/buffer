@@ -97,28 +97,7 @@ interface ReadWriteBuffer :
     fun xorMask(
         mask: Int,
         maskOffset: Int = 0,
-    ) {
-        if (mask == 0) return
-        val pos = position()
-        val lim = limit()
-        val size = lim - pos
-
-        val maskByte0 = (mask ushr 24).toByte()
-        val maskByte1 = (mask ushr 16).toByte()
-        val maskByte2 = (mask ushr 8).toByte()
-        val maskByte3 = mask.toByte()
-
-        for (i in 0 until size) {
-            val maskByte =
-                when ((i + maskOffset) and 3) {
-                    0 -> maskByte0
-                    1 -> maskByte1
-                    2 -> maskByte2
-                    else -> maskByte3
-                }
-            set(pos + i, (get(pos + i).toInt() xor maskByte.toInt()).toByte())
-        }
-    }
+    ) = xorMaskPlatform(mask, maskOffset)
 
     /**
      * Reads bytes from [source] `[source.position, source.limit)`, XORs with
@@ -147,9 +126,8 @@ interface ReadWriteBuffer :
         val srcPos = source.position()
         val dstPos = position()
 
-        // Use bulk Long XOR when byte orders match (8x fewer iterations)
+        val maskLong = buildMaskLong(mask, maskOffset, byteOrder == ByteOrder.LITTLE_ENDIAN)
         if (source.byteOrder == byteOrder) {
-            val maskLong = buildMaskLong(mask, maskOffset, byteOrder == ByteOrder.LITTLE_ENDIAN)
             bulkXorMaskCopy(
                 srcPos = srcPos,
                 dstPos = dstPos,
@@ -163,21 +141,18 @@ interface ReadWriteBuffer :
                 dstSetByte = { idx, value -> set(idx, value) },
             )
         } else {
-            // Byte-at-a-time fallback for mixed byte orders
-            val maskByte0 = (mask ushr 24).toByte()
-            val maskByte1 = (mask ushr 16).toByte()
-            val maskByte2 = (mask ushr 8).toByte()
-            val maskByte3 = mask.toByte()
-            for (i in 0 until size) {
-                val maskByte =
-                    when ((i + maskOffset) and 3) {
-                        0 -> maskByte0
-                        1 -> maskByte1
-                        2 -> maskByte2
-                        else -> maskByte3
-                    }
-                set(dstPos + i, (source.get(srcPos + i).toInt() xor maskByte.toInt()).toByte())
-            }
+            bulkXorMaskCopy(
+                srcPos = srcPos,
+                dstPos = dstPos,
+                size = size,
+                maskLong = maskLong,
+                mask = mask,
+                maskOffset = maskOffset,
+                srcGetLong = { source.getLong(it).reverseBytes() },
+                dstSetLong = { idx, value -> set(idx, value) },
+                srcGetByte = { source.get(it) },
+                dstSetByte = { idx, value -> set(idx, value) },
+            )
         }
         source.position(srcPos + size)
         position(dstPos + size)

@@ -181,6 +181,7 @@ private class LinuxStreamingStringDecoder(
         val base = buffer.position()
         val available = buffer.remaining()
         var consumed = 0
+        // per-byte: at most three bytes that end a cut UTF-8 character
         while (pendingCount < total && consumed < available) {
             val b = buffer.get(base + consumed).toInt() and Utf8Wire.BYTE_MASK
             val lower = if (pendingCount == 1) secondByteLower(lead) else Utf8Wire.CONTINUATION_MARKER
@@ -336,6 +337,7 @@ private class LinuxStreamingStringDecoder(
             val total = sequenceLength(b)
             val have = length - i
             if (total == 0 || have >= total) return length
+            // per-byte: at most three bytes of a cut UTF-8 character
             for (k in 1 until have) {
                 val c = ptr[i + k].toInt() and Utf8Wire.BYTE_MASK
                 val lower = if (k == 1) secondByteLower(b) else Utf8Wire.CONTINUATION_MARKER

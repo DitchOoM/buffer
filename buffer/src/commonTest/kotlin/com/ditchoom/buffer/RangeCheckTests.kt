@@ -197,11 +197,170 @@ class RangeCheckTests {
             buffer.position(LIMIT)
             buffer.setLimit(START)
             problems += pastTheLimit(kind, buffer, START)
+            problems += bulkOverNothing(kind, buffer, START)
             buffer.position(0)
             buffer.setLimit(SIZE)
             buffer.freeNativeMemory()
         }
         assertEquals(emptyList(), problems.take(SHOWN), "${problems.size} in all")
+    }
+
+    /**
+     * The bulk functions that take no range of their own (they work on `[position, limit)`) stay inside it: on every kind of buffer,
+     * including the ones that reach memory by address on native (a slice's address is its parent's plus an offset), what lies outside the
+     * window is neither read (a value that straddles the limit is not found, a byte that would end the text is not seen, a difference
+     * is not seen) nor written.
+     */
+    @Test
+    fun theBulkFunctionsStayInsideThePositionAndTheLimit() {
+        val problems = ArrayList<String>()
+        val inside = LIMIT - START
+        for ((kind, buffer) in kinds()) {
+            fun prepare() {
+                buffer.setLimit(SIZE)
+                for (i in 0 until SIZE) buffer[i] = if (i in START until LIMIT) CONTENT else OUTSIDE
+                buffer.position(START)
+                buffer.setLimit(LIMIT)
+            }
+
+            fun twin(factory: BufferFactory): PlatformBuffer =
+                factory.allocate(SIZE.bytes, buffer.byteOrder).also { t ->
+                    for (i in 0 until SIZE) t[i] = if (i in START until LIMIT) CONTENT else OTHER
+                    t.position(START)
+                    t.setLimit(LIMIT)
+                }
+
+            fun holds(
+                what: String,
+                ok: Boolean,
+            ) {
+                if (!ok) problems += "$kind: $what"
+            }
+            prepare()
+            val twin = twin(BufferFactory.managed())
+            val direct = twin(BufferFactory.deterministic())
+            for ((a, b) in listOf(buffer to twin, twin to buffer, buffer to direct, direct to buffer)) {
+                holds("contentEquals saw outside the window", a.contentEquals(b))
+                holds("mismatch saw outside the window", a.mismatch(b) == -1)
+                holds("regionEquals saw outside the window", a.regionEquals(START, b, START, inside))
+            }
+            direct.freeNativeMemory()
+            holds("crc32 differs from the same bytes elsewhere", buffer.crc32(START, inside) == twin.crc32(START, inside))
+            holds("indexOf(byte) found a byte outside", buffer.indexOf(OUTSIDE) == -1)
+            holds("indexOf(byte) missed the first byte", buffer.indexOf(CONTENT) == 0)
+            holds("hashRange differs from the same bytes elsewhere", buffer.hashRange(START, inside) == twin.hashRange(START, inside))
+            val text = CharArray(inside) { CONTENT.toInt().toChar() }.concatToString()
+            holds("readText saw outside the window", buffer.readText(inside) == text)
+            holds("the text left the position", buffer.position() == LIMIT)
+            buffer.position(START)
+            val proof = (Utf8Checked.of(buffer, START, inside) as? Utf8Check.Valid)?.proof
+            holds("the window was not well-formed", proof != null)
+            if (proof != null) holds("readText(proof) saw outside the window", buffer.readText(proof) == text)
+            buffer.position(START)
+
+            // A value that straddles the limit: its first bytes are the window's last, its last bytes are outside.
+            buffer.setLimit(SIZE)
+            val straddleShort = buffer.getShort(LIMIT - 1)
+            val straddleInt = buffer.getInt(LIMIT - 2)
+            val straddleLong = buffer.getLong(LIMIT - 4)
+            buffer.setLimit(LIMIT)
+            buffer.position(START)
+            holds("indexOf(short) found a value that straddles the limit", buffer.indexOf(straddleShort) == -1)
+            holds("indexOf(int) found a value that straddles the limit", buffer.indexOf(straddleInt) == -1)
+            holds("indexOf(long) found a value that straddles the limit", buffer.indexOf(straddleLong) == -1)
+
+            buffer.fill(FILL)
+            holds("fill moved the position to ${buffer.position()}", buffer.position() == LIMIT)
+            buffer.setLimit(SIZE)
+            holds("fill wrote outside", (0 until SIZE).all { buffer[it] == (if (it in START until LIMIT) FILL else OUTSIDE) })
+            prepare()
+            buffer.xorMask(0x01020304, 1)
+            val masked = byteArrayOf(0x02, 0x03, 0x04, 0x01)
+            buffer.setLimit(SIZE)
+            holds(
+                "xorMask wrote outside or masked wrongly",
+                (0 until SIZE).all {
+                    val want = (CONTENT.toInt() xor masked[(it - START) and 3].toInt()).toByte()
+                    buffer[it] == (if (it in START until LIMIT) want else OUTSIDE)
+                },
+            )
+            buffer.freeNativeMemory()
+        }
+        assertEquals(emptyList(), problems.take(SHOWN), "${problems.size} in all")
+    }
+
+    /** A buffer of its own over [inner] that takes the library's body of every bulk function and names an array of [ARRAY] bytes as its memory. */
+    private class WithAShortArray(
+        private val inner: PlatformBuffer,
+    ) : PlatformBuffer by inner,
+        ManagedMemoryAccess {
+        override val backingArray = ByteArray(ARRAY)
+        override val arrayOffset = 0
+
+        override fun contentEquals(other: ReadBuffer) = super<PlatformBuffer>.contentEquals(other)
+
+        override fun mismatch(other: ReadBuffer) = super<PlatformBuffer>.mismatch(other)
+
+        override fun indexOf(byte: Byte) = super<PlatformBuffer>.indexOf(byte)
+
+        override fun xorMask(
+            mask: Int,
+            maskOffset: Int,
+        ) = super<PlatformBuffer>.xorMask(mask, maskOffset)
+    }
+
+    /** A buffer may name an array shorter than its limit: the answers are those of the buffer's own bytes. */
+    @Test
+    fun anArrayShorterThanTheLimitGivesTheBuffersOwnAnswers() {
+        fun bytes() = BufferFactory.managed().allocate(SIZE.bytes).apply { for (i in 0 until SIZE) this[i] = (i + 1).toByte() }
+        val same = bytes()
+        val short = WithAShortArray(bytes())
+        assertEquals(true, short.contentEquals(same), "contentEquals")
+        assertEquals(true, same.contentEquals(short), "contentEquals as the other")
+        assertEquals(-1, short.mismatch(same), "mismatch")
+        assertEquals(true, short.regionEquals(ARRAY, same, ARRAY, ARRAY), "regionEquals")
+        assertEquals(ARRAY + 1, short.indexOf((ARRAY + 2).toByte()), "indexOf(byte)")
+        assertEquals(ARRAY, short.indexOf(same.getInt(ARRAY), aligned = true), "indexOf(int)")
+        assertEquals(same.hashRange(ARRAY, ARRAY), short.hashRange(ARRAY, ARRAY), "hashRange")
+        assertEquals(same.validateUtf8(ARRAY, ARRAY), short.validateUtf8(ARRAY, ARRAY), "validateUtf8")
+        short.xorMask(0x01020304)
+        same.xorMask(0x01020304)
+        assertEquals(true, (0 until SIZE).all { short[it] == same[it] }, "xorMask")
+    }
+
+    /** What a bulk function finds or changes in [bytes], whose position and limit are both [at]: there is nothing between them. */
+    private fun bulkOverNothing(
+        kind: String,
+        bytes: PlatformBuffer,
+        at: Int,
+    ): List<String> {
+        val limit = bytes.limit()
+        bytes.setLimit(SIZE)
+        for (i in 0 until SIZE) bytes[i] = CONTENT
+        bytes.setLimit(limit)
+        val nothing = BufferFactory.managed().allocate(0.bytes)
+        val answers =
+            listOf(
+                "contentEquals" to bytes.contentEquals(nothing),
+                "contentEquals as the other" to nothing.contentEquals(bytes),
+                "mismatch" to (bytes.mismatch(nothing) == -1),
+                "mismatch with more" to (bytes.mismatch(source) == 0),
+                "mismatch as the other" to (source.mismatch(bytes) == 0),
+                "indexOf(byte)" to (bytes.indexOf(CONTENT) == -1),
+                "indexOf(short)" to (bytes.indexOf(REPEATED.toShort()) == -1),
+                "indexOf(int)" to (bytes.indexOf(REPEATED.toInt()) == -1),
+                "indexOf(long)" to (bytes.indexOf(REPEATED) == -1),
+                "readText" to (bytes.readText(0) == ""),
+            )
+        bytes.xorMask(0x01020304)
+        bytes.fill(FILL)
+        return buildList {
+            for ((name, ok) in answers) if (!ok) add("$kind: $name saw bytes past the limit")
+            if (bytes.position() != at || bytes.limit() != at) add("$kind: a bulk function over nothing moved the position")
+            bytes.setLimit(SIZE)
+            if ((0 until SIZE).any { bytes[it] != CONTENT }) add("$kind: a bulk function over nothing wrote")
+            bytes.setLimit(at)
+        }
     }
 
     private companion object {
@@ -211,6 +370,10 @@ class RangeCheckTests {
         const val ARRAY = 16
         const val SHOWN = 25
         const val CONTENT: Byte = 0x61
+        const val REPEATED = 0x6161616161616161L // CONTENT in every byte
+        const val OUTSIDE: Byte = 0xFF.toByte() // never well-formed UTF-8, never the content
+        const val OTHER: Byte = 0x22
+        const val FILL: Byte = 0x07
 
         /** Pairs of an offset and a length that do not lie inside `[0, LIMIT)`; the lengths are multiples of 4 where that is possible. */
         val BAD =

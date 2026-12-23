@@ -1158,3 +1158,28 @@ A pooled handle is 32 B on the JVM: a header and five fields.
 **Rejected:** the view kept on its link and lent again. Across values, a reader that kept it cannot tell the two lends apart. Within one value, a close on another thread can land while the view is made, and the next value is then lent a view of nothing.
 
 **Held by** `ByteSegmentsAllocationTest` (the walks), `StreamProcessorSegmentsAllocationTest` and `StreamProcessorChunkAllocationTest` (the blocks) and `LockFreeBufferPoolAllocationTest` (the handle), each to the byte.
+
+## Managed memory on native, crc32, and unaligned `indexOf` (alpha14)
+
+Release build of the tests (`-PnativeReleaseTests`, `:buffer-pool:runReleaseProbe<Target>`), macOS arm64, BulkProbe over 64 KiB, best of seven
+batches, ns per byte. The machine is shared; a figure is the minimum, which load does not inflate.
+
+| function, memory kind | before | after | what changed |
+|---|---|---|---|
+| `xorMask`, managed (`ByteArrayBuffer`) | 0.263 | 0.031 | the class's own 4-byte loop is gone: the interface body runs `buf_xor_mask` over the pinned array; elsewhere a word at a time |
+| `readText(Strict)`, managed | 1.917 | 0.186 | the C validator checks the bytes in one pass and the decode after it needs no check; the stdlib's strict decoder is a byte state machine |
+| `crc32`, managed | 3.975 | 0.782 | slice-by-8, and the tables in an `IntArray` |
+| `crc32`, native memory | 4.679 | 0.993 | same |
+| `crc32`, pooled / slice | 4.985 / 4.735 | 1.293 / 0.967 | same |
+
+What did not help, and why it is in the table: slice-by-8 over tables kept in a managed buffer measured 4.144 (no change from 3.975): a
+managed buffer builds each 32-bit table entry from four byte loads, so eight lookups cost more than the eight steps they replace. The tables
+are an `IntArray` (a load of one word on every platform).
+
+`indexOf(Short/Int/Long)` from any byte (`aligned = false`) used to compare `getInt(pos + i)` at every start. It now scans for the value's first
+byte a word a turn (`bulkIndexOf`) and compares the whole value only at a hit: 1/8 of the reads on a 64 KiB range with no false start
+(`UnalignedIndexOfTest` counts them). Native memory already ran C for this; the gain is on JS and Wasm, which take the shared body.
+
+The JS and Wasm digests (SHA-1, SHA-256, SHA-384, SHA-512 in `buffer-crypto`) absorbed a buffer through `get(i)` one byte at a time; `update` now
+fills the block in runs with one bulk copy (`DigestSplitInvarianceTest` cuts every message at every block edge). Not measured: no release
+figure for Node or Wasm was taken in this round.

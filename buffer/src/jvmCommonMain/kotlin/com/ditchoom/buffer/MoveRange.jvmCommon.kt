@@ -46,6 +46,7 @@ internal fun moveByteBufferRangeByLongs(
             buffer.putLong(to + done, buffer.getLong(from + done))
             done += Long.SIZE_BYTES
         }
+        // per-byte: the last seven bytes, too few for a word
         while (done < length) {
             buffer.put(to + done, buffer.get(from + done))
             done++
@@ -56,6 +57,7 @@ internal fun moveByteBufferRangeByLongs(
             left -= Long.SIZE_BYTES
             buffer.putLong(to + left, buffer.getLong(from + left))
         }
+        // per-byte: the last seven bytes, too few for a word
         while (left > 0) {
             left--
             buffer.put(to + left, buffer.get(from + left))

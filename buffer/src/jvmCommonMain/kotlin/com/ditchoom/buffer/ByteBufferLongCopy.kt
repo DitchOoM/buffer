@@ -78,5 +78,6 @@ internal fun copyByteBufferRangeToArrayBulk(
         return
     }
     val src = owner.byteBuffer
+    // per-byte: at most BULK_GET_THRESHOLD bytes; longer ranges went in bulk above
     for (i in 0 until length) dst[dstIndex + i] = src.get(srcIndex + i)
 }

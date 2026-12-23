@@ -101,13 +101,5 @@ fun ReadBuffer.regionEquals(
 ): Boolean {
     requireRange(thisOffset, length)
     other.requireRange(otherOffset, length)
-    return bulkCompareEquals(
-        thisPos = thisOffset,
-        otherPos = otherOffset,
-        length = length,
-        getLong = { getLongUnchecked(it) },
-        otherGetLong = { other.getLongUnchecked(it) },
-        getByte = { getUnchecked(it) },
-        otherGetByte = { other.getUnchecked(it) },
-    )
+    return regionEqualsPlatform(thisOffset, other, otherOffset, length)
 }

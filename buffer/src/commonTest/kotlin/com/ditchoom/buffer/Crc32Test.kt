@@ -65,4 +65,33 @@ class Crc32Test {
         b.crc32(0, 9)
         assertEquals(4, b.position())
     }
+
+    /** The bit-at-a-time definition of the checksum, which shares nothing with the tables. */
+    private fun definition(
+        bytes: ByteArray,
+        from: Int,
+        length: Int,
+    ): UInt {
+        var crc = -1
+        for (n in from until from + length) {
+            crc = crc xor (bytes[n].toInt() and 0xFF)
+            repeat(8) { crc = if (crc and 1 != 0) (crc ushr 1) xor 0xEDB88320.toInt() else crc ushr 1 }
+        }
+        return crc.inv().toUInt()
+    }
+
+    @Test
+    fun everyLengthAndStartEqualsTheDefinition() {
+        val bytes = ByteArray(90) { (it * 37 + 11).toByte() }
+        for (order in listOf(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)) {
+            val b = BufferFactory.managed().allocate(bytes.size.bytes, order)
+            b.writeBytes(bytes, 0, bytes.size)
+            b.resetForRead()
+            for (from in 0..9) {
+                for (length in 0..(bytes.size - from)) {
+                    assertEquals(definition(bytes, from, length), b.crc32(from, length), "$order from=$from length=$length")
+                }
+            }
+        }
+    }
 }
