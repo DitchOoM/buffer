@@ -1100,7 +1100,7 @@ Over all kinds, JDKs and forks `hashRange` now takes 366 to 499 ns, before 401 t
 
 **On Android neither change shows.** Release build, `speed-profile`, two alternating builds on one arm64 phone, ns for 4 KiB, before / after, median of 12 runs each:
 
-| | pooled | slice of a pooled buffer | `Default` |
+| | pooled | `LoopView` on a pooled buffer | `Default` |
 |---|---|---|---|
 | each byte | 58065 / 57998 | 73909 / 74467 | 41232 / 40754 |
 | `getLong`, each 8 bytes | 7056 / 7109 | 9119 / 9139 | 5123 / 5109 |

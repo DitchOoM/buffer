@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
  * run over the other kinds too, a deterministic one every tenth time, so the JIT compiles the shared code for all of them: a program
  * that reads its data from ordinary buffers and keeps something in a deterministic one. Each kind has its own copy of the loops, so
  * it is this library's code that sees several kinds, not the call in the loop: a call that has seen three or more classes costs about
- * 2 ns by itself, whatever the buffer does. `lent` is a pooled buffer read through a
+ * 2 ns by itself, whatever the buffer does. `slice` is a slice of a pooled buffer, `lent` is a pooled buffer read through a
  * [LoopView], as a loop callback's codec reads it.
  *   ./gradlew :buffer:jmh -PjmhArgs="ScanInCompanyBenchmark -prof gc"
  */
@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit
 @Measurement(iterations = 5, time = 300, timeUnit = TimeUnit.MILLISECONDS)
 @Fork(3)
 open class ScanInCompanyBenchmark {
-    @Param("heap", "direct", "deterministic", "pooled", "lent")
+    @Param("heap", "direct", "deterministic", "pooled", "slice", "lent")
     var memory: String = ""
 
     @Param("alone", "mixed")
@@ -96,7 +96,12 @@ open class ScanInCompanyBenchmark {
             }
         }
         memoryOfSource = make(memory)
-        source = if (memory == "lent") LoopView().apply { lend(memoryOfSource) } else memoryOfSource
+        source =
+            when (memory) {
+                "lent" -> LoopView().apply { lend(memoryOfSource) }
+                "slice" -> (memoryOfSource as PlatformBuffer).slice()
+                else -> memoryOfSource
+            }
         destination = make(memory)
         keys = make("deterministic")
     }
