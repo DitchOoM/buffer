@@ -298,7 +298,11 @@ private fun decompressWithZStream(
                 ended = inflateStep(stream, dictionary, Z_FINISH)
                 output.takeBack(s)
                 if (ended) continue
-                if (s.avail_out == 0u) output.grow() else if (s.avail_in == 0u) break
+                if (s.avail_out == 0u) {
+                    output.grow()
+                } else if (s.avail_in == 0u) {
+                    break
+                }
             }
         }
         val unread = s.avail_in.toInt()

@@ -71,6 +71,37 @@ allprojects {
     }
 }
 
+// ---- the Linux sources are linted on every host ----------------------------------------------
+// The ktlint plugin makes a task per source set, and only a Linux host has linuxMain and linuxTest here. On any other host
+// `ktlintCheck` says nothing about them, so a style error in them came to light in CI. This runs the plugin's own ktlint over them.
+if (!org.jetbrains.kotlin.konan.target.HostManager.hostIsLinux) {
+    subprojects {
+        plugins.withId("org.jlleitschuh.gradle.ktlint") {
+            // The version of the plugin itself. Its own configuration leaves out what the command line needs.
+            val ktlintCommandLine =
+                configurations.create("ktlintCommandLine") {
+                    isCanBeConsumed = false
+                    attributes { attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling::class, Bundling.SHADOWED)) }
+                    defaultDependencies {
+                        val version = the<org.jlleitschuh.gradle.ktlint.KtlintExtension>().version.get()
+                        add(this@subprojects.dependencies.create("com.pinterest.ktlint:ktlint-cli:$version"))
+                    }
+                }
+            val linuxSources = fileTree("src") { include("linux*/**/*.kt") }
+            val ktlintLinuxSources by tasks.registering(JavaExec::class) {
+                group = "verification"
+                description = "Runs ktlint over the Linux source sets, which have no ktlint task on this host"
+                onlyIf("the module has Linux sources") { !linuxSources.isEmpty }
+                classpath = ktlintCommandLine
+                mainClass = "com.pinterest.ktlint.Main"
+                workingDir = projectDir
+                args("src/linux*/**/*.kt")
+            }
+            tasks.matching { it.name == "ktlintCheck" }.configureEach { dependsOn(ktlintLinuxSources) }
+        }
+    }
+}
+
 // ---- failed tests say why -------------------------------------------------------------------
 // Gradle's default log of a failed test is its name, the exception's class and one frame ("AssertionError at X.kt:69"). The whole
 // message and trace belong in the log, for every module and every kind of test.

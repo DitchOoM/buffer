@@ -409,7 +409,11 @@ private class LinuxZlibStreamingDecompressor(
                 val room = stream.pointed.avail_out.toInt()
                 currentOutputWritten += available - room
                 // Room left: zlib took all it was given and owes no output.
-                if (room == 0) emitFullOutput(onOutput) else if (!ended && stream.pointed.avail_in == 0u) break
+                if (room == 0) {
+                    emitFullOutput(onOutput)
+                } else if (!ended && stream.pointed.avail_in == 0u) {
+                    break
+                }
             }
         }
         val left = stream.pointed.avail_in.toInt()
