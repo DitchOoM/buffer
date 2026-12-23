@@ -338,7 +338,7 @@ internal class Utf8DecodeScratch {
  * The ASCII scan in front of [Utf8DecodeScratch]'s decode. Plain array reads only: a
  * `ByteBuffer.getLong` scan goes through `ScopedMemoryAccess`, which C2 declines to inline while
  * its session class is still unloaded, leaving an out-of-line call per word (measured 40 → 70 ns
- * on 46 bytes, arm64, in the forks where it happened). JDK 11+ replaces this with word reads.
+ * on 46 bytes, arm64, in the forks where it happened). the JVM replaces this with word reads.
  */
 internal expect object Utf8AsciiScan {
     /** Length of the run of ASCII bytes `array[offset, offset + length)` opens with. */

@@ -657,7 +657,7 @@ abstract class BaseJvmBuffer protected constructor(
             val array = destination.array()
             position(encodeUtf8SubstitutingToArray(text, array, destination.arrayOffset(), start, limit()))
         } else if (!tryWriteUtf8LenientToNative(text)) {
-            // No array and no native address (Android, JDK 8-20 without --add-opens): absolute puts.
+            // No array and no native address (Android, JDK 17-20 without --add-opens): absolute puts.
             position(encodeUtf8SubstitutingToByteBuffer(text, destination, start, limit()))
         }
         return position() - start
@@ -894,8 +894,8 @@ abstract class BaseJvmBuffer protected constructor(
     override fun position() = buffer.position()
 
     /**
-     * Optimized content comparison using ByteBuffer.mismatch() on Java 11+ via multi-release JAR.
-     * Falls back to default ReadBuffer.contentEquals() on Java 8 and Android.
+     * Optimized content comparison using ByteBuffer.mismatch() on the JVM.
+     * Falls back to default ReadBuffer.contentEquals() on Android.
      */
     override fun contentEquals(other: ReadBuffer): Boolean {
         if (remaining() != other.remaining()) return false
@@ -903,8 +903,8 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     /**
-     * Optimized mismatch using ByteBuffer.mismatch() on Java 11+ via multi-release JAR.
-     * Falls back to default ReadBuffer.mismatch() on Java 8 and Android.
+     * Optimized mismatch using ByteBuffer.mismatch() on the JVM.
+     * Falls back to default ReadBuffer.mismatch() on Android.
      */
     override fun mismatch(other: ReadBuffer): Int {
         val actualOther = other.unwrapFully()

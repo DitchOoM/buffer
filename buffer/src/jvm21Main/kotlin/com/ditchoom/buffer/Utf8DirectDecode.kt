@@ -11,7 +11,7 @@ import java.nio.charset.MalformedInputException
 // The read fast path pays off only when the per-byte accessor is a JIT intrinsic: here directGetByte
 // is the FFM EVERYTHING.get(JAVA_BYTE, addr), which C2 intrinsifies, so this beats the JDK
 // CharsetDecoder's decodeBufferLoop by 1.4-2.4x (see ReadStringDecodeBench). On the sun.misc.Unsafe
-// path (jvmMain, JVM 8-20 / Android) the equivalent Unsafe.getByte loop measured 2-3x SLOWER than
+// path (jvmMain, JVM 17-20 / Android) the equivalent Unsafe.getByte loop measured 2-3x SLOWER than
 // decodeBufferLoop, so that path keeps using the CharsetDecoder — there is no jvmMain counterpart.
 
 /**

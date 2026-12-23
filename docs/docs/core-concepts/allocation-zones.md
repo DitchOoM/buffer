@@ -117,7 +117,7 @@ taken out of a garbage-collected buffer (`BufferFactory.Default`) keeps the memo
 | Platform | Implementation |
 |----------|---------------|
 | JVM 9+ | `DeterministicDirectJvmBuffer` (DirectByteBuffer + Unsafe.invokeCleaner) |
-| JVM 8 / Android | `DeterministicUnsafeJvmBuffer` (Unsafe.allocateMemory/freeMemory) |
+| Android | `DeterministicUnsafeJvmBuffer` (Unsafe.allocateMemory/freeMemory) |
 | JVM 21+ | `FfmBuffer` (FFM Arena-backed) |
 | Apple | `MutableDataBuffer` (ARC-managed, already deterministic) |
 | Linux | `NativeBuffer` (malloc/free, already deterministic) |

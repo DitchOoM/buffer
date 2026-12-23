@@ -413,7 +413,7 @@ class DispatchOnValidatorTest {
     private fun compile(
         @Language("kotlin") source: String,
     ): JvmCompilationResult =
-        KotlinCompilation()
+        codecCompilation()
             .apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", source))
                 inheritClassPath = true

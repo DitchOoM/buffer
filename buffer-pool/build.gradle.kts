@@ -83,8 +83,11 @@ kotlin {
         }
     }
     jvm {
-        // Keep Java 8 bytecode for maximum compatibility
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_1_8)
+        // Java 17 is the oldest this jar runs on; its classes are built against that API, so nothing newer is called by accident.
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        compilations.named("main") {
+            compileTaskProvider.configure { compilerOptions.freeCompilerArgs.add("-Xjdk-release=17") }
+        }
     }
     js {
         outputModuleName.set("buffer-pool-kt")
@@ -304,7 +307,7 @@ mavenPublishing {
     }
 }
 
-// The JVM suite twice, as in :buffer: jvmTest on :buffer's JDK 8 classes, jvmFfmTest on what its multi-release
+// The JVM suite twice, as in :buffer: jvmTest on :buffer's base classes, jvmFfmTest on what its multi-release
 // jar gives a JDK 21+ consumer (FFM buffers).
 tasks.register<Test>("jvmFfmTest") {
     description = "Runs JVM tests with FFM-backed BufferFactory (Java 21+)"
@@ -326,7 +329,7 @@ tasks.register<Test>("lincheckTest") {
 }
 
 tasks.withType<Test>().configureEach {
-    // No --add-opens for java.nio: the pool must work for a consumer who passes no JVM flag, and jvmTest (the JDK 8 classes)
+    // No --add-opens for java.nio: the pool must work for a consumer who passes no JVM flag, and jvmTest (the base classes)
     // and the Android unit tests are where that shows.
     jvmArgs("-ea")
     if (name == "jvmTest" || name == "lincheckTest") jvmArgs("-Djdk.util.jar.enableMultiRelease=false")

@@ -153,7 +153,7 @@ class CodecSchemaDescriptorCodegenTest {
         @Language("kotlin") source: String,
     ): Pair<com.tschuchort.compiletesting.JvmCompilationResult, String> {
         val compilation =
-            KotlinCompilation().apply {
+            codecCompilation().apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", source))
                 inheritClassPath = true
                 messageOutputStream = System.out

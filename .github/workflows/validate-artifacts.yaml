@@ -324,8 +324,11 @@ jobs:
             unzip -p "$JAR_FILE" META-INF/MANIFEST.MF | grep -q "Multi-Release: true" || { echo "FAIL: Multi-Release attribute missing"; FAILED=true; }
             echo "  Multi-Release: true"
 
-            jar tf "$JAR_FILE" | grep -q "META-INF/versions/11/com/ditchoom/buffer/BufferMismatchHelper.class" || { echo "FAIL: Java 11 class missing"; FAILED=true; }
-            echo "  Java 11 BufferMismatchHelper.class present"
+            # Java 17 is the oldest this jar runs on (class file major version 61), so there is no older tier beside it.
+            major=$(unzip -p "$JAR_FILE" com/ditchoom/buffer/BaseJvmBuffer.class | od -An -j6 -N2 -tu1 | awk '{print $1 * 256 + $2}')
+            [ "$major" = "61" ] || { echo "FAIL: base classes have major version $major, expected 61 (Java 17)"; FAILED=true; }
+            if jar tf "$JAR_FILE" | grep -q "META-INF/versions/11/"; then echo "FAIL: unexpected Java 11 tier"; FAILED=true; fi
+            echo "  base classes: Java 17"
 
             jar tf "$JAR_FILE" | grep -q "META-INF/versions/21/com/ditchoom/buffer/DirectBufferAddressHelperKt.class" || { echo "FAIL: Java 21 class missing"; FAILED=true; }
             echo "  Java 21 DirectBufferAddressHelperKt.class present"

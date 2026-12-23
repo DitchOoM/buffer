@@ -2,7 +2,7 @@ package com.ditchoom.buffer
 
 import java.nio.ByteBuffer
 
-// For a direct buffer with no native address (Android, JDK 8-20 without `--add-opens`, a fat jar that
+// For a direct buffer with no native address (Android, JDK 17-20 without `--add-opens`, a fat jar that
 // dropped `Multi-Release`). These replaced a `CharsetEncoder` over `CharBuffer.wrap(text)`, which
 // allocated the wrapper (56 B) on every write. Each byte is an absolute put, so the buffer's position
 // never moves. The JVM reads the text through its char window (see Utf8CharWindow.kt); Android reads it

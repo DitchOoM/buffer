@@ -9,7 +9,7 @@ package com.ditchoom.buffer
  * - Memory-mapped file operations
  *
  * Platform implementations:
- * - JVM: sun.misc.Unsafe (Java 8-20), FFM MemorySegment (Java 21+)
+ * - JVM: sun.misc.Unsafe (Java 17-20), FFM MemorySegment (Java 21+)
  * - Android: sun.misc.Unsafe via reflection
  * - Apple/Native: CPointer + memcpy/memset
  * - WASM: kotlin.wasm.unsafe.Pointer

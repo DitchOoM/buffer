@@ -81,8 +81,11 @@ kotlin {
         }
     }
     jvm {
-        // Keep Java 8 bytecode for maximum compatibility
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_1_8)
+        // Java 17 is the oldest this jar runs on; its classes are built against that API, so nothing newer is called by accident.
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        compilations.named("main") {
+            compileTaskProvider.configure { compilerOptions.freeCompilerArgs.add("-Xjdk-release=17") }
+        }
     }
     js {
         outputModuleName.set("buffer-codec-kt")
@@ -270,9 +273,9 @@ mavenPublishing {
 // downstream `compileAppleMainKotlinMetadata` needs.
 
 // jvmTest runs on what :buffer's multi-release jar gives a JDK 21+ consumer (FFM buffers); this runs the stream
-// and codec suites on its JDK 8 classes too.
+// and codec suites on its base classes too.
 tasks.register<Test>("jvmJava8Test") {
-    description = "Runs the stream tests with the JDK 8 BufferFactory"
+    description = "Runs the stream tests with the base BufferFactory"
     group = "verification"
     dependsOn("compileTestKotlinJvm")
     jvmArgs("-Djdk.util.jar.enableMultiRelease=false")

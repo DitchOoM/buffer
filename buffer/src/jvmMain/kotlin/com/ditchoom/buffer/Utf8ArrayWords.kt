@@ -1,11 +1,17 @@
 package com.ditchoom.buffer
 
-// JDK 8-10 / Android. Shadowed on JDK 11+ by jvm11Main/Utf8ArrayWords.kt (multi-release JAR).
+import java.lang.invoke.MethodHandles
+import java.lang.invoke.VarHandle
+import java.nio.ByteOrder
+
+/** Eight bytes per read through a byte-array view. */
 internal actual object Utf8ArrayWords {
-    actual val AVAILABLE: Boolean = false
+    private val LONGS: VarHandle = MethodHandles.byteArrayViewVarHandle(LongArray::class.java, ByteOrder.LITTLE_ENDIAN)
+
+    actual val AVAILABLE: Boolean = true
 
     actual fun word(
         array: ByteArray,
         index: Int,
-    ): Long = throw UnsupportedOperationException("no byte-array view before JDK 11")
+    ): Long = LONGS.get(array, index) as Long
 }

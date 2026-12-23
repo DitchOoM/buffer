@@ -43,7 +43,7 @@ import java.nio.ByteBuffer
  * Chars 255, 256 and 257 straddle a 256-char window; 1024 and above cross the 512-char one.
  *
  * `buffer = addressless` is a direct buffer whose address the library cannot resolve: what Android's direct
- * buffers, JDK 8-20 without `--add-opens`, and a fat jar without `Multi-Release` get.
+ * buffers, JDK 17-20 without `--add-opens`, and a fat jar without `Multi-Release` get.
  */
 @State(Scope.Thread)
 @Warmup(iterations = 60, time = 10, timeUnit = BenchmarkTimeUnit.MILLISECONDS)

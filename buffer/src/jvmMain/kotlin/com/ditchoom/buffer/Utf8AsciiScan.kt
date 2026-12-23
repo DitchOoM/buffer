@@ -1,10 +1,32 @@
 package com.ditchoom.buffer
 
-// JDK 8-10. Shadowed on JDK 11+ by jvm11Main/Utf8AsciiScan.kt (multi-release JAR).
+import java.lang.invoke.MethodHandles
+import java.lang.invoke.VarHandle
+import java.nio.ByteOrder
+
+/** Eight bytes per read through a byte-array view, which C2 compiles to plain loads. */
 internal actual object Utf8AsciiScan {
+    private val LONGS: VarHandle = MethodHandles.byteArrayViewVarHandle(LongArray::class.java, ByteOrder.nativeOrder())
+
+    @Suppress("MagicNumber")
     actual fun prefix(
         array: ByteArray,
         offset: Int,
         length: Int,
-    ): Int = asciiPrefixByBytes(array, offset, length)
+    ): Int {
+        var i = 0
+        while (i + 32 <= length) {
+            val bits =
+                (LONGS.get(array, offset + i) as Long) or (LONGS.get(array, offset + i + 8) as Long) or
+                    (LONGS.get(array, offset + i + 16) as Long) or (LONGS.get(array, offset + i + 24) as Long)
+            if (bits and -0x7f7f7f7f7f7f7f80L != 0L) break
+            i += 32
+        }
+        while (i + 8 <= length) {
+            if ((LONGS.get(array, offset + i) as Long) and -0x7f7f7f7f7f7f7f80L != 0L) break // 0x8080...80
+            i += 8
+        }
+        while (i < length && array[offset + i] >= 0) i++
+        return i
+    }
 }

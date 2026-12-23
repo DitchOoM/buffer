@@ -14,7 +14,7 @@ package com.ditchoom.buffer
  * | JVM 21+ (default) | FfmAutoBuffer (direct ByteBuffer) | No (GC-managed) |
  * | JVM 21+ (deterministic) | FfmBuffer (Arena.ofShared/ofConfined) | **Yes** (via `BufferFactory.deterministic()`) |
  * | JVM 9-20 (deterministic) | DeterministicDirectJvmBuffer | **Yes** (via `BufferFactory.deterministic()`) |
- * | JVM 8 (deterministic) | DeterministicUnsafeJvmBuffer | **Yes** (via `BufferFactory.deterministic()`) |
+ * | Android (deterministic) | DeterministicUnsafeJvmBuffer | **Yes** (via `BufferFactory.deterministic()`) |
  * | JVM (default) | DirectJvmBuffer | No (GC fallback) |
  * | Android (deterministic) | DeterministicUnsafeJvmBuffer | **Yes** (via `BufferFactory.deterministic()`) |
  * | Android (default) | DirectJvmBuffer | No (GC-managed) |

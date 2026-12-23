@@ -59,7 +59,7 @@ class WireContractValidatorTest {
         @Language("kotlin") contract: String,
         idCompanion: String = "",
     ): JvmCompilationResult =
-        KotlinCompilation()
+        codecCompilation()
             .apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", schema(idCompanion) + "\n" + contract))
                 inheritClassPath = true

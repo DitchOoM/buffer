@@ -5,7 +5,7 @@ import java.nio.ByteBuffer
 /**
  * A DirectJvmBuffer-backed buffer with deterministic cleanup via Unsafe.freeMemory.
  *
- * Used on JVM 8 and Android where Unsafe.invokeCleaner is not available.
+ * Used on Android where Unsafe.invokeCleaner is not available.
  * Allocates native memory with [UnsafeAllocator], wraps it as a DirectByteBuffer via
  * [UnsafeMemory.tryWrapAsDirectByteBuffer], and delegates all buffer operations to
  * [BaseJvmBuffer]. Implements [CloseableBuffer] — callers must call [freeNativeMemory]

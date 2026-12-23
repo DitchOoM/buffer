@@ -6,7 +6,7 @@ package com.ditchoom.buffer
 
 // SHADOW TWIN: a copy lives in src/jvm21Main, which carries its own text-window helper (it cannot see
 // Utf8CharWindow.kt). The algorithm is JDK-agnostic; only the
-// directPutByte it binds to differs (Unsafe on JVM 8-20, FFM in the jvm21 copy). The
+// directPutByte it binds to differs (Unsafe on JVM 17-20, FFM in the jvm21 copy). The
 // multi-release JAR loads the jvm21 copy on JDK 21+, exactly like DirectUncheckedAccess.kt. Keep in sync.
 
 import java.nio.charset.MalformedInputException

@@ -28,7 +28,7 @@ class WriteTextAllocationTest {
         listOf<Pair<String, (Int) -> PlatformBuffer>>(
             "managed" to { n -> BufferFactory.managed().allocate(n.bytes) },
             "default" to { n -> BufferFactory.Default.allocate(n.bytes) },
-            // What Android's direct buffers, JDK 8-20 without --add-opens, and a fat jar without
+            // What Android's direct buffers, JDK 17-20 without --add-opens, and a fat jar without
             // `Multi-Release` get: a direct buffer whose address this library cannot resolve.
             "addressless direct" to { n -> AddresslessDirectBuffer(ByteBuffer.allocateDirect(n)) },
         )
