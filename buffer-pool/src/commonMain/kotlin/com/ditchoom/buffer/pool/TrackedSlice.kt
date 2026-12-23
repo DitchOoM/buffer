@@ -75,7 +75,7 @@ internal class TrackedSlice(
      * resolution on it.
      */
     internal fun checkNotReleased() {
-        if (released) throw IllegalStateException("Buffer slice has been released back to the pool")
+        if (released || parent.takenBack) throw IllegalStateException("Buffer slice has been released back to the pool")
     }
 
     override fun releaseToPool() {

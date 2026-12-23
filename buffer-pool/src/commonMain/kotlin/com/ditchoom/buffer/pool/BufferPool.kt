@@ -94,6 +94,13 @@ sealed interface BufferPool : BufferFactory {
      * Prefer [withBuffer] (auto-release) or [PlatformBuffer.freeNativeMemory]
      * on pool-acquired buffers instead of calling this directly.
      *
+     * The memory goes back at once, also while slices of [buffer] are held; to let a slice outlive the buffer, free it with
+     * [PlatformBuffer.freeNativeMemory] instead. Releasing it again does nothing, and releasing a slice drops only that slice.
+     *
+     * After it every use of [buffer] and of its slices throws [IllegalStateException], on this thread and on any thread that
+     * learned of the release. A use on another thread that nothing orders with the release is a bug in the caller and may be refused late;
+     * see [PlatformBuffer.freeNativeMemory].
+     *
      * @throws IllegalArgumentException if [buffer] is a [PooledBuffer] from a different pool
      */
     fun release(buffer: ReadWriteBuffer)
@@ -272,6 +279,8 @@ fun createBufferPool(
  *     println(buffer.readInt())
  * }
  * ```
+ *
+ * The buffer and every slice of it are refused after the block, see [BufferPool.release]: copy what has to outlive it.
  */
 inline fun <T> BufferPool.withBuffer(
     minSize: ByteCount = ByteCount.ZERO,

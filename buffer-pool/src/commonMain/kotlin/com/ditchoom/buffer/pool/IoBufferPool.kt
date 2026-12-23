@@ -293,12 +293,13 @@ internal class IoBufferPool(
             when (buffer) {
                 is PooledBuffer ->
                     when {
-                        buffer.pool === this -> buffer.inner
+                        buffer.pool === this -> buffer.takeBack() ?: return
                         else ->
                             throw IllegalArgumentException(
                                 "Cannot release a buffer to a different pool than the one it was acquired from",
                             )
                     }
+                is TrackedSlice -> return buffer.releaseToPool()
                 is PlatformBuffer -> buffer
                 else -> return
             }

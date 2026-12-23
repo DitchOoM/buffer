@@ -122,7 +122,7 @@ internal class SingleThreadedBufferPool(
             when (buffer) {
                 is PooledBuffer ->
                     when {
-                        buffer.pool === this -> buffer.inner
+                        buffer.pool === this -> buffer.takeBack() ?: return
                         // Defensive backstop for nested pools (BufferPool.invoke collapses these, so
                         // this only fires if one is built directly via the internal constructor): a
                         // buffer whose owner is THIS pool's own backing factory legitimately belongs to
@@ -137,6 +137,7 @@ internal class SingleThreadedBufferPool(
                                 "Cannot release a buffer to a different pool than the one it was acquired from",
                             )
                     }
+                is TrackedSlice -> return buffer.releaseToPool()
                 is PlatformBuffer -> buffer
                 else -> return
             }

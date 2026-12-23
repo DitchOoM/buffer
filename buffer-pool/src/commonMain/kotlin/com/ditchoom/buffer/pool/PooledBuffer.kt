@@ -66,6 +66,10 @@ internal class PooledBuffer(
      */
     private var freed = false
 
+    /** The pool took the memory back over the heads of the slices ([takeBack]): what a slice reads beside its own flag. Plain, as [freed]. */
+    internal var takenBack = false
+        private set
+
     private fun checkNotFreed() {
         if (freed) throw IllegalStateException("Buffer has been freed and returned to pool")
     }
@@ -102,6 +106,7 @@ internal class PooledBuffer(
                 var left: Int
                 while (true) {
                     val current = loadState()
+                    if (current and STATE_REFS == 0 && wasTakenBack(current)) return
                     check(current and STATE_REFS != 0) { OVER_RELEASED }
                     if (casState(current, current - 1)) {
                         left = (current and STATE_REFS) - 1
@@ -111,6 +116,7 @@ internal class PooledBuffer(
                 left
             } else {
                 val current = loadState()
+                if (current and STATE_REFS == 0 && wasTakenBack(current)) return
                 check(current and STATE_REFS != 0) { OVER_RELEASED }
                 storeState(current - 1)
                 (current and STATE_REFS) - 1
@@ -120,6 +126,30 @@ internal class PooledBuffer(
             pool.release(inner)
             retireState() // the word's slot goes back (Kotlin/Native); a late use of this handle reads freed
         }
+    }
+
+    /** A slice given back after [takeBack] holds nothing. Where the word lives in a slab it may be retired already, then the flag says it. */
+    private fun wasTakenBack(state: Int): Boolean = state and STATE_TAKEN_BACK != 0 || takenBack
+
+    /**
+     * For [BufferPool.release]: the memory goes back now, whoever still holds a slice. Gives the raw buffer to the one caller
+     * that ends this handle, null to any other and after a [freeNativeMemory] (the slices' last reference returns it then).
+     * From here on the handle and every slice of it are refused.
+     */
+    internal fun takeBack(): PlatformBuffer? {
+        freed = true
+        while (true) {
+            val current = loadState()
+            if (current and STATE_FREED != 0) return null
+            if (!shared) {
+                storeState(STATE_FREED or STATE_TAKEN_BACK)
+                break
+            }
+            if (casState(current, STATE_FREED or STATE_TAKEN_BACK)) break
+        }
+        takenBack = true
+        retireState()
+        return inner
     }
 
     override fun freeNativeMemory() {
@@ -478,4 +508,5 @@ internal class PooledBuffer(
 /** The freed flag, above the 30 bits that count references. */
 private const val STATE_FREED = 1 shl 30
 private const val STATE_REFS = STATE_FREED - 1
+private const val STATE_TAKEN_BACK = 1 shl 31
 private const val OVER_RELEASED = "PooledBuffer.releaseRef() called more times than it was retained"
