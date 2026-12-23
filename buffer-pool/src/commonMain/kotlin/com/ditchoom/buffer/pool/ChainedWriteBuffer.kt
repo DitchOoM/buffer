@@ -16,6 +16,7 @@ import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
+import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.reverseBytes
 import kotlin.jvm.JvmInline
 
@@ -415,7 +416,7 @@ class ChainedWriteBuffer(
         if (length == 0) return
         refuseUnlessWriting()
         if (segments == 0) advance()
-        if (position() + length > maxBytesInt || discardLink >= 0) {
+        if (!rangeFits(position(), length, maxBytesInt) || discardLink >= 0) {
             closedBytes += length // counted, not kept: the value is already too large
             buffer.position(buffer.limit())
             return
@@ -890,7 +891,7 @@ class ChainedWriteBuffer(
         while (from < length) {
             var count = minOf(chars.size, length - from)
             // A pair split by the window's end would read as a lone surrogate: leave it for the next.
-            if (from + count < length && text[from + count - 1].isHighSurrogate()) count--
+            if (count < length - from && text[from + count - 1].isHighSurrogate()) count--
             if (text is String) {
                 text.toCharArray(chars, 0, from, from + count)
             } else {

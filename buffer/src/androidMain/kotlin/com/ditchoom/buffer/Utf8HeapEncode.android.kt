@@ -70,7 +70,7 @@ private inline fun encodeToArray(
     val window = heapTextWindow.get()
     while (from < length) {
         var count = minOf(window.size, length - from)
-        if (from + count < length && Character.isHighSurrogate(text[from + count - 1])) count--
+        if (count < length - from && Character.isHighSurrogate(text[from + count - 1])) count--
         if (text is String) {
             text.toCharArray(window, 0, from, from + count)
         } else {

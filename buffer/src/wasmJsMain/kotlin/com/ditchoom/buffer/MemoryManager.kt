@@ -1,4 +1,4 @@
-@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmJsInterop::class)
+@file:OptIn(InternalBufferApi::class, UnsafeWasmMemoryApi::class, ExperimentalWasmJsInterop::class)
 
 package com.ditchoom.buffer
 
@@ -509,7 +509,7 @@ object LinearMemoryAllocator {
         val aligned = (size + ALIGN_8_MASK) and ALIGN_8_MASK.inv()
         // Reject anything that was never handed out by this allocator (e.g. a wrapped external
         // address). Blocks are always fully below the watermark at the time they are freed.
-        val ours = initialized && aligned > 0 && offset >= heapBase && offset + aligned <= nextOffset
+        val ours = initialized && aligned > 0 && offset >= heapBase && rangeFits(offset, aligned, nextOffset)
         if (!ours) return
 
         if (offset + aligned == nextOffset) {
@@ -663,7 +663,7 @@ object LinearMemoryAllocator {
             initializeMemory()
         }
         // Just the comparison, don't actually grow (we have 1MB)
-        if (nextOffset + size > heapEnd) {
+        if (!rangeFits(nextOffset, size, heapEnd)) {
             return -1 // Signal overflow without calling growMemory
         }
         val offset = nextOffset

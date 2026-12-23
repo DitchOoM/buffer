@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer.stream
 
 import com.ditchoom.buffer.ByteCount
@@ -24,6 +26,7 @@ import com.ditchoom.buffer.pool.segmentsPinnedShare
 import com.ditchoom.buffer.pool.segmentsRunSlice
 import com.ditchoom.buffer.pool.segmentsRunTotal
 import com.ditchoom.buffer.pool.segmentsRunWindow
+import com.ditchoom.buffer.rangeFits
 
 /**
  * Represents a stream of buffer chunks for protocol parsing.
@@ -67,11 +70,10 @@ private class ReadBufferStream(
 
     override fun forEachChunk(handler: (BufferChunk) -> Unit) {
         var offset = 0L
-        val totalSize = source.remaining()
         while (source.remaining() > 0) {
             val remaining = source.remaining()
             val size = minOf(chunkSize, remaining)
-            val isLast = offset + size >= totalSize
+            val isLast = size == remaining
 
             val oldLimit = source.limit()
             source.setLimit(source.position() + size)
@@ -545,7 +547,7 @@ internal class DefaultStreamProcessor(
     override fun available(): Int = totalAvailable
 
     override fun peekByte(offset: Int): Byte {
-        require(totalAvailable > offset) { "Not enough data: need ${offset + 1}, have $totalAvailable" }
+        require(rangeFits(offset, 1, totalAvailable)) { "Not enough data for a byte at offset $offset, have $totalAvailable" }
         if (held.count != 0) {
             val piece = held.walkTo(offset)
             return piece.get(piece.position() + held.walkIn)
@@ -565,10 +567,10 @@ internal class DefaultStreamProcessor(
     }
 
     override fun peekShort(offset: Int): Short {
-        require(totalAvailable >= offset + Short.SIZE_BYTES) { "Not enough data for Short at offset $offset" }
+        require(rangeFits(offset, Short.SIZE_BYTES, totalAvailable)) { "Not enough data for Short at offset $offset" }
 
         val chunk = head()
-        if (chunk.remaining() >= offset + Short.SIZE_BYTES && chunk.byteOrder == byteOrder) {
+        if (rangeFits(offset, Short.SIZE_BYTES, chunk.remaining()) && chunk.byteOrder == byteOrder) {
             return chunk.getShort(chunk.position() + offset)
         }
 
@@ -579,10 +581,10 @@ internal class DefaultStreamProcessor(
     }
 
     override fun peekInt(offset: Int): Int {
-        require(totalAvailable >= offset + Int.SIZE_BYTES) { "Not enough data for Int at offset $offset" }
+        require(rangeFits(offset, Int.SIZE_BYTES, totalAvailable)) { "Not enough data for Int at offset $offset" }
 
         val chunk = head()
-        if (chunk.remaining() >= offset + Int.SIZE_BYTES && chunk.byteOrder == byteOrder) {
+        if (rangeFits(offset, Int.SIZE_BYTES, chunk.remaining()) && chunk.byteOrder == byteOrder) {
             return chunk.getInt(chunk.position() + offset)
         }
 
@@ -595,10 +597,10 @@ internal class DefaultStreamProcessor(
     }
 
     override fun peekLong(offset: Int): Long {
-        require(totalAvailable >= offset + Long.SIZE_BYTES) { "Not enough data for Long at offset $offset" }
+        require(rangeFits(offset, Long.SIZE_BYTES, totalAvailable)) { "Not enough data for Long at offset $offset" }
 
         val chunk = head()
-        if (chunk.remaining() >= offset + Long.SIZE_BYTES && chunk.byteOrder == byteOrder) {
+        if (rangeFits(offset, Long.SIZE_BYTES, chunk.remaining()) && chunk.byteOrder == byteOrder) {
             return chunk.getLong(chunk.position() + offset)
         }
 
@@ -705,7 +707,7 @@ internal class DefaultStreamProcessor(
             }
 
             // Compare 4 bytes using Int
-            if (offset + Int.SIZE_BYTES <= patternSize) {
+            if (patternSize - offset >= Int.SIZE_BYTES) {
                 val chunkInt = firstChunk.getInt(chunkPos + offset)
                 val patternInt = pattern.getInt(patternPos + offset)
                 if (chunkInt != patternInt) {
@@ -715,7 +717,7 @@ internal class DefaultStreamProcessor(
             }
 
             // Compare 2 bytes using Short
-            if (offset + Short.SIZE_BYTES <= patternSize) {
+            if (patternSize - offset >= Short.SIZE_BYTES) {
                 val chunkShort = firstChunk.getShort(chunkPos + offset)
                 val patternShort = pattern.getShort(patternPos + offset)
                 if (chunkShort != patternShort) {

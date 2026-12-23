@@ -516,6 +516,7 @@ class LinearBuffer(
     ) {
         if (length == 0) return
         requireReadable(length)
+        checkArrayRange(dst, offset, length)
         // Linear memory and Wasm-GC heap are separate address spaces — the
         // payload is always physically copied into dst.
         var srcOffset = positionValue
@@ -553,6 +554,7 @@ class LinearBuffer(
         length: Int,
     ): WriteBuffer {
         checkWriteBounds(length)
+        checkArrayRange(bytes, offset, length)
         // Copy from Kotlin ByteArray (Wasm GC heap) to linear memory
         var srcOffset = offset
         var dstOffset = positionValue

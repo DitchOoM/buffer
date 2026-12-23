@@ -67,24 +67,12 @@ abstract class BaseWebBuffer(
         limitValue = capacity
     }
 
-    protected fun requireReadable(needed: Int) {
-        if (positionValue + needed > limitValue) {
-            throw BufferUnderflowException(
-                "read of $needed byte(s) at position $positionValue exceeds limit $limitValue",
-            )
-        }
-    }
+    protected fun requireReadable(needed: Int) = checkReadable(positionValue, needed, limitValue)
 
     protected fun requireIndex(
         index: Int,
         needed: Int,
-    ) {
-        if (index < 0 || index + needed > limitValue) {
-            throw BufferUnderflowException(
-                "absolute read of $needed byte(s) at index $index exceeds limit $limitValue",
-            )
-        }
-    }
+    ) = checkReadIndex(index, needed, limitValue)
 
     // ReadBuffer implementation using abstract load methods
     override fun readByte(): Byte {

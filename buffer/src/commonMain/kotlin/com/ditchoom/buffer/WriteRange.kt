@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 /**
@@ -8,7 +10,7 @@ internal fun ReadBuffer.checkAbsoluteReadRange(
     offset: Int,
     length: Int,
 ) {
-    if (offset < 0 || length < 0 || offset > limit() - length) {
+    if (!rangeFits(offset, length, limit())) {
         throw BufferUnderflowException(
             "Buffer underflow: cannot read $length byte(s) at index $offset (limit=${limit()})",
         )
@@ -73,7 +75,7 @@ internal fun WriteBuffer.setRange(
     length: Int,
 ) {
     source.checkAbsoluteReadRange(sourceOffset, length)
-    if (index < 0 || length < 0 || index > limit() - length) {
+    if (!rangeFits(index, length, limit())) {
         throw BufferOverflowException(
             "Buffer overflow: cannot write $length byte(s) at index $index (limit=${limit()})",
         )

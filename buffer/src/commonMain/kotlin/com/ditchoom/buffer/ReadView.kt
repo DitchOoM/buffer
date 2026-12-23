@@ -62,8 +62,8 @@ class ReadView : ReadBuffer {
         length: Int,
     ) {
         if (live) throw ViewInUse()
-        require(from >= 0 && length >= 0 && from.toLong() + length <= base.limit()) {
-            "range [$from, $from+$length) is outside the base's limit ${base.limit()}"
+        require(rangeFits(from, length, base.limit())) {
+            "$length byte(s) at index $from are outside the base's limit ${base.limit()}"
         }
         this.base = base
         start = from
@@ -111,7 +111,7 @@ class ReadView : ReadBuffer {
         index: Int,
         n: Int,
     ): Int {
-        if (index < 0 || index.toLong() + n > lim) {
+        if (!rangeFits(index, n, lim)) {
             throw BufferUnderflowException("Index out of bounds: cannot read $n byte(s) at index $index (limit=$lim)")
         }
         return start + index

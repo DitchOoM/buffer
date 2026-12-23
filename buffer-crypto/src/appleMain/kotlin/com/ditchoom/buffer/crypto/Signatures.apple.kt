@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, InternalBufferApi::class)
 
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -13,6 +14,7 @@ import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ecdsa_sign_from_scalar
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_public_key
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_sign
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_verify
+import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.toNSData
 import com.ditchoom.buffer.writeBytes
 import kotlinx.cinterop.ByteVar
@@ -274,7 +276,7 @@ private fun readDerPositiveInt(
 ): Int {
     if (i >= end || (b[i].toInt() and BYTE_MASK) != DER_TAG_INTEGER) return -1
     val (len, contentStart) = readDerLen(b, i + 1) ?: return -1
-    if (len < 1 || contentStart + len > end) return -1
+    if (len < 1 || !rangeFits(contentStart, len, end)) return -1
     val c0 = b[contentStart].toInt() and BYTE_MASK
     if (c0 and DER_LONG_FORM_FLAG != 0) return -1 // negative (r/s must be positive)
     if (c0 == 0x00 && len > 1 && (b[contentStart + 1].toInt() and DER_LONG_FORM_FLAG) == 0) {

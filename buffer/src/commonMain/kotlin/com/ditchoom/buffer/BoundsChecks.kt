@@ -1,4 +1,51 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
+
+/**
+ * Whether `[offset, offset + length)` lies inside `[0, limit)`: the one range check of this library. It never adds the two, so there
+ * is no sum that overflows and looks small: a negative [offset] or [length], and every pair that does not fit, is refused.
+ * scripts/RangeCheck.java refuses the form with the sum in production sources.
+ */
+@InternalBufferApi
+fun rangeFits(
+    offset: Int,
+    length: Int,
+    limit: Int,
+): Boolean = offset >= 0 && length >= 0 && offset <= limit - length
+
+/** Checks that a relative read of [needed] bytes at [position] stays inside [limit]. */
+internal fun checkReadable(
+    position: Int,
+    needed: Int,
+    limit: Int,
+) {
+    if (!rangeFits(position, needed, limit)) {
+        throw BufferUnderflowException("read of $needed byte(s) at position $position exceeds limit $limit")
+    }
+}
+
+/** Checks that an absolute read of [needed] bytes at [index] stays inside [limit]. */
+internal fun checkReadIndex(
+    index: Int,
+    needed: Int,
+    limit: Int,
+) {
+    if (!rangeFits(index, needed, limit)) {
+        throw BufferUnderflowException("absolute read of $needed byte(s) at index $index exceeds limit $limit")
+    }
+}
+
+/** Checks `[offset, offset + length)` of a caller's array, which a copy by address would not check. */
+internal fun checkArrayRange(
+    array: ByteArray,
+    offset: Int,
+    length: Int,
+) {
+    if (!rangeFits(offset, length, array.size)) {
+        throw IndexOutOfBoundsException("$length byte(s) at index $offset are outside the array of ${array.size}")
+    }
+}
 
 /**
  * Checks that [bytesNeeded] bytes can be read from the current position.
@@ -8,7 +55,7 @@ package com.ditchoom.buffer
  * the Kotlin/Native process before Kotlin exception handling runs.
  */
 internal fun ReadBuffer.checkReadBounds(bytesNeeded: Int) {
-    if (bytesNeeded < 0 || remaining() < bytesNeeded) {
+    if (!rangeFits(position(), bytesNeeded, limit())) {
         throw BufferUnderflowException(
             "Buffer underflow: cannot read $bytesNeeded byte(s) at position ${position()} " +
                 "(limit=${limit()}, remaining=${remaining()})",
@@ -18,10 +65,10 @@ internal fun ReadBuffer.checkReadBounds(bytesNeeded: Int) {
 
 /**
  * Checks that [bytesNeeded] bytes can be written at the current position.
- * Throws [BufferOverflowException] if `remaining() < bytesNeeded`.
+ * Throws [BufferOverflowException] if [bytesNeeded] is negative or `remaining() < bytesNeeded`.
  */
 internal fun WriteBuffer.checkWriteBounds(bytesNeeded: Int) {
-    if (remaining() < bytesNeeded) {
+    if (bytesNeeded < 0 || remaining() < bytesNeeded) {
         throw BufferOverflowException(
             "Buffer overflow: cannot write $bytesNeeded byte(s) at position ${position()} " +
                 "(limit=${limit()}, remaining=${remaining()})",
@@ -31,13 +78,13 @@ internal fun WriteBuffer.checkWriteBounds(bytesNeeded: Int) {
 
 /**
  * Checks that [bytesNeeded] bytes can be written at the specified absolute [index].
- * Throws [BufferOverflowException] if `index + bytesNeeded > limit()` or `index < 0`.
+ * Throws [BufferOverflowException] if the range is not inside `[0, limit())`.
  */
 internal fun WriteBuffer.checkIndexBounds(
     index: Int,
     bytesNeeded: Int,
 ) {
-    if (index < 0 || index + bytesNeeded > limit()) {
+    if (!rangeFits(index, bytesNeeded, limit())) {
         throw BufferOverflowException(
             "Index out of bounds: cannot write $bytesNeeded byte(s) at index $index " +
                 "(limit=${limit()})",

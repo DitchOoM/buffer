@@ -1,12 +1,16 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.managedMemoryAccess
+import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.toByteArray
 import com.ditchoom.buffer.writeBytes
 import java.math.BigInteger
@@ -359,7 +363,7 @@ private fun parseCanonicalEcdsaDer(
         val len = u(p + 1)
         if (len == 0 || len >= DER_LONG_FORM_FLAG) return null // empty or long-form ⇒ non-canonical
         val start = p + 2
-        if (start + len > sig.size) return null
+        if (!rangeFits(start, len, sig.size)) return null
         // Minimal encoding: no leading 0x00 unless needed for sign bit; high bit ⇒ must be padded.
         if (len > 1 && u(start) == 0x00 && (u(start + 1) and DER_LONG_FORM_FLAG) == 0) return null
         if (u(start) and DER_LONG_FORM_FLAG != 0) return null // would be negative ⇒ non-canonical/illegal

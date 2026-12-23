@@ -149,7 +149,7 @@ private fun CharSequence.copyToWindow(
     } else {
         for (k in 0 until count) window[k] = this[from + k]
     }
-    if (from + count < length && Character.isHighSurrogate(window[count - 1])) count--
+    if (count < length - from && Character.isHighSurrogate(window[count - 1])) count--
     return count
 }
 

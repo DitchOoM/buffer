@@ -109,6 +109,10 @@ public final class com/ditchoom/buffer/BaseJvmBufferKt {
 	public static synthetic fun toArray$default (Ljava/nio/ByteBuffer;IILjava/lang/Object;)[B
 }
 
+public final class com/ditchoom/buffer/BoundsChecksKt {
+	public static final fun rangeFits (III)Z
+}
+
 public abstract interface class com/ditchoom/buffer/BufferFactory {
 	public static final field Companion Lcom/ditchoom/buffer/BufferFactory$Companion;
 	public abstract fun allocate-pBctZPI (JLcom/ditchoom/buffer/ByteOrder;)Lcom/ditchoom/buffer/PlatformBuffer;
@@ -343,6 +347,79 @@ public final class com/ditchoom/buffer/Charset : java/lang/Enum {
 	public static fun values ()[Lcom/ditchoom/buffer/Charset;
 }
 
+public abstract class com/ditchoom/buffer/CheckedBuffer : com/ditchoom/buffer/CheckedReadBuffer, com/ditchoom/buffer/BufferWrapper, com/ditchoom/buffer/PlatformBuffer {
+	protected fun <init> (Lcom/ditchoom/buffer/PlatformBuffer;Lcom/ditchoom/buffer/Lender;I)V
+	protected final fun beginWith (Lcom/ditchoom/buffer/PlatformBuffer;)V
+	public final fun compact ()V
+	public final fun fill (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun fill (IIB)Lcom/ditchoom/buffer/WriteBuffer;
+	public abstract fun freeNativeMemory ()V
+	public final fun getCapacity ()I
+	public final fun live ()Lcom/ditchoom/buffer/PlatformBuffer;
+	public final fun moveWithin (III)V
+	public final fun resetForWrite ()V
+	public final fun set (IB)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun set (ID)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun set (IF)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun set (II)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun set (IJ)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun set (ILcom/ditchoom/buffer/ReadBuffer;II)V
+	public final fun set (IS)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun wrapped ()Lcom/ditchoom/buffer/PlatformBuffer;
+	public final fun write (Lcom/ditchoom/buffer/ReadBuffer;)V
+	public final fun write (Lcom/ditchoom/buffer/ReadBuffer;II)V
+	public final fun writeByte (B)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun writeBytes ([BII)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun writeDouble (D)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun writeFloat (F)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun writeInt (I)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun writeLong (J)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun writeShort (S)Lcom/ditchoom/buffer/WriteBuffer;
+	public final fun xorMask (II)V
+	public final fun xorMaskCopy (Lcom/ditchoom/buffer/ReadBuffer;II)V
+}
+
+public abstract class com/ditchoom/buffer/CheckedReadBuffer : com/ditchoom/buffer/Lender, com/ditchoom/buffer/ReadBuffer {
+	protected fun <init> (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/Lender;I)V
+	protected final fun begin ()V
+	protected final fun beginWith (Lcom/ditchoom/buffer/ReadBuffer;)V
+	public final fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
+	protected final fun end ()V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun get (I)B
+	public final fun getByteOrder ()Lcom/ditchoom/buffer/ByteOrder;
+	public final fun getDouble (I)D
+	public final fun getFloat (I)F
+	public fun getGeneration ()I
+	public final fun getInt (I)I
+	protected final fun getLentIn ()I
+	public final fun getLong (I)J
+	public final fun getLongUnchecked (I)J
+	public final fun getShort (I)S
+	public final fun getUnchecked (I)B
+	public fun hasRemaining ()Z
+	public fun hashCode ()I
+	public final fun indexOf (B)I
+	protected final fun isLive ()Z
+	public fun limit ()I
+	protected final fun liveBytes ()Lcom/ditchoom/buffer/ReadBuffer;
+	public final fun mismatch (Lcom/ditchoom/buffer/ReadBuffer;)I
+	public fun position ()I
+	public final fun position (I)V
+	public final fun readByte ()B
+	public final fun readByteArray (I)[B
+	public final fun readDouble ()D
+	public final fun readFloat ()F
+	public final fun readInt ()I
+	public final fun readInto ([BII)V
+	public final fun readLong ()J
+	public final fun readShort ()S
+	protected abstract fun refuse ()Ljava/lang/Void;
+	public fun remaining ()I
+	public final fun resetForRead ()V
+	public final fun setLimit (I)V
+}
+
 public abstract class com/ditchoom/buffer/CheckedView : com/ditchoom/buffer/ReadBuffer, com/ditchoom/buffer/ViewWrapper {
 	public fun contentEquals (Lcom/ditchoom/buffer/ReadBuffer;)Z
 	public fun equals (Ljava/lang/Object;)Z
@@ -545,6 +622,21 @@ public final class com/ditchoom/buffer/JvmBuffer : com/ditchoom/buffer/BaseJvmBu
 
 public final class com/ditchoom/buffer/KeepReachableKt {
 	public static final fun keepReachable (Ljava/lang/Object;)V
+}
+
+public abstract class com/ditchoom/buffer/Lender {
+	public static final field Companion Lcom/ditchoom/buffer/Lender$Companion;
+	public static final field FIRST_TURN I
+	public fun <init> ()V
+	public final fun endTurn ()V
+	public final fun getTurn ()I
+}
+
+public final class com/ditchoom/buffer/Lender$Companion {
+}
+
+public final class com/ditchoom/buffer/Lender$Itself : com/ditchoom/buffer/Lender {
+	public static final field INSTANCE Lcom/ditchoom/buffer/Lender$Itself;
 }
 
 public final class com/ditchoom/buffer/LengthPrefixedStringKt {

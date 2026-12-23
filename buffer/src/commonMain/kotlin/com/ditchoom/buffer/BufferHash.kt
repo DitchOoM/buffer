@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 // Fast 64-bit content digest over a byte region, for hash-table bucketing.
@@ -73,10 +75,8 @@ internal fun ReadBuffer.requireRange(
     offset: Int,
     length: Int,
 ) {
-    if (offset < 0 || length < 0 || offset + length > limit()) {
-        throw BufferUnderflowException(
-            "range [$offset, ${offset + length}) exceeds limit ${limit()}",
-        )
+    if (!rangeFits(offset, length, limit())) {
+        throw BufferUnderflowException("$length byte(s) at index $offset exceed limit ${limit()}")
     }
 }
 

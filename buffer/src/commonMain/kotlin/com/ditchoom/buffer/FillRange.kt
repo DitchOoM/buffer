@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 /**
@@ -10,7 +12,7 @@ internal fun WriteBuffer.fillRange(
     length: Int,
     value: Byte,
 ) {
-    if (index < 0 || length < 0 || index > limit() - length) {
+    if (!rangeFits(index, length, limit())) {
         throw BufferOverflowException(
             "Buffer overflow: cannot fill $length byte(s) at index $index (limit=${limit()})",
         )

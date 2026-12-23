@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 /**
@@ -32,12 +34,12 @@ internal fun ReadWriteBuffer.checkMoveRange(
     length: Int,
 ) {
     val limit = limit()
-    if (from < 0 || length < 0 || from > limit - length) {
+    if (!rangeFits(from, length, limit)) {
         throw BufferUnderflowException(
             "Buffer underflow: cannot move $length byte(s) from index $from (limit=$limit)",
         )
     }
-    if (to < 0 || to > limit - length) {
+    if (!rangeFits(to, length, limit)) {
         throw BufferOverflowException(
             "Buffer overflow: cannot move $length byte(s) to index $to (limit=$limit)",
         )
