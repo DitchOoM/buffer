@@ -142,8 +142,8 @@ class StreamEndTests {
         level: CompressionLevel = CompressionLevel.Default,
     ): ByteArray = compressAsync(plain.toBuffer(), algorithm, level).let { it.readByteArray(it.remaining()) }
 
-    private suspend fun oneOfEach(): List<Stream> =
-        algorithms.flatMap { algorithm ->
+    private suspend fun oneOfEach(of: List<CompressionAlgorithm> = algorithms): List<Stream> =
+        of.flatMap { algorithm ->
             payloads.map { (name, plain) ->
                 val stream = compressed(algorithm, plain)
                 Stream("$algorithm $name", algorithm, stream, mapOf(stream.size to plain))
@@ -215,10 +215,23 @@ class StreamEndTests {
             assertEquals(mapOf("Raw empty" to 1, "Raw short" to 1, "Raw mixed" to 2, "Raw stored" to 0), types)
         }
 
+    // A test for each format, not one for all: the whole table took 8 s on a slow machine's Node, and Mocha has a deadline for a test.
+
     @Test
-    fun aStreamCutAtAnyByteIsRefused() =
+    fun aGzipStreamCutAtAnyByteIsRefused() = everyCutIsRefused(CompressionAlgorithm.Gzip)
+
+    @Test
+    fun aDeflateStreamCutAtAnyByteIsRefused() = everyCutIsRefused(CompressionAlgorithm.Deflate)
+
+    @Test
+    fun aRawStreamCutAtAnyByteIsRefused() = everyCutIsRefused(CompressionAlgorithm.Raw)
+
+    @Test
+    fun aGzipHeaderCutAtAnyByteIsRefused() = runTest { assertEndsOnlyWhereItDoes(gzipWithEveryHeaderField()) }
+
+    private fun everyCutIsRefused(algorithm: CompressionAlgorithm) =
         runTest {
-            for (stream in oneOfEach() + gzipWithEveryHeaderField()) assertEndsOnlyWhereItDoes(stream)
+            for (stream in oneOfEach(algorithms.filter { it == algorithm })) assertEndsOnlyWhereItDoes(stream)
         }
 
     @Test
