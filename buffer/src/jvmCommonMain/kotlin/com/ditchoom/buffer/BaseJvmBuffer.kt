@@ -918,30 +918,19 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     /**
-     * Optimized single byte indexOf using native array operations.
+     * Eight bytes at a time. A heap buffer is scanned in its array and any other through a local reference to its ByteBuffer: ART
+     * reads the field again for each byte otherwise.
      */
     override fun indexOf(byte: Byte): Int {
-        val pos = position()
-        val remaining = remaining()
-
-        if (byteBuffer.hasArray()) {
-            val array = byteBuffer.array()
-            val offset = byteBuffer.arrayOffset() + pos
-            for (i in 0 until remaining) {
-                if (array[offset + i] == byte) {
-                    return i
-                }
-            }
-            return -1
+        val bytes = byteBuffer
+        val start = bytes.position()
+        val length = bytes.remaining()
+        if (bytes.hasArray()) {
+            val array = bytes.array()
+            val offset = bytes.arrayOffset() + start
+            return bulkIndexOf(offset, length, byte, getLong = { bytes.getLong(it - offset + start) }, getByte = { array[it] })
         }
-
-        // Direct buffer - use get()
-        for (i in 0 until remaining) {
-            if (byteBuffer.get(pos + i) == byte) {
-                return i
-            }
-        }
-        return -1
+        return bulkIndexOf(start, length, byte, getLong = { bytes.getLong(it) }, getByte = { bytes.get(it) })
     }
 
     /** Hex decode, eight characters to four bytes at a time; the tail and a block with a bad character go byte by byte. */
@@ -1042,10 +1031,8 @@ abstract class BaseJvmBuffer protected constructor(
             java.util.Arrays.fill(array, offset, offset + count, value)
             buffer.position(buffer.position() + count)
         } else {
-            // Direct buffer - write byte by byte
-            for (i in 0 until count) {
-                byteBuffer.put(value)
-            }
+            fillRange(position(), count, value)
+            buffer.position(buffer.position() + count)
         }
         return this
     }
