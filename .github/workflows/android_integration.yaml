@@ -101,7 +101,7 @@ jobs:
         # Fails a compile break in the Android test sources in minutes, before any
         # emulator is created or booted. :buffer's instrumented tests are only built
         # by its benchmark build type (testBuildType), so name that task explicitly.
-        run: ./gradlew :buffer:compileBenchmarkAndroidTestKotlinAndroid --max-workers=4
+        run: ./gradlew :buffer:compileBenchmarkAndroidTestKotlinAndroid :buffer:checkBenchmarkTestClassesLink --max-workers=4
 
       - name: Enable KVM
         run: |

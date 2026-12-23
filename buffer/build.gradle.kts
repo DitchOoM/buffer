@@ -1,5 +1,6 @@
 @file:OptIn(ExperimentalWasmDsl::class)
 
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
@@ -515,6 +516,33 @@ mavenPublishing {
     }
 }
 
+// The instrumented tests run on :buffer as R8 shrinks it alone, beside modules that were compiled against the unshrunk classes. That is two
+// builds in one program, which no compiler checks, and a class that does not link is found by the first test on a device. This looks at the
+// same classes without one (scripts/ClassLinkCheck.java, self-tested by .github/scripts/tests/class-link.test.sh).
+val checkBenchmarkTestClassesLink by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails when a class of the instrumented tests' APK does not link against the shrunk :buffer"
+    val shrunk = tasks.named("minifyBenchmarkWithR8").map { it.outputs.files.filter { f -> f.name == "shrunkClasses.jar" } }
+    val beside =
+        configurations.named("benchmarkAndroidTestRuntimeClasspath").map { classpath ->
+            classpath.incoming
+                .artifactView {
+                    attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+                    componentFilter { it !is ProjectComponentIdentifier || it.projectPath != ":buffer" }
+                }.files
+        }
+    inputs.files(shrunk, beside)
+    outputs.upToDateWhen { false }
+    workingDir = rootProject.layout.projectDirectory.asFile
+    val androidJar = androidComponents.sdkComponents.bootClasspath.map { it.first().asFile.path }
+    commandLine("java", "scripts/ClassLinkCheck.java")
+    argumentProviders.add {
+        check(shrunk.get().files.size == 1) { "R8's output is not where it was: ${shrunk.get().files}" }
+        listOf("--android", androidJar.get()) + (shrunk.get().files + beside.get().files).map { it.path }
+    }
+}
+tasks.matching { it.name == "connectedBenchmarkAndroidTest" }.configureEach { dependsOn(checkBenchmarkTestClassesLink) }
+
 // kotlinx-benchmark configuration
 benchmark {
     targets {
@@ -892,8 +920,12 @@ tasks.register("nextVersion") {
     println(getNextVersion(false))
 }
 
-tasks.matching { it.name == "testBenchmarkUnitTest" }.configureEach {
-    enabled = false
+// The host tests of the Android sources run on the classes as compiled: what R8 makes of them is for a device (HotSpot refuses to verify it).
+tasks.withType<Test>().matching { it.name == "testBenchmarkUnitTest" }.configureEach {
+    val compiled = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileBenchmarkKotlinAndroid")
+    val classes = files(compiled.flatMap { it.destinationDirectory })
+    inputs.files(classes)
+    doFirst { classpath = classes + classpath }
 }
 
 // Allow reflective access to internal JDK fields:

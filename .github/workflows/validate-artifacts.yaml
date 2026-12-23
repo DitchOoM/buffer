@@ -215,6 +215,7 @@ jobs:
             .ci/android-consumer
             scripts/AarMetadataCheck.java
             scripts/AarJniRulesCheck.java
+            scripts/ClassLinkCheck.java
             scripts/check-jvm-version.py
             build.gradle.kts
             gradle/libs.versions.toml
@@ -249,6 +250,12 @@ jobs:
       - name: Every AAR with a native library carries the rule that keeps its native methods
         run: java scripts/AarJniRulesCheck.java --repo /tmp/maven-local
 
+      # A class that overrides what another module made final, or extends a class that is final or not public, does not load on ART nor on
+      # HotSpot. The modules are compiled one by one, so no compiler sees them together. All published classes here, also of the modules
+      # the consumer app below does not use; that app checks them again with their dependencies.
+      - name: Every published class links against its superclasses
+        run: java scripts/ClassLinkCheck.java --repo /tmp/maven-local
+
       # A build on an older Java is refused at resolution, with both versions in the message, and not at run time. The schema model and the
       # Gradle plugin are built for older ones on purpose.
       - name: Every JVM variant says the Java it needs, and no Android variant does
@@ -267,7 +274,7 @@ jobs:
       # An app that compiles with exactly that compileSdk, minSdk 28, uses the modules, shrinks with R8 and lints.
       - name: Assemble and lint the consumer app at that compileSdk
         run: |
-          gradle -p .ci/android-consumer assembleDebug assembleRelease lintRelease \
+          gradle -p .ci/android-consumer checkClassesLink assembleDebug assembleRelease lintRelease \
             -PbufferVersion=${{ inputs.version }} \
             -PmavenRepoPath=/tmp/maven-local \
             --no-daemon
