@@ -196,6 +196,8 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.lincheck)
         }
+        // BulkProbe measures speed and asserts nothing, so no ordinary test run holds it.
+        if (project.hasProperty("nativeReleaseTests")) nativeTest { kotlin.srcDir("src/nativeReleaseProbe/kotlin") }
         androidMain.dependencies {
             implementation(libs.androidx.startup.runtime)
         }

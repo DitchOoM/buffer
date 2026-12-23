@@ -22,7 +22,7 @@ import kotlin.time.TimeSource
 
 /**
  * Which function runs in bulk on which memory kind: ns per byte of each public scan/copy/compare over 64 KiB, per memory kind.
- * Prints PROBE lines; asserts nothing (a measurement, not a gate).
+ * Prints PROBE lines; asserts nothing. A measurement and not a gate, so it is compiled only with `-PnativeReleaseTests`.
  */
 class BulkProbe {
     private val size = 64 * 1024
