@@ -1098,4 +1098,17 @@ Over all kinds, JDKs and forks `hashRange` now takes 366 to 499 ns, before 401 t
 
 **Held by** `WordLoopShapeTest`, which finds the old form in the class files of the module. The UTF-8 loops are left out: they are judged on the text matrix. A caller's own `for (i in 0 until n step 8)` has the same two speeds on JDK 17; `while (i < n)` does not.
 
-**Not measured:** Android, ARM, Kotlin/Native, JS (the loops are shared code).
+**On Android neither change shows.** Release build, `speed-profile`, two alternating builds on one arm64 phone, ns for 4 KiB, before / after, median of 12 runs each:
+
+| | pooled | slice of a pooled buffer | `Default` |
+|---|---|---|---|
+| each byte | 58065 / 57998 | 73909 / 74467 | 41232 / 40754 |
+| `getLong`, each 8 bytes | 7056 / 7109 | 9119 / 9139 | 5123 / 5109 |
+| 64 frames | 5344 / 5307 | 6641 / 6679 | 3348 / 3339 |
+| `hashRange` | 7868 / 7931 | 9685 / 9765 | 5888 / 5933 |
+| `regionEquals` | 15093 / 15206 | 17016 / 17145 | 11344 / 11336 |
+| `indexOf`, nothing found | 29568 / 29455 | 29320 / 29121 | 6062 / 6004 |
+
+ART calls the buffer through its interface for each byte (10 to 18 ns) and does not hoist or unroll there, so a volatile read in the check was never what a byte cost. The first series ran the old build first in each pair and showed the new one 5 % slower on every row; with the order alternating the difference is gone. `indexOf` over pooled memory is five times slower than over `Default` there, before and after: not looked into.
+
+**Not measured:** ARM desktops, Kotlin/Native, JS (the loops are shared code).
