@@ -2,6 +2,9 @@ package com.ditchoom.buffer.crypto
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ActivityScenario
@@ -16,7 +19,7 @@ import kotlin.test.assertTrue
 /**
  * Runs the REAL Android probe ([AndroidUserVerification]) on whatever device or emulator is
  * attached — the common contract suite only exercises fakes, so this is the only place the
- * `canAuthenticate` mapping, the `KeyguardManager` read, and the enrollment remedy execute against
+ * `canAuthenticate` mapping, the `KeyguardManager` read, and the remedies execute against
  * an actual OS. The assertions are device-state-agnostic: they hold on an enrolled Pixel, a
  * lock-screen-less emulator, and an OEM build alike, because they check *internal consistency* and
  * *platform-impossibility* rather than any particular state.
@@ -90,38 +93,44 @@ class UserVerificationInstrumentedTest {
     }
 
     /**
-     * If this device is in [BiometricAvailability.Actionable.NotEnrolled], invoke the real
-     * enrollment remedy and record which way the OEM answered — `true` = the system enrollment
-     * screen resolved and launched, `false` = this OEM stripped/renamed it and consumers get the
-     * prose fallback. BOTH are contract-conformant; the assertion is only that the remedy returns
-     * instead of crashing or hanging. The printed line is the datum this test exists to collect
-     * (run it per OEM: stock, One UI, ColorOS...). Skips (trivially passes) on devices in any
-     * other state.
+     * What a remedy of [state] answers and which screens it asked for, on an activity that [opens] them or has none. The remedy is run on
+     * every device, whatever its lock and its sensors are; that a real device has the screens is not what this shows.
      */
+    private fun remedy(
+        state: (FragmentActivity) -> (suspend () -> Boolean)?,
+        opens: (Intent) -> Boolean,
+    ): Pair<Boolean, List<String?>> =
+        ActivityScenario.launch(TestHostActivity::class.java).use { scenario ->
+            lateinit var host: TestHostActivity
+            scenario.onActivity {
+                it.opens = opens
+                host = it
+            }
+            val launched = runBlocking { assertNotNull(state(host), "Android always publishes a route")() }
+            launched to host.asked.toList()
+        }
+
+    private val enrollment: (FragmentActivity) -> (suspend () -> Boolean)? = { AndroidNotEnrolled(it).openEnrollment }
+    private val lockSetup: (FragmentActivity) -> (suspend () -> Boolean)? = { AndroidDeviceLockNotSet(it).openDeviceLockSetup }
+
+    /** The enrollment remedy asks for the enrollment screen of this API level, and says whether it opened. */
     @Test
-    fun enrollmentRemedyReturnsHonestlyWhenNotEnrolled() {
-        val state = withVerification { _, v -> v.availability() } as UserVerificationAvailability.Supported
-        val notEnrolled = state.biometric as? BiometricAvailability.Actionable.NotEnrolled ?: return
-        val remedy = assertNotNull(notEnrolled.openEnrollment, "Android always publishes an enrollment route")
-        val launched = runBlocking { remedy() }
-        // Log, not println: instrumentation stdout is not reliably forwarded to logcat, and this
-        // line IS the test's product.
-        Log.i("UserVerificationTest", "openEnrollment -> $launched on this OEM build")
+    fun theEnrollmentRemedySaysWhetherTheScreenOpened() {
+        @Suppress("DEPRECATION") // the only enrollment screen of API 28 and 29
+        val screen = if (enrollsBiometrics) Settings.ACTION_BIOMETRIC_ENROLL else Settings.ACTION_FINGERPRINT_ENROLL
+        assertEquals(true to listOf<String?>(screen), remedy(enrollment) { true })
+        assertEquals(false to listOf<String?>(screen), remedy(enrollment) { false })
     }
 
-    /**
-     * Same shape as the enrollment datum, for [BiometricAvailability.Actionable.DeviceLockNotSet]:
-     * on a device with no screen lock, invoke the real lock-setup remedy and record whether this
-     * OEM's `ACTION_BIOMETRIC_ENROLL`-or-`ACTION_SECURITY_SETTINGS` tiering launched. Skips
-     * (trivially passes) in any other state.
-     */
+    /** The lock-setup remedy falls back to the security settings where the enrollment screen is missing, and says so when both are. */
     @Test
-    fun deviceLockSetupRemedyReturnsHonestlyWhenLockNotSet() {
-        val state = withVerification { _, v -> v.availability() } as UserVerificationAvailability.Supported
-        val lockNotSet =
-            state.biometric as? BiometricAvailability.Actionable.DeviceLockNotSet ?: return
-        val remedy = assertNotNull(lockNotSet.openDeviceLockSetup, "Android always publishes a lock-setup route")
-        val launched = runBlocking { remedy() }
-        Log.i("UserVerificationTest", "openDeviceLockSetup -> $launched on this OEM build")
+    fun theLockSetupRemedyFallsBackAndSaysWhetherAScreenOpened() {
+        val security = Settings.ACTION_SECURITY_SETTINGS
+        val all = if (enrollsBiometrics) listOf(Settings.ACTION_BIOMETRIC_ENROLL, security) else listOf(security)
+        assertEquals(true to all.take(1), remedy(lockSetup) { true })
+        assertEquals(true to all, remedy(lockSetup) { it.action == security })
+        assertEquals(false to all, remedy(lockSetup) { false })
     }
+
+    private val enrollsBiometrics get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 }

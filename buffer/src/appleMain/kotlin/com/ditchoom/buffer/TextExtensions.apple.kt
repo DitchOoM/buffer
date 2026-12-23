@@ -11,6 +11,7 @@ actual fun <D> ReadBuffer.readText(
         policy is CustomTextPolicy -> dispatchReadText(this, length, policy)
         this is MutableDataBuffer -> readTextApple(length, policy)
         this is MutableDataBufferSlice -> readTextApple(length, policy)
+        this is ByteArrayBuffer -> readTextOverRawMemory(length, policy)
         else -> {
             val target = textTarget()
             if (target === this) readTextCommon(length, policy) else target.readText(length, policy)

@@ -262,6 +262,20 @@ private fun copyMaterial(
     factory: BufferFactory,
 ): PlatformBuffer = copyBuffer(source, factory)
 
+/**
+ * Marks the operation interfaces ([AeadAsyncOps], [AeadBlockingOps]) as ones the library alone implements. Using them is free: a
+ * witness is only ever received from [Aead] and called. Implementing one is opt-in, because a new member added to these interfaces
+ * (a new operation, a changed default) is not a break for the library but would be one for every implementer outside it, and a
+ * second implementation of "the AEAD" is a second place for the nonce and tag rules to go wrong.
+ */
+@RequiresOptIn(
+    level = RequiresOptIn.Level.ERROR,
+    message = "The AEAD operation interfaces are implemented by the library; implementing one yourself is not supported.",
+)
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.CLASS)
+annotation class AeadImplementationApi
+
 // =============================================================================
 // Capability witnesses: operations live ON the witness the platform supplies
 // =============================================================================
@@ -274,6 +288,8 @@ private fun copyMaterial(
  * seal returns a self-framing `nonce ‖ ciphertext ‖ tag` buffer (fresh CSPRNG nonce); open
  * consumes that framing and needs no separate nonce.
  */
+@OptIn(ExperimentalSubclassOptIn::class)
+@SubclassOptInRequired(AeadImplementationApi::class)
 interface AeadAsyncOps<K : AeadKey, KSync : K> {
     /** Seals [plaintext] under [key], returning `nonce ‖ ciphertext ‖ tag` (fresh nonce). */
     suspend fun seal(
@@ -332,6 +348,8 @@ interface AeadAsyncOps<K : AeadKey, KSync : K> {
  * not [KSync], so it cannot reach the blocking ops); for families with no hardware variant (ChaCha)
  * [KSync] is just [K]. The inherited async [seal] / [open] still serve the full [K] family.
  */
+@OptIn(ExperimentalSubclassOptIn::class, AeadImplementationApi::class)
+@SubclassOptInRequired(AeadImplementationApi::class)
 interface AeadBlockingOps<K : AeadKey, KSync : K> : AeadAsyncOps<K, KSync> {
     /** Synchronous [AeadAsyncOps.seal]; only a sync-capable [KSync] key can reach it. */
     fun sealBlocking(
@@ -431,6 +449,7 @@ expect val CryptoCapabilities.chaChaPoly: OptionalAead<ChaChaPolyKey>
 // =============================================================================
 
 /** AES-GCM ops over the synchronous native primitives. Native async == sync. */
+@OptIn(AeadImplementationApi::class)
 internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcmKey> {
     override fun sealBlocking(
         key: SyncCapableAesGcmKey,
@@ -527,6 +546,7 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
 }
 
 /** AES-GCM ops over the async explicit-nonce seam (WebCrypto). Generates + frames the nonce here. */
+@OptIn(AeadImplementationApi::class)
 internal object AesGcmAsyncOps : AeadAsyncOps<AesGcmKey, SyncCapableAesGcmKey> {
     override suspend fun sealWithNonce(
         key: SyncCapableAesGcmKey,
@@ -590,6 +610,7 @@ internal object AesGcmAsyncOps : AeadAsyncOps<AesGcmKey, SyncCapableAesGcmKey> {
 }
 
 /** ChaCha20-Poly1305 ops over the synchronous native primitives (never web). */
+@OptIn(AeadImplementationApi::class)
 internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPolyKey> {
     override fun sealBlocking(
         key: ChaChaPolyKey,

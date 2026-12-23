@@ -18,7 +18,6 @@ buffer-compression/src/wasmJsMain/kotlin/com/ditchoom/buffer/compression/JsInter
 buffer-crypto/src/appleMain/kotlin/com/ditchoom/buffer/crypto/AppleCryptoBridge.apple.kt|2|the count was checked against what is left before the native call
 buffer-crypto/src/commonMain/kotlin/com/ditchoom/buffer/crypto/Aead.kt|1|the two views are cut from a message whose length was checked to hold the nonce and the tag
 buffer-crypto/src/commonMain/kotlin/com/ditchoom/buffer/crypto/HpkeContext.kt|1|255 blocks of at most 64 bytes
-buffer-crypto/src/jsMain/kotlin/com/ditchoom/buffer/crypto/NodeCrypto.js.kt|1|the room in the destination was checked before the copy
 buffer-crypto/src/jvmCommonMain/kotlin/com/ditchoom/buffer/crypto/Aead.jvmCommon.kt|2|the room in the destination was checked before the cipher wrote
 buffer-crypto/src/jvmCommonMain/kotlin/com/ditchoom/buffer/crypto/JvmCryptoBridge.jvmCommon.kt|2|the digest was written there, which checked the room
 buffer-crypto/src/jvmCommonMain/kotlin/com/ditchoom/buffer/crypto/Pbkdf2.jvmCommon.kt|1|i counts the blocks of the length, so the product is less than the length
@@ -55,12 +54,13 @@ buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/BaseJvmBuffer.kt|7|the bulk 
 buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/ByteBufferLongCopy.kt|2|ByteBuffer.limit refuses a sum past the capacity and a negative one
 buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/CharsetDecoderHelper.kt|1|the product is of a float and saturates; it sizes a buffer of chars that grows
 buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/SliceRange.kt|1|ByteBuffer.limit refuses a sum past the capacity and a negative one
-buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.jvmCommon.kt|4|position plus remaining is the limit, or a few pending bytes on top of it
+buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.jvmCommon.kt|5|position plus remaining is the limit, or a few pending bytes on top of it, or what went into a buffer made for it
 buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/Utf8Decode.jvmCommon.kt|4|the caller has checked the range; a reused array is doubled below its fixed largest size
 buffer/src/linuxMain/kotlin/com/ditchoom/buffer/NativeBuffer.kt|7|the size was checked against what is left before the native copy
 buffer/src/linuxMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.linux.kt|3|the bytes the decoder took are part of what was left
 buffer/src/nativeMain/kotlin/com/ditchoom/buffer/NativeBase64.kt|2|the bytes written, whose room was checked before the native call
 buffer/src/nativeMain/kotlin/com/ditchoom/buffer/NativeHex.kt|2|the bytes written, whose room was checked before the native call
+buffer/src/nativeMain/kotlin/com/ditchoom/buffer/NativeUtf8Validate.kt|1|rangeFits proved start and length against the limit before the bytes were read
 buffer/src/nonJvmMain/kotlin/com/ditchoom/buffer/ByteArrayBuffer.kt|2|the size was checked against what is left
 buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt|2|the size was checked against what is left
 buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt|3|counts of pages and sizes under the 2 GiB of a wasm memory; a larger size is refused before it is rounded up

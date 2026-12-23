@@ -7,6 +7,8 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.freeAll
+import com.ditchoom.buffer.freeIfNeeded
 
 /**
  * Compression algorithm types.
@@ -268,14 +270,7 @@ suspend fun compressAsync(
     dictionary: ReadBuffer? = null,
 ): PlatformBuffer {
     val compressor = SuspendingStreamingCompressor.create(algorithm, level, dictionary = dictionary)
-    return try {
-        val output = mutableListOf<ReadBuffer>()
-        output += compressor.compress(buffer)
-        output += compressor.finish()
-        combineBuffers(output, factory)
-    } finally {
-        compressor.close()
-    }
+    return combined(factory) { take -> compressor.use(take) { compress -> compress(buffer) } }
 }
 
 /**
@@ -301,111 +296,110 @@ suspend fun decompressAsync(
     factory: BufferFactory = BufferFactory.Default,
     expectedOutputSize: ByteCount = ByteCount.ZERO,
     dictionary: ReadBuffer? = null,
-): PlatformBuffer {
-    val decompressor = SuspendingStreamingDecompressor.create(algorithm, dictionary = dictionary)
-    return try {
-        if (expectedOutputSize > ByteCount.ZERO) {
-            // Optimized path: write directly to pre-allocated buffer
-            decompressToBuffer(decompressor, buffer, factory, expectedOutputSize.toIntOrThrow())
-        } else {
-            // Default path: collect chunks then combine
-            val output = mutableListOf<ReadBuffer>()
-            output += decompressor.decompress(buffer)
-            output += decompressor.finish()
-            combineBuffers(output, factory)
-        }
-    } finally {
-        decompressor.close()
+): PlatformBuffer =
+    if (expectedOutputSize > ByteCount.ZERO) {
+        // Optimized path: write directly to pre-allocated buffer
+        decompressToBuffer(algorithm, dictionary, buffer, factory, expectedOutputSize.toIntOrThrow())
+    } else {
+        // Default path: collect chunks then combine
+        val decompressor = SuspendingStreamingDecompressor.create(algorithm, dictionary = dictionary)
+        combined(factory) { take -> decompressor.use(take) { decompress -> decompress(buffer) } }
     }
-}
 
-/**
- * Decompresses directly to a pre-allocated buffer, growing if needed.
- * Returns a buffer sliced to exact size (no wasted capacity).
- */
+/** Decompresses into one buffer of [expectedSize], which grows if needed. The result holds exactly what was decompressed. */
+@Suppress("TooGenericExceptionCaught") // rethrown
 private suspend fun decompressToBuffer(
-    decompressor: SuspendingStreamingDecompressor,
+    algorithm: CompressionAlgorithm,
+    dictionary: ReadBuffer?,
     input: ReadBuffer,
     factory: BufferFactory,
     expectedSize: Int,
 ): PlatformBuffer {
-    var output = factory.allocate(expectedSize.bytes)
-    var capacity = expectedSize // Track capacity since it's not exposed in API
-
-    // Process decompression chunks
-    for (chunk in decompressor.decompress(input)) {
-        val result = ensureCapacityAndWrite(output, capacity, chunk, factory)
-        output = result.first
-        capacity = result.second
-    }
-
-    // Process finish chunks
-    for (chunk in decompressor.finish()) {
-        val result = ensureCapacityAndWrite(output, capacity, chunk, factory)
-        output = result.first
-        capacity = result.second
-    }
-
-    // Slice to exact size if we have excess capacity
-    val actualSize = output.position()
-    return if (actualSize == capacity) {
-        output.resetForRead()
-        output
-    } else {
-        // Return a right-sized buffer to avoid memory waste
-        output.position(0)
-        output.setLimit(actualSize)
-        val result = factory.allocate(actualSize.bytes)
-        result.write(output)
-        result.resetForRead()
-        result
+    val output = ResultInProgress(factory, expectedSize)
+    try {
+        SuspendingStreamingDecompressor.create(algorithm, dictionary = dictionary).use(
+            onOutput = { chunk ->
+                try {
+                    output.append(chunk)
+                } finally {
+                    chunk.freeIfNeeded()
+                }
+            },
+        ) { decompress -> decompress(input) }
+        return output.toResult()
+    } catch (e: Throwable) {
+        output.free()
+        throw e
     }
 }
 
-/**
- * Ensures the output buffer has capacity for the chunk, growing if needed.
- * Returns the (possibly new) output buffer and its capacity.
- */
-private fun ensureCapacityAndWrite(
-    output: PlatformBuffer,
-    capacity: Int,
-    chunk: ReadBuffer,
+/** The one owner of an output buffer that grows: whatever throws, it holds exactly one buffer, and [free] gives that back. */
+private class ResultInProgress(
+    private val factory: BufferFactory,
+    private var capacity: Int,
+) {
+    private var buffer = factory.allocate(capacity.bytes)
+
+    fun append(chunk: ReadBuffer) {
+        val needed = chunk.remaining()
+        if (needed > capacity - buffer.position()) moveTo(maxOf(capacity * 2, capacity + needed))
+        buffer.write(chunk)
+    }
+
+    /** The bytes, ready to read, in a buffer of their size. It is the caller's: neither [append] nor [free] may follow. */
+    fun toResult(): PlatformBuffer {
+        if (buffer.position() < capacity) moveTo(buffer.position())
+        buffer.resetForRead()
+        return buffer
+    }
+
+    fun free() = buffer.freeNativeMemory()
+
+    /** The new buffer is owned before anything is written to it, and the old one is freed whether or not that succeeds. */
+    private fun moveTo(size: Int) {
+        val old = buffer
+        buffer = factory.allocate(size.bytes)
+        capacity = size
+        try {
+            old.resetForRead()
+            buffer.write(old)
+        } finally {
+            old.freeNativeMemory()
+        }
+    }
+}
+
+/** One buffer of all that [produce] passes on. The pieces are freed, also when it throws. */
+private suspend inline fun combined(
     factory: BufferFactory,
-): Pair<PlatformBuffer, Int> {
-    val needed = chunk.remaining()
-    val available = capacity - output.position()
-
-    return if (needed <= available) {
-        output.write(chunk)
-        Pair(output, capacity)
-    } else {
-        // Grow buffer: double size or add needed space, whichever is larger
-        val newCapacity = maxOf(capacity * 2, capacity + needed)
-        val newOutput = factory.allocate(newCapacity.bytes)
-
-        // Copy existing data
-        val written = output.position()
-        output.position(0)
-        output.setLimit(written)
-        newOutput.write(output)
-
-        // Write new chunk
-        newOutput.write(chunk)
-        Pair(newOutput, newCapacity)
+    produce: (take: suspend (ReadBuffer) -> Unit) -> Unit,
+): PlatformBuffer {
+    val pieces = mutableListOf<ReadBuffer>()
+    try {
+        produce { pieces += it }
+        return combineBuffers(pieces, factory)
+    } finally {
+        pieces.freeAll()
     }
 }
 
 /**
  * Combines multiple buffers into a single buffer.
  */
+@Suppress("TooGenericExceptionCaught") // rethrown
 internal fun combineBuffers(
     buffers: List<ReadBuffer>,
     factory: BufferFactory = BufferFactory.Default,
 ): PlatformBuffer {
     val totalSize = buffers.sumOf { it.remaining() }
     val result = factory.allocate(totalSize.bytes)
-    for (buf in buffers) {
-        result.write(buf)
+    try {
+        for (buf in buffers) {
+            result.write(buf)
+        }
+    } catch (e: Throwable) {
+        result.freeNativeMemory()
+        throw e
     }
     result.resetForRead()
     return result
@@ -485,16 +479,14 @@ suspend fun compressWithSyncFlush(
     factory: BufferFactory = BufferFactory.Default,
 ): ReadBuffer {
     val compressor = SuspendingStreamingCompressor.create(CompressionAlgorithm.Raw, level)
-    val chunks = mutableListOf<ReadBuffer>()
     try {
-        chunks.addAll(compressor.compress(buffer))
-        chunks.addAll(compressor.flush())
+        return combined(factory) { take ->
+            compressor.compress(buffer).passTo(take)
+            compressor.flush().passTo(take)
+        }.stripSyncFlushMarker()
     } finally {
         compressor.close()
     }
-
-    val compressed = combineBuffers(chunks, factory)
-    return compressed.stripSyncFlushMarker()
 }
 
 /**
@@ -511,17 +503,18 @@ suspend fun decompressWithSyncFlush(
     factory: BufferFactory = BufferFactory.Default,
 ): ReadBuffer {
     val decompressor = SuspendingStreamingDecompressor.create(CompressionAlgorithm.Raw)
-    return try {
-        val output = mutableListOf<ReadBuffer>()
-        output += decompressor.decompress(buffer)
-        // Write just the 4-byte marker without copying the input buffer
-        val marker = factory.allocate(4.bytes)
-        marker.writeInt(DeflateFormat.SYNC_FLUSH_MARKER)
-        marker.resetForRead()
-        output += decompressor.decompress(marker)
-        output += decompressor.finish()
-        combineBuffers(output, factory)
-    } finally {
-        decompressor.close()
+    return combined(factory) { take ->
+        decompressor.use(take) { decompress ->
+            decompress(buffer)
+            // Write just the 4-byte marker without copying the input buffer
+            val marker = factory.allocate(DeflateFormat.SYNC_FLUSH_MARKER_BYTES.bytes)
+            try {
+                marker.writeInt(DeflateFormat.SYNC_FLUSH_MARKER)
+                marker.resetForRead()
+                decompress(marker)
+            } finally {
+                marker.freeNativeMemory()
+            }
+        }
     }
 }

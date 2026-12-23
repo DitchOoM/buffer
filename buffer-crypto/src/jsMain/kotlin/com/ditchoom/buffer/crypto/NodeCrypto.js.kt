@@ -9,12 +9,13 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.asUint8Array
 import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.unwrapFully
+import org.khronos.webgl.Int8Array
 import org.khronos.webgl.Uint8Array
 
 /*
  * js actual of the node:crypto bridge. Buffers are `Int8Array`s over the buffer's own memory, so
  * [ReadBuffer.nodeBytes] is a view (no copy) for a JsBuffer, and results are copied once, in bulk, into the
- * destination (`TypedArray.set`).
+ * destination.
  */
 
 internal actual fun nodeCryptoAvailable(): Boolean =
@@ -62,28 +63,6 @@ internal actual fun nodeCrypto(
     return result?.let { NodeBytes(it, owned = true) }
 }
 
-@Suppress("UnusedParameter") // referenced inside the js(...) template
-private fun copyInto(
-    target: org.khronos.webgl.Int8Array,
-    targetOffset: Int,
-    source: Uint8Array,
-    sourceOffset: Int,
-    length: Int,
-) {
-    js(
-        """
-        new Uint8Array(target.buffer, target.byteOffset + targetOffset, length)
-            .set(new Uint8Array(source.buffer, source.byteOffset + sourceOffset, length))
-        """,
-    )
-}
-
-@Suppress("UnusedParameter") // referenced inside the js(...) template
-private fun byteAt(
-    source: Uint8Array,
-    index: Int,
-): Int = js("source[index]") as Int
-
 internal actual fun NodeBytes.writeTo(
     dest: WriteBuffer,
     offset: Int,
@@ -91,12 +70,6 @@ internal actual fun NodeBytes.writeTo(
 ) {
     require(rangeFits(offset, length, size)) { "$length bytes at $offset are outside $size bytes" }
     require(dest.remaining() >= length) { "dest needs $length bytes remaining, has ${dest.remaining()}" }
-    val target = (dest as? ReadBuffer)?.unwrapFully()
-    if (target is JsBuffer) {
-        val position = dest.position()
-        copyInto(target.buffer, position, array, offset, length)
-        dest.position(position + length)
-    } else {
-        for (i in 0 until length) dest.writeByte(byteAt(array, offset + i).toByte())
-    }
+    // One view and the buffer's own bulk write, whatever class it is of.
+    dest.write(JsBuffer(Int8Array(array.buffer, array.byteOffset, size)), offset, length)
 }

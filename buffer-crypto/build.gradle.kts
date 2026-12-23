@@ -14,22 +14,26 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.dokka)
-    alias(libs.plugins.binary.compatibility.validator)
     // Provisions the single-pinned canonical BoringSSL bundle for the Linux native crypto backend
     // (boringssl-kmp binary factory). Version resolved in settings.gradle.kts resolutionStrategy.
     id("com.ditchoom.boringssl.provision")
     signing
 }
 
-// Binary-compatibility validation locks the published 6.0 public ABI so a later minor (e.g. the
-// Hardware* key variants) is proven non-breaking by `apiCheck`. We validate the JVM ABI only: it is
-// host-independent (this dev host is Linux/WSL and cannot build the Apple klibs) and the common
-// public surface — which is what 6.0 freezes — is wholly contained in the JVM dump. Klib ABI
-// validation is left off precisely because it would diverge between a partial-target dev host and
-// the all-target Mac/Linux CI runners.
-apiValidation {
-    klib {
-        enabled = false
+// Binary-compatibility gate, as every module's: see the note in buffer-compression/build.gradle.kts. The klib dumps are per host family, so
+// the Apple and the Linux surface are both held.
+val abiHost =
+    when {
+        HostManager.hostIsMac -> "macos"
+        HostManager.hostIsLinux -> "linux"
+        else -> null
+    }
+if (abiHost != null) {
+    kotlin {
+        @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+        abiValidation {
+            referenceDumpDir.set(layout.projectDirectory.dir("api/$abiHost"))
+        }
     }
 }
 

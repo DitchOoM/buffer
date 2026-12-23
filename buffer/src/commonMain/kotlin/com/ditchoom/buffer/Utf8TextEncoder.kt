@@ -62,6 +62,7 @@ internal object Utf8TextEncoder {
         var o = 0
         var i = 0
         val len = text.length
+        // per-byte: a character of the text a turn, one to four bytes each
         while (i < len) {
             val ch = text[i]
             val code = ch.code

@@ -862,6 +862,16 @@ abstract class BaseJvmBuffer protected constructor(
                 processed++
             }
         } else {
+            val maskLong = maskLongIn(dst.order(), mask, maskOffset)
+            val swap = source.byteOrder != byteOrder
+            while (size - processed >= Long.SIZE_BYTES) {
+                val word = source.getLong(srcOff)
+                dst.putLong(dstOff, (if (swap) java.lang.Long.reverseBytes(word) else word) xor maskLong)
+                srcOff += Long.SIZE_BYTES
+                dstOff += Long.SIZE_BYTES
+                processed += Long.SIZE_BYTES
+            }
+            // per-byte: the last seven bytes, too few for a word
             while (processed < size) {
                 dst.put(dstOff, (source.get(srcOff).toInt() xor maskByte(mask, processed + maskOffset)).toByte())
                 srcOff++

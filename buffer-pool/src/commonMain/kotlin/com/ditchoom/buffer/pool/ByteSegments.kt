@@ -10,10 +10,12 @@ import com.ditchoom.buffer.Lender
 import com.ditchoom.buffer.NativeMemoryAccess
 import com.ditchoom.buffer.OpenedHere
 import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReleasedWhileInUse
 import com.ditchoom.buffer.StrictBorrows
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.unwrapFully
@@ -192,8 +194,8 @@ internal fun interface ForeignRelease {
     fun release(buffer: ReadBuffer)
 }
 
-/** The release of a view whose memory is a reference count: `freeNativeMemory` drops it (a no-op unless pooled). */
-internal val DropReference: RunKind = RunKind.Foreign { (it as? PlatformBuffer)?.freeNativeMemory() }
+/** The release of a buffer that was taken over: freed as its owner would free it (nothing happens to one that the garbage collector frees). */
+internal val DropReference: RunKind = RunKind.Foreign { it.freeIfNeeded() }
 
 // ====================================================================================================================
 // Tables
@@ -711,13 +713,23 @@ internal open class SegTable(
         giveBack(slot)
     }
 
+    /** Gives back every link [slot] still holds, and the slot. A release that throws keeps none of the others: the first throwable comes out at the end. */
     private fun giveBack(slot: SegSlot) {
         // Ours alone from here: nobody else can reach the slot's fields until it is pushed back.
         val count = slot.linkCount
         val ids = slot.linkIds
         val objs = slot.linkObjs
-        for (i in 0 until count) if (ids[i] != RELEASED) releaseLink(slot, objs[i]!!)
+        var thrown: Throwable? = null
+        for (i in 0 until count) {
+            if (ids[i] == RELEASED) continue
+            try {
+                releaseLink(slot, objs[i]!!)
+            } catch (e: Throwable) {
+                if (thrown == null) thrown = e else thrown.addSuppressed(e)
+            }
+        }
         freeSlot(slot)
+        if (thrown != null) throw thrown
     }
 
     /**
@@ -823,7 +835,7 @@ internal open class SegTable(
         return when {
             inner !is PlatformBuffer ->
                 if (native != null) NativeReadRunSlice(inner, id, this, native) else ReadRunSlice(inner, id, this)
-            inner is TrackedSlice ->
+            inner is PoolReleasable ->
                 if (native != null) NativePooledRunSlice(inner, id, this) else PooledRunSlice(inner, id, this)
             else -> if (native != null) NativeRunSlice(inner, id, this) else RunSlice(inner, id, this)
         }
@@ -854,8 +866,11 @@ internal open class SegTable(
             is RunKind.Pooled -> kind.pool.release(buffer as PlatformBuffer)
             is RunKind.Foreign -> kind.release.release(buffer)
             is RunKind.Kept -> {
-                (buffer as? PlatformBuffer)?.freeNativeMemory()
-                kind.credit.paid()
+                try {
+                    buffer.freeIfNeeded()
+                } finally {
+                    kind.credit.paid()
+                }
             }
         }
     }

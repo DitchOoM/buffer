@@ -1475,27 +1475,22 @@ internal fun appendPeekFixedScalar(
 }
 
 /**
- * The dispatch value decoded through the value class's codec from a non-consuming view of
- * exactly `__discWidth` bytes: the peek's path for a value `peekInteger` cannot represent.
+ * The dispatch value decoded through the value class's codec from a view of exactly `__discWidth` bytes, which the emitted code has found
+ * to be there: the peek's path for a value `peekInteger` cannot represent.
  */
 private fun decodeDiscriminatorFromView(disc: Discriminator.Varint): CodeBlock =
     CodeBlock
         .builder()
         .add("\n")
         .indent()
-        .addStatement(
-            "val __discView = stream.peekBuffer(baseOffset, __discWidth.toInt()) ?: return %T.NeedsMoreData",
-            FRAME_SIZE_CN,
-        ).beginControlFlow("try")
+        .beginControlFlow("stream.peekBufferScoped(baseOffset, __discWidth.toInt())")
         .addStatement(
             "%L",
             dispatchValueIntCoercion(
                 disc.dispatchValueKind,
-                "%T.decode(__discView, %T.Empty).${disc.dispatchValueProperty}",
+                "%T.decode(this, %T.Empty).${disc.dispatchValueProperty}",
             ).let { CodeBlock.of(it, disc.codecClassName, DECODE_CONTEXT_CN) },
-        ).nextControlFlow("finally")
-        .addStatement("(__discView as? %T)?.freeNativeMemory()", PLATFORM_BUFFER_CN)
-        .endControlFlow()
+        ).endControlFlow()
         .unindent()
         .build()
 

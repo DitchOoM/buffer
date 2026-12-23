@@ -1242,7 +1242,6 @@ final class com.ditchoom.buffer/ByteArrayBuffer : com.ditchoom.buffer/ManagedMem
     final fun writeInt(kotlin/Int): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeInt|writeInt(kotlin.Int){}[0]
     final fun writeLong(kotlin/Long): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeLong|writeLong(kotlin.Long){}[0]
     final fun writeShort(kotlin/Short): com.ditchoom.buffer/WriteBuffer // com.ditchoom.buffer/ByteArrayBuffer.writeShort|writeShort(kotlin.Short){}[0]
-    final fun xorMask(kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.xorMask|xorMask(kotlin.Int;kotlin.Int){}[0]
     final fun xorMaskCopy(com.ditchoom.buffer/ReadBuffer, kotlin/Int, kotlin/Int) // com.ditchoom.buffer/ByteArrayBuffer.xorMaskCopy|xorMaskCopy(com.ditchoom.buffer.ReadBuffer;kotlin.Int;kotlin.Int){}[0]
 }
 

@@ -6,6 +6,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.freeAll
 
 /**
  * Stateful streaming compressor that processes data incrementally.
@@ -17,12 +18,12 @@ import com.ditchoom.buffer.bytes
  * try {
  *     while (hasMoreData) {
  *         val chunk = receiveChunk()
- *         compressor.compress(chunk) { compressedChunk ->
- *             send(compressedChunk)
+ *         compressor.compress(chunk) { compressed ->
+ *             try { send(compressed) } finally { compressed.freeIfNeeded() }
  *         }
  *     }
- *     compressor.finish { finalChunk ->
- *         send(finalChunk)
+ *     compressor.finish { last ->
+ *         try { send(last) } finally { last.freeIfNeeded() }
  *     }
  * } finally {
  *     compressor.close()
@@ -39,8 +40,8 @@ interface StreamingCompressor : AutoCloseable {
      * Compresses input data, invoking the callback for each output chunk.
      * May invoke callback zero or more times depending on buffering.
      *
-     * @param input The input buffer to compress. Position is advanced.
-     * @param onOutput Called with each compressed output chunk.
+     * @param input The input buffer to compress. Position is advanced. It is yours again when the call returns.
+     * @param onOutput Called with each compressed output chunk, which is yours: free it with `freeIfNeeded()`.
      */
     fun compress(
         input: ReadBuffer,
@@ -88,8 +89,15 @@ interface StreamingDecompressor : AutoCloseable {
     /**
      * Decompresses input data, invoking the callback for each output chunk.
      *
-     * @param input The compressed input buffer. Position is advanced.
-     * @param onOutput Called with each decompressed output chunk.
+     * All of [input] is read, also what lies behind the end of the compressed data: [finish] refuses that.
+     *
+     * When a call throws, of this function, [flush] or [finish], the stream has failed: each further call throws a [CompressionException]
+     * until [reset].
+     *
+     * On Node there is no output before [flush] or [finish].
+     *
+     * @param input The compressed input buffer. Position is advanced to the limit. It is yours again when the call returns.
+     * @param onOutput Called with each decompressed output chunk, which is yours: free it with `freeIfNeeded()`.
      */
     fun decompress(
         input: ReadBuffer,
@@ -97,10 +105,25 @@ interface StreamingDecompressor : AutoCloseable {
     )
 
     /**
-     * Finishes decompression, validating completeness.
+     * Finishes decompression: passes on what is left and checks that the compressed data ended here. The same rule on every platform:
+     *
+     * - [CompressionAlgorithm.Gzip] and [CompressionAlgorithm.Deflate] end with their checksum, which must fit. Further gzip members are
+     *   read as RFC 1952 has them, one after another.
+     * - [CompressionAlgorithm.Raw] ends with its final block, or where the compressor was flushed, with or without the marker
+     *   `00 00 FF FF`: so end the messages of permessage-deflate. Raw deflate has no checksum, and a stream cut exactly at a flush cannot be
+     *   told from one that ends there: let your protocol carry the length.
+     *
+     * Nothing may follow the end, zeros that pad gzip to a block (as in a `.tar.gz` on tape) included. No bytes are no
+     * stream: an HTTP body of no bytes is empty whatever its `Content-Encoding` says, so do not call `finish()` for it.
+     *
+     * In a browser `DecompressionStream` reads the stream. It takes gzip and zlib only, and of gzip one member. All output comes with
+     * `finish()`, and `flush()` is the same as `finish()` there.
+     *
+     * After this the decompressor takes no more input until [reset].
      *
      * @param onOutput Called with any remaining decompressed data.
-     * @throws CompressionException if the stream is incomplete or invalid.
+     * @throws CompressionException if no data was given, if it stops before its end, if a checksum or length is wrong, or if bytes follow
+     *   the end. What was passed on before is the start of a stream that is not whole.
      */
     fun finish(onOutput: (ReadBuffer) -> Unit)
 
@@ -130,40 +153,59 @@ interface StreamingDecompressor : AutoCloseable {
 /**
  * Convenience function that handles compress, finish, and close automatically.
  * All output chunks (from both compress and finish) go to the same callback.
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws: free it in a `finally`.
+ * When the block throws, the stream is closed without [StreamingCompressor.finish]: what failed halfway gets no valid end.
  *
  * Usage:
  * ```
- * StreamingCompressor.create().use(onOutput = { send(it) }) { compress ->
+ * StreamingCompressor.create().use(onOutput = { try { send(it) } finally { it.freeIfNeeded() } }) { compress ->
  *     compress(chunk1)
  *     compress(chunk2)
  *     // finish() and close() called automatically
  * }
  * ```
  */
+@Suppress("TooGenericExceptionCaught") // rethrown: it only tells a failed block from one that ended or returned
 inline fun <R> StreamingCompressor.use(
     noinline onOutput: (ReadBuffer) -> Unit,
     block: (compress: (ReadBuffer) -> Unit) -> R,
 ): R {
+    var failed = false
     try {
         return block { input -> compress(input, onOutput) }
+    } catch (e: Throwable) {
+        failed = true
+        throw e
     } finally {
-        finish(onOutput)
-        close()
+        try {
+            if (!failed) finish(onOutput)
+        } finally {
+            close()
+        }
     }
 }
 
 /**
  * Convenience function that handles decompress, finish, and close automatically.
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws: free it in a `finally`.
  */
+@Suppress("TooGenericExceptionCaught") // rethrown: it only tells a failed block from one that ended or returned
 inline fun <R> StreamingDecompressor.use(
     noinline onOutput: (ReadBuffer) -> Unit,
     block: (decompress: (ReadBuffer) -> Unit) -> R,
 ): R {
+    var failed = false
     try {
         return block { input -> decompress(input, onOutput) }
+    } catch (e: Throwable) {
+        failed = true
+        throw e
     } finally {
-        finish(onOutput)
-        close()
+        try {
+            if (!failed) finish(onOutput)
+        } finally {
+            close()
+        }
     }
 }
 
@@ -173,7 +215,8 @@ inline fun <R> StreamingDecompressor.use(
  *
  * Usage with network I/O:
  * ```
- * StreamingCompressor.create().useSuspending(onOutput = { channel.send(it) }) { compress ->
+ * val output = mutableListOf<ReadBuffer>()
+ * StreamingCompressor.create().useSuspending(onOutput = { output += it }) { compress ->
  *     while (socket.hasData()) {
  *         val chunk = socket.read()  // suspend OK
  *         compress(chunk)
@@ -181,30 +224,46 @@ inline fun <R> StreamingDecompressor.use(
  * }
  * ```
  */
+@Suppress("TooGenericExceptionCaught") // rethrown: it only tells a failed block from one that ended or returned
 suspend inline fun <R> StreamingCompressor.useSuspending(
     noinline onOutput: (ReadBuffer) -> Unit,
     block: suspend (compress: (ReadBuffer) -> Unit) -> R,
 ): R {
+    var failed = false
     try {
         return block { input -> compress(input, onOutput) }
+    } catch (e: Throwable) {
+        failed = true
+        throw e
     } finally {
-        finish(onOutput)
-        close()
+        try {
+            if (!failed) finish(onOutput)
+        } finally {
+            close()
+        }
     }
 }
 
 /**
  * Suspending version of [use] for use with suspending I/O.
  */
+@Suppress("TooGenericExceptionCaught") // rethrown: it only tells a failed block from one that ended or returned
 suspend inline fun <R> StreamingDecompressor.useSuspending(
     noinline onOutput: (ReadBuffer) -> Unit,
     block: suspend (decompress: (ReadBuffer) -> Unit) -> R,
 ): R {
+    var failed = false
     try {
         return block { input -> decompress(input, onOutput) }
+    } catch (e: Throwable) {
+        failed = true
+        throw e
     } finally {
-        finish(onOutput)
-        close()
+        try {
+            if (!failed) finish(onOutput)
+        } finally {
+            close()
+        }
     }
 }
 
@@ -277,8 +336,8 @@ interface SuspendingStreamingCompressor : AutoCloseable {
     val bufferFactory: BufferFactory
 
     /**
-     * Compresses input data, returning output chunks.
-     * May return empty list if data is buffered.
+     * Compresses input data, returning output chunks, which are yours to free.
+     * May return empty list if data is buffered. [input] is yours again when the call returns.
      */
     suspend fun compress(input: ReadBuffer): List<ReadBuffer>
 
@@ -311,12 +370,15 @@ interface SuspendingStreamingDecompressor : AutoCloseable {
     val bufferFactory: BufferFactory
 
     /**
-     * Decompresses input data, returning output chunks.
+     * Decompresses input data, returning output chunks, which are yours to free. [input] is yours again when the call returns.
+     * In JavaScript there is no output before [flush] or [finish], on Node as in a browser.
      */
     suspend fun decompress(input: ReadBuffer): List<ReadBuffer>
 
     /**
-     * Finishes decompression, returning any remaining data.
+     * Finishes decompression, returning any remaining data. Checks the end as [StreamingDecompressor.finish] does.
+     *
+     * @throws CompressionException as [StreamingDecompressor.finish].
      */
     suspend fun finish(): List<ReadBuffer>
 
@@ -335,37 +397,88 @@ interface SuspendingStreamingDecompressor : AutoCloseable {
 }
 
 /**
- * Convenience function that handles compress, finish, and close automatically.
- * Returns all output chunks (from both compress and finish calls).
+ * Convenience function that handles compress, finish, and close automatically. All output, that of `finish()` too, goes to [onOutput].
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws or is cancelled: free it in a `finally`.
+ * When the block throws, the stream is closed without [SuspendingStreamingCompressor.finish]: what failed
+ * halfway gets no valid end.
  *
  * Usage:
  * ```
- * val allChunks = SuspendingStreamingCompressor.create().use { compress ->
+ * SuspendingStreamingCompressor.create().use(onOutput = { try { send(it) } finally { it.freeIfNeeded() } }) { compress ->
  *     compress(chunk1)
  *     compress(chunk2)
  *     // finish() and close() called automatically
  * }
  * ```
  */
-suspend inline fun <R> SuspendingStreamingCompressor.use(block: (suspend (ReadBuffer) -> List<ReadBuffer>) -> R): R {
+@Suppress("TooGenericExceptionCaught") // rethrown: it only tells a failed block from one that ended or returned
+suspend inline fun <R> SuspendingStreamingCompressor.use(
+    noinline onOutput: suspend (ReadBuffer) -> Unit,
+    block: (compress: suspend (ReadBuffer) -> Unit) -> R,
+): R {
+    var failed = false
     try {
-        return block { input -> compress(input) }
+        return block { input -> compress(input).passTo(onOutput) }
+    } catch (e: Throwable) {
+        failed = true
+        throw e
     } finally {
-        finish()
-        close()
+        try {
+            if (!failed) finish().passTo(onOutput)
+        } finally {
+            close()
+        }
     }
 }
 
 /**
- * Convenience function that handles decompress, finish, and close automatically.
+ * Convenience function that handles decompress, finish, and close automatically. All output, that of `finish()` too, goes to [onOutput].
+ * A chunk belongs to [onOutput] once it is given it, also when [onOutput] throws or is cancelled: free it in a `finally`.
+ *
+ * @throws CompressionException as [StreamingDecompressor.finish], when the block ended and the compressed data is not whole.
  */
-suspend inline fun <R> SuspendingStreamingDecompressor.use(block: (suspend (ReadBuffer) -> List<ReadBuffer>) -> R): R {
+@Suppress("TooGenericExceptionCaught") // rethrown: it only tells a failed block from one that ended or returned
+suspend inline fun <R> SuspendingStreamingDecompressor.use(
+    noinline onOutput: suspend (ReadBuffer) -> Unit,
+    block: (decompress: suspend (ReadBuffer) -> Unit) -> R,
+): R {
+    var failed = false
     try {
-        return block { input -> decompress(input) }
+        return block { input -> decompress(input).passTo(onOutput) }
+    } catch (e: Throwable) {
+        failed = true
+        throw e
     } finally {
-        finish()
-        close()
+        try {
+            if (!failed) finish().passTo(onOutput)
+        } finally {
+            close()
+        }
     }
+}
+
+/** Gives each chunk to [take], in order. When it throws, the chunks it was not given are freed. */
+@PublishedApi
+internal suspend fun List<ReadBuffer>.passTo(take: suspend (ReadBuffer) -> Unit) {
+    var next = 0
+    try {
+        while (next < size) take(this[next++])
+    } finally {
+        subList(next, size).freeAll()
+    }
+}
+
+/** What [call] passes on, as a list. When it throws, what it had passed on is freed. */
+@Suppress("TooGenericExceptionCaught") // rethrown
+internal inline fun collectingOutput(call: ((ReadBuffer) -> Unit) -> Unit): List<ReadBuffer> {
+    val results = mutableListOf<ReadBuffer>()
+    try {
+        call { results += it }
+    } catch (e: Throwable) {
+        results.freeAll()
+        throw e
+    }
+    return results
 }
 
 /**
@@ -401,23 +514,11 @@ internal class SyncWrappingSuspendingCompressor(
 ) : SuspendingStreamingCompressor {
     override val bufferFactory: BufferFactory get() = delegate.bufferFactory
 
-    override suspend fun compress(input: ReadBuffer): List<ReadBuffer> {
-        val results = mutableListOf<ReadBuffer>()
-        delegate.compress(input) { results.add(it) }
-        return results
-    }
+    override suspend fun compress(input: ReadBuffer): List<ReadBuffer> = collectingOutput { delegate.compress(input, it) }
 
-    override suspend fun flush(): List<ReadBuffer> {
-        val results = mutableListOf<ReadBuffer>()
-        delegate.flush { results.add(it) }
-        return results
-    }
+    override suspend fun flush(): List<ReadBuffer> = collectingOutput { delegate.flush(it) }
 
-    override suspend fun finish(): List<ReadBuffer> {
-        val results = mutableListOf<ReadBuffer>()
-        delegate.finish { results.add(it) }
-        return results
-    }
+    override suspend fun finish(): List<ReadBuffer> = collectingOutput { delegate.finish(it) }
 
     override fun reset() = delegate.reset()
 
@@ -433,23 +534,11 @@ internal class SyncWrappingSuspendingDecompressor(
 ) : SuspendingStreamingDecompressor {
     override val bufferFactory: BufferFactory get() = delegate.bufferFactory
 
-    override suspend fun decompress(input: ReadBuffer): List<ReadBuffer> {
-        val results = mutableListOf<ReadBuffer>()
-        delegate.decompress(input) { results.add(it) }
-        return results
-    }
+    override suspend fun decompress(input: ReadBuffer): List<ReadBuffer> = collectingOutput { delegate.decompress(input, it) }
 
-    override suspend fun finish(): List<ReadBuffer> {
-        val results = mutableListOf<ReadBuffer>()
-        delegate.finish { results.add(it) }
-        return results
-    }
+    override suspend fun finish(): List<ReadBuffer> = collectingOutput { delegate.finish(it) }
 
-    override suspend fun flush(): List<ReadBuffer> {
-        val results = mutableListOf<ReadBuffer>()
-        delegate.flush { results.add(it) }
-        return results
-    }
+    override suspend fun flush(): List<ReadBuffer> = collectingOutput { delegate.flush(it) }
 
     override fun reset() = delegate.reset()
 

@@ -327,9 +327,9 @@ val message = processor.readBufferScoped(length) {
     MyMessage(readInt(), readText(remaining()))
 }
 
-// Alternative: readBuffer returns a buffer you must manage yourself
-// Note: the returned buffer is NOT released back to the pool automatically
+// Alternative: readBuffer returns a buffer you free yourself, wherever its bytes came from
 val payload = processor.readBuffer(length)
+payload.freeIfNeeded()
 ```
 
 ### Wrapper Transparency

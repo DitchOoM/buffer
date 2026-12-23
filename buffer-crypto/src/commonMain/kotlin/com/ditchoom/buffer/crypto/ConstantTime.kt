@@ -25,6 +25,7 @@ fun ReadBuffer.constantTimeEquals(other: ReadBuffer): Boolean {
     val aStart = position()
     val bStart = other.position()
     var diff = 0
+    // per-byte: no early end and no word compare that might have one: a tag or a digest
     for (i in 0 until n) {
         diff = diff or (get(aStart + i).toInt() xor other.get(bStart + i).toInt())
     }

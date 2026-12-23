@@ -78,9 +78,8 @@ copy.write(buffer)
 StreamProcessor returns slices when data is contiguous:
 
 ```kotlin
-// Zero-copy when data is in single chunk
-val payload = processor.readBuffer(length)
-// Returns slice if possible, copies only when spanning chunks
+// A slice when the bytes lie in one chunk, a copy in the pool's memory only when they span chunks
+processor.readBufferScoped(length) { handleMessage(this) }
 ```
 
 ## Use Largest Primitives

@@ -93,21 +93,48 @@ class ByteSegmentsAllocationTest {
     /** While a second handle holds the memory each lend is a slice with a cursor of its own: one platform slice, and the view for an app. */
     @Test
     fun aRunThatTwoHandlesHoldCostsAPlatformSlice() {
-        val memory = BufferFactory.managed().allocate(256.bytes)
+        val memory = OneSlice(BufferFactory.managed().allocate(256.bytes))
         val first = byteSegmentsOfChunk(memory)
         val second = first.share()
 
-        fun perCall(call: () -> Unit): Long {
+        fun costs(
+            bytes: Long,
+            what: String,
+            call: () -> Unit,
+        ) {
             val round = { repeat(2_000) { call() } }
             repeat(200) { round() }
-            return fewestBytesOver8Rounds(round) / 2_000
+            assertEquals(bytes, fewestBytesOver8Rounds(round) / 2_000, "bytes $what, on top of the slice")
+            memory.slices = 0
+            call()
+            assertEquals(1, memory.slices, "slices $what")
         }
-        val slice = perCall { kept = memory.slice(0, 256, memory.byteOrder) }
-        assertEquals(slice, perCall { first.forEachRunInPlace { kept = it } }, "in place")
-        assertEquals(slice + VIEW_BYTES, perCall { first.forEachRun { kept = it } }, "for an app")
-        println("ALLOC a platform slice of heap memory: $slice B")
+        costs(0L, "in place") { first.forEachRunInPlace { kept = it } }
+        costs(VIEW_BYTES, "for an app") { first.forEachRun { kept = it } }
         first.close()
         second.close()
+    }
+
+    /**
+     * Counts the slices that are cut from it and hands out one that is there already: how many bytes a platform's slice takes is the
+     * compiler's choice, and it may make another one at each place that cuts one.
+     */
+    private class OneSlice(
+        private val inner: PlatformBuffer,
+    ) : PlatformBuffer by inner {
+        private val whole = inner.slice(0, inner.capacity, inner.byteOrder)
+        var slices = 0
+
+        override fun slice(byteOrder: ByteOrder): PlatformBuffer = error("a run is cut by its range")
+
+        override fun slice(
+            offset: Int,
+            length: Int,
+            byteOrder: ByteOrder,
+        ): PlatformBuffer {
+            slices++
+            return whole
+        }
     }
 
     @Test

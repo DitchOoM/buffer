@@ -32,6 +32,7 @@ internal fun getRangeInto(
         }
         i += Long.SIZE_BYTES
     }
+    // per-byte: the last seven bytes, too few for a word
     while (i < length) {
         dst[offset + i] = buffer[index + i]
         i++

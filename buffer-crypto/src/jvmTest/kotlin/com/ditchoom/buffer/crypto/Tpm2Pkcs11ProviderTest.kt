@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
+import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,9 +59,11 @@ class Tpm2Pkcs11ProviderTest {
                 val ops = assertNotNull(signatureAsyncOrNull(SignatureScheme.EcdsaP256))
                 val message = ascii("tpm2-backed identity signature")
                 val signature = ops.sign(signing, message)
+                // The key is a throwaway of a test token: with its point and the signature a failure tells whose key signed.
                 assertTrue(
                     ops.verify(signing.verifyKey, message, signature),
-                    "token-sign must verify under its public key",
+                    "token-sign must verify under its public key: point ${signing.verifyKey.exportEncoded().toHex()}, " +
+                        "DER signature ${signature.toHex()}",
                 )
             } finally {
                 signing.close()

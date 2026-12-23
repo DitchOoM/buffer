@@ -22,10 +22,10 @@ internal expect class JsByteArray
 internal expect fun JsByteArray.byteLength(): Int
 
 /**
- * Convert a [ReadBuffer] to a [JsByteArray] copy, consuming remaining bytes.
- * Safe for async operations — the copy won't be invalidated by memory growth.
+ * Copies the remaining bytes of a [ReadBuffer] and consumes them. For what is kept after the call that was given the buffer: the caller may
+ * overwrite or free it then, and on wasmJs its memory may grow.
  */
-internal expect fun ReadBuffer.toJsByteArray(): JsByteArray
+internal expect fun ReadBuffer.copyToJsByteArray(): JsByteArray
 
 /**
  * Convert a [ReadBuffer] to a [JsByteArray] view, consuming remaining bytes.
@@ -33,11 +33,11 @@ internal expect fun ReadBuffer.toJsByteArray(): JsByteArray
  *
  * **Only safe for synchronous consumption** — on wasmJs, the view is invalidated
  * if `memory.grow()` is called (which can happen during any Kotlin allocation).
- * Use [toJsByteArray] for async paths.
+ * On both, the caller may overwrite the bytes once the call that was given the buffer returned: [copyToJsByteArray] what is kept.
  */
 internal expect fun ReadBuffer.toJsByteArrayView(): JsByteArray
 
-/** Combine multiple [JsByteArray]s into a single one. */
+/** Combine multiple [JsByteArray]s into a single one; one alone is given back as it is. */
 internal expect fun combineJsByteArrays(
     arrays: List<JsByteArray>,
     totalSize: Int,
@@ -68,13 +68,6 @@ internal expect fun nodeZlibSyncFlush(
     algorithm: CompressionAlgorithm,
     level: CompressionLevel,
     windowBits: WindowBits = WindowBits.Default,
-): JsByteArray
-
-/** Synchronous Node.js zlib decompression. */
-internal expect fun nodeZlibDecompressSync(
-    input: JsByteArray,
-    algorithm: CompressionAlgorithm,
-    dictionary: JsByteArray? = null,
 ): JsByteArray
 
 // ============================================================================
@@ -115,7 +108,10 @@ internal expect fun createDecompressStream(
     dictionary: JsByteArray? = null,
 ): NodeTransformHandle
 
-/** Write chunks and flush with Z_SYNC_FLUSH. Returns output chunks. */
+/**
+ * Write chunks and flush with Z_SYNC_FLUSH. Returns output chunks. An inflater that met its end in the middle of a chunk ends the
+ * stream there and reads no more: then this returns too, and [bytesConsumed] tells how far it came. Nothing may be written after that.
+ */
 internal expect suspend fun NodeTransformHandle.writeAndFlush(inputs: List<JsByteArray>): List<JsByteArray>
 
 /** Write chunks and end the stream. Returns the combined output. */
@@ -154,6 +150,9 @@ internal expect fun NodeTransformHandle.processSyncOneShot(
     flushFlag: Int,
 ): JsByteArray
 
+/** How many bytes the stream has taken in all, by [writeAndFlush] and [processSync]; more were given when an inflater met its end. */
+internal expect fun NodeTransformHandle.bytesConsumed(): Long
+
 /** Node.js zlib `Z_SYNC_FLUSH` constant. */
 internal expect fun zlibSyncFlushFlag(): Int
 
@@ -172,17 +171,10 @@ internal expect suspend fun nodeTransformCompressOneShot(
     dictionary: JsByteArray? = null,
 ): JsByteArray
 
-/** Decompress through a one-shot Transform stream. */
-internal expect suspend fun nodeTransformDecompressOneShot(
-    inputs: List<JsByteArray>,
-    algorithm: CompressionAlgorithm,
-    dictionary: JsByteArray? = null,
-): JsByteArray
-
 /**
  * Runs one zlib call (Node's zlib, or the browser's CompressionStream) and turns its error into a
  * [CompressionException]. Both report corrupt input as a JS `Error` (thrown, or a rejected promise),
- * which crosses the interop boundary as a plain [Throwable] (see [decompress]); cancellation passes
+ * which crosses the interop boundary as a plain [Throwable] (see [compress]); cancellation passes
  * through.
  */
 @Suppress("TooGenericExceptionCaught")

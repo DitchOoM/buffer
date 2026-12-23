@@ -11,11 +11,15 @@ import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.StrictBorrows
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.nativeMemoryAccess
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainSeal
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.byteSegmentsOfChunk
+import com.ditchoom.buffer.pool.handleOf
+import com.ditchoom.buffer.pool.segmentsRunSlice
 import com.ditchoom.buffer.unwrapFully
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,6 +56,23 @@ class LeakCheckTests {
                 read
             }
         assertEquals(7, result)
+    }
+
+    /** What is cut from a run holds a reference of its own when the run is pooled memory, tracked or not, and drops it when it is freed. */
+    @Test
+    fun aSliceOfARunOfATrackedPoolBufferIsGivenBack() {
+        val pool = pool()
+        val factory = pool.tracked()
+        val chunk = factory.allocate(32.bytes)
+        chunk.writeInt(7)
+        chunk.resetForRead()
+        val segments = byteSegmentsOfChunk(chunk)
+        val slice = segmentsRunSlice(handleOf(segments), run = 0, from = 0, length = 4)
+        segments.close()
+        assertEquals(7, slice.getInt(0))
+        slice.freeIfNeeded()
+        assertEquals(0, factory.outstanding().runs.size)
+        assertEquals(1, pool.stats().currentPoolSize)
     }
 
     @Test

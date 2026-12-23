@@ -105,8 +105,7 @@ while (processor.available() >= 4) {
     val length = processor.peekInt()
     if (processor.available() < 4 + length) break
     processor.skip(4)
-    val payload = processor.readBuffer(length)
-    handleMessage(payload)
+    processor.readBufferScoped(length) { handleMessage(this) }  // nothing to free
 }
 processor.release()
 ```

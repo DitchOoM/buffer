@@ -65,9 +65,17 @@ internal class Sha512Core(
         val start = input.position()
         val end = input.limit()
         var i = start
+        // A run at a time: up to the end of the block that is being filled, one bulk copy, then the block is processed.
         while (i < end) {
-            absorbByte(input.get(i))
-            i++
+            val take = minOf(end - i, SHA512_BLOCK_BYTES - blockLen)
+            work.set(blockLen, input, i, take)
+            blockLen += take
+            totalBytes += take
+            i += take
+            if (blockLen == SHA512_BLOCK_BYTES) {
+                processBlock()
+                blockLen = 0
+            }
         }
     }
 
@@ -90,17 +98,11 @@ internal class Sha512Core(
         work.set(blockLen, 0x80.toByte())
         blockLen++
         if (blockLen > SHA512_BLOCK_BYTES - LENGTH_FIELD_BYTES) {
-            while (blockLen < SHA512_BLOCK_BYTES) {
-                work.set(blockLen, 0.toByte())
-                blockLen++
-            }
+            work.fill(blockLen, SHA512_BLOCK_BYTES - blockLen, 0)
             processBlock()
             blockLen = 0
         }
-        while (blockLen < SHA512_BLOCK_BYTES - LENGTH_FIELD_BYTES) {
-            work.set(blockLen, 0.toByte())
-            blockLen++
-        }
+        work.fill(blockLen, SHA512_BLOCK_BYTES - LENGTH_FIELD_BYTES - blockLen, 0)
         work.set(SHA512_BLOCK_BYTES - LENGTH_FIELD_BYTES, lenHigh) // bytes 112..119
         work.set(SHA512_BLOCK_BYTES - LOW_LENGTH_BYTES, lenLow) // bytes 120..127
         processBlock()

@@ -58,6 +58,7 @@ internal fun WriteBuffer.copyRangeByIndex(
         writeLong(if (swap) word.reverseBytes() else word)
         index += Long.SIZE_BYTES
     }
+    // per-byte: the last seven bytes, too few for a word
     while (index < end) {
         writeByte(source[index])
         index++

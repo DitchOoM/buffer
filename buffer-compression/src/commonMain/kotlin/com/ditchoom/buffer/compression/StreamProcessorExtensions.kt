@@ -23,7 +23,7 @@ import com.ditchoom.buffer.stream.append
  * processor.append(compressedChunk1)
  * processor.append(compressedChunk2)
  * processor.finish()
- * val data = processor.readBuffer(processor.available())
+ * processor.readBufferScoped(processor.available()) { handle(this) }
  * ```
  *
  * @param algorithm The compression algorithm to decompress (default: Gzip)
@@ -43,9 +43,9 @@ fun StreamProcessorBuilder.decompress(
  * val stream = StreamProcessor.create(pool, transform = StreamTransform.decompression(CompressionAlgorithm.Gzip))
  * stream.append(compressedChunk)      // a ReadBuffer
  * stream.append(compressedSegments)   // owned ByteSegments
- * stream.finish()                     // flushes the decompressor's tail; it throws when the stream is incomplete
- * val data = stream.readBuffer(stream.available())
- * stream.release()
+ * stream.finish()                     // passes on the rest, and throws when the compressed data is not whole
+ * stream.readBufferScoped(stream.available()) { handle(this) }
+ * stream.release()                    // frees; it checks nothing, so finish() comes first
  * ```
  */
 fun StreamTransform.Companion.decompression(
@@ -75,13 +75,13 @@ private class DecompressingSink(
             algorithm = algorithm,
             bufferFactory = bufferFactory,
         )
-    private var finished = false
+    private var ingress = Ingress.Open
 
     // Made once: a lambda built per append would be allocated whenever the JIT does not inline it away.
     private val emit: (ReadBuffer) -> Unit = { decompressedChunk -> downstream.append(decompressedChunk) }
 
     override fun append(segments: ByteSegments) {
-        require(!finished) { "Cannot append after finish()" }
+        require(ingress == Ingress.Open) { "Cannot append after finish()" }
         val owned = segments.giveAway()
         try {
             owned.forEachRun { run -> decompressor.decompress(run, emit) }
@@ -91,19 +91,23 @@ private class DecompressingSink(
     }
 
     override fun finish() {
-        if (!finished) {
-            decompressor.finish(emit)
-            finished = true
-        }
+        decompressor.finish(emit)
+        ingress = Ingress.Finished
         downstream.finish()
     }
 
+    /** Frees, and checks nothing: whether the compressed data was whole is what [finish] says. */
     override fun release() {
-        if (!finished) finish()
-        decompressor.close()
-        downstream.release()
+        try {
+            decompressor.close()
+        } finally {
+            downstream.release()
+        }
     }
 }
+
+/** Whether a stage takes more. One that failed takes none either: its decompressor refuses it. */
+private enum class Ingress { Open, Finished }
 
 /** The suspending stage of [DecompressionTransform]; works on every platform, including browser JavaScript. */
 @OptIn(InternalBufferApi::class)
@@ -117,34 +121,29 @@ private class SuspendingDecompressingSink(
             algorithm = algorithm,
             bufferFactory = bufferFactory,
         )
-    private var finished = false
+    private var ingress = Ingress.Open
 
     override suspend fun append(segments: ByteSegments) {
-        require(!finished) { "Cannot append after finish()" }
+        require(ingress == Ingress.Open) { "Cannot append after finish()" }
         val owned = segments.giveAway()
         try {
-            owned.forEachRun { run ->
-                for (decompressed in decompressor.decompress(run)) {
-                    downstream.append(decompressed)
-                }
-            }
+            owned.forEachRun { run -> decompressor.decompress(run).passTo { downstream.append(it) } }
         } finally {
             owned.close()
         }
     }
 
     override suspend fun finish() {
-        if (!finished) {
-            for (chunk in decompressor.finish()) {
-                downstream.append(chunk)
-            }
-            finished = true
-        }
+        decompressor.finish().passTo { downstream.append(it) }
+        ingress = Ingress.Finished
         downstream.finish()
     }
 
     override fun release() {
-        decompressor.close()
-        downstream.release()
+        try {
+            decompressor.close()
+        } finally {
+            downstream.release()
+        }
     }
 }

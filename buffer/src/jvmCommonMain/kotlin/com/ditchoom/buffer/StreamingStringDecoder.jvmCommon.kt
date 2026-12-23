@@ -172,12 +172,19 @@ private class JvmStreamingStringDecoder(
         (cb as java.nio.Buffer).clear()
 
         // Copy data
-        val startPos = buffer.position()
-        for (i in 0 until remaining) {
-            cb.put(buffer.get(startPos + i))
-        }
+        putRange(buffer, remaining, cb)
         (cb as java.nio.Buffer).flip()
         return cb
+    }
+
+    /** Puts the next [remaining] bytes of [buffer] into [into], a heap buffer with room for them. */
+    private fun putRange(
+        buffer: ReadBuffer,
+        remaining: Int,
+        into: ByteBuffer,
+    ) {
+        getRangeInto(buffer, buffer.position(), into.array(), into.arrayOffset() + into.position(), remaining)
+        (into as java.nio.Buffer).position(into.position() + remaining)
     }
 
     private fun getCombinedByteBuffer(
@@ -201,11 +208,7 @@ private class JvmStreamingStringDecoder(
         pendingCount = 0
 
         // Add new bytes
-        val startPos = buffer.position()
-        for (i in 0 until remaining) {
-            cb.put(buffer.get(startPos + i))
-        }
-
+        putRange(buffer, remaining, cb)
         (cb as java.nio.Buffer).flip()
         return cb
     }
@@ -334,6 +337,7 @@ private class JvmStreamingStringDecoder(
             else -> return 1
         }
         var length = 1
+        // per-byte: at most three bytes of a cut UTF-8 character
         while (length <= continuations && at + length < bytes.limit()) {
             val b = bytes.get(at + length).toInt() and Utf8Wire.BYTE_MASK
             if (b < lower || b > upper) break

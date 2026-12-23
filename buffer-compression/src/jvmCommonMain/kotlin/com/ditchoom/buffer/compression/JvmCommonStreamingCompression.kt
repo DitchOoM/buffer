@@ -56,9 +56,9 @@ actual fun StreamingDecompressor.Companion.create(
     return when (algorithm) {
         CompressionAlgorithm.Gzip -> JvmGzipStreamingDecompressor(bufferFactory, outBytes, expectedBytes)
         CompressionAlgorithm.Deflate ->
-            JvmInflateStreamingDecompressor(nowrap = false, bufferFactory, outBytes, expectedBytes, dictionary)
+            JvmInflateStreamingDecompressor(algorithm, bufferFactory, outBytes, expectedBytes, dictionary)
         CompressionAlgorithm.Raw ->
-            JvmInflateStreamingDecompressor(nowrap = true, bufferFactory, outBytes, expectedBytes, dictionary)
+            JvmInflateStreamingDecompressor(algorithm, bufferFactory, outBytes, expectedBytes, dictionary)
     }
 }
 
@@ -96,6 +96,25 @@ private fun Deflater.setInputFrom(buffer: ReadBuffer) {
         setInput(buffer.readByteArray(remaining))
     }
 }
+
+/**
+ * Gives [input] to the deflater for [deflate] only. A `Deflater` holds on to the last `ByteBuffer` it was given and asks it again for its
+ * remaining bytes at the next flush or finish, when it is the caller's again and may hold others.
+ */
+private inline fun Deflater.lend(
+    input: ReadBuffer,
+    deflate: () -> Unit,
+) {
+    try {
+        setInputFrom(input)
+        deflate()
+    } finally {
+        setInput(NO_BYTES)
+    }
+}
+
+@Suppress("NoByteArrayInProd") // java.util.zip.Deflater.setInput
+private val NO_BYTES = ByteArray(0)
 
 /**
  * Deflates into a ByteBuffer, using the most efficient method available.
@@ -402,8 +421,7 @@ private class JvmDeflateStreamingCompressor(
         onOutput: (ReadBuffer) -> Unit,
     ) {
         check(!closed) { "Compressor is closed" }
-        deflater.setInputFrom(input)
-        drainDeflater(onOutput)
+        deflater.lend(input) { drainDeflater(onOutput) }
     }
 
     override fun flush(onOutput: (ReadBuffer) -> Unit) {
@@ -506,8 +524,7 @@ private class JvmGzipStreamingCompressor(
         }
 
         totalInputBytes += crc.updateFrom(input)
-        deflater.setInputFrom(input)
-        drainDeflater(onOutput)
+        deflater.lend(input) { drainDeflater(onOutput) }
     }
 
     override fun flush(onOutput: (ReadBuffer) -> Unit) {
@@ -602,111 +619,319 @@ private class JvmGzipStreamingCompressor(
 // Decompressors
 // =============================================================================
 
+/**
+ * An [Inflater] that writes into buffers of [bufferFactory] and passes each one on when it is full. Between two calls it holds no output
+ * that zlib still owes: a call goes on until zlib leaves room in the buffer.
+ */
+private class InflaterOutput(
+    nowrap: Boolean,
+    private val bufferFactory: BufferFactory,
+    private val size: Int,
+    private val dictionary: ByteBuffer?,
+) {
+    private val inflater = Inflater(nowrap)
+    private var output: ReadWriteBuffer? = null
+
+    val finished: Boolean get() = inflater.finished()
+
+    /**
+     * Inflates what [input] holds, and leaves [input] behind the last byte zlib took. [produced] is told where new output lies in the
+     * buffer it is in, before that buffer is passed on.
+     */
+    inline fun inflate(
+        input: ReadBuffer,
+        produced: (buffer: ByteBuffer, from: Int) -> Unit,
+        onOutput: (ReadBuffer) -> Unit,
+    ) {
+        val end = input.limit()
+        inflater.setInputFrom(input)
+        while (!inflater.finished()) {
+            val output = this.output ?: bufferFactory.allocate(size.bytes).also { this.output = it }
+            val buffer = output.jvmByteBuffer()
+            val from = buffer.position()
+            val count = inflater.inflateInto(buffer)
+            if (count > 0) produced(buffer, from)
+            if (buffer.remaining() == 0) {
+                this.output = null
+                output.resetForRead()
+                onOutput(output)
+            } else if (inflater.needsDictionary()) {
+                inflater.setDictionaryFrom(dictionary ?: throw CompressionException("Dictionary required"))
+            } else if (count == 0 || inflater.needsInput()) {
+                break
+            }
+        }
+        // The ByteBuffer overload left the position here already; the array one took everything at once.
+        input.position(end - inflater.remaining)
+    }
+
+    /** Passes on the buffer that is partly full. */
+    inline fun drain(onOutput: (ReadBuffer) -> Unit) {
+        val partial = output
+        output = null
+        emitOrFreePartialBuffer(partial, onOutput)
+    }
+
+    /** Whether [closing] leads to the end, with no output on the way and no byte left over. */
+    fun endsWith(closing: ByteArray): Boolean {
+        inflater.setInput(closing)
+        val count =
+            try {
+                inflater.inflate(ByteArray(1))
+            } catch (_: DataFormatException) {
+                return false
+            }
+        return count == 0 && inflater.finished() && inflater.remaining == 0
+    }
+
+    /** Raw deflate cannot ask for a dictionary, so it is given one before its first byte; zlib asks. */
+    fun giveDictionary() {
+        if (dictionary != null) inflater.setDictionaryFrom(dictionary)
+    }
+
+    /** Ready for the next stream; output of this one that was not passed on is freed. */
+    fun restart() {
+        inflater.reset()
+        free(output)
+    }
+
+    /** Ready for the next member of the same output. */
+    fun nextMember() = inflater.reset()
+
+    fun end() {
+        inflater.end()
+        free(output)
+    }
+
+    private fun free(unread: ReadWriteBuffer?) {
+        output = null
+        unread?.freeIfNeeded()
+    }
+}
+
+private fun outputSize(
+    outputBufferSize: Int,
+    expectedSize: Int,
+): Int = if (expectedSize > 0) minOf(expectedSize, outputBufferSize) else outputBufferSize
+
 private class JvmInflateStreamingDecompressor(
-    private val nowrap: Boolean,
-    override val bufferFactory: BufferFactory,
+    algorithm: CompressionAlgorithm,
+    bufferFactory: BufferFactory,
     outputBufferSize: Int,
     expectedSize: Int,
     dictionary: ReadBuffer? = null,
-) : StreamingDecompressor {
-    private val inflater = Inflater(nowrap)
-    private val effectiveBufferSize = if (expectedSize > 0) minOf(expectedSize, outputBufferSize) else outputBufferSize
-    private val dictionaryBuffer: ByteBuffer? = bufferFactory.materializeDictionary(dictionary)
-    private var currentOutput: ReadWriteBuffer? = null
-    private var closed = false
+) : EndCheckedDecompressor(algorithm, bufferFactory) {
+    private val raw = algorithm == CompressionAlgorithm.Raw
+    private val inflater =
+        InflaterOutput(raw, bufferFactory, outputSize(outputBufferSize, expectedSize), bufferFactory.materializeDictionary(dictionary))
+    private var unread = 0L
 
     init {
-        // Raw deflate has no in-band Z_NEED_DICT signal, so the dictionary must be applied
-        // eagerly, before the first inflate() call. Zlib-wrapped (nowrap=false) streams
-        // signal via needsDictionary() instead — applied reactively in drainInflater.
-        if (nowrap) {
-            dictionaryBuffer?.let { inflater.setDictionaryFrom(it) }
-        }
+        if (raw) inflater.giveDictionary()
     }
 
-    override fun decompress(
+    override fun inflate(
         input: ReadBuffer,
         onOutput: (ReadBuffer) -> Unit,
     ) {
-        check(!closed) { "Decompressor is closed" }
-        inflater.setInputFrom(input)
-        drainInflater(onOutput)
+        if (!inflater.finished) inflater.inflate(input, { _, _ -> }, onOutput)
+        unread += input.remaining()
     }
 
-    override fun finish(onOutput: (ReadBuffer) -> Unit) {
-        check(!closed) { "Decompressor is closed" }
-        drainInflater(onOutput)
-        emitOrFreePartialBuffer(currentOutput, onOutput)
-        currentOutput = null
+    override fun drain(onOutput: (ReadBuffer) -> Unit) = inflater.drain(onOutput)
 
-        if (!inflater.finished() && !inflater.needsInput()) {
-            throw CompressionException("Incomplete compressed data stream")
+    override fun stands(closing: ByteArray): InflaterStand =
+        when {
+            inflater.finished -> InflaterStand.AtEnd(unread)
+            closing.isNotEmpty() && inflater.endsWith(closing) -> InflaterStand.AtFlush
+            else -> InflaterStand.Midway
         }
+
+    override fun restart() {
+        unread = 0L
+        inflater.restart()
+        if (raw) inflater.giveDictionary()
     }
 
-    override fun flush(onOutput: (ReadBuffer) -> Unit) {
-        check(!closed) { "Decompressor is closed" }
-        // Drain any remaining output the inflater can produce from previously
-        // consumed input (e.g., after processing the sync marker).
-        drainInflater(onOutput)
-        if (emitPartialBuffer(currentOutput, onOutput)) {
-            currentOutput = null
-        }
-    }
+    override fun free() = inflater.end()
+}
 
-    override fun reset() {
-        inflater.reset()
-        // inflateReset does not retain a previously set dictionary; reapply for raw mode
-        // immediately (see the same note in init). Zlib-wrapped mode reapplies reactively.
-        if (nowrap) {
-            dictionaryBuffer?.let { inflater.setDictionaryFrom(it) }
-        }
-        currentOutput?.freeIfNeeded()
-        currentOutput = null
-    }
+/**
+ * Gzip (RFC 1952) around a raw inflater, whichever way the stream is cut into chunks: header, body, checksum and length, and again for each
+ * further member. `java.util.zip` has no such form that can wait for input.
+ */
+private class JvmGzipStreamingDecompressor(
+    bufferFactory: BufferFactory,
+    outputBufferSize: Int,
+    expectedSize: Int,
+) : EndCheckedDecompressor(CompressionAlgorithm.Gzip, bufferFactory) {
+    private enum class Part { Header, Body, Trailer }
 
-    override fun close() {
-        if (!closed) {
-            inflater.end()
-            currentOutput?.freeIfNeeded()
-            currentOutput = null
-            closed = true
-        }
-    }
+    private val inflater = InflaterOutput(nowrap = true, bufferFactory, outputSize(outputBufferSize, expectedSize), dictionary = null)
+    private val header = GzipHeaderReader()
+    private val crc = CRC32()
+    private var part = Part.Header
+    private var size = 0L
+    private var trailer = 0L
+    private var trailerBytes = 0
+    private var betweenMembers = false
 
-    // Both jumps are distinct inflater states: `continue` retries after installing the dictionary
-    // the inflater just asked for (that call consumed and produced nothing), `break` stops once
-    // the inflater produces no output and wants no dictionary, i.e. it needs more input.
-    @Suppress("LoopWithTooManyJumpStatements")
-    private fun drainInflater(onOutput: (ReadBuffer) -> Unit) {
-        while (!inflater.needsInput() && !inflater.finished()) {
-            if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(effectiveBufferSize.bytes)
-            }
-
-            val output = currentOutput!!
-            val buffer = output.jvmByteBuffer()
-            val count = inflater.inflateInto(buffer)
-
-            when {
-                count > 0 && buffer.remaining() == 0 -> {
-                    output.resetForRead()
-                    onOutput(output)
-                    currentOutput = null
+    override fun inflate(
+        input: ReadBuffer,
+        onOutput: (ReadBuffer) -> Unit,
+    ) {
+        while (input.hasRemaining()) {
+            when (part) {
+                Part.Header -> {
+                    betweenMembers = false
+                    if (header.read(input)) part = Part.Body
                 }
-                count == 0 -> {
-                    if (inflater.needsDictionary()) {
-                        val dict = dictionaryBuffer
-                        if (dict != null) {
-                            inflater.setDictionaryFrom(dict)
-                            continue
-                        }
-                        throw CompressionException("Dictionary required")
+                Part.Body -> {
+                    inflater.inflate(input, ::check, onOutput)
+                    if (inflater.finished) part = Part.Trailer
+                }
+                Part.Trailer -> readTrailer(input)
+            }
+        }
+    }
+
+    private fun check(
+        buffer: ByteBuffer,
+        from: Int,
+    ) {
+        val end = buffer.position()
+        val limit = buffer.limit()
+        (buffer as Buffer).limit(end)
+        (buffer as Buffer).position(from)
+        crc.update(buffer)
+        (buffer as Buffer).limit(limit)
+        size += end - from
+    }
+
+    /** Eight bytes, lowest first: the checksum and the length (modulo 2^32) of the member's plain bytes. */
+    private fun readTrailer(input: ReadBuffer) {
+        // per-byte: eight bytes that any chunk may cut
+        while (input.hasRemaining() && trailerBytes < Long.SIZE_BYTES) {
+            trailer = trailer or ((input.readByte().toLong() and 0xFF) shl (Byte.SIZE_BITS * trailerBytes++))
+        }
+        if (trailerBytes < Long.SIZE_BYTES) return
+        if (trailer and GzipFormat.LOW_32_BITS_MASK != crc.value) throw CompressionException("Corrupt compressed data: wrong gzip checksum")
+        if (trailer ushr Int.SIZE_BITS != size and GzipFormat.LOW_32_BITS_MASK) {
+            throw CompressionException("Corrupt compressed data: wrong gzip length")
+        }
+        inflater.nextMember()
+        startMember()
+        betweenMembers = true
+    }
+
+    private fun startMember() {
+        header.restart()
+        crc.reset()
+        part = Part.Header
+        size = 0L
+        trailer = 0L
+        trailerBytes = 0
+        betweenMembers = false
+    }
+
+    override fun drain(onOutput: (ReadBuffer) -> Unit) = inflater.drain(onOutput)
+
+    override fun stands(closing: ByteArray): InflaterStand = if (betweenMembers) InflaterStand.AtEnd(0L) else InflaterStand.Midway
+
+    override fun restart() {
+        inflater.restart()
+        startMember()
+    }
+
+    override fun free() = inflater.end()
+}
+
+/** Reads one gzip header (RFC 1952 section 2.3) from chunks of any size. */
+private class GzipHeaderReader {
+    private enum class Field { Fixed, ExtraLength, Extra, Name, Comment, Check, Done }
+
+    private val crc = CRC32()
+    private var field = Field.Fixed
+    private var fieldBytes = 0
+    private var flags = 0
+    private var number = 0
+
+    fun restart() {
+        crc.reset()
+        flags = 0
+        enter(Field.Fixed)
+    }
+
+    /** Whether the header is complete; [input] is then at the first byte behind it. */
+    fun read(input: ReadBuffer): Boolean {
+        // per-byte: a header is a few short fields, two of them end at a zero byte, and any chunk may cut it
+        while (field != Field.Done && input.hasRemaining()) take(input.readByte().toInt() and GzipFormat.BYTE_MASK)
+        return field == Field.Done
+    }
+
+    private fun take(byte: Int) {
+        if (field != Field.Check) crc.update(byte)
+        val at = fieldBytes++
+        when (field) {
+            Field.Fixed -> takeFixed(at, byte)
+            Field.ExtraLength -> if (takeNumber(at, byte)) enter(if (number == 0) after(Field.Extra) else Field.Extra)
+            Field.Extra -> if (fieldBytes == number) enter(after(Field.Extra))
+            Field.Name, Field.Comment -> if (byte == 0) enter(after(field))
+            Field.Check ->
+                if (takeNumber(at, byte)) {
+                    if (number != (crc.value and LOW_16_BITS).toInt()) {
+                        throw CompressionException("Corrupt compressed data: wrong gzip header checksum")
                     }
-                    break
+                    enter(Field.Done)
                 }
-            }
+            Field.Done -> Unit
         }
+    }
+
+    private fun takeFixed(
+        at: Int,
+        byte: Int,
+    ) {
+        when (at) {
+            0 -> if (byte != GzipFormat.MAGIC shr GzipFormat.HI_BYTE_SHIFT) throw CompressionException("Invalid gzip magic number")
+            1 -> if (byte != GzipFormat.MAGIC and GzipFormat.BYTE_MASK) throw CompressionException("Invalid gzip magic number")
+            2 -> if (byte != DEFLATE_METHOD) throw CompressionException("Unknown gzip compression method $byte")
+            GzipFormat.FLAG_BYTE_INDEX -> {
+                if (byte and RESERVED_FLAGS != 0) throw CompressionException("Unknown gzip header flags")
+                flags = byte
+            }
+            GzipFormat.HEADER_BYTES - 1 -> enter(after(Field.Fixed))
+        }
+    }
+
+    /** Adds the byte to a number of two bytes, lowest first; whether it is complete. */
+    private fun takeNumber(
+        at: Int,
+        byte: Int,
+    ): Boolean {
+        number = if (at == 0) byte else number or (byte shl GzipFormat.HI_BYTE_SHIFT)
+        return at == 1
+    }
+
+    private fun enter(next: Field) {
+        field = next
+        fieldBytes = 0
+    }
+
+    /** The next field that the flags announce. */
+    private fun after(done: Field): Field =
+        when {
+            done < Field.ExtraLength && flags and GzipFormat.FLAG_FEXTRA != 0 -> Field.ExtraLength
+            done < Field.Name && flags and GzipFormat.FLAG_FNAME != 0 -> Field.Name
+            done < Field.Comment && flags and GzipFormat.FLAG_FCOMMENT != 0 -> Field.Comment
+            done < Field.Check && flags and GzipFormat.FLAG_FHCRC != 0 -> Field.Check
+            else -> Field.Done
+        }
+
+    private companion object {
+        const val DEFLATE_METHOD = 8
+        const val RESERVED_FLAGS = 0xE0
+        const val LOW_16_BITS = 0xFFFFL
     }
 }
 
@@ -732,167 +957,3 @@ actual fun SuspendingStreamingDecompressor.Companion.create(
     SyncWrappingSuspendingDecompressor(
         StreamingDecompressor.create(algorithm, bufferFactory, dictionary = dictionary),
     )
-
-private class JvmGzipStreamingDecompressor(
-    override val bufferFactory: BufferFactory,
-    outputBufferSize: Int,
-    expectedSize: Int,
-) : StreamingDecompressor {
-    private val inflater = Inflater(true)
-    private val effectiveBufferSize = if (expectedSize > 0) minOf(expectedSize, outputBufferSize) else outputBufferSize
-    private var currentOutput: ReadWriteBuffer? = null
-    private var headerParsed = false
-    private val headerBytes = ByteArray(12)
-    private var headerPos = 0
-    private var headerFlags = -1 // -1 = fixed header not yet parsed
-    private var closed = false
-
-    override fun decompress(
-        input: ReadBuffer,
-        onOutput: (ReadBuffer) -> Unit,
-    ) {
-        check(!closed) { "Decompressor is closed" }
-
-        if (!headerParsed) {
-            if (!parseGzipHeader(input)) return
-            headerParsed = true
-        }
-
-        inflater.setInputFrom(input)
-        drainInflater(onOutput)
-    }
-
-    override fun finish(onOutput: (ReadBuffer) -> Unit) {
-        check(!closed) { "Decompressor is closed" }
-        drainInflater(onOutput)
-        emitOrFreePartialBuffer(currentOutput, onOutput)
-        currentOutput = null
-    }
-
-    override fun reset() {
-        inflater.reset()
-        headerParsed = false
-        headerPos = 0
-        headerFlags = -1
-        currentOutput?.freeIfNeeded()
-        currentOutput = null
-    }
-
-    override fun close() {
-        if (!closed) {
-            inflater.end()
-            currentOutput?.freeIfNeeded()
-            currentOutput = null
-            closed = true
-        }
-    }
-
-    private fun drainInflater(onOutput: (ReadBuffer) -> Unit) {
-        while (!inflater.needsInput() && !inflater.finished()) {
-            if (currentOutput == null) {
-                currentOutput = bufferFactory.allocate(effectiveBufferSize.bytes)
-            }
-
-            val output = currentOutput!!
-            val buffer = output.jvmByteBuffer()
-            val count = inflater.inflateInto(buffer)
-
-            when {
-                count > 0 && buffer.remaining() == 0 -> {
-                    output.resetForRead()
-                    onOutput(output)
-                    currentOutput = null
-                }
-                count == 0 -> {
-                    if (inflater.needsDictionary()) {
-                        throw CompressionException("Dictionary required")
-                    }
-                    break
-                }
-            }
-        }
-    }
-
-    private fun parseGzipHeader(buffer: ReadBuffer): Boolean {
-        // Parse fixed 10-byte header if not done yet
-        if (headerFlags < 0) {
-            // Fast path: read all 10 bytes at once if available
-            if (headerPos == 0 && buffer.remaining() >= GzipFormat.HEADER_BYTES) {
-                // Read header bytes individually to avoid byte-order dependency
-                for (i in 0 until GzipFormat.HEADER_BYTES) {
-                    headerBytes[i] = buffer.readByte()
-                }
-
-                val magic =
-                    (headerBytes[0].toInt() and 0xFF shl GzipFormat.HI_BYTE_SHIFT) or
-                        (headerBytes[1].toInt() and 0xFF)
-                if (magic != GzipFormat.MAGIC) {
-                    throw CompressionException("Invalid gzip magic number")
-                }
-
-                headerFlags = headerBytes[GzipFormat.FLAG_BYTE_INDEX].toInt() and GzipFormat.BYTE_MASK
-                headerPos = GzipFormat.HEADER_BYTES
-            } else {
-                // Slow path: accumulate bytes for partial headers
-                while (buffer.remaining() > 0 && headerPos < GzipFormat.HEADER_BYTES) {
-                    headerBytes[headerPos++] = buffer.readByte()
-                }
-                if (headerPos < GzipFormat.HEADER_BYTES) return false
-
-                val magic =
-                    (headerBytes[0].toInt() and 0xFF shl GzipFormat.HI_BYTE_SHIFT) or
-                        (headerBytes[1].toInt() and 0xFF)
-                if (magic != GzipFormat.MAGIC) {
-                    throw CompressionException("Invalid gzip magic number")
-                }
-
-                headerFlags = headerBytes[GzipFormat.FLAG_BYTE_INDEX].toInt() and GzipFormat.BYTE_MASK
-            }
-        }
-
-        return parseOptionalGzipFields(buffer, headerFlags)
-    }
-
-    private fun parseOptionalGzipFields(
-        buffer: ReadBuffer,
-        flags: Int,
-    ): Boolean {
-        // FEXTRA: 2-byte length + extra data
-        if ((flags and GzipFormat.FLAG_FEXTRA) != 0) {
-            while (buffer.remaining() > 0 && headerPos < GzipFormat.FEXTRA_LENGTH_END) {
-                headerBytes[headerPos++] = buffer.readByte()
-            }
-            if (headerPos < GzipFormat.FEXTRA_LENGTH_END) return false
-
-            val xlen =
-                (headerBytes[GzipFormat.HEADER_BYTES].toInt() and 0xFF) or
-                    ((headerBytes[GzipFormat.HEADER_BYTES + 1].toInt() and 0xFF) shl GzipFormat.HI_BYTE_SHIFT)
-            repeat(xlen) {
-                if (buffer.remaining() == 0) return false
-                buffer.readByte()
-            }
-        }
-
-        // FNAME: null-terminated string
-        if ((flags and GzipFormat.FLAG_FNAME) != 0) {
-            while (buffer.remaining() > 0) {
-                if (buffer.readByte() == 0.toByte()) break
-            }
-        }
-
-        // FCOMMENT: null-terminated string
-        if ((flags and GzipFormat.FLAG_FCOMMENT) != 0) {
-            while (buffer.remaining() > 0) {
-                if (buffer.readByte() == 0.toByte()) break
-            }
-        }
-
-        // FHCRC: 2-byte CRC16
-        if ((flags and GzipFormat.FLAG_FHCRC) != 0) {
-            if (buffer.remaining() < 2) return false
-            buffer.readShort()
-        }
-
-        return true
-    }
-}

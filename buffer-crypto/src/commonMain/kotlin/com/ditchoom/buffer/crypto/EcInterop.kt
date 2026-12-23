@@ -380,6 +380,7 @@ private fun writeOidElement(
     oidValue: ByteArray,
 ) {
     writeTlvHeader(dest, DER_OID, oidValue.size)
+    // per-byte: an object identifier of at most nine bytes
     for (b in oidValue) dest.writeByte(b)
 }
 
@@ -463,6 +464,7 @@ fun pkcs8ToEcPrivateKey(
     val scalar = ec.element(DER_OCTET_STRING)
     if (scalar.len > field) fail(EcEncodingError.WrongKeyLength)
     return giveBackOnFailure(factory.allocate(field.bytes)) { dest ->
+        // per-byte: the padding of one field element
         repeat(field - scalar.len) { dest.writeByte(0) } // left-pad a short (non-canonical) scalar
         copyWindow(pkcs8, scalar.start, scalar.len, dest)
     }
@@ -824,6 +826,7 @@ internal fun requireEcScalar(
     var any = 0
     var less = 0
     var greater = 0
+    // per-byte: a scalar of at most 66 bytes, compared without a branch on its bytes
     for (i in 0 until width) {
         val d = scalar.get(base + i).toInt() and BYTE_MASK
         val n = order.substring(2 * i, 2 * i + 2).toInt(HEX_RADIX)

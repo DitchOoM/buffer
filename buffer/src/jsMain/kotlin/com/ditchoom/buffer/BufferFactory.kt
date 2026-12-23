@@ -54,7 +54,8 @@ internal actual val sharedBufferFactory: BufferFactory =
             val sharedArrayBuffer =
                 try {
                     SharedArrayBuffer(sizeBytes)
-                } catch (_: Exception) {
+                } catch (_: Throwable) {
+                    // A page that is not cross-origin isolated has no such class: a ReferenceError, which is no Kotlin Exception.
                     null
                 }
             return if (sharedArrayBuffer != null) {

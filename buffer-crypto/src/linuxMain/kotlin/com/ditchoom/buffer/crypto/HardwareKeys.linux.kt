@@ -406,6 +406,7 @@ internal fun rawEcdsaToDer(
             out.writeByte(0)
             remaining--
         }
+        // per-byte: a field element of 32 bytes
         for (i in P256_FIELD_BYTES - remaining until P256_FIELD_BYTES) {
             out.writeByte(raw.get(base + offset + i))
         }

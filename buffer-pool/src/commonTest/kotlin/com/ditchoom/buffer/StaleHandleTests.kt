@@ -70,6 +70,7 @@ class StaleHandleTests {
             Operation("readByteArray") { it.readByteArray(4) },
             Operation("readInto") { it.readInto(ByteArray(4), 0, 4) },
             Operation("readText") { it.readText(4) },
+            Operation("readText(proof)") { it.readText((Utf8Checked.of(other(), 0, 8) as Utf8Check.Valid).proof) },
             Operation("slice()") { it.slice() },
             Operation("slice(offset, length)") { it.slice(0, 4) },
             Operation("hashRange") { it.hashRange(0, 8) },
@@ -85,6 +86,11 @@ class StaleHandleTests {
             Operation("indexOf(short)") { it.indexOf(1.toShort()) },
             Operation("indexOf(int)") { it.indexOf(1) },
             Operation("indexOf(long)") { it.indexOf(1L) },
+            Operation("indexOf(short, aligned)") { it.indexOf(1.toShort(), aligned = true) },
+            Operation("indexOf(int, aligned)") { it.indexOf(1, aligned = true) },
+            Operation("indexOf(long, aligned)") { it.indexOf(1L, aligned = true) },
+            Operation("Utf8Checked.of") { Utf8Checked.of(it, 0, 8) },
+            Operation("readText, lenient") { it.readText(4, Utf8.Lenient) },
             Operation("encodeHexInto") { it.encodeHexInto(BufferFactory.managed().allocate(SIZE.bytes), 0, 8) },
             Operation("encodeBase64Into") { it.encodeBase64Into(BufferFactory.managed().allocate(SIZE.bytes), 0, 6) },
             Operation("toHexString") { it.toHexString(0, 8) },
@@ -124,6 +130,8 @@ class StaleHandleTests {
                 it.compact()
             },
             writing("xorMask") { it.xorMask(0x01020304) },
+            writing("xorMask, no mask") { it.xorMask(0) },
+            writing("xorMask, from an offset") { it.xorMask(0x01020304, 3) },
             writing("xorMaskCopy") { it.xorMaskCopy(zeros(), 0x01020304) },
             writing("resetForWrite") { it.resetForWrite() },
             writing("resetForRead") { it.resetForRead() },
@@ -204,6 +212,16 @@ class StaleHandleTests {
             val chunk = pool.take()
             chunk.slice().also { pool.release(chunk) }
         }
+
+    /** A search for a value that has more bytes than the slice reads nothing, and is refused all the same. */
+    @Test
+    fun aSliceShorterThanWhatIsSearched() {
+        val searches = reads.filter { it.name.startsWith("indexOf(") }
+        onEachPool(searches) { _, pool ->
+            val chunk = pool.take()
+            chunk.slice(0, 1).also { pool.release(chunk) }
+        }
+    }
 
     @Test
     fun aRangeSliceOfASliceAfterItsChunkWasReleased() =

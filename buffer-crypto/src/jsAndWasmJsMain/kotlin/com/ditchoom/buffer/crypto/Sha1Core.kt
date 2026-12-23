@@ -39,9 +39,17 @@ internal class Sha1Core {
         val start = input.position()
         val end = input.limit()
         var i = start
+        // A run at a time: up to the end of the block that is being filled, one bulk copy, then the block is processed.
         while (i < end) {
-            absorbByte(input.get(i))
-            i++
+            val take = minOf(end - i, SHA1_BLOCK_BYTES - blockLen)
+            work.set(blockLen, input, i, take)
+            blockLen += take
+            totalBytes += take
+            i += take
+            if (blockLen == SHA1_BLOCK_BYTES) {
+                processBlock()
+                blockLen = 0
+            }
         }
     }
 
@@ -62,17 +70,11 @@ internal class Sha1Core {
         work.set(blockLen, 0x80.toByte())
         blockLen++
         if (blockLen > SHA1_BLOCK_BYTES - LENGTH_FIELD_BYTES) {
-            while (blockLen < SHA1_BLOCK_BYTES) {
-                work.set(blockLen, 0.toByte())
-                blockLen++
-            }
+            work.fill(blockLen, SHA1_BLOCK_BYTES - blockLen, 0)
             processBlock()
             blockLen = 0
         }
-        while (blockLen < SHA1_BLOCK_BYTES - LENGTH_FIELD_BYTES) {
-            work.set(blockLen, 0.toByte())
-            blockLen++
-        }
+        work.fill(blockLen, SHA1_BLOCK_BYTES - LENGTH_FIELD_BYTES - blockLen, 0)
         work.set(SHA1_BLOCK_BYTES - LENGTH_FIELD_BYTES, bitLen) // 64-bit big-endian length at bytes 56..63
         processBlock()
     }

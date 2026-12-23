@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -198,7 +199,18 @@ private fun remainingBytes(buffer: ReadBuffer): ByteArray {
         return managed.backingArray.copyOfRange(managed.arrayOffset + start, managed.arrayOffset + start + n)
     }
     val out = ByteArray(n)
-    for (i in 0 until n) out[i] = buffer.get(start + i)
+    var at = 0
+    while (n - at >= Long.SIZE_BYTES) {
+        val word = buffer.getLong(start + at)
+        val bigEndian = if (buffer.byteOrder == ByteOrder.BIG_ENDIAN) word else java.lang.Long.reverseBytes(word)
+        for (k in 0 until Long.SIZE_BYTES) out[at + k] = (bigEndian ushr (Long.SIZE_BITS - Byte.SIZE_BITS * (k + 1))).toByte()
+        at += Long.SIZE_BYTES
+    }
+    // per-byte: the last seven bytes, too few for a word
+    while (at < n) {
+        out[at] = buffer.get(start + at)
+        at++
+    }
     return out
 }
 

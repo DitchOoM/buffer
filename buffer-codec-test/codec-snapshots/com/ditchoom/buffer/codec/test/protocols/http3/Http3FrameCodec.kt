@@ -1,6 +1,5 @@
 package com.ditchoom.buffer.codec.test.protocols.http3
 
-import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.codec.Codec
@@ -95,11 +94,8 @@ public object Http3FrameCodec : Codec<Http3Frame>, FrameDetector {
       value = { __raw -> Http3FrameType(__raw.toULong()).type },
       needsMoreData = { return FrameSize.NeedsMoreData },
       notRepresentable = {
-        val __discView = stream.peekBuffer(baseOffset, __discWidth.toInt()) ?: return FrameSize.NeedsMoreData
-        try {
-          Http3FrameTypeCodec.decode(__discView, DecodeContext.Empty).type
-        } finally {
-          (__discView as? PlatformBuffer)?.freeNativeMemory()
+        stream.peekBufferScoped(baseOffset, __discWidth.toInt()) {
+          Http3FrameTypeCodec.decode(this, DecodeContext.Empty).type
         }
       },
     )

@@ -16,19 +16,17 @@ package com.ditchoom.buffer
 //
 // The input is consumed in bulk 8-byte words (one getLongUnchecked per 8 bytes, byte-tail last),
 // the same pattern as bufferHashCode()/contentEquals() — a single up-front bounds check then
-// unchecked reads. Unlike FNV, a CRC is a byte-ordered wire value, so the word is split into its
-// bytes in ascending address order (which depends on byteOrder); the two branches below are the
-// only difference from a per-byte loop. The table step itself stays per-byte — that is intrinsic
-// to a 256-entry table CRC, not an extra copy.
+// unchecked reads. Unlike FNV, a CRC is a byte-ordered wire value, so the word's first four bytes are
+// read in ascending address order (which depends on byteOrder). A word is folded by "slice-by-8": eight
+// tables, one per byte of the word, looked up independently and combined with xor, instead of eight
+// table steps that each wait for the one before; only the tail of fewer than 8 bytes takes the
+// one-table step. Same value as the one-table walk (the tests pin the check value and compare lengths).
 
 /** CRC-32 polynomial in reversed (LSB-first) bit order — the reflected form the table walk uses. */
 private const val CRC32_REVERSED_POLYNOMIAL = 0xEDB88320.toInt()
 
 /** Bits folded per table entry when building [CRC32_TABLE], and the CRC shift per byte step. */
 private const val CRC32_TABLE_BITS = 8
-
-/** 32-bit word width of a table entry. */
-private const val CRC32_ENTRY_BYTES = 4
 
 /** Number of entries in the lookup table (one per byte value). */
 private const val CRC32_TABLE_ENTRIES = 1 shl CRC32_TABLE_BITS
@@ -39,23 +37,29 @@ private const val BYTE_MASK = 0xFF
 /** Bit width of a byte — the per-lane shift when splitting a bulk word into its 8 bytes. */
 private const val BYTE_BITS = 8
 
-/** Shift landing the most-significant byte of a big-endian word (byte at the lowest address). */
-private const val WORD_HIGH_BYTE_SHIFT = 56
+/** Number of tables of slice-by-8: table k folds a byte that has k more bytes after it in the word. */
+private const val CRC32_SLICES = 8
 
 /**
- * 256-entry lookup table computed once at class-init from [CRC32_REVERSED_POLYNOMIAL], stored in a
- * shared read-only managed buffer (one 32-bit word per entry) rather than an [IntArray] — the
- * zero-copy buffer discipline this library exists for (cf. `Sha256Core.K`). Entry `i` is
- * `getInt(i * CRC32_ENTRY_BYTES)`.
+ * [CRC32_SLICES] lookup tables of 256 entries computed once at class-init from [CRC32_REVERSED_POLYNOMIAL], in one [IntArray]: entry
+ * `n` of table `k` is `CRC32_TABLE[k * CRC32_TABLE_ENTRIES + n]`; table 0 is the classic one-byte table and table k is table k - 1
+ * advanced by one more zero byte. An array of Ints and not a buffer: a lookup is a load of one word on every platform, where a managed
+ * buffer composes the word from four byte loads (measured on a release build of Kotlin/Native: the table walk was 4 ns per byte).
  */
-private val CRC32_TABLE: ReadBuffer =
-    BufferFactory.managed().allocate((CRC32_TABLE_ENTRIES * CRC32_ENTRY_BYTES).bytes, ByteOrder.BIG_ENDIAN).apply {
+private val CRC32_TABLE: IntArray =
+    IntArray(CRC32_SLICES * CRC32_TABLE_ENTRIES).also { table ->
         for (n in 0 until CRC32_TABLE_ENTRIES) {
             var c = n
             repeat(CRC32_TABLE_BITS) {
                 c = if (c and 1 != 0) CRC32_REVERSED_POLYNOMIAL xor (c ushr 1) else c ushr 1
             }
-            set(n * CRC32_ENTRY_BYTES, c)
+            table[n] = c
+        }
+        for (k in 1 until CRC32_SLICES) {
+            for (n in 0 until CRC32_TABLE_ENTRIES) {
+                val before = table[(k - 1) * CRC32_TABLE_ENTRIES + n]
+                table[k * CRC32_TABLE_ENTRIES + n] = table[before and BYTE_MASK] xor (before ushr CRC32_TABLE_BITS)
+            }
         }
     }
 
@@ -63,7 +67,13 @@ private val CRC32_TABLE: ReadBuffer =
 private inline fun crc32Step(
     crc: Int,
     b: Int,
-): Int = CRC32_TABLE.getInt(((crc xor b) and BYTE_MASK) * CRC32_ENTRY_BYTES) xor (crc ushr CRC32_TABLE_BITS)
+): Int = CRC32_TABLE[(crc xor b) and BYTE_MASK] xor (crc ushr CRC32_TABLE_BITS)
+
+/** Entry [index] (0..255) of table [slice]. */
+private inline fun crc32Slice(
+    slice: Int,
+    index: Int,
+): Int = CRC32_TABLE[slice * CRC32_TABLE_ENTRIES + index]
 
 /**
  * CRC-32 (ISO 3309 / zlib) over the absolute byte range `[offset, offset + length)`.
@@ -83,28 +93,25 @@ fun ReadBuffer.crc32(
     requireRange(offset, length)
     var crc = -1 // 0xFFFFFFFF
     var i = 0
-    val bulkEnd = length - Long.SIZE_BYTES
-    if (byteOrder == ByteOrder.BIG_ENDIAN) {
-        while (i <= bulkEnd) {
-            val w = getLongUnchecked(offset + i)
-            var shift = WORD_HIGH_BYTE_SHIFT
-            while (shift >= 0) {
-                crc = crc32Step(crc, (w ushr shift).toInt() and BYTE_MASK)
-                shift -= BYTE_BITS
-            }
-            i += Long.SIZE_BYTES
-        }
-    } else {
-        while (i <= bulkEnd) {
-            val w = getLongUnchecked(offset + i)
-            var shift = 0
-            while (shift <= WORD_HIGH_BYTE_SHIFT) {
-                crc = crc32Step(crc, (w ushr shift).toInt() and BYTE_MASK)
-                shift += BYTE_BITS
-            }
-            i += Long.SIZE_BYTES
-        }
+    val words = wholeWords(length, Long.SIZE_BYTES)
+    val bigEndian = byteOrder == ByteOrder.BIG_ENDIAN
+    while (i < words) {
+        val w = getLongUnchecked(offset + i)
+        // The first four bytes of the word in address order as a little-endian Int, then the next four.
+        val first = if (bigEndian) (w ushr Int.SIZE_BITS).toInt().reverseBytes() else w.toInt()
+        val second = if (bigEndian) w.toInt().reverseBytes() else (w ushr Int.SIZE_BITS).toInt()
+        val x = crc xor first
+        crc = crc32Slice(7, x and BYTE_MASK) xor
+            crc32Slice(6, (x ushr BYTE_BITS) and BYTE_MASK) xor
+            crc32Slice(5, (x ushr (2 * BYTE_BITS)) and BYTE_MASK) xor
+            crc32Slice(4, x ushr (3 * BYTE_BITS)) xor
+            crc32Slice(3, second and BYTE_MASK) xor
+            crc32Slice(2, (second ushr BYTE_BITS) and BYTE_MASK) xor
+            crc32Slice(1, (second ushr (2 * BYTE_BITS)) and BYTE_MASK) xor
+            crc32Slice(0, second ushr (3 * BYTE_BITS))
+        i += Long.SIZE_BYTES
     }
+    // per-byte: the tail of fewer than 8 bytes, through the one-table step
     while (i < length) {
         crc = crc32Step(crc, getUnchecked(offset + i).toInt())
         i++

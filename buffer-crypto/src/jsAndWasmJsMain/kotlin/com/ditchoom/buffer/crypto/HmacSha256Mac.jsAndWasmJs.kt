@@ -30,8 +30,9 @@ actual class HmacSha256Mac actual constructor(
             kh.finish()
             for (i in 0 until SHA256_DIGEST_BYTES) kBlock.set(i, kh.digestByte(i))
         } else {
-            for (i in 0 until n) kBlock.set(i, key.get(start + i))
+            kBlock.set(0, key, start, n)
         }
+        // per-byte: one block of the key, padded and hashed as it goes
         for (i in 0 until SHA256_BLOCK_BYTES) {
             val kb = kBlock.get(i).toInt()
             inner.absorbByte((kb xor HMAC_IPAD).toByte()) // ipad
@@ -58,6 +59,7 @@ actual class HmacSha256Mac actual constructor(
         for (i in 0 until SHA256_BLOCK_BYTES) outer.absorbByte(opad.get(i))
         for (i in 0 until SHA256_DIGEST_BYTES) outer.absorbByte(inner.digestByte(i))
         outer.finish()
+        // per-byte: a digest of 32 bytes that lies in words
         for (i in 0 until SHA256_DIGEST_BYTES) dest.writeByte(outer.digestByte(i))
         opad.fill(0)
         finalized = true

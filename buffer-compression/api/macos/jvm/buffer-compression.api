@@ -162,10 +162,11 @@ public final class com/ditchoom/buffer/compression/StreamProcessorExtensionsKt {
 }
 
 public final class com/ditchoom/buffer/compression/StreamingCompressionKt {
+	public static final fun passTo (Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun use (Lcom/ditchoom/buffer/compression/StreamingCompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public static final fun use (Lcom/ditchoom/buffer/compression/StreamingDecompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
-	public static final fun use (Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static final fun use (Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun use (Lcom/ditchoom/buffer/compression/SuspendingStreamingCompressor;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun use (Lcom/ditchoom/buffer/compression/SuspendingStreamingDecompressor;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun useSuspending (Lcom/ditchoom/buffer/compression/StreamingCompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static final fun useSuspending (Lcom/ditchoom/buffer/compression/StreamingDecompressor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

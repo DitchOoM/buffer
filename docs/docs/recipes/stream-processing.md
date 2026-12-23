@@ -65,8 +65,8 @@ while (processor.available() >= 4) {
 
     if (processor.available() >= 4 + length) {
         processor.skip(4)  // Skip length header
-        val payload = processor.readBuffer(length)
-        handleMessage(payload)
+        // The bytes are lent to the block and go back to the pool behind it
+        processor.readBufferScoped(length) { handleMessage(this) }
     } else {
         break  // Wait for more data
     }
@@ -97,18 +97,17 @@ val messageLength = processor.peekInt(offset = 1) // bytes 1-4: length
 val timestamp = processor.peekLong(offset = 5)    // bytes 5-12: timestamp
 ```
 
-`peekBuffer(offset, maxBytes)` returns a non-consuming zero-copy view for variable-length framing — useful when you need to hand a length-prefixed region to a decoder without committing to consuming it yet:
+`peekBufferScoped(offset, maxBytes) { ... }` lends you the bytes themselves without consuming them, for variable-length framing: hand a length field to a decoder before you know that the whole frame is there. A slice when the bytes lie in one piece, and there is nothing to free:
 
 ```kotlin
-// Non-consuming view of up to 16 bytes starting 4 bytes in (e.g. after a length header)
-val header = processor.peekBuffer(offset = 4, maxBytes = 16)
-if (header == null) {
-    // Fewer bytes than `offset` are available — wait for more data
-} else {
-    // header has between 1 and 16 bytes, whatever is currently available
-    parseHeader(header)
+// Up to 16 bytes, starting 4 bytes in (e.g. after a length header)
+val header = processor.peekBufferScoped(offset = 4, maxBytes = 16) {
+    // As many bytes as have arrived, at most 16; none while the stream has not got past `offset`
+    if (hasRemaining()) parseHeader(this) else null
 }
 ```
+
+`peekBuffer(offset, maxBytes)` gives you the same bytes as a buffer that you free yourself. It asks for `@OptIn(UnscopedPeekApi::class)`.
 
 ### Pattern Matching
 
@@ -131,8 +130,19 @@ val short = processor.readShort()
 val int = processor.readInt()
 val long = processor.readLong()
 
-// Read into a buffer (zero-copy when possible)
-val payload = processor.readBuffer(100)
+// 100 bytes at once, zero-copy when they lie in one piece
+val checksum = processor.readBufferScoped(100) { crc32(position(), remaining()) }
+```
+
+`readBufferScoped` lends the bytes to a block. When they have to outlast it, `readBuffer` gives them to you: such a buffer lasts until you free it with `freeIfNeeded()`, and so does the memory it is a part of. Free it when you are done, so that a pool gets its buffer back and a buffer of `BufferFactory.deterministic()` is freed:
+
+```kotlin
+val payload = processor.readBuffer(length)
+try {
+    handleMessage(payload)
+} finally {
+    payload.freeIfNeeded()
+}
 ```
 
 ### Skip
@@ -163,6 +173,7 @@ class HttpChunkedParser(private val pool: BufferPool) {
         processor.append(data)
     }
 
+    /** The chunks are the caller's, who frees them. */
     fun parseChunks(): List<ReadBuffer> {
         val chunks = mutableListOf<ReadBuffer>()
 
@@ -190,9 +201,9 @@ class HttpChunkedParser(private val pool: BufferPool) {
             if (processor.peekByte(i) == '\r'.code.toByte() &&
                 processor.peekByte(i + 1) == '\n'.code.toByte()) {
 
-                val line = processor.readBuffer(i)
+                val line = processor.readBufferScoped(i) { readText(i) }
                 processor.skip(2)  // Skip CRLF
-                return line.readText(i)
+                return line
             }
         }
         return null
@@ -201,6 +212,13 @@ class HttpChunkedParser(private val pool: BufferPool) {
     fun release() {
         processor.release()
     }
+}
+
+val chunks = parser.parseChunks()
+try {
+    chunks.forEach { handleChunk(it) }
+} finally {
+    chunks.freeAll()
 }
 ```
 
@@ -219,7 +237,7 @@ processor.append(compressedChunk)
 processor.finish()  // Signal no more input
 
 // Read decompressed data
-val data = processor.readBuffer(processor.available())
+processor.readBufferScoped(processor.available()) { handleMessage(this) }
 processor.release()
 ```
 
@@ -238,6 +256,7 @@ See [Compression](/recipes/compression#streamprocessor-integration) for full det
 For network protocols, you typically need a loop that reads from the socket and appends to the stream processor until enough data is available. `AutoFillingSuspendingStreamProcessor` eliminates this boilerplate by automatically calling a refill callback when peek/read operations need more data:
 
 ```kotlin
+/** The message is the caller's, who frees it with `freeIfNeeded()`. */
 suspend fun readMessage(pool: BufferPool, socket: Socket, bufferSize: Int, timeout: Duration): ReadBuffer {
     val processor = StreamProcessor.builder(pool)
         .buildSuspendingWithAutoFill { stream ->
@@ -271,14 +290,14 @@ while (stream.available() < neededBytes) {
     buf.resetForRead()
     stream.append(buf)
 }
-val data = stream.readBuffer(neededBytes)
+stream.readBufferScoped(neededBytes) { handleMessage(this) }
 ```
 
 **After** (auto-filling):
 ```kotlin
-suspend fun readNext(neededBytes: Int): ReadBuffer {
+suspend fun handleNext(neededBytes: Int) {
     // Just read — refill happens automatically
-    return processor.readBuffer(neededBytes)
+    processor.readBufferScoped(neededBytes) { handleMessage(this) }
 }
 ```
 
@@ -291,7 +310,11 @@ suspend fun processMessages(processor: SuspendingStreamProcessor) {
     try {
         while (true) {
             val message = parseNextMessage(processor)
-            handleMessage(message)
+            try {
+                handleMessage(message)
+            } finally {
+                message.freeIfNeeded()  // a message made of readBuffer results
+            }
         }
     } catch (e: EndOfStreamException) {
         // Clean shutdown — peer closed connection
@@ -303,7 +326,7 @@ suspend fun processMessages(processor: SuspendingStreamProcessor) {
 
 1. **Use peek before read** - check data availability first
 2. **Use pools** - StreamProcessor works best with pooled buffers
-3. **Call release()** - clean up when done
+3. **Call release()** - clean up when done, and free what `readBuffer` gave you, or use `readBufferScoped`
 4. **Handle fragmentation** - always check `available()` before reading
 5. **Prefer peekMatches** - for magic byte detection
 6. **Call finish() for transforms** - signals end of input for decompression etc.

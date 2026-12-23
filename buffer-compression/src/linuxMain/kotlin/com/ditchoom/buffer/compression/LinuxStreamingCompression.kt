@@ -7,6 +7,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
 import kotlinx.cinterop.ByteVar
@@ -24,10 +25,8 @@ import kotlinx.cinterop.rawPtr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.usePinned
-import platform.zlib.Z_BUF_ERROR
 import platform.zlib.Z_DEFLATED
 import platform.zlib.Z_FINISH
-import platform.zlib.Z_NEED_DICT
 import platform.zlib.Z_NO_FLUSH
 import platform.zlib.Z_OK
 import platform.zlib.Z_STREAM_END
@@ -36,10 +35,6 @@ import platform.zlib.deflate
 import platform.zlib.deflateEnd
 import platform.zlib.deflateInit2
 import platform.zlib.deflateReset
-import platform.zlib.inflate
-import platform.zlib.inflateEnd
-import platform.zlib.inflateInit2
-import platform.zlib.inflateReset
 import platform.zlib.z_stream
 
 /**
@@ -96,7 +91,7 @@ private class OutputBuffer(
 ) {
     fun release() {
         pinnedArray?.unpin()
-        (buffer as? PlatformBuffer)?.freeNativeMemory()
+        (buffer as ReadBuffer).freeIfNeeded()
     }
 }
 
@@ -369,239 +364,86 @@ private class LinuxZlibStreamingCompressor(
 @OptIn(ExperimentalForeignApi::class)
 private class LinuxZlibStreamingDecompressor(
     private val algorithm: CompressionAlgorithm,
-    override val bufferFactory: BufferFactory,
+    bufferFactory: BufferFactory,
     private val outputBufferSize: Int,
     private val dictionary: PlatformBuffer? = null,
-) : StreamingDecompressor {
-    private var streamPtr: CPointer<z_stream>? = null
-    private var closed = false
-    private var streamEnded = false
+) : EndCheckedDecompressor(algorithm, bufferFactory) {
+    private val stream: CPointer<z_stream> = openInflateStream(algorithm, dictionary)
+    private var ended = false
+    private var unread = 0L
 
     // Reusable output buffer — persists across iterations and calls.
     private var currentOutput: OutputBuffer? = null
     private var currentOutputWritten: Int = 0
 
-    init {
-        initStream()
-    }
-
-    private fun initStream() {
-        val s = nativeHeap.alloc<z_stream>()
-        s.zalloc = null
-        s.zfree = null
-        s.opaque = null
-        s.next_in = null
-        s.avail_in = 0u
-        s.next_out = null
-        s.avail_out = 0u
-
-        val windowBits = resolveWindowBits(algorithm, WindowBits.Default)
-
-        val result = inflateInit2(s.ptr, windowBits)
-
-        if (result != Z_OK) {
-            nativeHeap.free(s.rawPtr)
-            throw CompressionException("inflateInit2 failed with code: $result")
-        }
-
-        streamPtr = s.ptr
-        streamEnded = false
-        // Raw inflate has no in-band Z_NEED_DICT signal, so the dictionary must be applied
-        // eagerly. Zlib-wrapped streams signal via Z_NEED_DICT during decompress()/finish().
-        if (algorithm == CompressionAlgorithm.Raw) {
-            dictionary?.let { applyInflateDictionary(s.ptr, it) }
-        }
-    }
-
-    private fun ensureOutput() {
-        if (currentOutput == null) {
-            currentOutput = bufferFactory.allocateOutputBuffer(outputBufferSize)
-            currentOutputWritten = 0
-        }
-    }
-
     private fun emitFullOutput(onOutput: (ReadBuffer) -> Unit) {
         val out = currentOutput!!
+        currentOutput = null
         out.buffer.position(currentOutputWritten)
         out.buffer.resetForRead()
         onOutput(out.buffer)
-        currentOutput = null
     }
 
-    private fun emitPartialOutput(onOutput: (ReadBuffer) -> Unit) {
-        val out = currentOutput ?: return
-        if (currentOutputWritten > 0) {
-            out.buffer.position(currentOutputWritten)
-            out.buffer.resetForRead()
-            onOutput(out.buffer)
-        } else {
-            out.release()
+    private fun openOutput(): OutputBuffer =
+        currentOutput ?: bufferFactory.allocateOutputBuffer(outputBufferSize).also {
+            currentOutput = it
+            currentOutputWritten = 0
         }
-        currentOutput = null
-    }
 
-    // The branch count IS the zlib state machine: inflate()'s result set (Z_OK / Z_STREAM_END /
-    // Z_NEED_DICT / error) crossed with the output-chunk states (full / partial / no progress).
-    // The loop needs both jumps for distinct states — `continue` retries after installing a
-    // dictionary, `break` stops when inflate can make no further progress. Flattening either into
-    // a helper that signals loop control through a Boolean would hide the state machine, not
-    // clarify it.
-    @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
-    override fun decompress(
+    override fun inflate(
         input: ReadBuffer,
         onOutput: (ReadBuffer) -> Unit,
     ) {
-        check(!closed) { "Decompressor is closed" }
-        if (streamEnded) return
-
-        val s = streamPtr ?: throw CompressionException("Stream not initialized")
-
-        val remaining = input.remaining()
-        if (remaining == 0) return
-
-        val inputPosition = input.position()
-
-        val consumed =
-            withInputPointer(input) { inputPtr ->
-                s.pointed.next_in = (inputPtr + inputPosition)?.reinterpret()
-                s.pointed.avail_in = remaining.convert()
-
-                while (s.pointed.avail_in > 0u && !streamEnded) {
-                    ensureOutput()
-                    val out = currentOutput!!
-                    val available = outputBufferSize - currentOutputWritten
-                    s.pointed.next_out = (out.address + currentOutputWritten).toCPointer<ByteVar>()!!.reinterpret()
-                    s.pointed.avail_out = available.convert()
-
-                    val result = inflate(s, Z_SYNC_FLUSH)
-                    when (result) {
-                        Z_OK -> {}
-                        Z_STREAM_END -> streamEnded = true
-                        Z_NEED_DICT -> {
-                            applyDictionaryOrThrow(s, dictionary)
-                            // Nothing was produced or consumed by this call; retry the same
-                            // inflate() rather than falling through to the produced == 0 check
-                            // below, which would read as "no more progress possible".
-                            continue
-                        }
-                        else -> throw CompressionException("inflate failed with code: $result")
-                    }
-
-                    val produced = available - s.pointed.avail_out.toInt()
-                    currentOutputWritten += produced
-
-                    when {
-                        currentOutputWritten >= outputBufferSize -> emitFullOutput(onOutput)
-                        produced == 0 -> {
-                            if (currentOutputWritten > 0) {
-                                emitPartialOutput(onOutput)
-                            } else {
-                                break
-                            }
-                        }
-                    }
+        val size = input.remaining()
+        val start = input.position()
+        withInputPointer(input) { inputPtr ->
+            stream.pointed.next_in = (inputPtr + start)?.reinterpret()
+            stream.pointed.avail_in = size.convert()
+            while (goesOn(stream, algorithm, ended)) {
+                ended = false
+                val out = openOutput()
+                val available = outputBufferSize - currentOutputWritten
+                stream.pointed.next_out = (out.address + currentOutputWritten).toCPointer<ByteVar>()!!.reinterpret()
+                stream.pointed.avail_out = available.convert()
+                ended = inflateStep(stream, dictionary)
+                val room = stream.pointed.avail_out.toInt()
+                currentOutputWritten += available - room
+                // Room left: zlib took all it was given and owes no output.
+                if (room == 0) {
+                    emitFullOutput(onOutput)
+                } else if (!ended && stream.pointed.avail_in == 0u) {
+                    break
                 }
-
-                remaining - s.pointed.avail_in.toInt()
-            }
-
-        input.position(inputPosition + consumed)
-    }
-
-    override fun flush(onOutput: (ReadBuffer) -> Unit) {
-        check(!closed) { "Decompressor is closed" }
-        emitPartialOutput(onOutput)
-    }
-
-    // Both jumps are distinct zlib stream states: `continue` retries the same inflate() after
-    // installing a dictionary (Z_NEED_DICT consumes and produces nothing), `break` stops once
-    // zlib leaves output space unused, meaning the stream is drained.
-    @Suppress("LoopWithTooManyJumpStatements")
-    override fun finish(onOutput: (ReadBuffer) -> Unit) {
-        check(!closed) { "Decompressor is closed" }
-        if (streamEnded) {
-            emitPartialOutput(onOutput)
-            return
-        }
-
-        val s = streamPtr ?: throw CompressionException("Stream not initialized")
-
-        s.pointed.next_in = null
-        s.pointed.avail_in = 0u
-
-        while (!streamEnded) {
-            ensureOutput()
-            val out = currentOutput!!
-            val available = outputBufferSize - currentOutputWritten
-            s.pointed.next_out = (out.address + currentOutputWritten).toCPointer<ByteVar>()!!.reinterpret()
-            s.pointed.avail_out = available.convert()
-
-            val result = inflate(s, Z_FINISH)
-            when (result) {
-                Z_OK -> {}
-                Z_STREAM_END -> streamEnded = true
-                Z_BUF_ERROR -> {
-                    // Z_BUF_ERROR with no input means the stream produced all
-                    // available output. This is expected for raw deflate streams
-                    // without BFINAL=1 (e.g., WebSocket per-message-deflate RFC 7692).
-                    streamEnded = true
-                }
-                Z_NEED_DICT -> {
-                    applyDictionaryOrThrow(s, dictionary)
-                    // Nothing was produced or consumed by this call; retry the same inflate()
-                    // rather than falling through to the avail_out check below, which would
-                    // read as "no more output pending".
-                    continue
-                }
-                else -> throw CompressionException("inflate finish failed with code: $result")
-            }
-
-            val produced = available - s.pointed.avail_out.toInt()
-            currentOutputWritten += produced
-
-            if (currentOutputWritten >= outputBufferSize) {
-                emitFullOutput(onOutput)
-            } else if (s.pointed.avail_out > 0u) {
-                break
             }
         }
-
-        emitPartialOutput(onOutput)
+        val left = stream.pointed.avail_in.toInt()
+        stream.pointed.avail_in = 0u
+        unread += left
+        input.position(start + size - left)
     }
 
-    override fun reset() {
+    override fun drain(onOutput: (ReadBuffer) -> Unit) {
+        if (currentOutput != null && currentOutputWritten > 0) emitFullOutput(onOutput) else dropOutput()
+    }
+
+    private fun dropOutput() {
         currentOutput?.release()
         currentOutput = null
         currentOutputWritten = 0
-        val s = streamPtr ?: return
-        val result = inflateReset(s)
-        if (result != Z_OK) {
-            inflateEnd(s)
-            nativeHeap.free(s.pointed.rawPtr)
-            streamPtr = null
-            initStream()
-        } else {
-            streamEnded = false
-            // inflateReset does not retain a previously set dictionary; reapply for raw
-            // mode immediately (see the same note in initStream()). Zlib-wrapped mode
-            // reapplies reactively via Z_NEED_DICT.
-            if (algorithm == CompressionAlgorithm.Raw) {
-                dictionary?.let { applyInflateDictionary(s, it) }
-            }
-        }
     }
 
-    override fun close() {
-        if (!closed) {
-            currentOutput?.release()
-            currentOutput = null
-            streamPtr?.let {
-                inflateEnd(it)
-                nativeHeap.free(it.pointed.rawPtr)
-            }
-            streamPtr = null
-            closed = true
-        }
+    override fun stands(closing: ByteArray): InflaterStand = inflaterStand(stream, ended, unread, closing)
+
+    override fun restart() {
+        dropOutput()
+        ended = false
+        unread = 0L
+        restartInflateStream(stream, algorithm, dictionary)
+    }
+
+    override fun free() {
+        dropOutput()
+        closeInflateStream(stream)
     }
 }
 

@@ -118,6 +118,7 @@ internal class PolicyRawSource(
         val position = source.position()
         var cut = request
         var back = 1
+        // per-byte: at most TAIL_WINDOW bytes of a cut UTF-8 character
         while (back <= minOf(MAX_SEQUENCE_BYTES - 1, request)) {
             val byte = source.get(position + request - back).toInt() and BYTE_MASK
             val verdict = classify(byte, back)

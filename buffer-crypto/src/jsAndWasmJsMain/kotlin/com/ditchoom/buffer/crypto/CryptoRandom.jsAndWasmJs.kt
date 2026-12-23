@@ -8,18 +8,17 @@ import com.ditchoom.buffer.WriteBuffer
  * [cryptoRandomInto] contract directly. Node 18+ exposes the same `globalThis.crypto`.
  */
 actual fun cryptoRandomInto(dest: WriteBuffer) {
-    val n = dest.remaining()
-    var i = 0
-    // Pulled one byte at a time so the same source compiles for both the JS and the Wasm
-    // backend without typed-array marshalling. Crypto material is small (nonces/keys);
-    // bulk random is not the intended use.
-    while (i < n) {
-        dest.writeByte(secureRandomByte().toByte())
-        i++
+    // A word a call: both backends can take an Int from JavaScript without copying a typed array.
+    while (dest.remaining() >= Int.SIZE_BYTES) dest.writeInt(cryptoRandomInt())
+    val rest = dest.remaining()
+    if (rest == 0) return
+    var word = cryptoRandomInt()
+    // per-byte: the last three bytes, too few for a word
+    repeat(rest) {
+        dest.writeByte(word.toByte())
+        word = word ushr Byte.SIZE_BITS
     }
 }
-
-private fun secureRandomByte(): Int = js("(globalThis.crypto).getRandomValues(new Uint8Array(1))[0]")
 
 // cryptoRandomInt() is implemented per-leaf (jsMain / wasmJsMain) rather than here: each reuses a
 // module-level Int32Array scratch to avoid a per-call typed-array allocation, and a properly-typed

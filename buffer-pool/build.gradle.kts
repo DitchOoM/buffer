@@ -166,6 +166,23 @@ kotlin {
         }
     }
 
+    // -PnativeReleaseTests: also link the native tests as RELEASE binaries (linkReleaseTest<Target>), so that speed is measured
+    // on what ships and not on debug code.
+    if (project.hasProperty("nativeReleaseTests")) {
+        targets.withType<KotlinNativeTarget>().configureEach {
+            binaries.test(listOf(org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.RELEASE))
+        }
+        // runReleaseProbe<Target> runs BulkProbe on that release binary (the host's own targets): its PROBE lines are the figures.
+        targets.withType<KotlinNativeTarget>().matching { it.name in setOf("macosArm64", "linuxX64", "linuxArm64") }.configureEach {
+            val release = binaries.getTest(org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType.RELEASE)
+            tasks.register<Exec>("runReleaseProbe${name.replaceFirstChar { it.uppercase() }}") {
+                dependsOn(release.linkTaskProvider)
+                doFirst { commandLine(release.outputFile.absolutePath, "--ktest_filter=com.ditchoom.buffer.pool.BulkProbe.*") }
+                commandLine("true")
+            }
+        }
+    }
+
     applyDefaultHierarchyTemplate()
 
     sourceSets {
@@ -179,6 +196,8 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.lincheck)
         }
+        // BulkProbe measures speed and asserts nothing, so no ordinary test run holds it.
+        if (project.hasProperty("nativeReleaseTests")) nativeTest { kotlin.srcDir("src/nativeReleaseProbe/kotlin") }
         androidMain.dependencies {
             implementation(libs.androidx.startup.runtime)
         }

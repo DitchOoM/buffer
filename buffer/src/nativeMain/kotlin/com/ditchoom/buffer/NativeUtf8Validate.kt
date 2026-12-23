@@ -54,14 +54,46 @@ internal actual fun ReadBuffer.validateUtf8Platform(
     length: Int,
     from: Utf8Progress.Valid,
 ): Utf8Progress {
-    val native = nativeMemoryAccess ?: return validateUtf8Common(offset, length, from)
-    return nativeValidateUtf8(native.nativeAddress, offset, length, from)
+    if (length == 0) return unwrapFully().validateUtf8Common(offset, length, from)
+    return withRawAddress(nativeMemoryAccess, managedMemoryAccess, limit(), { validateUtf8Common(offset, length, from) }) { address ->
+        nativeValidateUtf8(address, offset, length, from)
+    }
 }
 
 internal actual fun ReadBuffer.decodeCheckedUtf8Platform(
     start: Int,
     length: Int,
 ): String? {
-    val native = nativeMemoryAccess ?: return decodeCheckedUtf8Managed(start, length)
-    return decodeProvenUtf8((native.nativeAddress + start).toCPointer<ByteVar>()!!, length)
+    if (length == 0) return unwrapFully().decodeCheckedUtf8Managed(start, length)
+    return withRawAddress(nativeMemoryAccess, managedMemoryAccess, limit(), { decodeCheckedUtf8Managed(start, length) }) { address ->
+        decodeProvenUtf8((address + start).toCPointer<ByteVar>()!!, length)
+    }
+}
+
+/**
+ * Strict and lenient reads of a managed array on native: the C validator checks the bytes in one SIMD pass, and the decode
+ * that follows needs no checking of its own, so well-formed text (the only kind the stdlib's strict decoder would not have
+ * thrown on either) costs a validation and a copy instead of a byte-at-a-time state machine (2.4 ns/byte on a release build).
+ * Anything else, an empty range or ill-formed bytes included, takes the shared body, which owns the error and its offset.
+ */
+internal fun <D> ByteArrayBuffer.readTextOverRawMemory(
+    length: Int,
+    policy: TextPolicy<*, D>,
+): D {
+    val start = position()
+    if (length > 0 && rangeFits(start, length, limit())) {
+        val text =
+            withRawAddress(nativeMemoryAccess, managedMemoryAccess, limit(), { null }) { address ->
+                if (nativeValidateUtf8(address, start, length, Utf8Progress.Valid.Start) == Utf8Progress.Valid.Start) {
+                    decodeProvenUtf8((address + start).toCPointer<ByteVar>()!!, length)
+                } else {
+                    null
+                }
+            }
+        if (text != null) {
+            position(start + length)
+            return policy.decoded(text)
+        }
+    }
+    return readTextCommon(length, policy)
 }
