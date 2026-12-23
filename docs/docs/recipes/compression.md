@@ -52,12 +52,13 @@ For large data or network scenarios where data arrives in chunks:
 
 ```kotlin
 suspend fun sendCompressed(socket: Socket, data: String) {
-    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use { compressor ->
-        compressor.compress(data.toReadBuffer()).forEach { socket.write(it) }
-        compressor.finish().forEach { socket.write(it) }
+    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use(onOutput = { socket.write(it) }) { compress ->
+        compress(data.toReadBuffer())
     }
 }
 ```
+
+`use` passes every chunk to `onOutput`, those of `finish()` too, and closes. The chunks are yours: free what comes from a pool (`freeIfNeeded()`).
 
 ### Flush vs Finish
 
@@ -95,11 +96,9 @@ try {
 ```kotlin
 suspend fun receiveDecompressed(socket: Socket): PlatformBuffer {
     val output = mutableListOf<ReadBuffer>()
-    SuspendingStreamingDecompressor.create(CompressionAlgorithm.Gzip).use { decompressor ->
-        while (socket.hasData()) {
-            output += decompressor.decompress(socket.read())
-        }
-        output += decompressor.finish()
+    // Throws a CompressionException when the stream did not end where its format says
+    SuspendingStreamingDecompressor.create(CompressionAlgorithm.Gzip).use(onOutput = { output += it }) { decompress ->
+        while (socket.hasData()) decompress(socket.read())
     }
     // Combine chunks
     val totalSize = output.sumOf { it.remaining() }
@@ -109,6 +108,23 @@ suspend fun receiveDecompressed(socket: Socket): PlatformBuffer {
     return result
 }
 ```
+
+### The End of a Stream
+
+`finish()` checks that the stream has ended where its format says it does, and throws a `CompressionException` when it has not. One-shot `decompress` gives a `CompressionResult.Failure` and `decompressAsync` throws, by the same rule on every platform:
+
+| Format | What `finish()` asks for |
+|---|---|
+| Gzip | the whole trailer, with the right CRC and length; further members are read too (not in a browser) |
+| Deflate | the whole trailer, with the right checksum |
+| Raw | a final block, or the end of a flushed block: a permessage-deflate message ends there, with or without its marker `00 00 FF FF` |
+
+- Nothing may follow the end. Zeros that pad a gzip file to a block, as on a tape, count as something: cut them off first.
+- No bytes at all are no stream. An HTTP body of no bytes is empty also when its `Content-Encoding` says gzip: do not call `finish()` for it.
+- After `finish()` a decompressor takes no more until `reset()`. When `decompress`, `flush` or `finish` throws, every further call throws until `reset()`.
+- `release()` of a `StreamProcessor` and `close()` only free. Call `finish()` to ask for the end.
+
+In a browser the stream is read by `DecompressionStream`: gzip of one member and zlib, no raw deflate, and all output comes with `finish()` (`flush()` is the same there).
 
 ## Compression Algorithms
 
@@ -209,19 +225,13 @@ For large files, process in chunks to avoid loading everything into memory:
 suspend fun compressFile(input: FileChannel, output: FileChannel) {
     val chunkSize = 64 * 1024  // 64KB chunks
 
-    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use { compressor ->
-        val buffer = BufferFactory.Default.allocate(chunkSize)
+    SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use(onOutput = { output.write(it) }) { compress ->
+        val buffer = BufferFactory.Default.allocate(chunkSize.bytes)
 
         while (input.read(buffer) > 0) {
             buffer.resetForRead()
-            compressor.compress(buffer).forEach { chunk ->
-                output.write(chunk)
-            }
+            compress(buffer)
             buffer.clear()
-        }
-
-        compressor.finish().forEach { chunk ->
-            output.write(chunk)
         }
     }
 }
@@ -354,10 +364,7 @@ suspend fun compressEfficiently(data: ReadBuffer): List<ReadBuffer> {
     } else {
         // Browser - must use async
         val output = mutableListOf<ReadBuffer>()
-        SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use { compressor ->
-            output += compressor.compress(data)
-            output += compressor.finish()
-        }
+        SuspendingStreamingCompressor.create(CompressionAlgorithm.Gzip).use(onOutput = { output += it }) { compress -> compress(data) }
         output
     }
 }
@@ -385,7 +392,7 @@ withPool { pool ->
         val messageType = processor.peekByte()
         val length = processor.peekInt(offset = 1)
         processor.skip(5)  // Skip header
-        val payload = processor.readBuffer(length)
+        processor.readBufferScoped(length) { handleMessage(messageType, this) }
     } finally {
         processor.release()
     }
@@ -413,8 +420,7 @@ withPool { pool ->
             if (processor.available() < 4 + length) break
 
             processor.skip(4)
-            val message = processor.readBuffer(length)
-            handleMessage(message)
+            processor.readBufferScoped(length) { handleMessage(this) }
         }
     } finally {
         processor.release()
@@ -433,7 +439,7 @@ val processor = StreamProcessor.builder(pool)
 
 processor.append(chunk)  // suspend function
 processor.finish()
-val data = processor.readBuffer(processor.available())
+processor.readBufferScoped(processor.available()) { handleMessage(this) }
 processor.release()
 ```
 
@@ -526,7 +532,7 @@ if (supportsCustomWindowBits) {
 ## Best Practices
 
 1. **Start with the async API** - Works everywhere, including browser JS
-2. **Use `use` extensions** - Automatically calls `finish()` and `close()`
+2. **Use `use` with `onOutput`** - It passes on all output, that of `finish()` too, and closes; the suspending API has it as well
 3. **Use Gzip for HTTP** - Standard compression for web
 4. **Check `supportsSyncCompression`** - Before using sync APIs
 5. **Process in chunks** - For large files, stream data through

@@ -11,7 +11,9 @@ import com.ditchoom.buffer.pool.foreignByteSegments
 import com.ditchoom.buffer.pool.openSegmentCount
 import com.ditchoom.buffer.pool.withPool
 import com.ditchoom.buffer.readText
+import com.ditchoom.buffer.stream.SegmentSink
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.StreamTransform
 import com.ditchoom.buffer.stream.append
 import com.ditchoom.buffer.stream.builder
 import com.ditchoom.buffer.toReadBuffer
@@ -27,6 +29,34 @@ import kotlin.test.assertTrue
  */
 @OptIn(InternalBufferApi::class)
 class StreamProcessorIntegrationTests {
+    /** A release frees and checks nothing: it asks no stage for its end, and the first exception of the caller stays the one that is seen. */
+    @Test
+    fun aReleaseDoesNotFinishTheStagesBehind() {
+        if (!supportsSyncCompression) return
+        val compressed = (compress("text".toReadBuffer(), CompressionAlgorithm.Gzip) as CompressionResult.Success).buffer
+        compressed.position(0)
+        var released = 0
+        val refusing =
+            StreamTransform.of { next ->
+                object : SegmentSink by next {
+                    override fun finish() = throw IllegalStateException("the stream ends in the middle")
+
+                    override fun release() {
+                        released++
+                        next.release()
+                    }
+                }
+            }
+        withPool { pool ->
+            val transform = StreamTransform.decompression(CompressionAlgorithm.Gzip, pool) then refusing
+            val processor = StreamProcessor.create(pool, transform = transform)
+            processor.append(compressed)
+            processor.release()
+            assertEquals(1, released)
+            assertEquals(0, processor.available())
+        }
+    }
+
     @Test
     fun decompressWithStreamProcessorBuilder() {
         if (!supportsSyncCompression) return

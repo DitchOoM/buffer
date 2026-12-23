@@ -20,16 +20,15 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.nativeHeap
 import kotlinx.cinterop.plus
+import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.rawPtr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toCPointer
 import kotlinx.cinterop.usePinned
 import platform.posix.memcpy
-import platform.zlib.Z_BUF_ERROR
 import platform.zlib.Z_DEFLATED
 import platform.zlib.Z_FINISH
-import platform.zlib.Z_NEED_DICT
 import platform.zlib.Z_OK
 import platform.zlib.Z_STREAM_END
 import platform.zlib.compressBound
@@ -37,8 +36,6 @@ import platform.zlib.deflate
 import platform.zlib.deflateEnd
 import platform.zlib.deflateInit2
 import platform.zlib.deflateSetDictionary
-import platform.zlib.inflate
-import platform.zlib.inflateEnd
 import platform.zlib.inflateSetDictionary
 import platform.zlib.z_stream
 
@@ -92,7 +89,7 @@ internal fun applyDeflateDictionary(
 /**
  * Applies [dictionary] via `inflateSetDictionary`. For raw inflate this can be called any
  * time before the data needing it; for zlib-wrapped streams it must be called right after an
- * `inflate()` call returns [Z_NEED_DICT] — see the zlib manual on `inflateSetDictionary`.
+ * `inflate()` call returns `Z_NEED_DICT` — see the zlib manual on `inflateSetDictionary`.
  */
 @OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
 internal fun applyInflateDictionary(
@@ -156,13 +153,7 @@ actual fun decompress(
 ): CompressionResult =
     try {
         requireDictionarySupport(algorithm, dictionary)
-        val remaining = buffer.remaining()
-        if (remaining == 0) {
-            CompressionResult.Success(BufferFactory.deterministic().allocate(0.bytes))
-        } else {
-            val result = decompressWithZStream(buffer, algorithm, dictionary)
-            CompressionResult.Success(result)
-        }
+        CompressionResult.Success(decompressWithZStream(buffer, algorithm, dictionary))
     } catch (e: CompressionException) {
         CompressionResult.Failure("Decompression failed: ${e.message}", e)
     } catch (e: IllegalStateException) {
@@ -241,6 +232,43 @@ private fun compressWithZStream(
     }
 }
 
+/** The output of a one-shot decompression: one native buffer, replaced by one of twice the size when it is full. */
+@OptIn(ExperimentalForeignApi::class)
+private class GrowingOutput(
+    private var size: Int,
+) {
+    var buffer: PlatformBuffer = allocate(size)
+        private set
+    private var written = 0
+
+    private fun allocate(size: Int) = BufferFactory.deterministic().allocate(size.bytes, ByteOrder.BIG_ENDIAN)
+
+    private fun addressOf(buffer: PlatformBuffer) = (buffer as NativeMemoryAccess).nativeAddress.toCPointer<ByteVar>()!!
+
+    fun lendTo(stream: z_stream) {
+        stream.next_out = (addressOf(buffer) + written)?.reinterpret()
+        stream.avail_out = (size - written).convert()
+    }
+
+    fun takeBack(stream: z_stream) {
+        written = size - stream.avail_out.toInt()
+    }
+
+    fun grow() {
+        val larger = allocate(size * 2)
+        copyMemory(addressOf(larger), addressOf(buffer), written)
+        buffer.freeNativeMemory()
+        buffer = larger
+        size *= 2
+    }
+
+    fun finished(): PlatformBuffer {
+        buffer.position(written)
+        buffer.resetForRead()
+        return buffer
+    }
+}
+
 /**
  * Decompress buffer using z_stream for direct buffer access.
  */
@@ -252,71 +280,37 @@ private fun decompressWithZStream(
 ): PlatformBuffer {
     val inputSize = input.remaining()
     val inputPosition = input.position()
+    val end = StreamEnd(algorithm)
+    end.give(input)
+    end.requireAny()
 
-    val s = nativeHeap.alloc<z_stream>()
+    val stream = openInflateStream(algorithm, dictionary)
+    val s = stream.pointed
+    val output = GrowingOutput(maxOf(inputSize * 4, 1024))
     try {
-        initInflateStream(s, algorithm, dictionary)
-
-        // Start with estimate, grow if needed
-        var outputSize = maxOf(inputSize * 4, 1024)
-        var output = BufferFactory.deterministic().allocate(outputSize.bytes, ByteOrder.BIG_ENDIAN)
-        var outputPtr = (output as NativeMemoryAccess).nativeAddress.toCPointer<ByteVar>()!!
-
-        var totalDecompressed = 0
-
+        var ended = false
         withBufferPointer(input) { inputPtr ->
             s.next_in = (inputPtr + inputPosition)?.reinterpret()
             s.avail_in = inputSize.convert()
-
-            while (true) {
-                s.next_out = (outputPtr + totalDecompressed)?.reinterpret()
-                s.avail_out = (outputSize - totalDecompressed).convert()
-
-                val result = inflate(s.ptr, Z_FINISH)
-
-                totalDecompressed = outputSize - s.avail_out.toInt()
-
-                when (result) {
-                    Z_STREAM_END -> break
-                    Z_OK, Z_BUF_ERROR -> {
-                        if (s.avail_out > 0u && s.avail_in == 0u) {
-                            // No more input and output space available means inflate
-                            // can't make progress. Stream is complete even without
-                            // BFINAL=1 (e.g., WebSocket per-message-deflate RFC 7692).
-                            break
-                        }
-                        if (s.avail_out == 0u) {
-                            // Need more output space - grow buffer
-                            val newSize = outputSize * 2
-                            val newOutput = BufferFactory.deterministic().allocate(newSize.bytes, ByteOrder.BIG_ENDIAN)
-                            val newPtr = (newOutput as NativeMemoryAccess).nativeAddress.toCPointer<ByteVar>()!!
-                            // Copy existing decompressed data to new buffer
-                            copyMemory(newPtr, outputPtr, totalDecompressed)
-                            output = newOutput
-                            outputPtr = newPtr
-                            outputSize = newSize
-                        }
-                    }
-                    Z_NEED_DICT -> applyDictionaryOrEndAndThrow(s.ptr, dictionary)
-                    else -> {
-                        inflateEnd(s.ptr)
-                        throw CompressionException("inflate failed with code: $result")
-                    }
-                }
+            while (goesOn(stream, algorithm, ended)) {
+                ended = false
+                output.lendTo(s)
+                ended = inflateStep(stream, dictionary, Z_FINISH)
+                output.takeBack(s)
+                if (ended) continue
+                if (s.avail_out == 0u) output.grow() else if (s.avail_in == 0u) break
             }
         }
-
-        inflateEnd(s.ptr)
-
-        // Advance input position
-        input.position(inputPosition + inputSize - s.avail_in.toInt())
-
-        // Set position and limit - no final copy needed
-        output.position(totalDecompressed)
-        output.resetForRead()
-        return output
+        val unread = s.avail_in.toInt()
+        s.avail_in = 0u
+        end.require { closing -> inflaterStand(stream, ended, unread.toLong(), closing) }
+        input.position(inputPosition + inputSize - unread)
+        return output.finished()
+    } catch (refused: CompressionException) {
+        output.buffer.freeNativeMemory()
+        throw refused
     } finally {
-        nativeHeap.free(s.rawPtr)
+        closeInflateStream(stream)
     }
 }
 

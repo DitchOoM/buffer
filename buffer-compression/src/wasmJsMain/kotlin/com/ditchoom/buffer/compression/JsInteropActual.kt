@@ -335,41 +335,6 @@ internal actual fun nodeZlibSyncFlush(
     windowBits: WindowBits,
 ): JsByteArray = JsByteArray(jsZlibSyncFlush(input.ref, algorithm.toOrdinal(), level.value, windowBits.sizeLog2))
 
-@JsFun(
-    """
-(input, algorithm, dictionary) => {
-    const m = 'zl' + 'ib';
-    const p = globalThis.process;
-    const zlib = p.getBuiltinModule ? p.getBuiltinModule(m) : require(m);
-    switch (algorithm) {
-        case 0: {
-            const options = {};
-            if (dictionary != null) options.dictionary = dictionary;
-            return zlib.inflateSync(input, options);
-        }
-        case 1: return zlib.gunzipSync(input);
-        case 2: {
-            const options = { finishFlush: zlib.constants.Z_SYNC_FLUSH };
-            if (dictionary != null) options.dictionary = dictionary;
-            return zlib.inflateRawSync(input, options);
-        }
-        default: throw new Error('Unknown algorithm: ' + algorithm);
-    }
-}
-""",
-)
-private external fun jsZlibDecompressSync(
-    input: JsAny,
-    algorithm: Int,
-    dictionary: JsAny?,
-): JsAny
-
-internal actual fun nodeZlibDecompressSync(
-    input: JsByteArray,
-    algorithm: CompressionAlgorithm,
-    dictionary: JsByteArray?,
-): JsByteArray = JsByteArray(jsZlibDecompressSync(input.ref, algorithm.toOrdinal(), dictionary?.ref))
-
 // ============================================================================
 // Browser CompressionStream / DecompressionStream
 // ============================================================================
@@ -511,24 +476,26 @@ private external fun jsWithErrorListener(stream: JsAny): JsAny
     const zlib = p.getBuiltinModule ? p.getBuiltinModule(m) : require(m);
     return new Promise((resolve, reject) => {
         const chunks = [];
-        stream.on('readable', () => {
+        const readAll = () => {
             let chunk;
             while (null !== (chunk = stream.read())) {
                 chunks.push(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.length));
             }
-        });
-        stream.once('error', (err) => reject(new Error(String(err))));
+        };
+        const leave = () => {
+            stream.removeListener('readable', readAll);
+            stream.removeListener('error', onError);
+            stream.removeListener('end', onDone);
+        };
+        const onError = (err) => { leave(); reject(new Error(String(err))); };
+        const onDone = () => { readAll(); leave(); resolve(chunks); };
+        stream.on('readable', readAll);
+        stream.on('error', onError);
+        stream.on('end', onDone);
         for (let i = 0; i < inputs.length; i++) {
             stream.write(inputs[i]);
         }
-        stream.flush(zlib.constants.Z_SYNC_FLUSH, () => {
-            let chunk;
-            while (null !== (chunk = stream.read())) {
-                chunks.push(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.length));
-            }
-            stream.removeAllListeners('readable');
-            resolve(chunks);
-        });
+        stream.flush(zlib.constants.Z_SYNC_FLUSH, onDone);
     });
 }
 """,
@@ -640,8 +607,10 @@ internal actual fun NodeTransformHandle.resetState() = jsResetStream(ref)
             availInBefore = availInAfter;
             continue;
         }
+        inOff += inDelta;
         break;
     }
+    stream.bytesWritten += inOff;
     stream._outBuffer = buffer;
     stream._outOffset = offset;
     if (nread === 0) return new Uint8Array(0);
@@ -660,6 +629,11 @@ internal actual fun NodeTransformHandle.processSync(
     input: JsByteArray,
     flushFlag: Int,
 ): JsByteArray = JsByteArray(jsProcessSyncPersistent(ref, input.ref, flushFlag))
+
+@JsFun("(stream) => stream.bytesWritten")
+private external fun jsBytesWritten(stream: JsAny): Double
+
+internal actual fun NodeTransformHandle.bytesConsumed(): Long = jsBytesWritten(ref).toLong()
 
 @JsFun(
     """
@@ -756,50 +730,6 @@ internal actual suspend fun nodeTransformCompressOneShot(
     val jsInputs = jsNewArray()
     for (input in inputs) jsArrayPush(jsInputs, input.ref)
     val promise = jsTransformCompressOneShot(jsInputs, algorithm.toOrdinal(), level.value, dictionary?.ref)
-    val result = promise.unsafeCast<Promise<JsAny?>>().await() as JsAny
-    return JsByteArray(result)
-}
-
-@JsFun(
-    """
-(inputs, algorithm, dictionary) => {
-    const m = 'zl' + 'ib';
-    const p = globalThis.process;
-    const zlib = p.getBuiltinModule ? p.getBuiltinModule(m) : require(m);
-    const options = {};
-    if (algorithm === 2) options.finishFlush = zlib.constants.Z_SYNC_FLUSH;
-    if (dictionary != null) options.dictionary = dictionary;
-    let stream;
-    switch (algorithm) {
-        case 0: stream = zlib.createInflate(options); break;
-        case 1: stream = zlib.createGunzip(options); break;
-        case 2: stream = zlib.createInflateRaw(options); break;
-        default: throw new Error('Unknown algorithm: ' + algorithm);
-    }
-    return new Promise((resolve, reject) => {
-        const chunks = [];
-        stream.on('data', (chunk) => chunks.push(chunk));
-        stream.on('error', (err) => reject(new Error(String(err))));
-        stream.on('end', () => {
-            const buf = Buffer.concat(chunks);
-            resolve(new Uint8Array(buf.buffer, buf.byteOffset, buf.length));
-        });
-        for (let i = 0; i < inputs.length; i++) stream.write(inputs[i]);
-        stream.end();
-    });
-}
-""",
-)
-private external fun jsTransformDecompressOneShot(inputs: JsAny, algorithm: Int, dictionary: JsAny?): JsAny // Promise
-
-internal actual suspend fun nodeTransformDecompressOneShot(
-    inputs: List<JsByteArray>,
-    algorithm: CompressionAlgorithm,
-    dictionary: JsByteArray?,
-): JsByteArray {
-    val jsInputs = jsNewArray()
-    for (input in inputs) jsArrayPush(jsInputs, input.ref)
-    val promise = jsTransformDecompressOneShot(jsInputs, algorithm.toOrdinal(), dictionary?.ref)
     val result = promise.unsafeCast<Promise<JsAny?>>().await() as JsAny
     return JsByteArray(result)
 }

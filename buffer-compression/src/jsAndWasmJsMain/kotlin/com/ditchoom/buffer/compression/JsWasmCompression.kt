@@ -2,6 +2,7 @@ package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.freeAll
 
 /**
  * Shared JS/wasmJs compression implementation.
@@ -64,11 +65,10 @@ actual fun decompress(
 ): CompressionResult =
     if (isNodeJs) {
         try {
-            requireDictionarySupport(algorithm, dictionary)
-            val input = buffer.toJsByteArrayView() // zero-copy: sync zlib consumes immediately
-            val dict = dictionary?.toJsByteArrayView()
-            val decompressed = nodeZlibDecompressSync(input, algorithm, dict)
-            CompressionResult.Success(decompressed.toPlatformBuffer() as PlatformBuffer)
+            val decompressor = StreamingDecompressor.create(algorithm, dictionary = dictionary)
+            val chunks = collectingOutput { take -> decompressor.use(take) { decompress -> decompress(buffer) } }
+            val whole = chunks.singleOrNull() as? PlatformBuffer
+            CompressionResult.Success(whole ?: combineBuffers(chunks).also { chunks.freeAll() })
         } catch (e: Throwable) {
             CompressionResult.Failure("Decompression failed: ${e.message}", e)
         }

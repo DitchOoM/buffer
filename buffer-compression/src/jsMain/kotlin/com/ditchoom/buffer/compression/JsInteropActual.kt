@@ -154,31 +154,6 @@ internal actual fun nodeZlibSyncFlush(
     return result.toJsByteArray()
 }
 
-internal actual fun nodeZlibDecompressSync(
-    input: JsByteArray,
-    algorithm: CompressionAlgorithm,
-    dictionary: JsByteArray?,
-): JsByteArray {
-    val zlib = getNodeZlib()
-    val inputArray = input.array
-    val result: Uint8Array =
-        when (algorithm) {
-            CompressionAlgorithm.Gzip -> zlib.gunzipSync(inputArray).unsafeCast<Uint8Array>()
-            CompressionAlgorithm.Deflate -> {
-                val options = js("{}")
-                if (dictionary != null) options["dictionary"] = dictionary.array
-                zlib.inflateSync(inputArray, options).unsafeCast<Uint8Array>()
-            }
-            CompressionAlgorithm.Raw -> {
-                val options = js("{}")
-                options["finishFlush"] = zlib.constants.Z_SYNC_FLUSH
-                if (dictionary != null) options["dictionary"] = dictionary.array
-                zlib.inflateRawSync(inputArray, options).unsafeCast<Uint8Array>()
-            }
-        }
-    return result.toJsByteArray()
-}
-
 // ============================================================================
 // Browser CompressionStream / DecompressionStream
 // ============================================================================
@@ -308,34 +283,36 @@ private fun withErrorListener(stream: dynamic): dynamic {
 }
 
 internal actual suspend fun NodeTransformHandle.writeAndFlush(inputs: List<JsByteArray>): List<JsByteArray> {
-    val zlib = getNodeZlib()
+    val syncFlush = getNodeZlib().constants.Z_SYNC_FLUSH
     val currentStream = stream
     val chunks = mutableListOf<JsByteArray>()
 
-    Promise<Unit> { resolve, reject ->
-        currentStream.once("error") { err: dynamic -> reject(Error(err.toString())) }
-        currentStream.on("readable") {
-            while (true) {
-                val chunk = currentStream.read()
-                if (chunk == null) break
-                chunks.add(chunk.unsafeCast<Uint8Array>().toJsByteArray())
-            }
+    fun readAll() {
+        while (true) {
+            val chunk = currentStream.read() ?: break
+            chunks.add(chunk.unsafeCast<Uint8Array>().toJsByteArray())
         }
-        for (input in inputs) {
-            currentStream.write(input.toUint8Array())
-        }
-        currentStream.flush(zlib.constants.Z_SYNC_FLUSH) {
-            resolve(Unit)
-        }
-    }.await()
-
-    // Read any remaining data
-    while (true) {
-        val chunk = currentStream.read()
-        if (chunk == null) break
-        chunks.add(chunk.unsafeCast<Uint8Array>().toJsByteArray())
     }
-    currentStream.removeAllListeners("readable")
+
+    val onReadable: (dynamic) -> Unit = { readAll() }
+    var onError: (dynamic) -> Unit = {}
+    var onDone: (dynamic) -> Unit = {}
+    try {
+        Promise<Unit> { resolve, reject ->
+            onError = { err -> reject(Error(err.toString())) }
+            onDone = { resolve(Unit) }
+            currentStream.on("readable", onReadable)
+            currentStream.on("error", onError)
+            currentStream.on("end", onDone)
+            for (input in inputs) currentStream.write(input.toUint8Array())
+            currentStream.flush(syncFlush, onDone)
+        }.await()
+        readAll()
+    } finally {
+        currentStream.removeListener("readable", onReadable)
+        currentStream.removeListener("error", onError)
+        currentStream.removeListener("end", onDone)
+    }
     return chunks
 }
 
@@ -429,8 +406,10 @@ private fun processSyncPersistent(
             availInBefore = availInAfter
             continue
         }
+        inOff += inDelta
         break
     }
+    stream.bytesWritten += inOff
     stream._outBuffer = buffer
     stream._outOffset = offset
 
@@ -448,6 +427,8 @@ private fun zlibStreamFailure(stream: dynamic): CompressionException {
         CompressionException("zlib stream closed during a write")
     }
 }
+
+internal actual fun NodeTransformHandle.bytesConsumed(): Long = (stream.bytesWritten as Number).toLong()
 
 internal actual fun NodeTransformHandle.processSyncOneShot(
     input: JsByteArray,
@@ -488,44 +469,6 @@ internal actual suspend fun nodeTransformCompressOneShot(
                     "gzip" -> zlib.createGzip(options)
                     "deflate" -> zlib.createDeflate(options)
                     else -> zlib.createDeflateRaw(options)
-                }
-            val chunks = js("[]")
-            stream.on("data") { chunk: dynamic -> chunks.push(chunk) }
-            stream.on("error") { err: dynamic -> reject(Error(err.toString())) }
-            stream.on("end") {
-                val r: dynamic = js("Buffer").concat(chunks)
-                resolve(Uint8Array(r.buffer, r.byteOffset, r.length))
-            }
-            for (input in inputs) {
-                stream.write(input.toUint8Array())
-            }
-            stream.end()
-        }.await()
-    return result.toJsByteArray()
-}
-
-internal actual suspend fun nodeTransformDecompressOneShot(
-    inputs: List<JsByteArray>,
-    algorithm: CompressionAlgorithm,
-    dictionary: JsByteArray?,
-): JsByteArray {
-    val zlib = getNodeZlib()
-    val options: dynamic = js("{}")
-    val algStr = algorithm.toNodeString()
-    if (algStr == "raw") {
-        options["finishFlush"] = zlib.constants.Z_SYNC_FLUSH
-    }
-    if (dictionary != null) {
-        options["dictionary"] = dictionary.array
-    }
-
-    val result =
-        Promise<Uint8Array> { resolve, reject ->
-            val stream: dynamic =
-                when (algStr) {
-                    "gzip" -> zlib.createGunzip(options)
-                    "deflate" -> zlib.createInflate(options)
-                    else -> zlib.createInflateRaw(options)
                 }
             val chunks = js("[]")
             stream.on("data") { chunk: dynamic -> chunks.push(chunk) }

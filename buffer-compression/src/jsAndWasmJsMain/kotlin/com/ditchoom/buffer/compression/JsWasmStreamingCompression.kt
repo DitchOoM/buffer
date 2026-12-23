@@ -2,7 +2,10 @@ package com.ditchoom.buffer.compression
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.writeBytes
 
 // Shared JS/wasmJs streaming compression factories and implementations.
 // All JS interop is delegated to JsByteArray and the expect functions in JsInterop.kt.
@@ -186,95 +189,138 @@ private class JsNodeStreamingCompressor(
 }
 
 /**
- * Stateful sync decompressor backed by a persistent Node.js zlib Transform stream.
- * Same state machine as [JsNodeStreamingCompressor]; see that class for details.
+ * A Node.js zlib inflater that lives as long as one compressed stream, with what the stream's end is judged by: how much of what it was
+ * given it did not read.
+ *
+ * Node does not say that zlib met the end; it says how many bytes zlib took. So the end is asked for with one more byte, a zero: an
+ * inflater at its end does not take it (Node's gunzip starts another member only at a byte that is not zero).
  */
-private class JsNodeStreamingDecompressor(
+private class NodeInflater(
     private val algorithm: CompressionAlgorithm,
-    override val bufferFactory: BufferFactory,
-    private val dictionary: JsByteArray? = null,
-) : StreamingDecompressor {
+    private val dictionary: JsByteArray?,
+) {
     private var stream: NodeTransformHandle? = createDecompressStream(algorithm, dictionary = dictionary)
-    private val accumulatedChunks = mutableListOf<JsByteArray>()
-    private var totalBytes = 0
-    private var closed = false
+    private val pending = mutableListOf<JsByteArray>()
+    private var pendingBytes = 0
 
-    /** A zlib error destroyed [s]: drop it, so [reset] makes a fresh stream rather than resetting a closed handle. */
-    private inline fun <T> failClosed(
-        s: NodeTransformHandle,
+    /** Bytes that were given after the end. */
+    private var unread = 0L
+
+    /** Keeps the unread bytes of [input] for the next [drain]. */
+    fun keep(input: ReadBuffer) {
+        pendingBytes += input.remaining()
+        pending.add(input.toJsByteArray())
+    }
+
+    fun drain(): List<JsByteArray> = drainBy { handle, input -> listOf(handle.processSync(input, zlibSyncFlushFlag())) }
+
+    /** [drain] on Node's zlib threads. */
+    suspend fun drainSuspending(): List<JsByteArray> = drainBy { handle, input -> handle.writeAndFlush(listOf(input)) }
+
+    private inline fun drainBy(write: (NodeTransformHandle, JsByteArray) -> List<JsByteArray>): List<JsByteArray> {
+        val size = pendingBytes
+        if (size == 0) return emptyList()
+        val input = combineJsByteArrays(pending, size)
+        pending.clear()
+        pendingBytes = 0
+        if (unread > 0) {
+            unread += size
+            return emptyList()
+        }
+        val handle = stream ?: throw CompressionException("The compressed data was corrupt before this: reset() starts the next stream")
+        val before = handle.bytesConsumed()
+        val output = closingOnFailure(handle) { write(handle, input) }
+        unread = size - (handle.bytesConsumed() - before)
+        return output.filter { it.byteLength() > 0 }
+    }
+
+    /** A zlib error destroyed [handle]: drop it, so that [restart] makes a fresh one rather than resetting a closed one. */
+    private inline fun <T> closingOnFailure(
+        handle: NodeTransformHandle,
         block: () -> T,
     ): T =
         try {
             zlibCall(block)
         } catch (e: CompressionException) {
             stream = null
-            s.destroy()
+            handle.destroy()
             throw e
         }
 
-    override fun decompress(
-        input: ReadBuffer,
-        onOutput: (ReadBuffer) -> Unit,
-    ) {
-        check(!closed) { "Decompressor is closed" }
-        val remaining = input.remaining()
-        if (remaining > 0) {
-            accumulatedChunks.add(input.toJsByteArray())
-            totalBytes += remaining
+    fun stands(closing: ByteArray): InflaterStand {
+        if (unread > 0) return InflaterStand.AtEnd(unread)
+        val handle = stream ?: return InflaterStand.Midway
+        val asked = closing.size + 1
+        val before = handle.bytesConsumed()
+        val output =
+            try {
+                closingOnFailure(handle) { handle.processSync((closing + 0).toJsByteArray(), zlibSyncFlushFlag()) }
+            } catch (_: CompressionException) {
+                return InflaterStand.Midway
+            }
+        return when (asked - (handle.bytesConsumed() - before)) {
+            asked.toLong() -> InflaterStand.AtEnd(0L)
+            1L -> if (output.byteLength() == 0) InflaterStand.AtFlush else InflaterStand.Midway
+            else -> InflaterStand.Midway
         }
     }
 
-    override fun flush(onOutput: (ReadBuffer) -> Unit) {
-        check(!closed) { "Decompressor is closed" }
-        val s = stream ?: return
-        if (totalBytes == 0) return
-        val combined = combineJsByteArrays(accumulatedChunks, totalBytes)
-        accumulatedChunks.clear()
-        totalBytes = 0
-        val result = failClosed(s) { s.processSync(combined, zlibSyncFlushFlag()) }
-        if (result.byteLength() > 0) {
-            onOutput(result.toPlatformBuffer(bufferFactory))
+    private fun ByteArray.toJsByteArray(): JsByteArray {
+        val buffer = BufferFactory.Default.allocate(size.bytes)
+        try {
+            buffer.writeBytes(this)
+            buffer.resetForRead()
+            return buffer.toJsByteArray()
+        } finally {
+            buffer.freeNativeMemory()
         }
     }
 
-    override fun finish(onOutput: (ReadBuffer) -> Unit) {
-        check(!closed) { "Decompressor is closed" }
-        val s = stream ?: return
-        if (totalBytes == 0) return
-        val combined = combineJsByteArrays(accumulatedChunks, totalBytes)
-        accumulatedChunks.clear()
-        totalBytes = 0
-        // Z_SYNC_FLUSH (not Z_FINISH) — raw inflate has no end-of-stream marker,
-        // and `_processChunk` destroys the handle regardless.
-        stream = null
-        val result = zlibCall { s.processSyncOneShot(combined, zlibSyncFlushFlag()) }
-        if (result.byteLength() > 0) {
-            onOutput(result.toPlatformBuffer(bufferFactory))
-        }
-    }
-
-    override fun reset() {
-        accumulatedChunks.clear()
-        totalBytes = 0
-        // Cheap in-place inflateReset — see JsNodeStreamingCompressor.reset for rationale,
-        // including why a dictionary forces full stream recreation instead.
-        val s = stream
-        if (s != null && dictionary == null) {
-            s.resetState()
+    /**
+     * Ready for the next stream. An in-place reset (inflateReset) is much cheaper than a new stream, which matters when every message is a
+     * stream of its own; [inPlace] is false after [drainSuspending], whose stream may have ended. `stream.reset()` forgets a dictionary.
+     */
+    fun restart(inPlace: Boolean) {
+        pending.clear()
+        pendingBytes = 0
+        unread = 0L
+        val handle = stream
+        if (handle != null && inPlace && dictionary == null) {
+            handle.resetState()
         } else {
-            s?.destroy()
+            handle?.destroy()
             stream = createDecompressStream(algorithm, dictionary = dictionary)
         }
     }
 
-    override fun close() {
-        if (!closed) {
-            stream?.destroy()
-            stream = null
-            accumulatedChunks.clear()
-            closed = true
-        }
+    fun close() {
+        stream?.destroy()
+        stream = null
+        pending.clear()
+        pendingBytes = 0
     }
+}
+
+/** Sync decompressor on a [NodeInflater]: it inflates on [flush] and [finish]. */
+private class JsNodeStreamingDecompressor(
+    algorithm: CompressionAlgorithm,
+    bufferFactory: BufferFactory,
+    dictionary: JsByteArray? = null,
+) : EndCheckedDecompressor(algorithm, bufferFactory) {
+    private val inflater = NodeInflater(algorithm, dictionary)
+
+    override fun inflate(
+        input: ReadBuffer,
+        onOutput: (ReadBuffer) -> Unit,
+    ) = inflater.keep(input)
+
+    override fun drain(onOutput: (ReadBuffer) -> Unit) = inflater.drain().forEach { onOutput(it.toPlatformBuffer(bufferFactory)) }
+
+    override fun stands(closing: ByteArray): InflaterStand = inflater.stands(closing)
+
+    override fun restart() = inflater.restart(inPlace = true)
+
+    override fun free() = inflater.close()
 }
 
 // ============================================================================
@@ -329,42 +375,41 @@ private class BrowserStreamingCompressor(
     }
 }
 
-private class BrowserStreamingDecompressor(
+/** Internal for its tests: Node has a `DecompressionStream` too. */
+internal class BrowserStreamingDecompressor(
     private val algorithm: CompressionAlgorithm,
     override val bufferFactory: BufferFactory,
 ) : SuspendingStreamingDecompressor {
     private val accumulatedChunks = mutableListOf<JsByteArray>()
     private var totalBytes = 0
-    private var closed = false
+    private val life = DecompressorLife(algorithm)
 
     override suspend fun decompress(input: ReadBuffer): List<ReadBuffer> {
-        check(!closed) { "Decompressor is closed" }
-        val remaining = input.remaining()
-        if (remaining > 0) {
+        life.take(input) {
+            totalBytes += input.remaining()
             accumulatedChunks.add(input.toJsByteArray())
-            totalBytes += remaining
         }
         return emptyList()
     }
 
-    override suspend fun finish(): List<ReadBuffer> {
-        check(!closed) { "Decompressor is closed" }
-        if (totalBytes == 0) return emptyList()
-        val combined = combineJsByteArrays(accumulatedChunks, totalBytes)
-        val decompressed = zlibCall { browserDecompress(combined, algorithm) }
-        return listOf(decompressed.toPlatformBuffer(bufferFactory))
-    }
+    /** The whole stream is decompressed here. `DecompressionStream` itself refuses a cut stream and bytes after the end. */
+    override suspend fun finish(): List<ReadBuffer> =
+        life.finish(emptyList()) {
+            life.end.requireAny()
+            val combined = combineJsByteArrays(accumulatedChunks, totalBytes)
+            forget()
+            listOf(zlibCall { browserDecompress(combined, algorithm) }.toPlatformBuffer(bufferFactory))
+        }
 
-    override fun reset() {
+    override suspend fun flush(): List<ReadBuffer> = if (life.end.total == 0L) life.flush(emptyList()) { emptyList() } else finish()
+
+    override fun reset() = life.restart(::forget)
+
+    override fun close() = life.close(::forget)
+
+    private fun forget() {
         accumulatedChunks.clear()
         totalBytes = 0
-    }
-
-    override fun close() {
-        if (!closed) {
-            accumulatedChunks.clear()
-            closed = true
-        }
     }
 }
 
@@ -432,38 +477,33 @@ private class NodeTransformStreamingCompressor(
     }
 }
 
+/** Suspending decompressor on a [NodeInflater]: it inflates on [flush] and [finish], on Node's zlib threads. */
 private class NodeTransformStreamingDecompressor(
-    private val algorithm: CompressionAlgorithm,
+    algorithm: CompressionAlgorithm,
     override val bufferFactory: BufferFactory,
-    private val dictionary: JsByteArray? = null,
+    dictionary: JsByteArray? = null,
 ) : SuspendingStreamingDecompressor {
-    private var closed = false
-    private val pendingChunks = mutableListOf<JsByteArray>()
+    private val inflater = NodeInflater(algorithm, dictionary)
+    private val life = DecompressorLife(algorithm)
 
     override suspend fun decompress(input: ReadBuffer): List<ReadBuffer> {
-        check(!closed) { "Decompressor is closed" }
-        if (input.remaining() == 0) return emptyList()
-        pendingChunks.add(input.toJsByteArray())
+        life.take(input) { inflater.keep(input) }
         return emptyList()
     }
 
-    override suspend fun finish(): List<ReadBuffer> {
-        check(!closed) { "Decompressor is closed" }
-        if (pendingChunks.isEmpty()) return emptyList()
-        val chunks = pendingChunks.toList()
-        pendingChunks.clear()
-        val result = zlibCall { nodeTransformDecompressOneShot(chunks, algorithm, dictionary) }
-        return listOf(result.toPlatformBuffer(bufferFactory))
-    }
+    override suspend fun flush(): List<ReadBuffer> = life.flush(emptyList()) { drained() }
 
-    override fun reset() {
-        pendingChunks.clear()
-    }
-
-    override fun close() {
-        if (!closed) {
-            pendingChunks.clear()
-            closed = true
+    override suspend fun finish(): List<ReadBuffer> =
+        life.finish(emptyList()) {
+            collectingOutput { take ->
+                drained().forEach(take)
+                life.end.require(inflater::stands)
+            }
         }
-    }
+
+    private suspend fun drained(): List<ReadBuffer> = inflater.drainSuspending().map { it.toPlatformBuffer(bufferFactory) }
+
+    override fun reset() = life.restart { inflater.restart(inPlace = false) }
+
+    override fun close() = life.close(inflater::close)
 }
