@@ -14,6 +14,31 @@ import kotlin.test.assertNull
  * `@UseCodec`-driven peek.
  */
 class StreamProcessorPeekBufferTests {
+    /** A peek reads neither what lies before the stream's position nor past its end, whatever the offset is. */
+    @Test
+    fun aPeekOutsideTheUnreadBytesIsRefused() {
+        val pool = BufferPool(defaultBufferSize = 64.bytes)
+        val processor = StreamProcessor.create(pool)
+        try {
+            val chunk = BufferFactory.managed().allocate(24.bytes)
+            repeat(24) { chunk.writeByte(it.toByte()) }
+            chunk.resetForRead()
+            processor.append(chunk)
+            processor.skip(8)
+            for (offset in listOf(-1, -8, Int.MIN_VALUE, 16, Int.MAX_VALUE, Int.MAX_VALUE - 1, Int.MAX_VALUE - 3, Int.MAX_VALUE - 7)) {
+                assertFailsWith<IllegalArgumentException>("byte at $offset") { processor.peekByte(offset) }
+                assertFailsWith<IllegalArgumentException>("short at $offset") { processor.peekShort(offset) }
+                assertFailsWith<IllegalArgumentException>("int at $offset") { processor.peekInt(offset) }
+                assertFailsWith<IllegalArgumentException>("long at $offset") { processor.peekLong(offset) }
+            }
+            assertEquals(8, processor.peekByte(0))
+            assertEquals(23, processor.peekByte(15))
+        } finally {
+            processor.release()
+            pool.trim()
+        }
+    }
+
     @Test
     fun peekBufferReturnsNullWhenEmpty() {
         val pool = BufferPool(defaultBufferSize = 64.bytes)

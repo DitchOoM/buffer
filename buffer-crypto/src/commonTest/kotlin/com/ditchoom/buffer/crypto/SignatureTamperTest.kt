@@ -42,6 +42,22 @@ class SignatureTamperTest {
             tamperEachByte(message) { mutant -> verifyAsync(pub, mutant, sig) }
         }
 
+    /** A DER length may claim up to 2^31 - 1 bytes: such a signature does not verify, and the check of it does not throw. */
+    @Test
+    fun ecdsaWithALengthPastTheEndIsRejected() =
+        runTest {
+            val pub = verifyKey(SignatureScheme.EcdsaP256, p256Point)
+            for (der in listOf(
+                "300602847fffffff",
+                "300702847fffffff01",
+                "300902847fffffff010203",
+                "3006028480000000",
+                "30847fffffff0201",
+            )) {
+                assertTrue(!verifyAsync(pub, ascii("message"), CryptoTestVectors.hexBuffer(der)), der)
+            }
+        }
+
     @Test
     fun ed25519TamperRejected() =
         runTest {

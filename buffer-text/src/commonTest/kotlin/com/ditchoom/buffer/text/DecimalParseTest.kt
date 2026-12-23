@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.text
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.BufferUnderflowException
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.bytes
@@ -8,6 +9,7 @@ import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
  * Tests for the textual decimal/integer parsers added to [ReadBuffer]
@@ -118,6 +120,20 @@ class DecimalParseTest {
     fun decimalAsLongNegative() {
         val b = bufferOf("-9000000000")
         assertEquals(-9000000000L, b.readDecimalAsLong(0, 11))
+    }
+
+    // region ranges
+
+    @Test
+    fun aRangeThatDoesNotFitIsRefused() {
+        for (factory in listOf(BufferFactory.Default, BufferFactory.managed())) {
+            val b = factory.allocate(4.bytes).apply { writeText("1234") }.apply { resetForRead() }
+            for ((at, length) in listOf(Int.MAX_VALUE to 1, Int.MAX_VALUE - 1 to 2, 1 to Int.MAX_VALUE, 3 to 2, -1 to 1, 0 to -1)) {
+                assertFailsWith<BufferUnderflowException>("tenths ($at, $length)") { b.readFixedDecimalTenths(at, length) }
+                assertFailsWith<BufferUnderflowException>("int ($at, $length)") { b.readSignedInt(at, length) }
+                assertFailsWith<BufferUnderflowException>("long ($at, $length)") { b.readDecimalAsLong(at, length) }
+            }
+        }
     }
 
     // region backend parity
