@@ -51,6 +51,25 @@ class StreamingStringDecoderTest {
         assertEquals("你好", result.toString())
     }
 
+    /** A buffer that names no memory behind its bytes is decoded as any other, a character that is cut between two of them included. */
+    @Test
+    fun decodeABufferOutOfReach() {
+        class OutOfReach(
+            inner: ReadBuffer,
+        ) : ReadBuffer by inner
+        val text = "Hello, 你好 and 🎉, twice over"
+        val size = text.toReadBuffer().remaining()
+        for (cut in 0..size) {
+            val result = StringBuilder()
+            val decoder = StreamingStringDecoder()
+            val bytes = text.toReadBuffer()
+            decoder.decode(OutOfReach(bytes.slice(0, cut)), result)
+            decoder.decode(OutOfReach(bytes.slice(cut, size - cut)), result)
+            decoder.finish(result)
+            assertEquals(text, result.toString(), "cut at $cut")
+        }
+    }
+
     @Test
     fun decodeEmoji() {
         val decoder = StreamingStringDecoder()

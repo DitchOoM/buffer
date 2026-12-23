@@ -30,6 +30,20 @@ class JsNativeDataContentTests {
         assertContentEquals(data, readBack)
     }
 
+    /** A buffer of another class whose `readByteArray` gives a part of a larger memory: only that part is handed out. */
+    @Test
+    fun toNativeDataOfAnotherClassHoldsItsOwnBytesOnly() {
+        class Other(
+            inner: ReadBuffer,
+        ) : ReadBuffer by inner
+        val all = BufferFactory.Default.allocate(8.bytes)
+        all.writeLong(0x0102030405060708L)
+        all.resetForRead()
+
+        val view = Int8Array(Other(all.slice(2, 3)).toNativeData().arrayBuffer)
+        assertContentEquals(byteArrayOf(3, 4, 5), ByteArray(view.length) { view[it] })
+    }
+
     @Test
     fun toMutableNativeDataPreservesContent() {
         val data = byteArrayOf(0xAA.toByte(), 0xBB.toByte(), 0xCC.toByte(), 0xDD.toByte())

@@ -47,24 +47,17 @@ actual fun ReadBuffer.toNativeData(): NativeData {
     return NativeData(
         when (this) {
             is JsBuffer -> {
-                val pos = position()
-                val rem = remaining()
-                if (buffer.byteOffset == 0 && pos == 0 && rem == buffer.buffer.byteLength) {
-                    buffer.buffer
-                } else {
-                    // Must copy because ArrayBuffer can't represent a view/slice
-                    val slice = buffer.subarray(pos, pos + rem)
-                    Int8Array(slice.length).also { it.set(slice) }.buffer
-                }
+                buffer.subarray(position(), position() + remaining()).alone()
             }
             else -> {
-                // toByteArray() is zero-copy for JsBuffer, so we just get the backing ArrayBuffer
-                // For non-JsBuffer, readByteArray already copies
-                toByteArray().unsafeCast<Int8Array>().buffer
+                toByteArray().unsafeCast<Int8Array>().alone()
             }
         },
     )
 }
+
+/** An ArrayBuffer of these bytes: the one they fill, else a copy, because an ArrayBuffer cannot be a view of a part. */
+private fun Int8Array.alone(): ArrayBuffer = if (length == buffer.byteLength) buffer else Int8Array(length).also { it.set(this) }.buffer
 
 /**
  * Converts the remaining bytes of this buffer to a ByteArray.
