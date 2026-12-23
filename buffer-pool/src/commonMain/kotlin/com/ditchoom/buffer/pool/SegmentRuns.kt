@@ -56,8 +56,8 @@ fun segmentsRunWindow(
  * [ByteSegments.forEachRun] for the library's own readers, which use a run up inside [block]: it lends the memory itself and allocates
  * nothing.
  *
- * The run is [block]'s alone: it goes to no app's callback, into no field and into no slice that outlives [block], because it carries no
- * check of its own. Bytes that leave the library go through [ByteSegments.forEachRun], whose view ends with the run.
+ * The run is [block]'s alone: it goes into no field and no slice that outlives [block]. For bytes that a caller of the library receives
+ * there is [ByteSegments.forEachRun], whose view ends with the run.
  */
 @InternalBufferApi
 inline fun ByteSegments.forEachRunInPlace(block: (ReadBuffer) -> Unit) {
@@ -97,6 +97,10 @@ fun segmentsRunSlice(
     from: Int,
     length: Int,
 ): ReadBuffer = SegmentTable.retainedSlice(handle, run, from, length)
+
+/** Whether this is a [segmentsRunSlice]: it holds a run until it is freed, and a slice of it need not outlast it. */
+@InternalBufferApi
+fun ReadBuffer.isSliceOfRun(): Boolean = this is RunSlice || this is ReadRunSlice
 
 /**
  * Segments whose runs are the unread bytes `[position, limit)` of each of [runs], for memory somebody else owns (a

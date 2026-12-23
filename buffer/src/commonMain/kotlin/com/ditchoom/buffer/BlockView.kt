@@ -12,13 +12,12 @@ sealed interface BlockView : ReadBuffer {
 
 /** [bytes] for a block, from their position to their limit. The caller ends the view with [BlockView.finish]. */
 @InternalBufferApi
-fun blockViewOf(bytes: ReadBuffer): BlockView =
-    when (bytes) {
-        // The memory itself: a slice of a pooled handle holds a reference that nobody would give back.
-        is CheckedBuffer -> BlockBuffer(bytes.live())
-        is PlatformBuffer -> BlockBuffer(bytes)
-        else -> BlockReadBuffer(bytes)
-    }
+fun blockViewOf(bytes: ReadBuffer): BlockView {
+    var memory = bytes
+    // The memory itself, behind every handle in front of it: a slice of a pooled handle holds a reference that nobody would give back.
+    while (memory is CheckedBuffer) memory = memory.live()
+    return if (memory is PlatformBuffer) BlockBuffer(memory) else BlockReadBuffer(memory)
+}
 
 /** The same indices and the same cursor over a slice of the memory. */
 private fun ReadBuffer.withOwnCursor(): ReadBuffer = slice(0, limit(), byteOrder).also { it.position(position()) }

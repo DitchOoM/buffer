@@ -273,6 +273,7 @@ public final class com/ditchoom/buffer/pool/SegmentRunsKt {
 	public static final fun byteSegmentsOfRun (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/pool/RunRelease;)J
 	public static final fun forEachRunInPlace-PUpKoNI (JLkotlin/jvm/functions/Function1;)V
 	public static final fun foreignByteSegments (Ljava/util/List;Lkotlin/jvm/functions/Function1;)J
+	public static final fun isSliceOfRun (Lcom/ditchoom/buffer/ReadBuffer;)Z
 	public static final fun releaseSegmentsRun (JI)V
 	public static final fun segmentsAppendChunk (JLcom/ditchoom/buffer/ReadBuffer;)V
 	public static final fun segmentsAppendShared (JJIII)V

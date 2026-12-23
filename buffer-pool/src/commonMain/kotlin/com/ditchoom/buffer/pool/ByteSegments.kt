@@ -823,7 +823,7 @@ internal open class SegTable(
         return when {
             inner !is PlatformBuffer ->
                 if (native != null) NativeReadRunSlice(inner, id, this, native) else ReadRunSlice(inner, id, this)
-            buffer.isPooledChunk() ->
+            inner is TrackedSlice ->
                 if (native != null) NativePooledRunSlice(inner, id, this) else PooledRunSlice(inner, id, this)
             else -> if (native != null) NativeRunSlice(inner, id, this) else RunSlice(inner, id, this)
         }

@@ -302,6 +302,7 @@ final fun (com.ditchoom.buffer/BufferFactory).com.ditchoom.buffer.pool/withPooli
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/holdsPoolReference(): kotlin/Boolean // com.ditchoom.buffer.pool/holdsPoolReference|holdsPoolReference@com.ditchoom.buffer.ReadBuffer(){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isPooledChunk(): kotlin/Boolean // com.ditchoom.buffer.pool/isPooledChunk|isPooledChunk@com.ditchoom.buffer.ReadBuffer(){}[0]
 final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isPooledIoRun(): kotlin/Boolean // com.ditchoom.buffer.pool/isPooledIoRun|isPooledIoRun@com.ditchoom.buffer.ReadBuffer(){}[0]
+final fun (com.ditchoom.buffer/ReadBuffer).com.ditchoom.buffer.pool/isSliceOfRun(): kotlin/Boolean // com.ditchoom.buffer.pool/isSliceOfRun|isSliceOfRun@com.ditchoom.buffer.ReadBuffer(){}[0]
 final fun com.ditchoom.buffer.pool/acquireKept(com.ditchoom.buffer.pool/BufferPool, kotlin/Int): com.ditchoom.buffer/ReadWriteBuffer // com.ditchoom.buffer.pool/acquireKept|acquireKept(com.ditchoom.buffer.pool.BufferPool;kotlin.Int){}[0]
 final fun com.ditchoom.buffer.pool/byteSegmentsOf(kotlin/Long): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.pool/byteSegmentsOf|byteSegmentsOf(kotlin.Long){}[0]
 final fun com.ditchoom.buffer.pool/byteSegmentsOfChunk(com.ditchoom.buffer/ReadBuffer): com.ditchoom.buffer.pool/ByteSegments // com.ditchoom.buffer.pool/byteSegmentsOfChunk|byteSegmentsOfChunk(com.ditchoom.buffer.ReadBuffer){}[0]

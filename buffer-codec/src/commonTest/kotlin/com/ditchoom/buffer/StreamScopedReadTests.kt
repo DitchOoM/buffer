@@ -10,6 +10,7 @@ import com.ditchoom.buffer.stream.StreamProcessor
 import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /**
  * A scoped read lends its bytes to the block: refused after it, wherever the stream had them. Inside the block the stream is past those
@@ -156,30 +157,64 @@ class StreamScopedReadTests {
         assertEquals(emptyList(), problems)
     }
 
-    /** The block may end the stream it reads from: what it reads on is its own bytes or a refusal, and the pool gets every buffer once. */
+    /** The bytes are the block's until it ends: the stream may be read to its end or released meanwhile, and the pool gets every buffer once. */
     @Test
-    fun aStreamReleasedInsideTheBlock() {
+    fun theBlockReadsItsBytesWhateverHappensToTheStream() {
+        val meanwhile =
+            listOf<Pair<String, (StreamProcessor) -> Unit>>(
+                "skipped to its end" to { it.skip(it.available()) },
+                "read to its end byte by byte" to { stream -> repeat(stream.available()) { stream.readByte() } },
+                "read to its end in blocks" to
+                    { stream -> while (stream.available() > 0) stream.readBufferScoped(minOf(5, stream.available())) { } },
+                "released" to { it.release() },
+                "released in a block" to { stream -> stream.readBufferScoped(stream.available()) { stream.release() } },
+            )
         val problems = ArrayList<String>()
         for (case in cases) {
-            val pool = BufferPool(maxPoolSize = 16, defaultBufferSize = CHUNK.bytes)
+            for ((what, use) in meanwhile) {
+                val pool = BufferPool(maxPoolSize = 16, defaultBufferSize = CHUNK.bytes)
+                val stream = StreamProcessor.create(pool)
+                case.fill(stream, pool)
+                val read =
+                    stream.readBufferScoped(case.size) {
+                        use(stream)
+                        val others = List(4) { pool.acquire(CHUNK.bytes).also { it.fill(0x5E) } }
+                        val bytes = List(remaining()) { readByte().toInt() }
+                        for (other in others) other.freeIfNeeded()
+                        bytes
+                    }
+                if (read != List(case.size) { it }) problems += "${case.name}, $what: read $read"
+                stream.release()
+                val all = List(16) { pool.acquire(CHUNK.bytes) }
+                all.forEachIndexed { i, buffer -> buffer[0] = i.toByte() }
+                if (all.indices.any { all[it][0].toInt() != it }) problems += "${case.name}, $what: a buffer was given back twice"
+                for (buffer in all) buffer.freeIfNeeded()
+            }
+        }
+        assertEquals(emptyList(), problems)
+    }
+
+    /** A block that throws has read its bytes: the stream goes on behind them, wherever they were stored and however few it looked at. */
+    @Test
+    fun aBlockThatThrowsHasReadItsBytes() {
+        class Stopped : RuntimeException()
+        val problems = ArrayList<String>()
+        for (case in cases) {
+            val pool = BufferPool(maxPoolSize = 4, defaultBufferSize = CHUNK.bytes)
             val stream = StreamProcessor.create(pool)
             case.fill(stream, pool)
-            stream.readBufferScoped(case.size) {
-                stream.release()
-                val others = List(4) { pool.acquire(CHUNK.bytes).also { it.fill(0x5E) } }
-                val read =
-                    try {
-                        get(position() + 3).toInt()
-                    } catch (_: IllegalStateException) {
-                        3
+            val stopped = Stopped()
+            val thrown =
+                assertFailsWith<Stopped>(case.name) {
+                    stream.readBufferScoped(case.size) {
+                        readByte()
+                        throw stopped
                     }
-                if (read != 3) problems += "${case.name}: read $read"
-                for (other in others) other.freeIfNeeded()
-            }
-            val all = List(16) { pool.acquire(CHUNK.bytes) }
-            all.forEachIndexed { i, buffer -> buffer[0] = i.toByte() }
-            if (all.indices.any { all[it][0].toInt() != it }) problems += "${case.name}: a buffer was given back twice"
-            for (buffer in all) buffer.freeIfNeeded()
+                }
+            if (thrown !== stopped) problems += "${case.name}: another throwable"
+            if (stream.available() != TOTAL - case.size) problems += "${case.name}: ${stream.available()} bytes available"
+            if (stream.readByte().toInt() != case.size) problems += "${case.name}: the next byte"
+            stream.release()
         }
         assertEquals(emptyList(), problems)
     }
