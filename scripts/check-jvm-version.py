@@ -6,7 +6,8 @@
 
 `org.gradle.jvm.version` in the Gradle module metadata is what makes a build on an older Java fail at resolution, with both versions in
 the message, and not at run time with UnsupportedClassVersionError. Red for each JVM variant that has no version, another one than
-expected, or one lower than the class files of its jar need. Red for an Android variant that has a version (an app must be able to
+expected, one lower than the class files of its jar need, or a jar that is not
+there to look at. Red for an Android variant that has a version (an app must be able to
 choose it whatever Java it compiles for) or does not say that it is an AAR (a plain Java build that is refused the JVM variant would
 get it, in silence). And red for a repository without any JVM variant, so that a changed layout cannot pass by checking nothing.
 """
@@ -57,7 +58,11 @@ def check(repo, expect, exceptions):
                 problems.append(f"{where}: {VERSION} is {version}, expected {want}")
             for file in variant.get("files", []):
                 jar = module.parent / file["url"]
-                if jar.suffix == ".jar" and jar.exists() and version is not None and java_of(jar) > version:
+                if jar.suffix != ".jar":
+                    continue
+                if not jar.exists():
+                    problems.append(f"{where}: its {file['url']} is not there, so its classes were not checked")
+                elif version is not None and java_of(jar) > version:
                     problems.append(f"{where}: says Java {version}, its classes need {java_of(jar)}")
     if seen == 0:
         problems.append(f"no JVM variant under {repo}: nothing was checked")
@@ -79,13 +84,13 @@ def selftest():
             (repo / "a-1.module").write_text(json.dumps({"component": {"module": "a"}, "variants": variants}))
             return check(repo, 17, exceptions or {})[0]
 
-    def variant(platform, version, elements="aar"):
+    def variant(platform, version, elements="aar", url="a-1.jar"):
         attributes = {"org.gradle.category": "library", PLATFORM: platform}
         if platform == "androidJvm":
             attributes[ELEMENTS] = elements
         if version is not None:
             attributes[VERSION] = version
-        return {"name": platform, "attributes": attributes, "files": [{"url": "a-1.jar"}]}
+        return {"name": platform, "attributes": attributes, "files": [{"url": url}]}
 
     cases = [
         ("a JVM variant at 17 passes", run([variant("jvm", 17), variant("androidJvm", None), variant("js", None)]), []),
@@ -95,6 +100,7 @@ def selftest():
         ("an Android variant with a version", run([variant("jvm", 17), variant("androidJvm", 17)]), ["an Android variant asks for Java 17"]),
         ("an Android variant that hides its AAR", run([variant("jvm", 17), variant("androidJvm", None, "jar")]), ["it is an AAR"]),
         ("a module with a lower version of its own", run([variant("jvm", 11)], java=11, exceptions={"a": 11}), []),
+        ("a jar that is not there", run([variant("jvm", 17, url="b-1.jar")]), ["b-1.jar is not there"]),
         ("nothing to check", run([variant("js", None)]), ["nothing was checked"]),
     ]
     failed = 0
