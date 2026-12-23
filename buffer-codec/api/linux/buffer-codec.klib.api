@@ -274,6 +274,10 @@ open annotation class com.ditchoom.buffer.codec.wire/WireContract : kotlin/Annot
         final fun <get-of>(): kotlin.reflect/KClass<*> // com.ditchoom.buffer.codec.wire/WireContract.of.<get-of>|<get-of>(){}[0]
 }
 
+open annotation class com.ditchoom.buffer.stream/UnscopedPeekApi : kotlin/Annotation { // com.ditchoom.buffer.stream/UnscopedPeekApi|null[0]
+    constructor <init>() // com.ditchoom.buffer.stream/UnscopedPeekApi.<init>|<init>(){}[0]
+}
+
 final enum class com.ditchoom.buffer.codec.annotations/Endianness : kotlin/Enum<com.ditchoom.buffer.codec.annotations/Endianness> { // com.ditchoom.buffer.codec.annotations/Endianness|null[0]
     enum entry Big // com.ditchoom.buffer.codec.annotations/Endianness.Big|null[0]
     enum entry Default // com.ditchoom.buffer.codec.annotations/Endianness.Default|null[0]
@@ -511,6 +515,7 @@ abstract interface com.ditchoom.buffer.stream/StreamProcessor : com.ditchoom.buf
     abstract fun readUnsignedByte(): kotlin/Int // com.ditchoom.buffer.stream/StreamProcessor.readUnsignedByte|readUnsignedByte(){}[0]
     abstract fun release() // com.ditchoom.buffer.stream/StreamProcessor.release|release(){}[0]
     abstract fun skip(kotlin/Int) // com.ditchoom.buffer.stream/StreamProcessor.skip|skip(kotlin.Int){}[0]
+    open fun <#A1: kotlin/Any?> peekBufferScoped(kotlin/Int, kotlin/Int, kotlin/Function1<com.ditchoom.buffer/ReadBuffer, #A1>): #A1 // com.ditchoom.buffer.stream/StreamProcessor.peekBufferScoped|peekBufferScoped(kotlin.Int;kotlin.Int;kotlin.Function1<com.ditchoom.buffer.ReadBuffer,0:0>){0§<kotlin.Any?>}[0]
     open fun finish() // com.ditchoom.buffer.stream/StreamProcessor.finish|finish(){}[0]
 
     final object Companion { // com.ditchoom.buffer.stream/StreamProcessor.Companion|null[0]

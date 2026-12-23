@@ -98,8 +98,8 @@ interface SuspendingStreamProcessor : SuspendingSegmentSink {
     /**
      * Reads a buffer of exactly [size] bytes.
      *
-     * **Note:** The returned buffer is not released back to the pool. For proper pool recycling,
-     * prefer [readBufferScoped].
+     * It is yours and lasts until you free it, as [StreamProcessor.readBuffer] says. For bytes you are done with at once, prefer
+     * [readBufferScoped].
      */
     suspend fun readBuffer(size: Int): ReadBuffer
 
@@ -128,10 +128,7 @@ interface SuspendingStreamProcessor : SuspendingSegmentSink {
      */
     override suspend fun finish() {}
 
-    /**
-     * Releases all resources. Call when done processing.
-     * Implicitly calls [finish] if not already called.
-     */
+    /** As [StreamProcessor.release]: it frees and does not [finish]. */
     override fun release()
 }
 

@@ -1,3 +1,5 @@
+@file:OptIn(UnscopedPeekApi::class)
+
 package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.BufferPool
@@ -7,6 +9,7 @@ import com.ditchoom.buffer.pool.foreignByteSegments
 import com.ditchoom.buffer.pool.openSegmentCount
 import com.ditchoom.buffer.pool.runCountOf
 import com.ditchoom.buffer.stream.StreamProcessor
+import com.ditchoom.buffer.stream.UnscopedPeekApi
 import com.ditchoom.buffer.stream.append
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -145,7 +148,7 @@ class StreamProcessorSegmentsTests {
                     val view = stream.peekBuffer(o, max)!!
                     val size = minOf(max, total - o)
                     assertContentEquals(expected(o, size), view.drain(), "peekBuffer($o,$max) $lens")
-                    (view as? PlatformBuffer)?.freeNativeMemory()
+                    view.freeIfNeeded()
                 }
             }
             assertEquals(null, stream.peekBuffer(total, 1))

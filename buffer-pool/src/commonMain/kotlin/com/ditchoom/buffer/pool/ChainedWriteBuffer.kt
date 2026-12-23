@@ -13,6 +13,7 @@ import com.ditchoom.buffer.TextSinks
 import com.ditchoom.buffer.UnsafeMemory
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.managed
 import com.ditchoom.buffer.managedMemoryAccess
 import com.ditchoom.buffer.nativeMemoryAccess
@@ -192,6 +193,7 @@ class ChainedWriteBuffer(
     }
 
     private fun flushStage() {
+        // per-byte: the stage holds one primitive, at most eight bytes
         for (i in 0 until pos) setWritten(patchAt + i, stage[i])
         patchAt += pos
         pos = 0
@@ -665,16 +667,7 @@ class ChainedWriteBuffer(
         shift: Int,
     ) {
         if (from == to) return
-        val managed = chunk.managedMemoryAccess
-        if (managed != null) {
-            val a = managed.backingArray
-            val o = managed.arrayOffset
-            a.copyInto(a, o + from + shift, o + from, o + to)
-        } else if (shift > 0) {
-            for (i in to - 1 downTo from) chunk[i + shift] = chunk[i]
-        } else {
-            for (i in from until to) chunk[i + shift] = chunk[i]
-        }
+        chunk.moveWithin(from, from + shift, to - from)
     }
 
     // ===== Internals =====
@@ -817,7 +810,7 @@ class ChainedWriteBuffer(
     private fun free(index: Int) {
         val link = links.removeAt(index)
         if (borrowed[index]) {
-            (link as? PlatformBuffer)?.freeNativeMemory()
+            link.freeIfNeeded()
         } else {
             pool.release(link as PlatformBuffer)
         }

@@ -10,14 +10,20 @@ internal enum class Storage {
     /** A slice of a pool buffer, which starts behind bytes that are not the stream's. */
     PoolSlice,
 
-    /** A buffer of the app's, whose memory ends when the stream frees it. */
+    /** A buffer of the app's own class, whose memory ends when the stream frees it. */
     AppBuffer,
+
+    /** A buffer of `BufferFactory.deterministic()`: its memory ends when it is freed. */
+    Deterministic,
 
     /** What another stream gave out of the runs it held, behind a byte that was read already. */
     FromAStream,
 
     /** The same, of a run over somebody else's memory. */
     ForeignFromAStream,
+
+    /** The same, of a run that is read-only, as a chunk of Apple's network is. */
+    ReadOnlyFromAStream,
 
     /** One run over a pool buffer. */
     Run,
@@ -36,6 +42,12 @@ internal enum class Storage {
 
     /** Runs over memory of somebody else's, which is told when each one is done. */
     Foreign,
+
+    /** One such run that is read-only: what is cut from it is a `ReadBuffer` and nothing more. */
+    ReadOnlyForeign,
+
+    /** One such run, and a buffer of nothing that goes back when the last run was read. */
+    ForeignAndEmpty,
 }
 
 /** A number of bytes, told so that a program stays valid when a part of it is left out. */
@@ -51,11 +63,54 @@ internal sealed interface Amount {
     ) : Amount
 }
 
+/** What happens when memory that is not the pool's is given back. */
+internal sealed interface GivenBack {
+    data object Quietly : GivenBack
+
+    /** Whoever gives it back gets a throwable. */
+    data object Throws : GivenBack
+
+    /** Its owner uses the stream it was appended to. */
+    data class Calls(
+        val steps: List<Step>,
+    ) : GivenBack
+}
+
+/** What a stream does to the bytes on their way in. */
+internal enum class Stage {
+    None,
+
+    /** Looks at them. */
+    Observed,
+
+    /** Copies them into pieces of its own size, and keeps the last one until it is full or the stream finishes. */
+    Rechunked,
+
+    /** Keeps what is appended until it has three of them or the stream finishes. */
+    Withheld,
+}
+
 internal enum class ReadKind { Byte, Short, Int, Long, Buffer, Segments, Skip }
 
-internal enum class PeekKind { Byte, Short, Int, Long, Buffer, Mismatch }
+internal enum class PeekKind {
+    Byte,
+    Short,
+    Int,
+    Long,
+    Buffer,
+    Mismatch,
 
-internal enum class BlockKind { ScopedRead, Frame }
+    /** A length field, by the default of `BoundingLengthCodec.peekLength`. */
+    Length,
+}
+
+internal enum class BlockKind {
+    ScopedRead,
+    Frame,
+
+    /** The bytes stay in the stream, so the block and what is read inside it see the same ones. */
+    ScopedPeek,
+}
 
 /** How a block ends. */
 internal enum class BlockEnd {
@@ -73,6 +128,7 @@ internal sealed interface Step {
     data class Append(
         val storage: Storage,
         val size: Int,
+        val givenBack: GivenBack = GivenBack.Quietly,
     ) : Step
 
     data class Read(
@@ -104,15 +160,33 @@ internal sealed interface Step {
         val out: Int,
     ) : Step
 
+    /** The block [out] blocks further out masks its bytes in place and back, and fills them and writes them again. */
+    data class RewriteLent(
+        val out: Int,
+    ) : Step
+
+    /** [step] on the other of the two streams. */
+    data class Elsewhere(
+        val step: Step,
+    ) : Step
+
+    /** What is read as segments goes into the other stream. */
+    data class Forward(
+        val amount: Amount,
+    ) : Step
+
     /** The app gives back the oldest thing it got from the stream. */
     data object FreeOldest : Step
+
+    data object Finish : Step
 
     data object Release : Step
 }
 
 internal data class Program(
     val sharedPool: Boolean,
-    val observed: Boolean,
+    val stage: Stage,
+    val otherStage: Stage,
     val littleEndian: Boolean,
     val steps: List<Step>,
 )
@@ -128,11 +202,14 @@ internal fun programOf(seed: Int): Program {
     val appends = List(random.nextInt(1, 4)) { randomAppend(random) }
     return Program(
         random.nextBoolean(),
-        random.nextInt(4) == 0,
+        randomStage(random),
+        randomStage(random),
         random.nextInt(4) == 0,
         appends + randomSteps(random, 0, random.nextInt(2, 9)),
     )
 }
+
+private fun randomStage(random: Random) = if (random.nextInt(2) == 0) Stage.None else Stage.entries.random(random)
 
 private fun randomSteps(
     random: Random,
@@ -144,7 +221,8 @@ private fun randomStep(
     random: Random,
     depth: Int,
 ): Step {
-    val pick = random.nextInt(100)
+    if (random.nextInt(6) == 0) return Step.Elsewhere(randomStep(random, depth))
+    val pick = random.nextInt(106)
     return when {
         pick < 14 -> randomAppend(random)
         pick < 36 -> Step.Read(ReadKind.entries.random(random), randomAmount(random))
@@ -164,11 +242,21 @@ private fun randomStep(
         pick < 86 -> Step.ReadLent(random.nextInt(DEEPEST), random.nextInt(1, 9))
         pick < 91 -> Step.SliceLent(random.nextInt(DEEPEST))
         pick < 97 -> Step.FreeOldest
+        pick < 100 -> Step.RewriteLent(random.nextInt(DEEPEST))
+        pick < 103 -> Step.Forward(randomAmount(random))
+        pick < 105 -> Step.Finish
         else -> Step.Release
     }
 }
 
-private fun randomAppend(random: Random) = Step.Append(Storage.entries.random(random), SIZES.random(random))
+private fun randomAppend(random: Random) = Step.Append(Storage.entries.random(random), SIZES.random(random), randomGivenBack(random))
+
+private fun randomGivenBack(random: Random): GivenBack =
+    when (random.nextInt(8)) {
+        0 -> GivenBack.Throws
+        1 -> GivenBack.Calls(randomSteps(random, DEEPEST - 1, random.nextInt(1, 4)))
+        else -> GivenBack.Quietly
+    }
 
 private fun randomAmount(random: Random): Amount =
     if (random.nextInt(3) == 0) {
@@ -191,7 +279,8 @@ internal fun shrink(
 private fun simpler(program: Program): Sequence<Program> =
     sequence {
         if (program.sharedPool) yield(program.copy(sharedPool = false))
-        if (program.observed) yield(program.copy(observed = false))
+        if (program.stage != Stage.None) yield(program.copy(stage = Stage.None))
+        if (program.otherStage != Stage.None) yield(program.copy(otherStage = Stage.None))
         if (program.littleEndian) yield(program.copy(littleEndian = false))
         yieldAll(simplerSteps(program.steps).map { program.copy(steps = it) })
     }
@@ -214,6 +303,10 @@ private fun simplerStep(step: Step): Sequence<Step> =
             is Step.Append -> {
                 if (step.storage != Storage.PoolBuffer) yield(step.copy(storage = Storage.PoolBuffer))
                 for (size in SIZES) if (size < step.size) yield(step.copy(size = size))
+                if (step.givenBack != GivenBack.Quietly) yield(step.copy(givenBack = GivenBack.Quietly))
+                if (step.givenBack is GivenBack.Calls) {
+                    yieldAll(simplerSteps(step.givenBack.steps).map { step.copy(givenBack = GivenBack.Calls(it)) })
+                }
             }
             is Step.Read -> {
                 if (step.kind != ReadKind.Skip) yield(step.copy(kind = ReadKind.Skip))
@@ -236,7 +329,16 @@ private fun simplerStep(step: Step): Sequence<Step> =
                 if (step.size > 1) yield(step.copy(size = 1))
             }
             is Step.SliceLent -> if (step.out > 0) yield(step.copy(out = step.out - 1))
-            Step.FreeOldest, Step.Release -> Unit
+            is Step.RewriteLent -> if (step.out > 0) yield(step.copy(out = step.out - 1))
+            is Step.Elsewhere -> {
+                yield(step.step)
+                yieldAll(simplerStep(step.step).map { Step.Elsewhere(it) })
+            }
+            is Step.Forward -> {
+                yield(Step.Read(ReadKind.Segments, step.amount))
+                yieldAll(simplerAmount(step.amount).map { step.copy(amount = it) })
+            }
+            Step.FreeOldest, Step.Finish, Step.Release -> Unit
         }
     }
 

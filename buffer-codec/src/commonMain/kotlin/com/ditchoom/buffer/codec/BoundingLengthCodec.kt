@@ -2,7 +2,6 @@ package com.ditchoom.buffer.codec
 
 import com.ditchoom.buffer.BufferUnderflowException
 import com.ditchoom.buffer.ByteCount
-import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.stream.StreamProcessor
 
@@ -81,14 +80,12 @@ interface BoundingLengthCodec<T : Any> : Codec<T> {
 private fun <T : Any> BoundingLengthCodec<T>.peekLengthByDecoding(
     stream: StreamProcessor,
     baseOffset: Int,
-): FrameSize {
-    val view = stream.peekBuffer(baseOffset, maxWireSize.toIntOrThrow()) ?: return FrameSize.NeedsMoreData
-    try {
-        return lengthIn(view)
-    } finally {
-        (view as? PlatformBuffer)?.freeNativeMemory()
+): FrameSize =
+    if (stream.available() <= baseOffset) {
+        FrameSize.NeedsMoreData
+    } else {
+        stream.peekBufferScoped(baseOffset, maxWireSize.toIntOrThrow()) { lengthIn(this) }
     }
-}
 
 /**
  * The length field decoded from [view]. A view shorter than [BoundingLengthCodec.maxWireSize]

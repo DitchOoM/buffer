@@ -92,25 +92,26 @@ internal class SegmentQueue(
         arm()
     }
 
-    /** [n] bytes of the head run were read; the run goes back when it is used up. */
+    /** [n] bytes of the head run were read; the run goes back when it is used up, once the cursor is past it. */
     fun runConsumed(n: Int) {
         runOff += n
         if (runOff < headRunLen) return
         val handle = handleAt(0)
-        loans.giveBack(handle, runIdx)
-        runIdx++
-        runOff = 0
-        if (runIdx < headRuns) {
+        val run = runIdx
+        if (run == headRuns - 1) {
+            first = (first + 1) and (handles.size - 1)
+            count--
+            if (count == 0) order.clear() else order.removeFirst()
+            arm()
+        } else {
+            runIdx++
+            runOff = 0
             headRunLen = segmentsRunBytes(handle, runIdx)
-            return
         }
-        first = (first + 1) and (handles.size - 1)
-        count--
-        if (count == 0) order.clear() else order.removeFirst()
-        arm()
+        loans.giveBack(handle, run)
     }
 
-    /** Gives back every handle still held (a run partly read included). */
+    /** Gives back every handle still held (a run partly read included). The caller holds what goes back until this is done. */
     fun releaseAll() {
         while (count > 0) {
             val handle = handleAt(0)

@@ -282,9 +282,12 @@ internal open class RunSlice(
     final override fun freeNativeMemory() {
         endTurn() // also for a caller that loses the claim below: its own later use has to be refused
         if (casState(0, 1)) {
-            dropInner()
-            table.dropRetained(linkId)
             retireState()
+            try {
+                dropInner()
+            } finally {
+                table.dropRetained(linkId)
+            }
         }
     }
 
@@ -293,7 +296,7 @@ internal open class RunSlice(
 }
 
 /**
- * A slice of a pooled chunk ([PooledBuffer]): the slice itself holds a count on the chunk, which it drops when freed, so
+ * A slice that holds a reference of its own ([PoolReleasable], as one of a [PooledBuffer]): it drops its count on the chunk when freed, so
  * the chunk goes back to its pool once the link and every slice are gone. A slice of it holds a count of its own.
  */
 internal open class PooledRunSlice(

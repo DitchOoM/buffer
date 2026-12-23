@@ -2,9 +2,9 @@
 
 package com.ditchoom.buffer.stream
 
-import com.ditchoom.buffer.BlockView
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.CloseableBuffer
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.KiB
 import com.ditchoom.buffer.PlatformBuffer
@@ -12,6 +12,8 @@ import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.freeIfNeeded
+import com.ditchoom.buffer.isOwnMemory
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.RawPoolApi
@@ -91,15 +93,28 @@ private class ReadBufferStream(
 
 /**
  * Collects a BufferStream into a single ReadBuffer.
- * For small streams, this creates a single contiguous buffer.
+ * For small streams, this creates a single contiguous buffer. It is yours to free (`freeIfNeeded()`).
  */
 fun BufferStream.collectToBuffer(pool: BufferPool): ReadBuffer {
     val processor = StreamProcessor.create(pool)
-    forEachChunk { chunk ->
-        processor.append(chunk.buffer)
+    try {
+        forEachChunk { chunk ->
+            processor.append(chunk.buffer)
+        }
+        return processor.readBuffer(processor.available())
+    } finally {
+        processor.release()
     }
-    return processor.readBuffer(processor.available())
 }
+
+/** Marks [StreamProcessor.peekBuffer], whose result is a buffer that has to be freed by hand. */
+@RequiresOptIn(
+    message = "The buffer of peekBuffer is yours to free. Use peekBufferScoped { }, which frees it, or free it with freeIfNeeded().",
+    level = RequiresOptIn.Level.ERROR,
+)
+@Retention(AnnotationRetention.BINARY)
+@Target(AnnotationTarget.FUNCTION)
+annotation class UnscopedPeekApi
 
 /**
  * Stream processor for parsing protocols that span multiple chunks.
@@ -120,8 +135,7 @@ fun BufferStream.collectToBuffer(pool: BufferPool): ReadBuffer {
  *         val length = processor.peekInt()
  *         if (processor.available() >= HEADER_SIZE + length) {
  *             processor.skip(HEADER_SIZE)
- *             val payload = processor.readBuffer(length)
- *             handleMessage(payload)
+ *             processor.readBufferScoped(length) { handleMessage(this) }
  *         } else {
  *             break
  *         }
@@ -130,6 +144,11 @@ fun BufferStream.collectToBuffer(pool: BufferPool): ReadBuffer {
  *
  * processor.release()
  * ```
+ *
+ * What is appended goes back to its owner once the stream has read past it, and the owner may use the stream there. When that
+ * throws (a release of [com.ditchoom.buffer.pool.foreignByteSegments], a `freeNativeMemory` of your own), the call that read past it
+ * throws the same, once it is done: its bytes are read, a buffer it would have returned is freed, everything else went back, and the
+ * next read goes on behind them. A block of [readBufferScoped] that throws as well keeps its own exception, with that one suppressed in it.
  *
  * There is one ingress, [append] of [ByteSegments]; a plain chunk is appended with the `append(chunk)` extension
  * (`import com.ditchoom.buffer.stream.append`), which wraps it as a one-run [ByteSegments] without allocating. What
@@ -181,27 +200,40 @@ interface StreamProcessor : SegmentSink {
     fun peekLong(offset: Int = 0): Long
 
     /**
-     * Returns a non-consuming view starting at [offset] bytes from the current position,
-     * containing up to [maxBytes] bytes. The stream's position and chunk state are
-     * unchanged on return; the caller is responsible for releasing the returned view
-     * (e.g. via [PlatformBuffer.freeNativeMemory]) — same contract as [readBuffer].
+     * Lends [block] the bytes from [offset] bytes past the current position on, at most [maxBytes] of them, and consumes none. There are
+     * `min(maxBytes, available - offset)` of them: fewer than [maxBytes], or none, while the stream has not received more. A length
+     * field that is not whole yet shows as a view that is too short.
+     *
+     * The view ends with the block, as that of [readBufferScoped]: whatever the block kept of it, slices included, is refused
+     * afterwards, and there is nothing to free. Until then the bytes are the block's, whatever it does to the stream.
+     *
+     * A slice of the piece that holds all the bytes, or a copy of them in the stream's pool when they lie in several.
+     *
+     * @param offset Byte offset from current position. Must be >= 0.
+     * @param maxBytes Maximum bytes the view should contain. Must be >= 1.
+     */
+    @OptIn(UnscopedPeekApi::class, InternalBufferApi::class)
+    fun <T> peekBufferScoped(
+        offset: Int,
+        maxBytes: Int,
+        block: ReadBuffer.() -> T,
+    ): T {
+        val loans = BlockLoans()
+        val bytes = peekBuffer(offset, maxBytes) ?: return loans.reading(loans.lend(ReadBuffer.EMPTY_BUFFER), block)
+        val view = loans.lend(bytes)
+        loans.giveBack(bytes)
+        return loans.reading(view, block)
+    }
+
+    /**
+     * The bytes of [peekBufferScoped] as a buffer that outlasts the call: **it is yours until you free it** with `freeIfNeeded()`.
      *
      * Returns `null` if no bytes are available past [offset] (i.e. `available <= offset`).
-     * Otherwise the returned view contains exactly `min(maxBytes, available - offset)`
-     * bytes — fewer than [maxBytes] when the stream has not yet received that many
-     * bytes past [offset]. Callers can drive a user-supplied length codec against the
-     * view; if decode fails with [IndexOutOfBoundsException] (or a platform-specific
-     * underflow exception) because the view is short, the caller signals
-     * "needs more data" and retries on the next chunk.
      *
-     * The implementation returns a slice of the underlying chunk when the view fits
-     * in a single chunk, and copies into a pool-acquired buffer when the view spans
-     * chunk boundaries. Framing fields are typically short (≤10 bytes), so the copy
-     * cost is bounded.
-     *
-     * @param offset Byte offset from current position. Must be ≥ 0.
-     * @param maxBytes Maximum bytes the view should contain. Must be ≥ 1.
+     * @param offset Byte offset from current position. Must be >= 0.
+     * @param maxBytes Maximum bytes the view should contain. Must be >= 1.
      */
+    @UnscopedPeekApi
     fun peekBuffer(
         offset: Int,
         maxBytes: Int,
@@ -252,11 +284,13 @@ interface StreamProcessor : SegmentSink {
      * from its current position. **Do not assume position is 0** — the buffer may be
      * a view/slice of a larger chunk where position > 0 is correct.
      *
-     * Returns the chunk directly when data fits exactly, or a slice when contiguous.
+     * Returns the chunk when it fits exactly (behind a slice that holds it, for one whose memory ends when it is freed), or a slice when
+     * contiguous.
      * Copies when data spans multiple chunks.
      *
-     * The returned buffer is not released back to the pool. For proper pool recycling,
-     * prefer [readBufferScoped].
+     * It is yours: it lasts until you free it (`freeIfNeeded()`), whatever the stream does meanwhile, and so does the memory it is a
+     * part of. When you do not free it, a pool never gets that memory back, and a buffer of `BufferFactory.deterministic()` that was
+     * appended is never freed. For bytes you are done with at once, prefer [readBufferScoped].
      */
     fun readBuffer(size: Int): ReadBuffer
 
@@ -301,8 +335,8 @@ interface StreamProcessor : SegmentSink {
     override fun finish() {}
 
     /**
-     * Releases all resources. Call when done processing.
-     * Implicitly calls [finish] if not already called.
+     * Frees everything the stream holds. Call it when you are done, in a `finally`: it does not [finish], so it says nothing about the end of
+     * the data.
      */
     override fun release()
 
@@ -468,7 +502,7 @@ internal class DefaultStreamProcessor(
         val size = chunk.remaining()
         when {
             size == 0 -> freeConsumedChunk(chunk)
-            chunk.isSliceOfRun() -> hold(byteSegmentsOfChunk(chunk))
+            chunk.isSliceOfRun() || chunk.endsWhenFreed() -> hold(byteSegmentsOfChunk(chunk))
             keepsAsIs(size, capacityOf(chunk)) -> {
                 copiedRun = 0
                 chunks.addLast(chunk)
@@ -481,6 +515,14 @@ internal class DefaultStreamProcessor(
             }
         }
     }
+
+    /**
+     * Whether the memory of this ends when the stream frees it, under every slice of it as well: a buffer of
+     * [com.ditchoom.buffer.deterministic], or one of a class the library does not know. It is held as a run, so that what is read from it
+     * lasts until the caller frees that. A pooled chunk counts its slices itself, and what the garbage collector frees outlasts them.
+     */
+    private fun ReadBuffer.endsWhenFreed(): Boolean =
+        this is PlatformBuffer && !holdsPoolReference() && (this is CloseableBuffer || !isOwnMemory())
 
     private fun hold(segments: ByteSegments) {
         val owned = segments.giveAway()
@@ -627,6 +669,17 @@ internal class DefaultStreamProcessor(
         )
     }
 
+    override fun <T> peekBufferScoped(
+        offset: Int,
+        maxBytes: Int,
+        block: ReadBuffer.() -> T,
+    ): T {
+        @OptIn(UnscopedPeekApi::class)
+        val view = peekBuffer(offset, maxBytes) ?: return lendNothing(block)
+        return lendAndGiveBack(view, block)
+    }
+
+    @UnscopedPeekApi
     override fun peekBuffer(
         offset: Int,
         maxBytes: Int,
@@ -748,6 +801,7 @@ internal class DefaultStreamProcessor(
         }
 
         // Slow path: pattern spans chunks - compare byte by byte
+        // per-byte: a pattern that lies across two chunks
         for (i in 0 until patternSize) {
             if (peekByte(i) != pattern.get(patternPos + i)) return i
         }
@@ -810,10 +864,7 @@ internal class DefaultStreamProcessor(
                 consumeHead(Short.SIZE_BYTES)
                 return value
             }
-            return assembleShort(
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-            )
+            return peekShort().also { skip(Short.SIZE_BYTES) }
         }
         val chunk = chunks.first()
         if (chunk.remaining() >= Short.SIZE_BYTES && chunk.byteOrder == byteOrder) {
@@ -822,10 +873,7 @@ internal class DefaultStreamProcessor(
             removeChunkIfEmpty(chunk)
             return value
         }
-        return assembleShort(
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-        )
+        return peekShort().also { skip(Short.SIZE_BYTES) }
     }
 
     override fun readInt(): Int {
@@ -837,12 +885,7 @@ internal class DefaultStreamProcessor(
                 consumeHead(Int.SIZE_BYTES)
                 return value
             }
-            return assembleInt(
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-            )
+            return peekInt().also { skip(Int.SIZE_BYTES) }
         }
         val chunk = chunks.first()
         if (chunk.remaining() >= Int.SIZE_BYTES && chunk.byteOrder == byteOrder) {
@@ -851,12 +894,7 @@ internal class DefaultStreamProcessor(
             removeChunkIfEmpty(chunk)
             return value
         }
-        return assembleInt(
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-        )
+        return peekInt().also { skip(Int.SIZE_BYTES) }
     }
 
     override fun readLong(): Long {
@@ -868,16 +906,7 @@ internal class DefaultStreamProcessor(
                 consumeHead(Long.SIZE_BYTES)
                 return value
             }
-            return assembleLong(
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-                readByte().toInt() and BYTE_MASK,
-            )
+            return peekLong().also { skip(Long.SIZE_BYTES) }
         }
         val chunk = chunks.first()
         if (chunk.remaining() >= Long.SIZE_BYTES && chunk.byteOrder == byteOrder) {
@@ -886,22 +915,22 @@ internal class DefaultStreamProcessor(
             removeChunkIfEmpty(chunk)
             return value
         }
-        return assembleLong(
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-            readByte().toInt() and BYTE_MASK,
-        )
+        return peekLong().also { skip(Long.SIZE_BYTES) }
     }
 
     override fun readSegments(size: Int): ByteSegments {
         require(size >= 0) { "size must be non-negative: $size" }
         require(size in 0..totalAvailable) { "Not enough data: need $size, have $totalAvailable" }
         val target = segmentsBegin()
+        loans.during(undo = { byteSegmentsOf(target).close() }) { moveInto(target, size) }
+        return byteSegmentsOf(target)
+    }
+
+    /** The next [size] bytes as runs of [target]. */
+    private fun moveInto(
+        target: Long,
+        size: Int,
+    ) {
         var remaining = size
         while (remaining > 0) {
             if (held.headIsRun()) {
@@ -924,7 +953,6 @@ internal class DefaultStreamProcessor(
                 remaining -= take
             }
         }
-        return byteSegmentsOf(target)
     }
 
     /**
@@ -934,17 +962,19 @@ internal class DefaultStreamProcessor(
      * from its current position. **Do not assume position is 0** — the buffer may be
      * a view/slice of a larger chunk where position > 0 is correct.
      *
-     * Returns the chunk directly when data fits exactly, or a slice when contiguous.
+     * Returns the chunk when it fits exactly (behind a slice that holds it, for one whose memory ends when it is freed), or a slice when
+     * contiguous.
      * Copies when data spans multiple chunks.
      *
-     * The returned buffer is not released back to the pool. For proper pool recycling,
-     * prefer [readBufferScoped].
+     * The caller frees it.
      */
     override fun readBuffer(size: Int): ReadBuffer {
         require(size in 0..totalAvailable) { "Not enough data: need $size, have $totalAvailable" }
         require(chunks.isNotEmpty() || held.count != 0 || size == 0) { "No chunks available" }
-        if (held.count != 0) return readBufferHeld(size)
+        return loans.during(undo = { it.freeIfNeeded() }) { if (held.count != 0) readBufferHeld(size) else readBufferOfChunks(size) }
+    }
 
+    private fun readBufferOfChunks(size: Int): ReadBuffer {
         val chunk = chunks.firstOrNull()
         if (chunk == null || size == 0) {
             // Empty read - return empty slice from pool
@@ -1018,14 +1048,9 @@ internal class DefaultStreamProcessor(
         val chunk = chunks.firstOrNull()
         if (chunk == null || size == 0) return lendNothing(block)
         if (chunk.remaining() == size) {
-            // Exact match: remove chunk, pass to block, then free
             chunks.removeFirst()
             totalAvailable -= size
-            return try {
-                lend(chunk, block)
-            } finally {
-                loans.giveBack(chunk)
-            }
+            return lendAndGiveBack(chunk, block)
         }
         if (chunk.remaining() > size) {
             // Partial: slice without removing chunk (chunk stays in deque). The slice still
@@ -1037,13 +1062,15 @@ internal class DefaultStreamProcessor(
             chunk.setLimit(oldLimit)
             chunk.position(chunk.position() + size)
             totalAvailable -= size
-            return try {
-                lend(slice, block)
-            } finally {
-                freeConsumedChunk(slice)
-            }
+            return lendAndGiveBack(slice, block)
         }
+        return loans.during { readBufferScopedAcross(size, block) }
+    }
 
+    private fun <T> readBufferScopedAcross(
+        size: Int,
+        block: ReadBuffer.() -> T,
+    ): T {
         // Multi-chunk: copy into the stream's own scratch (a pool lease per call is a wrapper that only escape analysis
         // keeps off the heap), pass to block, and keep the scratch for the next straddle. A block that reads again while
         // it holds the scratch gets a pooled buffer of its own.
@@ -1099,21 +1126,20 @@ internal class DefaultStreamProcessor(
     /** [bytes] for [block], refused after it, and what the block cut from them too. */
     private inline fun <T> lend(
         bytes: ReadBuffer,
-        block: ReadBuffer.() -> T,
-    ): T = reading(loans.lend(bytes), block)
+        crossinline block: ReadBuffer.() -> T,
+    ): T = loans.reading(loans.lend(bytes), block)
 
-    private inline fun <T> reading(
-        view: BlockView,
-        block: ReadBuffer.() -> T,
+    /** [lend] of [bytes] that the stream is past: they go back when the block is over. */
+    private inline fun <T> lendAndGiveBack(
+        bytes: ReadBuffer,
+        crossinline block: ReadBuffer.() -> T,
     ): T {
-        try {
-            return view.block()
-        } finally {
-            loans.over(view)
-        }
+        val view = loans.lend(bytes)
+        loans.giveBack(bytes)
+        return loans.reading(view, block)
     }
 
-    private inline fun <T> lendNothing(block: ReadBuffer.() -> T): T {
+    private inline fun <T> lendNothing(crossinline block: ReadBuffer.() -> T): T {
         val empty = pool.acquire(0.bytes)
         empty.resetForRead()
         return try {
@@ -1125,6 +1151,10 @@ internal class DefaultStreamProcessor(
 
     override fun skip(count: Int) {
         require(count in 0..totalAvailable) { "Not enough data to skip: need $count, have $totalAvailable" }
+        loans.during { passOver(count) }
+    }
+
+    private fun passOver(count: Int) {
         var remaining = count
         if (held.count != 0) {
             while (remaining > 0) {
@@ -1149,12 +1179,11 @@ internal class DefaultStreamProcessor(
 
     private fun releaseHeld() {
         releaseScratch()
-        for (chunk in chunks) {
-            loans.giveBack(chunk)
-        }
-        chunks.clear()
-        held.releaseAll()
         totalAvailable = 0
+        loans.during {
+            while (chunks.isNotEmpty()) loans.giveBack(chunks.removeFirst())
+            held.releaseAll()
+        }
     }
 
     private fun removeChunkIfEmpty(chunk: ReadBuffer) {
@@ -1278,30 +1307,29 @@ internal class DefaultStreamProcessor(
                 // The window itself, narrowed: nothing is sliced. The stream is past it before the block runs, as in every branch.
                 val view = held.lendHead(size)
                 consumeHead(size)
-                return reading(view, block)
+                return loans.reading(view, block)
             }
         } else {
             val chunk = chunks.first()
             if (chunk.remaining() == size) {
                 popChunk()
                 totalAvailable -= size
-                return try {
-                    lend(chunk, block)
-                } finally {
-                    loans.giveBack(chunk)
-                }
+                return lendAndGiveBack(chunk, block)
             }
             if (chunk.remaining() > size) {
                 val slice = windowSlice(chunk, 0, size)
                 chunk.position(chunk.position() + size)
                 totalAvailable -= size
-                return try {
-                    lend(slice, block)
-                } finally {
-                    freeConsumedChunk(slice)
-                }
+                return lendAndGiveBack(slice, block)
             }
         }
+        return loans.during { readBufferScopedAcrossHeld(size, block) }
+    }
+
+    private fun <T> readBufferScopedAcrossHeld(
+        size: Int,
+        block: ReadBuffer.() -> T,
+    ): T {
         // The copy is the block's alone and ends with it, so it is a raw pool buffer: no handle to allocate.
         @OptIn(RawPoolApi::class)
         val merged = copyFromHeadInto(pool.acquireRaw(size.bytes), size)
@@ -1316,6 +1344,6 @@ internal class DefaultStreamProcessor(
     private fun freeConsumedChunk(buffer: ReadBuffer) {
         // Release consumed chunks. For PooledBuffer, freeNativeMemory() decrements
         // refCount — the buffer is only returned to pool when all slices are also freed.
-        (buffer as? PlatformBuffer)?.freeNativeMemory()
+        buffer.freeIfNeeded()
     }
 }

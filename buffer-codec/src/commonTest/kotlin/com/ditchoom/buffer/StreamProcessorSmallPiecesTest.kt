@@ -371,6 +371,18 @@ class StreamProcessorSmallPiecesTest {
             }
         }
 
+    /** What is written to [piece] is read from [got], whether that is the piece itself or a slice that holds it. */
+    private fun assertSameMemory(
+        piece: ReadWriteBuffer,
+        got: ReadBuffer,
+        message: String,
+    ) {
+        assertEquals(piece.capacity, got.remaining(), message)
+        piece[0] = 0x5A.toByte()
+        assertEquals(0x5A, got[got.position()], message)
+        got.freeIfNeeded()
+    }
+
     @Test
     fun aPieceTooSmallForItsObjectIsCopiedAndTheSmallestWorthHoldingIsHeld() =
         runTest {
@@ -384,7 +396,7 @@ class StreamProcessorSmallPiecesTest {
                 processor.skip(1)
                 val copied = processor.readBuffer(MIN_HELD - 1)
                 assertTrue(copied !== below, "$name: $MIN_HELD_MINUS_ONE bytes are copied")
-                assertSame(at, processor.readBuffer(MIN_HELD), "$name: $MIN_HELD bytes are held as they are")
+                assertSameMemory(at, processor.readBuffer(MIN_HELD), "$name: $MIN_HELD bytes are held as they are")
                 processor.release()
             }
         }
@@ -399,7 +411,7 @@ class StreamProcessorSmallPiecesTest {
                     val piece = exact(size, 2)
                     processor.append(piece)
                     processor.skip(1)
-                    assertSame(piece, processor.readBuffer(size), "$name: $size exact bytes are not copied")
+                    assertSameMemory(piece, processor.readBuffer(size), "$name: $size exact bytes are not copied")
                     processor.release()
                 }
             }

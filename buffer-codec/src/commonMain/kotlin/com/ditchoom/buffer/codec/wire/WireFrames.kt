@@ -136,6 +136,7 @@ object Vbi {
         var value = 0
         var shift = 0
         var i = index
+        // per-byte: a varint ends at its own last byte
         while (true) {
             if (i >= end) return VbiRead(-(i - index + 1).toLong())
             val b = input[i].toInt() and 0xFF

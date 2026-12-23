@@ -1390,6 +1390,7 @@ public abstract interface class com/ditchoom/buffer/stream/StreamProcessor : com
 	public abstract fun available ()I
 	public fun finish ()V
 	public abstract fun peekBuffer (II)Lcom/ditchoom/buffer/ReadBuffer;
+	public fun peekBufferScoped (IILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public abstract fun peekByte (I)B
 	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)B
 	public abstract fun peekInt (I)I
@@ -1419,6 +1420,7 @@ public final class com/ditchoom/buffer/stream/StreamProcessor$Companion {
 
 public final class com/ditchoom/buffer/stream/StreamProcessor$DefaultImpls {
 	public static fun finish (Lcom/ditchoom/buffer/stream/StreamProcessor;)V
+	public static fun peekBufferScoped (Lcom/ditchoom/buffer/stream/StreamProcessor;IILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public static synthetic fun peekByte$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)B
 	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)I
 	public static synthetic fun peekLong$default (Lcom/ditchoom/buffer/stream/StreamProcessor;IILjava/lang/Object;)J
@@ -1510,5 +1512,8 @@ public final class com/ditchoom/buffer/stream/SuspendingStreamProcessor$DefaultI
 	public static synthetic fun peekInt$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun peekLong$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun peekShort$default (Lcom/ditchoom/buffer/stream/SuspendingStreamProcessor;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface annotation class com/ditchoom/buffer/stream/UnscopedPeekApi : java/lang/annotation/Annotation {
 }
 

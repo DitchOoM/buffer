@@ -26,6 +26,6 @@ class StreamModelTests {
     }
 
     private companion object {
-        const val PROGRAMS = 2500
+        const val PROGRAMS = 5000
     }
 }

@@ -28,7 +28,11 @@ class ProtocolParser(private val pool: BufferPool) {
     fun parseMessages(handler: (Message) -> Unit) {
         while (processor.available() >= HEADER_SIZE) {
             val message = tryParseMessage() ?: break
-            handler(message)
+            try {
+                handler(message)
+            } finally {
+                message.payload.freeIfNeeded()  // lent to the handler, then back to the pool
+            }
         }
     }
 
@@ -43,7 +47,7 @@ class ProtocolParser(private val pool: BufferPool) {
 
         // Now consume
         processor.skip(HEADER_SIZE)
-        val payload = processor.readBuffer(length)
+        val payload = processor.readBuffer(length)  // freed by parseMessages, behind the handler
 
         return Message(type, payload)
     }
@@ -59,6 +63,7 @@ Most binary protocols use length prefixes:
 ![Protocol Frame Format](/img/protocol-frame.svg)
 
 ```kotlin
+/** The packet's payload is the caller's, who frees it with `freeIfNeeded()`. */
 fun parsePacket(): Packet? {
     if (processor.available() < 5) return null
 
@@ -69,9 +74,7 @@ fun parsePacket(): Packet? {
     if (processor.available() < totalSize) return null
 
     processor.skip(5)  // Consume header
-    val payload = processor.readBuffer(length)
-
-    return Packet(type, payload)
+    return Packet(type, processor.readBuffer(length))
 }
 ```
 
@@ -131,9 +134,9 @@ fun readLine(): String? {
         if (processor.peekByte(i) == '\r'.code.toByte() &&
             processor.peekByte(i + 1) == '\n'.code.toByte()) {
 
-            val lineBuffer = processor.readBuffer(i)
+            val line = processor.readBufferScoped(i) { readText(i) }
             processor.skip(2)  // Skip CRLF
-            return lineBuffer.readText(i)
+            return line
         }
     }
     return null  // No complete line yet
@@ -165,13 +168,11 @@ Maximize performance by avoiding copies:
 
 ```kotlin
 // DON'T: Copy to ByteArray for parsing
-val bytes = processor.readBuffer(length).readByteArray(length)
+val bytes = processor.readBufferScoped(length) { readByteArray(length) }
 val text = bytes.decodeToString()
 
 // DO: Read directly as string
-val text = processor.readBuffer(length).let { buf ->
-    buf.readText(length)
-}
+val text = processor.readBufferScoped(length) { readText(length) }
 
 // DON'T: Assemble multi-byte values one byte at a time
 val b0 = processor.readByte()
@@ -270,6 +271,7 @@ class SimpleProtocolParser(pool: BufferPool) {
 
     fun append(data: ReadBuffer) = processor.append(data)
 
+    /** The payloads are the caller's, who frees them: `messages.forEach { it.payload?.freeIfNeeded() }`. */
     fun parseAll(): List<SimpleMessage> {
         val messages = mutableListOf<SimpleMessage>()
 
@@ -290,9 +292,7 @@ class SimpleProtocolParser(pool: BufferPool) {
         if (processor.available() < 5 + length) return null
 
         processor.skip(5)
-        val payload = if (length > 0) processor.readBuffer(length) else null
-
-        return SimpleMessage(type, payload)
+        return SimpleMessage(type, if (length > 0) processor.readBuffer(length) else null)
     }
 
     fun release() = processor.release()

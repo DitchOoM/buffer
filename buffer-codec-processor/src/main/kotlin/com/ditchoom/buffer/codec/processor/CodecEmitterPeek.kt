@@ -44,7 +44,7 @@ private const val LONG_PEEK_BUDGET = 10
  * Per-field-type peek-budget table.
  *
  * The framework's generic `@UseCodec` peek walker (step 6) materializes
- * a non-consuming view via `stream.peekBuffer(offset, maxBytes)` and
+ * a non-consuming view via `stream.peekBufferScoped(offset, maxBytes)` and
  * runs `codec.decode` against it. `maxBytes` is computed at emit time
  * from this table, sized to cover both 7-bit-continuation encodings
  * (MQTT var-byte-int, LEB128) and sentinel-extended encodings
@@ -117,7 +117,7 @@ internal fun buildPeekFrame(shape: CodecShape): FunSpec? {
     }
     // Generic `@UseCodec` peek walker. When a
     // bounding `UseCodecScalar` field is present, the framework drives
-    // the user codec against a non-consuming `stream.peekBuffer(...)`
+    // the user codec against a non-consuming `stream.peekBufferScoped(...)`
     // view to discover the value, then computes total = priorBytes +
     // codec-width + value.toInt() — the user codec does the var-int
     // read against the peek view. Placed BEFORE the

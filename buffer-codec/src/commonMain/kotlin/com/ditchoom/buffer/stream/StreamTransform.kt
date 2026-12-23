@@ -25,7 +25,10 @@ interface SegmentSink {
      */
     fun finish() {}
 
-    /** Releases everything held. Implies [finish] for a stage that has not been finished. */
+    /**
+     * Frees everything held, whatever state the stage is in. It does not [finish]: a stage that has something to say about the end of its
+     * input says it there, so that a `release()` in a `finally` hides no exception.
+     */
     fun release()
 }
 
@@ -75,7 +78,7 @@ suspend fun SuspendingSegmentSink.append(chunk: ReadBuffer) = append(byteSegment
  * stream.append(compressedChunk)          // a ReadBuffer, wrapped at no cost
  * stream.append(compressedSegments)       // owned ByteSegments, run by run, in place
  * stream.finish()
- * val plain = stream.readBuffer(stream.available())
+ * stream.readBufferScoped(stream.available()) { handle(this) }
  *
  * // Stages run in the order written: look at the bytes, then decompress them.
  * val checked = StreamTransform.observing { run -> crc.update(run) } then DecompressionTransform(Gzip)
