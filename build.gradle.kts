@@ -1,3 +1,5 @@
+import org.gradle.api.attributes.java.TargetJvmVersion
+
 // Root build file for multi-module buffer project.
 // Module-specific configuration is in buffer/build.gradle.kts, buffer-compression/build.gradle.kts,
 // buffer-codec/build.gradle.kts, buffer-codec-processor/build.gradle.kts,
@@ -263,6 +265,25 @@ val checkSplitPackages by tasks.registering(Exec::class) {
     workingDir = layout.projectDirectory.asFile
 }
 tasks.matching { it.name == "check" }.configureEach { dependsOn(checkSplitPackages) }
+
+// ─── The Java version of every published JVM variant ─────────────────────────────────────────────────
+//
+// The Kotlin plugin writes no `org.gradle.jvm.version` for a multiplatform module, so a build for Java 11 resolved the jar and failed
+// at run time with UnsupportedClassVersionError. With the attribute the resolution fails and names both versions. Only the JVM variants
+// say it: the Android variants are chosen by their platform, whatever Java the app compiles for. They say that they are an AAR, as AGP's own
+// publications do: a plain Java build asks for no platform, and with the JVM variant refused Gradle would hand it the AAR in silence.
+// scripts/check-jvm-version.py reads the published metadata in validate-artifacts.
+val minJavaOfJvmJars = 17
+allprojects {
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        configurations
+            .matching { it.name in setOf("jvmApiElements", "jvmRuntimeElements", "jvmApiElements-published", "jvmRuntimeElements-published") }
+            .configureEach { attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, minJavaOfJvmJars) }
+        configurations
+            .matching { it.name in setOf("releaseApiElements-published", "releaseRuntimeElements-published") }
+            .configureEach { attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements::class.java, "aar")) }
+    }
+}
 
 // ─── Automatic-Module-Name on every published JVM jar ────────────────────────────────────────────────
 //

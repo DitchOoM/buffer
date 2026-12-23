@@ -215,6 +215,7 @@ jobs:
             .ci/android-consumer
             scripts/AarMetadataCheck.java
             scripts/AarJniRulesCheck.java
+            scripts/check-jvm-version.py
             build.gradle.kts
             gradle/libs.versions.toml
           sparse-checkout-cone-mode: false
@@ -247,6 +248,14 @@ jobs:
       # (which keep native methods) would otherwise have R8 rename them, and its first native call fails with UnsatisfiedLinkError.
       - name: Every AAR with a native library carries the rule that keeps its native methods
         run: java scripts/AarJniRulesCheck.java --repo /tmp/maven-local
+
+      # A build on an older Java is refused at resolution, with both versions in the message, and not at run time. The schema model and the
+      # Gradle plugin are built for older ones on purpose.
+      - name: Every JVM variant says the Java it needs, and no Android variant does
+        run: |
+          java=$(sed -n 's/^val minJavaOfJvmJars = \([0-9][0-9]*\).*/\1/p' build.gradle.kts)
+          python3 scripts/check-jvm-version.py --repo /tmp/maven-local --expect "$java" \
+            --except buffer-codec-schema=8 buffer-codec-gradle-plugin=11
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
