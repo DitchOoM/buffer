@@ -396,6 +396,7 @@ class LinearBuffer(
         checkNotFreed()
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return
@@ -728,7 +729,7 @@ private fun moveWithinLinearMemory(
     dst: Int,
     length: Int,
 ) {
-    if (dst > src && dst < src + length) {
+    if (dst > src && dst - src < length) {
         var i = length
         while (i >= Long.SIZE_BYTES) {
             i -= Long.SIZE_BYTES

@@ -58,21 +58,21 @@ internal inline fun encodeUtf8Chars(
                 continue
             }
             c < 0x800 -> {
-                if (pos + 2 > limit) throw utf8Overflow(pos, limit)
+                if (limit - pos < 2) throw utf8Overflow(pos, limit)
                 put(pos, (0xC0 or (c ushr 6)).toByte())
                 put(pos + 1, (0x80 or (c and 0x3F)).toByte())
                 pos += 2
             }
             c < 0xD800 || c >= 0xE000 -> {
-                if (pos + 3 > limit) throw utf8Overflow(pos, limit)
+                if (limit - pos < 3) throw utf8Overflow(pos, limit)
                 put(pos, (0xE0 or (c ushr 12)).toByte())
                 put(pos + 1, (0x80 or ((c ushr 6) and 0x3F)).toByte())
                 put(pos + 2, (0x80 or (c and 0x3F)).toByte())
                 pos += 3
             }
-            c < 0xDC00 && i + 1 < count && charAt(i + 1) in 0xDC00..0xDFFF -> {
+            c < 0xDC00 && i < count - 1 && charAt(i + 1) in 0xDC00..0xDFFF -> {
                 val cp = 0x10000 + ((c - 0xD800) shl 10) + (charAt(i + 1) - 0xDC00)
-                if (pos + 4 > limit) throw utf8Overflow(pos, limit)
+                if (limit - pos < 4) throw utf8Overflow(pos, limit)
                 put(pos, (0xF0 or (cp ushr 18)).toByte())
                 put(pos + 1, (0x80 or ((cp ushr 12) and 0x3F)).toByte())
                 put(pos + 2, (0x80 or ((cp ushr 6) and 0x3F)).toByte())
@@ -93,7 +93,7 @@ internal inline fun putUtf8Replacement(
     limit: Int,
     put: (Int, Byte) -> Unit,
 ): Int {
-    if (pos + 3 > limit) throw utf8Overflow(pos, limit)
+    if (limit - pos < 3) throw utf8Overflow(pos, limit)
     put(pos, 0xEF.toByte())
     put(pos + 1, 0xBF.toByte())
     put(pos + 2, 0xBD.toByte())

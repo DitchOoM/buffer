@@ -8,9 +8,11 @@ package com.ditchoom.buffer
  * it or on one that learned of it, is refused; one that races it may be refused later.
  */
 @InternalBufferApi
-abstract class Lender {
-    /** Moves on when what was lent so far ends. */
-    var turn: Int = FIRST_TURN
+abstract class Lender(
+    turn: Int = FIRST_TURN,
+) {
+    /** Moves on when what was lent so far ends. A lender that is used again and again stops being used before this wraps. */
+    var turn: Int = turn
         private set
 
     /** Everything lent until now is refused from here on. */
@@ -31,38 +33,21 @@ abstract class Lender {
     }
 }
 
-/**
- * A buffer that stands in front of another one and may use it only for a time: until it was given back, freed, or its lending ended.
- *
- * Every member that touches bytes asks first whether that time is over, here and not in the subclass, which only says when it ends
- * ([end], or its [Lender]'s [Lender.endTurn]) and what is thrown then ([refuse]). There is no `ReadBuffer by inner` here, and there must be none in a
- * subclass: delegation forwards a member nobody thought of, unchecked, to memory that may be somebody else's by now. Written out, a new
- * abstract member of [ReadBuffer] does not compile until it is decided here; for a new one with a body `CheckedBufferMembersTest` asks.
- *
- * The check is a final function on fields of this class, so that a compiler that does not look at who the caller has (ART) puts it in line.
- *
- * Position, limit, capacity and byte order are numbers, not bytes: they are answered afterwards as well. A subclass whose position is
- * somebody else's by then refuses that too.
- */
+/** What a [lender] lends for a time: the turn it belongs to, and whether that is over. It may lend on what it was lent. */
 @InternalBufferApi
-abstract class CheckedReadBuffer protected constructor(
-    private var bytes: ReadBuffer,
+abstract class Lent internal constructor(
     lender: Lender,
     private var turnOfMine: Int,
-) : Lender(),
-    ReadBuffer {
-    private val lender: Lender = if (lender === Itself) this else lender
+    /** Where this one's own turns start, as the lender of what is cut from it. */
+    ownTurn: Int,
+) : Lender(ownTurn) {
+    /** Who lent the bytes: this one itself, when it ends by its own hand. */
+    protected val lender: Lender = if (lender === Itself) this else lender
 
     /** Throws what a use after the end gets, an [IllegalStateException]. */
     protected abstract fun refuse(): Nothing
 
-    /** The buffer that holds the bytes, or [refuse]. */
-    protected fun liveBytes(): ReadBuffer {
-        if (lender.turn != turnOfMine) refuse()
-        return bytes
-    }
-
-    /** Whether [liveBytes] answers. */
+    /** Whether the bytes may be used now. */
     protected val isLive: Boolean get() = lender.turn == turnOfMine
 
     /** The turn this one belongs to, for what is cut from it. */
@@ -78,10 +63,63 @@ abstract class CheckedReadBuffer protected constructor(
         turnOfMine = lender.turn
     }
 
-    /** [begin] with other [bytes]. */
-    protected fun beginWith(bytes: ReadBuffer) {
-        this.bytes = bytes
-        begin()
+    /** Refuses unless [isLive]: final and in line, so that each member of a buffer asks two plain fields and calls nothing. */
+    protected fun checkLive() {
+        if (!isLive) refuse()
+    }
+
+    /** By content while both last. One that ended equals itself alone: a debugger or a map may compare it with anything. */
+    internal fun equalsBytes(
+        bytes: ReadBuffer,
+        other: Any?,
+    ): Boolean =
+        when {
+            this === other -> true
+            !isLive || other !is ReadBuffer -> false
+            other is Lent && !other.isLive -> false
+            else -> bufferEquals(bytes, other)
+        }
+
+    internal fun hashOfBytes(bytes: ReadBuffer): Int = if (isLive) bufferHashCode(bytes) else 0
+
+    private companion object {
+        /** No lender's turn: they count up from [FIRST_TURN]. */
+        const val ENDED = -1
+    }
+}
+
+/**
+ * A buffer that stands in front of another one and may use it only for a time: until it was given back, freed, or its lending ended.
+ *
+ * Every member that touches bytes asks first whether that time is over, here and not in the subclass, which only says when it ends
+ * ([end], or its [Lender]'s [Lender.endTurn]) and what is thrown then ([refuse]). There is no `ReadBuffer by inner` here, and there must be none in a
+ * subclass: every member is decided here. Written out, a new
+ * abstract member of [ReadBuffer] does not compile until it is decided here; for a new one with a body `CheckedBufferMembersTest` asks.
+ *
+ * The check is a final function on fields of [Lent], so that a compiler that does not look at who the caller has (ART) puts it in line.
+ *
+ * Position, limit, capacity and byte order are numbers, not bytes: they are answered afterwards as well. A subclass whose position is
+ * the memory's own refuses that too.
+ *
+ * [CheckedBuffer] is the same in front of a buffer that is written to as well. It is not a subclass: a handle would hold its memory in
+ * two fields, one for each type, and a cast at every write is not free on ART.
+ */
+@InternalBufferApi
+abstract class CheckedReadBuffer protected constructor(
+    private var bytes: ReadBuffer,
+    lender: Lender,
+    turn: Int,
+) : Lent(lender, turn, FIRST_TURN),
+    ReadBuffer {
+    /** The same bytes through [other], which has a cursor of its own. */
+    internal fun standOn(other: ReadBuffer) {
+        bytes = other
+    }
+
+    /** The buffer that holds the bytes, or [refuse]. */
+    protected fun liveBytes(): ReadBuffer {
+        checkLive()
+        return bytes
     }
 
     final override val byteOrder: ByteOrder get() = bytes.byteOrder
@@ -144,37 +182,99 @@ abstract class CheckedReadBuffer protected constructor(
 
     final override fun indexOf(byte: Byte): Int = liveBytes().indexOf(byte)
 
-    /** The bytes are asked only when [other] has some: a debugger or a map may compare a handle that ended with anything. */
-    override fun equals(other: Any?): Boolean = this === other || other is ReadBuffer && bufferEquals(liveBytes(), other)
+    override fun equals(other: Any?): Boolean = equalsBytes(bytes, other)
 
-    override fun hashCode(): Int = bufferHashCode(liveBytes())
-
-    private companion object {
-        /** No lender's turn: they count up from [FIRST_TURN]. */
-        const val ENDED = -1
-    }
+    override fun hashCode(): Int = hashOfBytes(bytes)
 }
 
-/** [CheckedReadBuffer] in front of a buffer that is written to as well. */
+/** [CheckedReadBuffer], in front of a buffer that is written to as well. */
 @InternalBufferApi
 abstract class CheckedBuffer protected constructor(
-    private var memory: PlatformBuffer,
+    memory: PlatformBuffer,
     lender: Lender,
     turn: Int,
-) : CheckedReadBuffer(memory, lender, turn),
+    ownTurn: Int = FIRST_TURN,
+) : Lent(lender, turn, ownTurn),
     PlatformBuffer,
     BufferWrapper {
+    /** The buffer that holds the bytes, unchecked: what gives it back or cuts it after [live] said yes. */
+    protected var memory: PlatformBuffer = memory
+        private set
+
+    /** The same bytes through [other], which has a cursor of its own. */
+    internal fun standOn(other: PlatformBuffer) {
+        memory = other
+    }
+
     /** The buffer that holds the bytes, or [refuse]. */
     fun live(): PlatformBuffer {
-        if (!isLive) refuse()
+        checkLive()
         return memory
     }
 
-    /** [begin] with other [memory]. */
-    protected fun beginWith(memory: PlatformBuffer) {
-        this.memory = memory
-        super.beginWith(memory)
-    }
+    final override val byteOrder: ByteOrder get() = memory.byteOrder
+
+    override val generation: Int get() = memory.generation
+
+    override fun position(): Int = memory.position()
+
+    override fun limit(): Int = memory.limit()
+
+    override fun remaining(): Int = memory.remaining()
+
+    override fun hasRemaining(): Boolean = memory.hasRemaining()
+
+    final override fun position(newPosition: Int) = live().position(newPosition)
+
+    final override fun setLimit(limit: Int) = live().setLimit(limit)
+
+    final override fun resetForRead() = live().resetForRead()
+
+    final override fun get(index: Int): Byte = live()[index]
+
+    final override fun getUnchecked(index: Int): Byte = live().getUnchecked(index)
+
+    final override fun getLongUnchecked(index: Int): Long = live().getLongUnchecked(index)
+
+    final override fun getShort(index: Int): Short = live().getShort(index)
+
+    final override fun getInt(index: Int): Int = live().getInt(index)
+
+    final override fun getLong(index: Int): Long = live().getLong(index)
+
+    final override fun getFloat(index: Int): Float = live().getFloat(index)
+
+    final override fun getDouble(index: Int): Double = live().getDouble(index)
+
+    final override fun readByte(): Byte = live().readByte()
+
+    final override fun readShort(): Short = live().readShort()
+
+    final override fun readInt(): Int = live().readInt()
+
+    final override fun readLong(): Long = live().readLong()
+
+    final override fun readFloat(): Float = live().readFloat()
+
+    final override fun readDouble(): Double = live().readDouble()
+
+    final override fun readByteArray(size: Int): ByteArray = live().readByteArray(size)
+
+    final override fun readInto(
+        dst: ByteArray,
+        offset: Int,
+        length: Int,
+    ) = live().readInto(dst, offset, length)
+
+    final override fun contentEquals(other: ReadBuffer): Boolean = live().contentEquals(other)
+
+    final override fun mismatch(other: ReadBuffer): Int = live().mismatch(other)
+
+    final override fun indexOf(byte: Byte): Int = live().indexOf(byte)
+
+    override fun equals(other: Any?): Boolean = equalsBytes(memory, other)
+
+    override fun hashCode(): Int = hashOfBytes(memory)
 
     abstract override fun freeNativeMemory()
 

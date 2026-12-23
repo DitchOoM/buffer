@@ -60,6 +60,10 @@ class NativeBuffer private constructor(
 ) : PlatformBuffer,
     NativeMemoryAccess,
     CloseableBuffer {
+    init {
+        checkCapacity(capacity)
+    }
+
     private var positionValue: Int = 0
     private var limitValue: Int = capacity
     private var closed: Boolean = false
@@ -120,6 +124,7 @@ class NativeBuffer private constructor(
     override fun setLimit(limit: Int) {
         checkLimitBounds(limit, capacity)
         limitValue = limit
+        if (positionValue > limit) positionValue = limit
     }
 
     override fun resetForRead() {
@@ -512,6 +517,7 @@ class NativeBuffer private constructor(
         checkOpen()
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return
@@ -667,6 +673,10 @@ internal class NativeBufferSlice(
     private val parent: NativeBuffer,
 ) : PlatformBuffer,
     NativeMemoryAccess {
+    init {
+        checkCapacity(capacity)
+    }
+
     private var positionValue: Int = 0
     private var limitValue: Int = capacity
 
@@ -693,6 +703,7 @@ internal class NativeBufferSlice(
     override fun setLimit(limit: Int) {
         checkLimitBounds(limit, capacity)
         limitValue = limit
+        if (positionValue > limit) positionValue = limit
     }
 
     override fun resetForRead() {

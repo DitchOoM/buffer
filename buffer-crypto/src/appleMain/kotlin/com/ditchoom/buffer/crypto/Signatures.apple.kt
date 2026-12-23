@@ -257,7 +257,7 @@ private fun readDerLen(
     if (first < DER_LONG_FORM_FLAG) return first to (i + 1) // short form
     val numBytes = first and DER_LENGTH_COUNT_MASK
     if (numBytes == 0 || numBytes > DER_MAX_LENGTH_OCTETS) return null // indefinite form / unreasonably large
-    if (i + 1 + numBytes > b.size) return null
+    if (b.size - i - 1 < numBytes) return null
     if ((b[i + 1].toInt() and BYTE_MASK) == 0x00) return null // leading-zero length octet (non-minimal)
     var len = 0
     for (k in 0 until numBytes) len = (len shl Byte.SIZE_BITS) or (b[i + 1 + k].toInt() and BYTE_MASK)
@@ -301,7 +301,7 @@ private fun isCanonicalEcdsaDer(signature: ReadBuffer): Boolean {
     val b = ByteArray(n) { signature.get(start + it) }
     if ((b[0].toInt() and BYTE_MASK) != DER_TAG_SEQUENCE) return false
     val (seqLen, contentStart) = readDerLen(b, 1) ?: return false
-    if (contentStart + seqLen != n) return false // exact consumption, no trailing bytes
+    if (n - contentStart != seqLen) return false // exact consumption, no trailing bytes
     val afterR = readDerPositiveInt(b, contentStart, n)
     if (afterR < 0) return false
     val afterS = readDerPositiveInt(b, afterR, n)

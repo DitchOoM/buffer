@@ -2,6 +2,7 @@ package com.ditchoom.buffer
 
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.LockFreeBufferPool
+import com.ditchoom.buffer.pool.PoolLender
 import com.ditchoom.buffer.pool.PooledBuffer
 import com.ditchoom.buffer.pool.RawPoolApi
 import com.ditchoom.buffer.pool.ThreadingMode
@@ -79,12 +80,15 @@ class LockFreeBufferPoolAllocationTest {
             }
         }
         repeat(20) { cycle() }
+        val lender = PoolLender(pool)
         val raw = BufferFactory.managed().allocate(64.bytes)
         val handle = {
-            for (i in 0 until calls) sink[i and 15] = PooledBuffer(raw, pool, i)
+            for (i in 0 until calls) sink[i and 15] = PooledBuffer(raw, lender, i)
         }
         repeat(20) { handle() }
         val yardstick = fewestBytesOver8Rounds(handle) / calls
+        // A header of 12 B and five fields of 4 B. One field more is 8 B more for everybody who takes a buffer from a pool.
+        assertEquals(32L, yardstick, "one handle")
         val actual = fewestBytesOver8Rounds(cycle) / calls
         assertTrue(
             actual <= yardstick,

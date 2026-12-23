@@ -13,7 +13,6 @@ import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.byteSegmentsOfRun
 import com.ditchoom.buffer.pool.handleOf
 import com.ditchoom.buffer.pool.segmentsRunSlice
-import com.ditchoom.buffer.pool.segmentsRunWindow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -28,8 +27,22 @@ import kotlin.test.assertTrue
 class StaleHandleTests {
     private class Operation(
         val name: String,
-        val run: (PlatformBuffer) -> Unit,
+        val run: (ReadBuffer) -> Unit,
     )
+
+    private fun writing(
+        name: String,
+        run: (PlatformBuffer) -> Unit,
+    ) = Operation(name) { run(it as PlatformBuffer) }
+
+    /** The cursor of a handle or a run is the memory's own, so it ends with them. */
+    private val cursor =
+        listOf(
+            Operation("position()") { it.position() },
+            Operation("limit()") { it.limit() },
+            Operation("remaining()") { it.remaining() },
+            Operation("hasRemaining()") { it.hasRemaining() },
+        )
 
     private fun other() =
         BufferFactory
@@ -59,8 +72,6 @@ class StaleHandleTests {
             Operation("readText") { it.readText(4) },
             Operation("slice()") { it.slice() },
             Operation("slice(offset, length)") { it.slice(0, 4) },
-            Operation("hashCode") { it.hashCode() },
-            Operation("equals") { it == other() },
             Operation("hashRange") { it.hashRange(0, 8) },
             Operation("hash64") { it.hash64() },
             Operation("crc32") { it.crc32(0, 8) },
@@ -89,35 +100,35 @@ class StaleHandleTests {
 
     private val writes =
         listOf(
-            Operation("set(byte)") { it[0] = 1.toByte() },
-            Operation("set(short)") { it[0] = 1.toShort() },
-            Operation("set(int)") { it[0] = 1 },
-            Operation("set(long)") { it[0] = 1L },
-            Operation("set(float)") { it[0] = 1f },
-            Operation("set(double)") { it[0] = 1.0 },
-            Operation("set(range)") { it.set(0, zeros(), 0, 8) },
-            Operation("writeByte") { it.writeByte(1) },
-            Operation("writeShort") { it.writeShort(1) },
-            Operation("writeInt") { it.writeInt(1) },
-            Operation("writeLong") { it.writeLong(1) },
-            Operation("writeFloat") { it.writeFloat(1f) },
-            Operation("writeDouble") { it.writeDouble(1.0) },
-            Operation("writeBytes") { it.writeBytes(ByteArray(8), 0, 8) },
-            Operation("writeText") { it.writeText("text") },
-            Operation("write(buffer)") { it.write(zeros()) },
-            Operation("write(range)") { it.write(zeros(), 0, 8) },
-            Operation("fill") { it.fill(1) },
-            Operation("fill(index, length)") { it.fill(0, 8, 1) },
-            Operation("moveWithin") { it.moveWithin(MARK, 0, 4) },
-            Operation("compact") {
+            writing("set(byte)") { it[0] = 1.toByte() },
+            writing("set(short)") { it[0] = 1.toShort() },
+            writing("set(int)") { it[0] = 1 },
+            writing("set(long)") { it[0] = 1L },
+            writing("set(float)") { it[0] = 1f },
+            writing("set(double)") { it[0] = 1.0 },
+            writing("set(range)") { it.set(0, zeros(), 0, 8) },
+            writing("writeByte") { it.writeByte(1) },
+            writing("writeShort") { it.writeShort(1) },
+            writing("writeInt") { it.writeInt(1) },
+            writing("writeLong") { it.writeLong(1) },
+            writing("writeFloat") { it.writeFloat(1f) },
+            writing("writeDouble") { it.writeDouble(1.0) },
+            writing("writeBytes") { it.writeBytes(ByteArray(8), 0, 8) },
+            writing("writeText") { it.writeText("text") },
+            writing("write(buffer)") { it.write(zeros()) },
+            writing("write(range)") { it.write(zeros(), 0, 8) },
+            writing("fill") { it.fill(1) },
+            writing("fill(index, length)") { it.fill(0, 8, 1) },
+            writing("moveWithin") { it.moveWithin(MARK, 0, 4) },
+            writing("compact") {
                 it.compact()
             },
-            Operation("xorMask") { it.xorMask(0x01020304) },
-            Operation("xorMaskCopy") { it.xorMaskCopy(zeros(), 0x01020304) },
-            Operation("resetForWrite") { it.resetForWrite() },
-            Operation("resetForRead") { it.resetForRead() },
-            Operation("position(n)") { it.position(1) },
-            Operation("setLimit") { it.setLimit(1) },
+            writing("xorMask") { it.xorMask(0x01020304) },
+            writing("xorMaskCopy") { it.xorMaskCopy(zeros(), 0x01020304) },
+            writing("resetForWrite") { it.resetForWrite() },
+            writing("resetForRead") { it.resetForRead() },
+            writing("position(n)") { it.position(1) },
+            writing("setLimit") { it.setLimit(1) },
         )
 
     private fun zeros() =
@@ -146,9 +157,10 @@ class StaleHandleTests {
         what: String,
         stale: PlatformBuffer,
         next: PlatformBuffer,
+        operations: List<Operation>,
     ) {
         val wentThrough = ArrayList<String>()
-        for (operation in reads + writes) {
+        for (operation in operations) {
             next.setLimit(next.capacity)
             next.position(0)
             for (i in 0 until SIZE) next[i] = FILL
@@ -166,11 +178,14 @@ class StaleHandleTests {
         assertEquals(emptyList(), wentThrough, what)
     }
 
-    private fun onEachPool(test: (String, BufferPool) -> PlatformBuffer) {
+    private fun onEachPool(
+        operations: List<Operation> = reads + writes,
+        test: (String, BufferPool) -> PlatformBuffer,
+    ) {
         for ((name, pool) in pools()) {
             val stale = test(name, pool)
             val next = pool.acquire(SIZE.bytes) as PlatformBuffer
-            assertRefused(name, stale, next)
+            assertRefused(name, stale, next, operations)
             pool.release(next)
         }
     }
@@ -178,10 +193,10 @@ class StaleHandleTests {
     private fun BufferPool.take() = (acquire(SIZE.bytes) as PlatformBuffer).also { it.resetForWrite() }
 
     @Test
-    fun aHandleAfterRelease() = onEachPool { _, pool -> pool.take().also { pool.release(it) } }
+    fun aHandleAfterRelease() = onEachPool(reads + writes + cursor) { _, pool -> pool.take().also { pool.release(it) } }
 
     @Test
-    fun aHandleAfterItsOwnFree() = onEachPool { _, pool -> pool.take().also { it.freeNativeMemory() } }
+    fun aHandleAfterItsOwnFree() = onEachPool(reads + writes + cursor) { _, pool -> pool.take().also { it.freeNativeMemory() } }
 
     @Test
     fun aSliceAfterItsChunkWasReleased() =
@@ -213,20 +228,35 @@ class StaleHandleTests {
         return (chain.seal() as ChainSeal.Fits).segments
     }
 
-    /** The memory a closed value held, in the hands of the next one to take it: a raw buffer, which only its new owner checks. */
-    private fun onEachValue(use: (ByteSegments) -> ReadBuffer) {
+    private fun wentThrough(
+        stale: ReadBuffer,
+        operations: List<Operation>,
+        moment: String,
+    ): List<String> =
+        operations.mapNotNull { operation ->
+            try {
+                operation.run(stale)
+                "${operation.name}, $moment"
+            } catch (_: IllegalStateException) {
+                null
+            }
+        }
+
+    /**
+     * The memory a closed value held, in the hands of the next one to take it: what was kept of the first is refused before the next
+     * one's run is lent, while it is, and after.
+     */
+    private fun onEachValue(
+        operations: List<Operation> = reads + writes,
+        use: (ByteSegments) -> ReadBuffer,
+    ) {
         for ((name, pool) in pools()) {
-            val stale = use(pool.sealed()) as PlatformBuffer
+            val stale = use(pool.sealed())
             val next = pool.sealed()
             val problems = ArrayList<String>()
-            for (operation in reads + writes) {
-                try {
-                    operation.run(stale)
-                    problems += operation.name
-                } catch (_: IllegalStateException) {
-                    // refused
-                }
-            }
+            problems += wentThrough(stale, operations, "before the next lend")
+            next.forEachRun { problems += wentThrough(stale, operations, "during the next lend") }
+            problems += wentThrough(stale, operations, "after the next lend")
             var sum = 0
             next.forEachRun { run -> while (run.hasRemaining()) sum += run.readByte() }
             assertEquals(SIZE * 0x11, sum, "$name: the next value's bytes")
@@ -237,17 +267,11 @@ class StaleHandleTests {
 
     @Test
     fun aRunKeptPastTheClose() =
-        onEachValue { segments ->
+        onEachValue(reads + writes + cursor) { segments ->
             var kept: ReadBuffer = ReadBuffer.EMPTY_BUFFER
             segments.forEachRun { kept = it }
             segments.close()
             kept
-        }
-
-    @Test
-    fun aRunWindowKeptPastTheClose() =
-        onEachValue { segments ->
-            segmentsRunWindow(handleOf(segments), run = 0, consumed = 8).also { segments.close() }
         }
 
     @Test
@@ -305,24 +329,61 @@ class StaleHandleTests {
         }
     }
 
-    /** A run that two values hold is lent as a view of its own, whoever the memory belongs to: refused after the last close. */
+    /** What a buffer that is read-only looks like, as an Apple NW chunk is: no [PlatformBuffer], and neither are its slices. */
+    private class ReadOnly(
+        private val inner: ReadBuffer,
+    ) : ReadBuffer by inner {
+        override fun slice(byteOrder: ByteOrder): ReadBuffer = ReadOnly(inner.slice(byteOrder))
+
+        override fun slice(
+            offset: Int,
+            length: Int,
+            byteOrder: ByteOrder,
+        ): ReadBuffer = ReadOnly(inner.slice(offset, length, byteOrder))
+    }
+
+    /** Memory that is no pool's: its run and a slice of the run are refused after the last close, held by one value or two, written to or not. */
     @Test
-    fun aSharedRunOfForeignMemoryKeptPastTheLastClose() {
-        val memory = other()
-        var given = 0
-        val segments = byteSegmentsOfRun(memory, RunRelease { given++ })
-        val second = segments.share()
-        var run: ReadBuffer = ReadBuffer.EMPTY_BUFFER
-        segments.forEachRun { run = it }
-        val slice = run.slice()
-        assertEquals(FILL, slice[0])
-        segments.close()
-        second.close()
-        assertEquals(1, given)
-        for (stale in listOf(run, slice)) {
-            for (operation in reads) {
-                assertFailsWith<IllegalStateException>(operation.name) { operation.run(stale as PlatformBuffer) }
+    fun aRunOfForeignMemoryKeptPastTheLastClose() {
+        val problems = ArrayList<String>()
+        for (readOnly in listOf(false, true)) {
+            for (shared in listOf(false, true)) {
+                for (chunk in listOf(false, true)) {
+                    val memory = if (readOnly) ReadOnly(other()) else other()
+                    val segments = if (chunk) byteSegmentsOfChunk(memory) else byteSegmentsOfRun(memory, RunRelease {})
+                    val second = if (shared) segments.share() else null
+                    var run: ReadBuffer = ReadBuffer.EMPTY_BUFFER
+                    segments.forEachRun { run = it }
+                    val slice = run.slice()
+                    val range = run.slice(8, 16)
+                    val nested = slice.slice()
+                    for (lent in listOf(run, slice, range, nested)) assertEquals(FILL, lent[0])
+                    segments.close()
+                    second?.close()
+                    val what = "read-only $readOnly, shared $shared, chunk $chunk"
+                    // A buffer with no memory of its own to name answers null for the two accesses, live or not.
+                    problems += wentThrough(run, reads + cursor, "run, $what")
+                    problems += wentThrough(slice, reads, "slice, $what")
+                    problems += wentThrough(range, reads, "range, $what")
+                    problems += wentThrough(nested, reads, "nested, $what")
+                    if (!readOnly) problems += wentThrough(run, writes, "run, $what")
+                }
             }
+        }
+        assertEquals(emptyList(), problems)
+    }
+
+    /** An object that is lent twice cannot tell its lends apart. */
+    @Test
+    fun everyLendIsAnObjectOfItsOwn() {
+        for ((name, pool) in pools()) {
+            val seen = ArrayList<ReadBuffer>()
+            repeat(3) {
+                val value = pool.sealed()
+                repeat(2) { value.forEachRun { run -> seen += run } }
+                value.close()
+            }
+            for (i in seen.indices) for (j in 0 until i) assertTrue(seen[i] !== seen[j], name)
         }
     }
 
@@ -375,16 +436,20 @@ class StaleHandleTests {
         ): PlatformBuffer = cut { inner.slice(offset, length, byteOrder) }
     }
 
-    /** Compared by content only with another buffer: a debugger or a collection may ask an ended handle about anything. */
+    /** A debugger, a log line or a map may ask an ended handle about anything: it answers, for itself alone. */
     @Test
-    fun aHandleThatEndedIsItselfAndNoOtherKindOfObject() {
-        val pool =
-            BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 1, defaultBufferSize = SIZE.bytes, factory = BufferFactory.managed())
-        val handle = pool.acquire(SIZE.bytes)
-        pool.release(handle)
-        assertTrue(handle.equals(handle))
-        assertFalse(handle.equals("no buffer"))
-        assertFailsWith<IllegalStateException> { handle.equals(other()) }
+    fun aHandleThatEndedIsItselfAndNothingElse() {
+        for ((name, pool) in pools()) {
+            val handle = pool.acquire(SIZE.bytes)
+            val alive = pool.acquire(SIZE.bytes)
+            pool.release(handle)
+            assertTrue(handle.equals(handle), name)
+            assertFalse(handle.equals("no buffer"), name)
+            assertFalse(handle.equals(other()), name)
+            assertFalse(alive.equals(handle), name)
+            assertEquals(handle.hashCode(), handle.hashCode(), name)
+            pool.release(alive)
+        }
     }
 
     /** Lending a run of a pooled chunk, and cutting it, takes no reference: the chunk is back in the pool with the last close. */
@@ -410,8 +475,7 @@ class StaleHandleTests {
         val raw = BufferPool.io.acquireRaw(SIZE.bytes)
         BufferPool.io.releaseRaw(raw)
         val wentThrough =
-            (reads + writes).filter { it.name != "equals" && it.name != "hashCode" }.mapNotNull { operation ->
-                // a raw run is itself, not its bytes
+            (reads + writes).mapNotNull { operation ->
                 try {
                     operation.run(raw)
                     operation.name

@@ -4,6 +4,7 @@ import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ForeignRelease
 import com.ditchoom.buffer.pool.RunKind
 import com.ditchoom.buffer.pool.SegmentTable
+import com.ditchoom.buffer.pool.SegmentsGone
 import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.handleOf
 import com.ditchoom.buffer.pool.openSegmentsOf
@@ -17,12 +18,13 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
  * Strict mode of [ByteSegments]: a close from another thread that lands while a read is under way, with the order forced
- * (the reader holds a run, the closer closes, then the reader reads). The generation check misses it, and the read takes
- * bytes whose memory went back; strict mode refuses the close and gives nothing back. And a value opened in strict mode and
+ * (the reader holds a run, the closer closes, then the reader reads). The run is refused once the reader knows of the close;
+ * strict mode refuses the close and gives nothing back. And a value opened in strict mode and
  * never closed is listed with the stack that opened it.
  */
 @OptIn(InternalBufferApi::class, ExperimentalAtomicApi::class)
@@ -79,14 +81,11 @@ class StrictSegmentsTests {
     }
 
     @Test
-    fun withoutStrictModeACloseRacingAReadIsMissedAndTheReadTakesReleasedBytes() =
+    fun withoutStrictModeTheReadAfterACloseIsRefused() =
         runTest {
             val releases = AtomicInt(0)
-            val race = readRacingAClose(releases)
-            assertEquals(null, race.closeFailure)
-            // The miss: the memory went back before the read, and the read neither threw nor knew.
-            assertEquals(1, race.releasesSeenByTheRead)
-            assertEquals(1 + 2 + 3 + 4, race.sum)
+            assertFailsWith<SegmentsGone> { readRacingAClose(releases) }
+            assertEquals(1, releases.load(), "the close gave the memory back")
         }
 
     @Test

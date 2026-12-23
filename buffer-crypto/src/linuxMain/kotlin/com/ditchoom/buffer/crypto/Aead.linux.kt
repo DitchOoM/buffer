@@ -150,10 +150,10 @@ private fun aeadSeal(
 ) {
     requireNonce(nonce)
     val ptLen = plaintext.remaining()
-    val sealedLen = ptLen + AEAD_TAG_BYTES
-    require(dest.remaining() >= sealedLen) {
-        "dest needs $sealedLen bytes remaining, has ${dest.remaining()}"
+    require(dest.remaining() - AEAD_TAG_BYTES >= ptLen) {
+        "dest needs $ptLen bytes and a tag of $AEAD_TAG_BYTES remaining, has ${dest.remaining()}"
     }
+    val sealedLen = ptLen + AEAD_TAG_BYTES
     memScoped {
         val outLen = alloc<size_tVar>()
         var status = BCL_OK - 1

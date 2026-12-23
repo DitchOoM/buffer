@@ -397,7 +397,7 @@ class ByteSegmentsTests {
     }
 
     @Test
-    fun aRunLentWithAReleaseIsTheBufferItselfAndGoesBackOnce() {
+    fun aRunLentWithAReleaseIsOverTheBufferItselfAndGoesBackOnce() {
         val open = openSegmentCount()
         val lent = BufferFactory.Default.allocate(8.bytes)
         repeat(8) { lent.writeByte(it.toByte()) }
@@ -407,7 +407,7 @@ class ByteSegmentsTests {
         val release = RunRelease { back.add(it) }
         val segments = byteSegmentsOfRun(lent, release)
         assertEquals(6L, segments.size.inWholeBytes)
-        segments.forEachRun { assertTrue(it === lent, "the lent buffer itself, no wrapper: its fast copy paths stay") }
+        segments.forEachRun { assertTrue(it.unwrapFully() === lent, "a bulk copy reaches the lent buffer itself") }
         val shared = segments.share()
         segments.close()
         assertEquals(0, back.size, "a share still reads it")

@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.ByteCount
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
 
@@ -89,6 +90,7 @@ fun BufferPool.attach(hook: SlabHook): AutoCloseable {
  * inside its call.
  */
 @SlabHookApi
+@OptIn(InternalBufferApi::class)
 inline fun ByteSegments.forEachRunAt(
     inSlab: (slab: Slab, offset: Int, length: Int) -> Unit,
     foreign: (ReadBuffer) -> Unit,

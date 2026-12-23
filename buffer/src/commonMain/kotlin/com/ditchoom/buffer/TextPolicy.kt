@@ -482,7 +482,11 @@ class CharWidth(
     val likelyTenths: Int,
 ) {
     init {
-        if (min < 0 || max < min || likelyTenths < min * TENTHS || (max != Int.MAX_VALUE && likelyTenths > max * TENTHS)) {
+        if (min < 0 ||
+            max < min ||
+            likelyTenths < min.toLong() * TENTHS ||
+            (max != Int.MAX_VALUE && likelyTenths > max.toLong() * TENTHS)
+        ) {
             throw InvalidCharWidthException(min, max, likelyTenths)
         }
     }

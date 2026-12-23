@@ -91,7 +91,7 @@ object WireText {
                 }
                 else -> return TextCheck(TextFault.IllFormed.code)
             }
-            if (i + need >= end) return TextCheck(TextFault.IllFormed.code)
+            if (end - i <= need) return TextCheck(TextFault.IllFormed.code)
             val b1 = input[i + 1].toInt() and 0xFF
             if (b1 < lo || b1 > hi) return TextCheck(TextFault.IllFormed.code)
             for (k in 2..need) {
@@ -139,7 +139,7 @@ object WireText {
                 }
                 c < 0x800 -> bytes += 2
                 c in 0xD800..0xDBFF -> {
-                    if (i + 1 >= n || text[i + 1].code !in 0xDC00..0xDFFF) return TextSize(-1)
+                    if (i >= n - 1 || text[i + 1].code !in 0xDC00..0xDFFF) return TextSize(-1)
                     bytes += 4
                     i++
                 }
@@ -182,6 +182,7 @@ object WireText {
         start: Int,
         length: Int,
     ): ReadBuffer {
+        checkLent(input.limit(), start, length)
         val copy = BufferFactory.managed().allocate(length.bytes)
         if (length > 0) {
             val savedPosition = input.position()

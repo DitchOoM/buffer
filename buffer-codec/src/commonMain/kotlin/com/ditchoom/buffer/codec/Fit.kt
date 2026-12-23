@@ -7,6 +7,7 @@ import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.writeInto
 import kotlin.jvm.JvmInline
 
 /**
@@ -117,7 +118,7 @@ private fun <T> Codec<T>.encodeAmbiguous(
             try {
                 val needed = segments.size.toIntOrThrow()
                 if (needed > room) return Fit.tooLarge(min, room)
-                segments.forEachRun { buffer.write(it) }
+                segments.writeInto(buffer)
                 return Fit.written(needed)
             } finally {
                 segments.close()

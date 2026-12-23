@@ -2,19 +2,29 @@
 
 package com.ditchoom.buffer
 
+import com.ditchoom.buffer.pool.BufferPool
+import com.ditchoom.buffer.pool.ByteSegments
+import com.ditchoom.buffer.pool.ChainSeal
+import com.ditchoom.buffer.pool.ChainedWriteBuffer
+import com.ditchoom.buffer.pool.RunRelease
+import com.ditchoom.buffer.pool.ThreadingMode
+import com.ditchoom.buffer.pool.byteSegmentsOfRun
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Every operation that takes an offset, a length or both refuses each pair that does not fit, on every kind of buffer: negative
- * ones, ones past the limit, and ones whose sum is larger than an Int. Nothing is written by an operation that is refused, and the
- * position stays where it was.
+ * Every operation that takes an offset, a length or both refuses each pair that does not fit, on every kind of buffer, the core's and
+ * the pools': negative ones, ones past the limit, and ones whose sum is larger than an Int. Nothing is written by an operation that is
+ * refused, and the position stays where it was. `jvmTest` runs it over Unsafe's memory, `jvmFfmTest` over a memory segment's.
  */
 class RangeCheckTests {
     private class Operation(
         val name: String,
         val run: (PlatformBuffer, Int, Int) -> Unit,
     )
+
+    /** One buffer of each kind, writable, of at least [SIZE] bytes. */
+    private fun kinds(): List<Pair<String, PlatformBuffer>> = coreKinds() + pooledKinds()
 
     private val source =
         BufferFactory
@@ -79,27 +89,6 @@ class RangeCheckTests {
             Operation("writeBytes, the array") { b, at, n -> b.writeBytes(ByteArray(ARRAY), at, n) },
         )
 
-    private fun kinds(): List<Pair<String, PlatformBuffer>> {
-        val big = 3 * SIZE
-        val kinds = ArrayList<Pair<String, PlatformBuffer>>()
-        val factories =
-            listOf(
-                "default" to BufferFactory.Default,
-                "managed" to BufferFactory.managed(),
-                "deterministic" to BufferFactory.deterministic(),
-                "shared" to BufferFactory.shared(),
-            )
-        for (order in listOf(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)) {
-            for ((name, factory) in factories) {
-                kinds += "$name $order" to factory.allocate(SIZE.bytes, order)
-                kinds += "$name $order, slice" to factory.allocate(big.bytes, order).slice(SIZE, SIZE, order)
-            }
-            kinds += "wrapped array $order" to BufferFactory.Default.wrap(ByteArray(SIZE), order)
-            kinds += "secure $order" to BufferFactory.managed().secure().allocate(SIZE.bytes, order)
-        }
-        return kinds
-    }
-
     /** What is wrong with how [operation] took a range that does not fit, or nothing. */
     private fun problems(
         kind: String,
@@ -139,6 +128,7 @@ class RangeCheckTests {
     private fun assertRefusedOnEveryKind(calls: List<Triple<Operation, Int, Int>>) {
         val problems = ArrayList<String>()
         for ((kind, buffer) in kinds()) {
+            check(buffer.capacity >= SIZE) { "$kind is too small to tell" }
             for ((operation, at, length) in calls) problems += problems(kind, buffer, operation, at, length)
             buffer.freeNativeMemory()
         }
@@ -171,8 +161,51 @@ class RangeCheckTests {
         assertRefusedOnEveryKind(arrays.flatMap { operation -> bad.map { (at, length) -> Triple(operation, at, length) } })
     }
 
+    /** A write or a mask of a whole source: 41 bytes for the 40 that are left, from every kind of memory. */
+    @Test
+    fun aSourceLongerThanTheRoomIsRefused() {
+        val problems = ArrayList<String>()
+        for ((from, bytes) in kinds()) {
+            for (i in 0 until SIZE) bytes[i] = 7.toByte()
+            for ((kind, buffer) in kinds()) {
+                val calls =
+                    listOf(
+                        Operation("write from $from") { b, _, _ -> b.write(bytes) },
+                        Operation("xorMaskCopy from $from") { b, _, _ -> b.xorMaskCopy(bytes, 0x11223344, 1) },
+                        Operation("xorMaskCopy, no mask, from $from") { b, _, _ -> b.xorMaskCopy(bytes, 0) },
+                    )
+                for (operation in calls) {
+                    bytes.position(0)
+                    bytes.setLimit(LIMIT - START + 1)
+                    problems += problems(kind, buffer, operation, 0, LIMIT - START + 1)
+                    if (bytes.position() != 0) problems += "$kind: ${operation.name} moved the source"
+                }
+                buffer.freeNativeMemory()
+            }
+            bytes.freeNativeMemory()
+        }
+        assertEquals(emptyList(), problems.take(SHOWN), "${problems.size} in all")
+    }
+
+    /** A limit set below the position takes the position with it: nothing is left to read, and a slice of nothing has no room. */
+    @Test
+    fun aLimitBelowThePositionLeavesNothing() {
+        val problems = ArrayList<String>()
+        for ((kind, buffer) in kinds()) {
+            buffer.position(0)
+            buffer.setLimit(SIZE)
+            buffer.position(LIMIT)
+            buffer.setLimit(START)
+            problems += pastTheLimit(kind, buffer, START)
+            buffer.position(0)
+            buffer.setLimit(SIZE)
+            buffer.freeNativeMemory()
+        }
+        assertEquals(emptyList(), problems.take(SHOWN), "${problems.size} in all")
+    }
+
     private companion object {
-        const val SIZE = 64
+        const val SIZE = RANGE_SIZE
         const val START = 8
         const val LIMIT = 48
         const val ARRAY = 16
@@ -202,4 +235,129 @@ class RangeCheckTests {
                 0 to Int.MIN_VALUE,
             )
     }
+}
+
+/**
+ * The handles of the three pools, their slices, and the runs a [ByteSegments] lends, over a pool's memory and over an app's. The memory behind
+ * each is larger than the handle, so what goes past its end meets bytes and no fault.
+ */
+private fun pooledKinds(): List<Pair<String, PlatformBuffer>> {
+    val pools =
+        listOf(
+            "single-threaded pool" to BufferPool(ThreadingMode.SingleThreaded, maxPoolSize = 4, defaultBufferSize = (4 * RANGE_SIZE).bytes),
+            "multi-threaded pool" to BufferPool(ThreadingMode.MultiThreaded, maxPoolSize = 4, defaultBufferSize = (4 * RANGE_SIZE).bytes),
+            "io pool" to BufferPool.io,
+        )
+    val kinds = ArrayList<Pair<String, PlatformBuffer>>()
+    for ((name, pool) in pools) {
+        kinds += name to pool.allocate((4 * RANGE_SIZE).bytes)
+        kinds += "$name, slice" to pool.allocate((4 * RANGE_SIZE).bytes).slice(RANGE_SIZE, RANGE_SIZE) as PlatformBuffer
+        val chain = ChainedWriteBuffer(pool)
+        repeat(RANGE_SIZE) { chain.writeByte(1) }
+        (chain.seal() as ChainSeal.Fits).segments.forEachRun { kinds += "$name, run" to it as PlatformBuffer }
+    }
+    val memory = BufferFactory.Default.allocate((4 * RANGE_SIZE).bytes)
+    memory.setLimit(RANGE_SIZE)
+    byteSegmentsOfRun(memory, RunRelease {}).forEachRun {
+        kinds += "an app's run" to it as PlatformBuffer
+        kinds += "an app's run, slice" to it.slice(0, RANGE_SIZE) as PlatformBuffer
+    }
+    return kinds
+}
+
+/** Every kind of buffer the core makes, in both byte orders, whole and as a slice of a larger one. */
+private fun coreKinds(): List<Pair<String, PlatformBuffer>> {
+    val big = 3 * RANGE_SIZE
+    val kinds = ArrayList<Pair<String, PlatformBuffer>>()
+    val factories =
+        listOf(
+            "default" to BufferFactory.Default,
+            "managed" to BufferFactory.managed(),
+            "deterministic" to BufferFactory.deterministic(),
+            "shared" to BufferFactory.shared(),
+        )
+    for (order in listOf(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)) {
+        for ((name, factory) in factories) {
+            kinds += "$name $order" to factory.allocate(RANGE_SIZE.bytes, order)
+            kinds += "$name $order, slice" to factory.allocate(big.bytes, order).slice(RANGE_SIZE, RANGE_SIZE, order)
+        }
+        kinds += "wrapped array $order" to BufferFactory.Default.wrap(ByteArray(RANGE_SIZE), order)
+        kinds += "secure $order" to BufferFactory.managed().secure().allocate(RANGE_SIZE.bytes, order)
+    }
+    return kinds
+}
+
+private const val RANGE_SIZE = 64
+
+/** What is wrong with [bytes] after its limit was set to [limit], below its position. */
+internal fun pastTheLimit(
+    kind: String,
+    bytes: ReadBuffer,
+    limit: Int,
+): List<String> =
+    buildList {
+        if (bytes.position() != limit) add("$kind: position ${bytes.position()}, limit $limit")
+        if (bytes.remaining() != 0) add("$kind: ${bytes.remaining()} remaining")
+        val slices =
+            listOf<Pair<String, () -> ReadBuffer>>(
+                "slice()" to { bytes.slice() },
+                "slice(limit, 0)" to { bytes.slice(limit, 0) },
+                "slice().slice()" to { bytes.slice().slice() },
+            )
+        for ((name, cut) in slices) {
+            val slice = cut()
+            if (slice.limit() != 0 || slice.remaining() != 0) add("$kind: $name has a limit of ${slice.limit()}")
+            if (slice is PlatformBuffer && slice.capacity != 0) add("$kind: $name has a capacity of ${slice.capacity}")
+            for (past in listOf(1, 4096, -1, Int.MIN_VALUE)) {
+                try {
+                    slice.setLimit(past)
+                    add("$kind: $name took a limit of $past")
+                } catch (_: RuntimeException) {
+                }
+            }
+        }
+    }
+
+/** What of the reads that take a range or an index goes through with one that does not fit [bytes], which has [limit] bytes to read. */
+internal fun readsPastTheLimit(
+    kind: String,
+    bytes: ReadBuffer,
+    limit: Int,
+): List<String> {
+    val ranges =
+        listOf<Pair<String, (ReadBuffer, Int, Int) -> Unit>>(
+            "slice" to { b, at, n -> b.slice(at, n) },
+            "hashRange" to { b, at, n -> b.hashRange(at, n) },
+            "crc32" to { b, at, n -> b.crc32(at, n) },
+            "toHexString" to { b, at, n -> b.toHexString(at, n) },
+            "validateUtf8" to { b, at, n -> b.validateUtf8(at, n) },
+            "regionEquals" to { b, at, n -> b.regionEquals(at, b, 0, n) },
+            "get" to { b, at, n -> b[if (n < 1) at else at + (n - 1)] },
+            "getLong" to { b, at, _ -> b.getLong(maxOf(at, limit - Long.SIZE_BYTES + 1)) },
+        )
+    val lengths =
+        listOf<Pair<String, (ReadBuffer, Int) -> Unit>>(
+            "readText" to { b, n -> b.readText(n) },
+            "readBytes" to { b, n -> b.readBytes(n) },
+            "readByteArray" to { b, n -> b.readByteArray(n) },
+        )
+    val problems = ArrayList<String>()
+
+    fun attempt(
+        call: String,
+        run: () -> Unit,
+    ) {
+        bytes.position(0)
+        try {
+            run()
+            problems += "$kind: $call went through"
+        } catch (_: RuntimeException) {
+        }
+        if (bytes.position() != 0 || bytes.limit() != limit) problems += "$kind: $call moved the position"
+    }
+    for ((at, n) in listOf(0 to limit + 4, limit - 3 to 4, limit to 4, Int.MAX_VALUE - 3 to 4, 4 to Int.MAX_VALUE - 3, -4 to 4)) {
+        for ((name, run) in ranges) attempt("$name($at, $n)") { run(bytes, at, n) }
+    }
+    for (n in listOf(limit + 1, Int.MAX_VALUE)) for ((name, run) in lengths) attempt("$name($n)") { run(bytes, n) }
+    return problems
 }

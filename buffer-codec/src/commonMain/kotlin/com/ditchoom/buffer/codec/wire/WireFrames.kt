@@ -1,7 +1,12 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer.codec.wire
 
+import com.ditchoom.buffer.BufferUnderflowException
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.rangeFits
 import kotlin.jvm.JvmInline
 
 /**
@@ -149,7 +154,8 @@ object Vbi {
 
 /**
  * Runs [block] with [input] narrowed to [length] bytes at [offset] from its position, then
- * restores position and limit. The lent buffer must not escape [block].
+ * restores position and limit. The lent buffer must not escape [block]. A range that does not lie inside
+ * the unread bytes is refused with [BufferUnderflowException].
  */
 inline fun <R> lend(
     input: ReadBuffer,
@@ -157,6 +163,7 @@ inline fun <R> lend(
     length: Int,
     block: (ReadBuffer) -> R,
 ): R {
+    checkLent(input.remaining(), offset, length)
     val position = input.position()
     val limit = input.limit()
     input.position(position + offset)
@@ -166,5 +173,17 @@ inline fun <R> lend(
     } finally {
         input.setLimit(limit)
         input.position(position)
+    }
+}
+
+/** Checks that `[offset, offset + length)` lies inside the [available] bytes. */
+@PublishedApi
+internal fun checkLent(
+    available: Int,
+    offset: Int,
+    length: Int,
+) {
+    if (!rangeFits(offset, length, available)) {
+        throw BufferUnderflowException("$length byte(s) at $offset are outside the $available available")
     }
 }

@@ -3,9 +3,9 @@
 package com.ditchoom.buffer
 
 /**
- * Whether `[offset, offset + length)` lies inside `[0, limit)`: the one range check of this library. It never adds the two, so there
- * is no sum that overflows and looks small: a negative [offset] or [length], and every pair that does not fit, is refused.
- * scripts/RangeCheck.java refuses the form with the sum in production sources.
+ * Whether `[offset, offset + length)` lies inside `[0, limit)`: the one range check of this library. A negative [offset] or [length], and
+ * every pair that does not fit, is refused; nothing is added up, so there is no sum to overflow. scripts/RangeCheck.java keeps
+ * production sources to this form.
  */
 @InternalBufferApi
 fun rangeFits(
@@ -91,6 +91,16 @@ internal fun WriteBuffer.checkIndexBounds(
         )
     }
 }
+
+/** A buffer's size is never negative: every other check here compares with it. */
+internal fun checkCapacity(capacity: Int) = require(capacity >= 0) { "negative capacity: $capacity" }
+
+/** Checks that a slice of [length] bytes at [offset] lies inside the [capacity] of what it is cut from. */
+internal fun checkAbsoluteRange(
+    offset: Int,
+    length: Int,
+    capacity: Int,
+) = require(rangeFits(offset, length, capacity)) { "$length byte(s) at $offset are outside a buffer of $capacity" }
 
 /**
  * Validates a proposed limit: `0 <= limit <= capacity`, in one unsigned comparison (a negative limit

@@ -76,14 +76,26 @@ fun base64EncodedLength(
     lineLength: Int = 0,
     lineSeparatorLength: Int = DEFAULT_LINE_SEPARATOR.length,
 ): Int {
+    // As a Long: the text of 1.5 GiB is longer than an Int says, and a length that wrapped would pass a check of the space for it.
+    val length = encodedLength(byteCount.toLong(), padded, lineLength, lineSeparatorLength)
+    require(length <= Int.MAX_VALUE) { "$byteCount bytes make $length characters, more than one buffer holds" }
+    return length.toInt()
+}
+
+private fun encodedLength(
+    byteCount: Long,
+    padded: Boolean,
+    lineLength: Int,
+    lineSeparatorLength: Int,
+): Long {
     val unbroken =
         if (padded) {
             (byteCount + GROUP_TAIL_TWO) / BYTES_PER_GROUP * CHARS_PER_GROUP
         } else {
             val rem = byteCount % BYTES_PER_GROUP
-            byteCount / BYTES_PER_GROUP * CHARS_PER_GROUP + if (rem == 0) 0 else rem + 1
+            byteCount / BYTES_PER_GROUP * CHARS_PER_GROUP + if (rem == 0L) 0L else rem + 1
         }
-    if (lineLength <= 0 || unbroken == 0) return unbroken
+    if (lineLength <= 0 || unbroken == 0L) return unbroken
     // A separator sits between lines, never after the last one.
     return unbroken + (unbroken - 1) / lineLength * lineSeparatorLength
 }

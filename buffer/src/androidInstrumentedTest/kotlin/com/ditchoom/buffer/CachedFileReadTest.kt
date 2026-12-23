@@ -75,6 +75,41 @@ class CachedFileReadTest {
             }
         }
 
+    /**
+     * The second half of the file was never written and never read, so it need not be in memory. What the answer is there depends on the
+     * kernel (`-EAGAIN`, fewer bytes than asked, or all of them); that it is one of these, that it counts the bytes that came and that no other
+     * byte of the room is touched does not. A normal read brings the half in, and then the same call has every byte.
+     */
+    @Test
+    fun aPartThatIsNotInMemoryIsAShortReadOrAgain() =
+        withFile { file, open ->
+            val half = 1 shl 18
+            RandomAccessFile(file, "rw").use {
+                it.write(ByteArray(half) { 'a'.code.toByte() })
+                it.setLength(2L * half)
+            }
+            val again = -OsConstants.EAGAIN.toLong()
+            withRoom { room, address ->
+                val across = CachedFileRead.read(open.fd, address, 8, half - 4L)
+                assumeTrue(
+                    "this system has no such read",
+                    across != CachedFileRead.NOT_SUPPORTED && across != -OsConstants.EOPNOTSUPP.toLong(),
+                )
+                assertTrue(across in 1L..8L || across == again, "$across")
+                val came = maxOf(across, 0L).toInt()
+                assertEquals(("aaaa" + "\u0000".repeat(4)).take(came) + ".".repeat(8 - came), room.readText(8))
+            }
+            withRoom { _, address ->
+                val behind = CachedFileRead.read(open.fd, address, 8, half + 65_536L)
+                assertTrue(behind in 0L..8L || behind == again, "$behind")
+            }
+            RandomAccessFile(file, "r").use { it.readFully(ByteArray(2 * half)) }
+            withRoom { room, address ->
+                assertEquals(8, CachedFileRead.read(open.fd, address, 8, half - 4L))
+                assertEquals("aaaa" + "\u0000".repeat(4), room.readText(8))
+            }
+        }
+
     /** The system takes -1 as "at the file's own position", which another reader of the descriptor moves. */
     @Test
     fun aNegativeOffsetIsRefused() =

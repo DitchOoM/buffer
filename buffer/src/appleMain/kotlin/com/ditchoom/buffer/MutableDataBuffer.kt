@@ -50,7 +50,7 @@ class MutableDataBuffer private constructor(
 ) : PlatformBuffer,
     NativeMemoryAccess {
     private var position: Int = 0
-    private var limit: Int = capacity
+    private var limit: Int = capacity.also { checkCapacity(it) }
 
     /** Standard constructor wrapping an NSMutableData. */
     @Suppress("UNCHECKED_CAST")
@@ -476,6 +476,7 @@ class MutableDataBuffer private constructor(
     ) {
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return
@@ -630,7 +631,7 @@ class MutableDataBufferSlice(
     NativeMemoryAccess {
     override val capacity: Int get() = sliceLength
     private var position: Int = 0
-    private var limit: Int = sliceLength
+    private var limit: Int = sliceLength.also { checkAbsoluteRange(sliceOffset, it, parent.capacity) }
 
     // Pointer to the start of this slice's data (uses parent's cached pointer, not NSMutableData)
     val bytePointer: CPointer<ByteVar> = (parent.nativeAddress.toCPointer<ByteVar>()!! + sliceOffset)!!

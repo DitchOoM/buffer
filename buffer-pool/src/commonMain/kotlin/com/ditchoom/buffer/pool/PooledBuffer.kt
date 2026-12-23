@@ -20,19 +20,42 @@ import com.ditchoom.buffer.PlatformBuffer
  * That holds on the thread that called it and on any thread that learned of the call (a channel, a lock, a join orders the
  * two). A use on another thread that races the call is a bug in the caller, which this check does not promise to catch: it
  * could always come between the check and the access.
+ *
+ * One is made per acquire, so it holds no field that another one answers: the generation, whether the count is atomic and whether the
+ * memory was taken back are its turn ([turnOf]), and a run of the io pool names its pool. Its lender never ends a turn: this handle ends by
+ * its own hand ([end]), its slices with its turn.
  */
 @OptIn(InternalBufferApi::class)
-internal class PooledBuffer(
-    internal val inner: PlatformBuffer,
-    internal val pool: BufferPool,
-    override val generation: Int,
+internal class PooledBuffer private constructor(
+    memory: PlatformBuffer,
+    /** The [IoRun] the memory belongs to, or the [PoolLender] of the pool it goes back to. */
+    origin: Lender,
+    turnOfSlices: Int,
 ) : PooledState(
         1, // the chunk reference in StreamProcessor
-        pool.threadingMode == ThreadingMode.MultiThreaded,
+        memory,
+        origin,
+        origin.turn,
+        turnOfSlices,
+    ) {
+    constructor(inner: PlatformBuffer, pool: PoolLender, generation: Int) : this(
         // A run's own check is this handle's too, so it is not asked twice.
         if (inner is IoRun) inner.live() else inner,
-        Lender.Itself,
-    ) {
+        if (inner is IoRun) inner else pool,
+        turnOf(generation, pool.pool.threadingMode == ThreadingMode.MultiThreaded),
+    )
+
+    /** What the pool gave: asked for when it goes back, not when it is read. */
+    internal val inner: PlatformBuffer get() = lender as? IoRun ?: memory
+
+    internal val pool: BufferPool get() = (lender as? IoRun)?.pool?.front ?: (lender as PoolLender).pool
+
+    /** One value per handout, 29 bits of the count its pool keeps. */
+    override val generation: Int get() = turn ushr TURN_FLAGS
+
+    /** The turn a slice of this handle is lent in: the one before [takeBack], also when that has just happened on another thread. */
+    internal val turnOfSlices: Int get() = turn and TURN_ENDED.inv()
+
     /**
      * Whether this chunk's references may be taken and dropped from more than one thread.
      *
@@ -51,7 +74,7 @@ internal class PooledBuffer(
      * choice for its own released flag, and it must make it the same way this does — a slice whose
      * guard is plain while its parent's is atomic is a lost update waiting to happen.
      */
-    internal val shared = pool.threadingMode == ThreadingMode.MultiThreaded
+    internal val shared: Boolean get() = turn and TURN_SHARED != 0
 
     // The reference count (low 30 bits) and the freed flag (bit 30) are ONE word, kept in this object ([PooledState]):
     // no counter objects beside the handle. A `SingleThreaded` pool's handle writes it with plain stores, a
@@ -65,6 +88,15 @@ internal class PooledBuffer(
     // This handle ends itself ([end]); its slices go on until the pool takes the memory back over their heads ([takeBack], [endTurn]).
 
     override fun refuse(): Nothing = throw IllegalStateException("Buffer has been freed and returned to pool")
+
+    // The position is the pool's buffer's own: it answers in this handle's time only.
+    override fun position(): Int = live().position()
+
+    override fun limit(): Int = live().limit()
+
+    override fun remaining(): Int = live().remaining()
+
+    override fun hasRemaining(): Boolean = live().hasRemaining()
 
     internal fun addRef() {
         if (!shared) {
@@ -121,7 +153,7 @@ internal class PooledBuffer(
     }
 
     /** A slice given back after [takeBack] holds nothing. Where the word lives in a slab it may be retired already, then the flag says it. */
-    private fun wasTakenBack(state: Int): Boolean = state and STATE_TAKEN_BACK != 0 || turn != FIRST_TURN
+    private fun wasTakenBack(state: Int): Boolean = state and STATE_TAKEN_BACK != 0 || turn and TURN_ENDED != 0
 
     /**
      * For [BufferPool.release]: the memory goes back now, whoever still holds a slice. Gives the raw buffer to the one caller
@@ -172,7 +204,7 @@ internal class PooledBuffer(
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         live()
         addRef()
-        return TrackedSlice(inner.slice(byteOrder), this)
+        return TrackedSlice(memory.slice(byteOrder), this)
     }
 
     override fun slice(
@@ -185,7 +217,7 @@ internal class PooledBuffer(
         // The range is checked by the inner slice: a bad one must leave the reference count where it was.
         val view =
             try {
-                inner.slice(offset, length, byteOrder)
+                memory.slice(offset, length, byteOrder)
             } catch (e: Throwable) {
                 releaseRef()
                 throw e
@@ -198,8 +230,27 @@ internal class PooledBuffer(
     }
 }
 
+/** Taken back: what [Lender.endTurn] adds, once, to a turn that starts even. */
+private const val TURN_ENDED = 1
+
+/** The count is written by more than one thread. */
+private const val TURN_SHARED = 2
+private const val TURN_FLAGS = 2
+
+/** The first turn of a handout: never negative, so never the turn of something that ended. */
+private fun turnOf(
+    generation: Int,
+    shared: Boolean,
+): Int = ((generation shl TURN_FLAGS) and Int.MAX_VALUE) or if (shared) TURN_SHARED else 0
+
 /** The freed flag, above the 30 bits that count references. */
 private const val STATE_FREED = 1 shl 30
 private const val STATE_REFS = STATE_FREED - 1
 private const val STATE_TAKEN_BACK = 1 shl 31
 private const val OVER_RELEASED = "PooledBuffer.releaseRef() called more times than it was retained"
+
+/** The pool as the lender of its handles, one object for all of them. Its turn never moves, and nobody writes beside it. */
+@OptIn(InternalBufferApi::class)
+internal class PoolLender(
+    val pool: BufferPool,
+) : Lender()

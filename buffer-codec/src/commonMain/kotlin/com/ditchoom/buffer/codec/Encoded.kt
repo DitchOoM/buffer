@@ -11,6 +11,7 @@ import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
 import com.ditchoom.buffer.pool.SegmentsGone
 import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.runCountOf
+import com.ditchoom.buffer.pool.writeInto
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.jvm.JvmInline
 
@@ -99,7 +100,12 @@ value class Encoded internal constructor(
 
     /** Copies the encoded bytes into [destination] at its position, advancing it by [size]. */
     fun copyTo(destination: WriteBuffer) {
-        forEachLink { destination.write(it) }
+        val segments = held()
+        try {
+            segments.writeInto(destination)
+        } catch (gone: SegmentsGone) {
+            throw refusal(gone)
+        }
     }
 
     /** Runs [block] and releases the message after it, whatever it does. */

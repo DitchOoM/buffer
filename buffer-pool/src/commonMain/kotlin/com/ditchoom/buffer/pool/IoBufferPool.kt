@@ -79,7 +79,12 @@ internal class IoBufferPool(
     private val slabAlign: Long = PAGE,
     /** False for a small-run class: its slabs are not announced to a [SlabHook] and its runs are not slab runs. */
     internal val hooked: Boolean = true,
+    /** The pool this one is a class of. */
+    front: IoBufferPool? = null,
 ) : BufferPool {
+    /** The pool a caller took a run of this one from: itself, or the one it is a class of. */
+    internal val front: IoBufferPool = front ?: this
+
     init {
         require(stripes > 0 && stripes and (stripes - 1) == 0) { "stripes must be a power of two, was $stripes" }
     }
@@ -104,6 +109,7 @@ internal class IoBufferPool(
                 smallRunSizes = IntArray(0),
                 slabAlign = SMALL_ALIGN,
                 hooked = false,
+                front = this,
             )
         }
 
@@ -126,6 +132,7 @@ internal class IoBufferPool(
                     stripeHint = stripeHint,
                     smallRunSizes = IntArray(0),
                     hooked = false,
+                    front = this,
                 ),
             )
         }
@@ -163,6 +170,7 @@ internal class IoBufferPool(
     /** A stripe holding more than its share of the cap checks the whole pool against it. */
     private val stripeShareOfCap = idleCapRuns / (stripes)
 
+    private val lender = PoolLender(this)
     private val generations = AtomicInt(0)
     private val rawOut = AtomicInt(0)
 
@@ -171,7 +179,7 @@ internal class IoBufferPool(
     override fun acquire(minSize: ByteCount): ReadWriteBuffer =
         PooledBuffer(
             takeUnwrapped(minSize.toIntOrThrow()),
-            this,
+            lender,
             generations.fetchAndAdd(1) + 1,
         )
 
@@ -179,7 +187,7 @@ internal class IoBufferPool(
     internal fun acquireSmall(minSize: Int): ReadWriteBuffer =
         PooledBuffer(
             takeSmall(minSize) ?: takeUnwrapped(minSize),
-            this,
+            lender,
             generations.fetchAndAdd(1) + 1,
         )
 
@@ -302,6 +310,8 @@ internal class IoBufferPool(
                             )
                     }
                 is TrackedSlice -> return buffer.releaseToPool()
+                is IoRun -> buffer
+                is CheckedBuffer -> throw RawReleaseException.LentView()
                 is PlatformBuffer -> buffer
                 else -> return
             }
@@ -311,6 +321,7 @@ internal class IoBufferPool(
     @RawPoolApi
     override fun releaseRaw(buffer: PlatformBuffer) {
         if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
+        if (buffer is CheckedBuffer && buffer !is IoRun) throw RawReleaseException.LentView()
         if (rawPoolChecks) {
             if (buffer is IoRun && buffer.pool === this && buffer.out.load() == 0) throw RawReleaseException.AlreadyCached()
             if (rawOut.fetchAndAdd(-1) <= 0) {

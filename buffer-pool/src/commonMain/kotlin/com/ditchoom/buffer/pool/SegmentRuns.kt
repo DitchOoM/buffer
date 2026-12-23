@@ -1,4 +1,4 @@
-@file:OptIn(InternalBufferApi::class, ExperimentalAtomicApi::class)
+@file:OptIn(InternalBufferApi::class)
 
 package com.ditchoom.buffer.pool
 
@@ -13,9 +13,12 @@ import com.ditchoom.buffer.PoolReleasable
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.StrictBorrows
+import com.ditchoom.buffer.ViewWrapper
+import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import com.ditchoom.buffer.isOwnMemory
+import com.ditchoom.buffer.nativeMemoryAccess
+import com.ditchoom.buffer.unwrapFully
 
 // Run-by-run reading of a ByteSegments that a stream processor owns. For the library's own modules (a stream
 // processor, a transform); not for apps. A reader walks the runs in order: it reads a run through a window, and
@@ -34,8 +37,9 @@ fun segmentsRunBytes(
 
 /**
  * Run [run] with its first [consumed] bytes read past: position at the first unread byte, limit at the run's end.
- * The view is re-pointed by every call that names the same memory, so it is valid only until the next call on this
- * handle. Allocates nothing when this handle alone holds the run; a run shared with another handle comes as a slice.
+ * The memory itself, for the library's own reader: every call that names the same memory moves its position, so it is valid only
+ * until the next call on this handle and must not reach an app, which gets [segmentsRunView]. Allocates nothing when this handle
+ * alone holds the run; a run shared with another handle comes as a slice.
  */
 @InternalBufferApi
 fun segmentsRunWindow(
@@ -43,9 +47,32 @@ fun segmentsRunWindow(
     run: Int,
     consumed: Int,
 ): ReadBuffer {
-    val view = SegmentTable.runView(handle, run)
-    if (consumed > 0) view.position(view.position() + consumed)
-    return view
+    val window = SegmentTable.runInPlace(handle, run)
+    if (consumed > 0) window.position(window.position() + consumed)
+    return window
+}
+
+/**
+ * [ByteSegments.forEachRun] for the library's own readers, which use a run up inside [block]: it lends the memory itself and allocates
+ * nothing.
+ *
+ * The run is [block]'s alone: it goes to no app's callback, into no field and into no slice that outlives [block], because it carries no
+ * check of its own. Bytes that leave the library go through [ByteSegments.forEachRun], whose view ends with the run.
+ */
+@InternalBufferApi
+inline fun ByteSegments.forEachRunInPlace(block: (ReadBuffer) -> Unit) {
+    val handle = handleOf(this)
+    val pinned = StrictBorrows.enabled && segmentsPin(handle)
+    try {
+        val runs = segmentsRunTotal(handle)
+        var i = 0
+        while (i < runs) {
+            block(segmentsRunWindow(handle, i, 0))
+            i++
+        }
+    } finally {
+        if (pinned) segmentsUnpin(handle)
+    }
 }
 
 /**
@@ -91,7 +118,7 @@ fun foreignByteSegments(
 /**
  * How runs over memory somebody else owns go back, made once per owner and reused for every run it lends: a lend through
  * [byteSegmentsOfRun] then allocates nothing. [release] is called once per run, with the buffer that was lent, when the
- * last reader gives it back. The lent buffer stays a plain buffer (no wrapper), so readers keep its fast copy paths.
+ * last reader gives it back.
  */
 @InternalBufferApi
 class RunRelease(
@@ -116,6 +143,19 @@ fun byteSegmentsOfRun(
 }
 
 /**
+ * Writes every run into [destination]: in place into this library's own memory, which allocates nothing, and through [ByteSegments.forEachRun]
+ * into any other implementation of [WriteBuffer].
+ */
+@InternalBufferApi
+fun ByteSegments.writeInto(destination: WriteBuffer) {
+    if (destination.isOwnMemory() || destination is ChainedWriteBuffer) {
+        forEachRunInPlace { destination.write(it) }
+    } else {
+        forEachRun { destination.write(it) }
+    }
+}
+
+/**
  * One run over [chunk]'s unread bytes `[position, limit)`, for a receiver that takes a plain buffer over: freeing the
  * stream's hold calls [PlatformBuffer.freeNativeMemory] on [chunk] (a no-op unless it is pooled), once. A chunk with
  * nothing to read holds no run but is freed with the handle all the same. Allocates nothing once warm: the handle's
@@ -133,22 +173,16 @@ fun byteSegmentsOfChunk(chunk: ReadBuffer): ByteSegments {
  * A run's bytes as lent to a reader. The memory goes back to a pool or a transport with the run, and to somebody else after: refused from
  * then on.
  *
- * Each link has one for the runs only one handle holds, lent again and again so that a walk allocates nothing. Like a
- * [com.ditchoom.buffer.LoopView], that one object is valid again while its link's next run is lent; a slice of it, and in strict mode
- * ([StrictBorrows]) every one that was ever lent, belongs to its own run for good.
+ * An object per lend: one that was kept, like a slice of it, stays refused for good, whatever its link holds next.
  */
 internal class RunView(
-    private val link: SegLink,
+    link: SegLink,
     bytes: PlatformBuffer,
     turn: Int,
 ) : CheckedBuffer(bytes, link, turn) {
-    /** The link's buffer now, for its reader, until the link is given back. */
-    fun lend(buffer: PlatformBuffer): RunView {
-        beginWith(if (buffer is IoRun) buffer.live() else buffer)
-        return this
-    }
+    private val link: SegLink get() = lender as SegLink
 
-    internal val ofIoRun: Boolean get() = isLive && link.buffer is IoRun
+    internal val ofIoRun: Boolean get() = isLive && link.buffer.isPooledIoRun()
 
     override fun refuse(): Nothing = throw SegmentsGone()
 
@@ -161,16 +195,50 @@ internal class RunView(
 
     override fun hasRemaining(): Boolean = live().hasRemaining()
 
-    override fun slice(byteOrder: ByteOrder): PlatformBuffer = lentIn.let { RunView(link, live().slice(byteOrder), it) }
+    // Cut from the memory itself: a slice of a pooled handle holds a reference that nobody would give back.
+    override fun slice(byteOrder: ByteOrder): PlatformBuffer = cut { it.slice(byteOrder) }
 
     override fun slice(
         offset: Int,
         length: Int,
         byteOrder: ByteOrder,
-    ): PlatformBuffer = lentIn.let { RunView(link, live().slice(offset, length, byteOrder), it) }
+    ): PlatformBuffer = cut { it.slice(offset, length, byteOrder) }
+
+    private inline fun cut(slice: (PlatformBuffer) -> PlatformBuffer): PlatformBuffer =
+        lentIn.let { RunView(link, slice(unwrapFully() as PlatformBuffer), it) }
 
     /** Nothing: the run goes back with its handle. */
     override fun freeNativeMemory() = Unit
+}
+
+/** [RunView] of a run that is not a [PlatformBuffer] (an Apple NW chunk is read-only). */
+internal class ReadRunView(
+    link: SegLink,
+    bytes: ReadBuffer,
+    turn: Int,
+) : CheckedReadBuffer(bytes, link, turn),
+    ViewWrapper {
+    private val link: SegLink get() = lender as SegLink
+
+    override fun refuse(): Nothing = throw SegmentsGone()
+
+    override fun viewed(): ReadBuffer = liveBytes()
+
+    override fun position(): Int = liveBytes().position()
+
+    override fun limit(): Int = liveBytes().limit()
+
+    override fun remaining(): Int = liveBytes().remaining()
+
+    override fun hasRemaining(): Boolean = liveBytes().hasRemaining()
+
+    override fun slice(byteOrder: ByteOrder): ReadBuffer = lentIn.let { ReadRunView(link, liveBytes().slice(byteOrder), it) }
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): ReadBuffer = lentIn.let { ReadRunView(link, liveBytes().slice(offset, length, byteOrder), it) }
 }
 
 /** A slice of [of], which holds the memory: refused once that was freed. Freeing it does nothing. */
@@ -193,12 +261,10 @@ private class SliceOfRunSlice(
 
 /** A slice that holds its run's link until freed, once; refused afterwards, and so are the slices of it. */
 internal open class RunSlice(
-    protected val inner: PlatformBuffer,
+    inner: PlatformBuffer,
     private val linkId: Int,
     private val table: SegTable,
-) : CheckedBuffer(inner, Lender.Itself, FIRST_TURN) {
-    private val claimed = AtomicInt(0)
-
+) : PooledState(0, inner, Lender.Itself, FIRST_TURN, FIRST_TURN) {
     final override fun refuse(): Nothing = throw SegmentsGone()
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer = SliceOfRunSlice(live().slice(byteOrder), this)
@@ -211,9 +277,10 @@ internal open class RunSlice(
 
     final override fun freeNativeMemory() {
         endTurn() // also for a caller that loses the claim below: its own later use has to be refused
-        if (claimed.compareAndSet(0, 1)) {
+        if (casState(0, 1)) {
             dropInner()
             table.dropRetained(linkId)
+            retireState()
         }
     }
 
@@ -238,19 +305,18 @@ internal open class PooledRunSlice(
         byteOrder: ByteOrder,
     ): PlatformBuffer = live().slice(offset, length, byteOrder)
 
-    override fun dropInner() = inner.freeNativeMemory()
+    override fun dropInner() = memory.freeNativeMemory()
 }
 
-/** [RunSlice] over native memory: the address and size of the run's slice are the slice's own. */
+/** [RunSlice] over native memory: the address and size of the run's slice are the slice's own, asked for and not kept. */
 internal class NativeRunSlice(
     inner: PlatformBuffer,
     linkId: Int,
     table: SegTable,
-    private val native: NativeMemoryAccess,
 ) : RunSlice(inner, linkId, table),
     NativeMemoryAccess {
-    override val nativeAddress: Long get() = live().let { native.nativeAddress }
-    override val nativeSize: Long get() = native.nativeSize
+    override val nativeAddress: Long get() = live().nativeMemoryAccess!!.nativeAddress
+    override val nativeSize: Long get() = live().nativeMemoryAccess!!.nativeSize
 }
 
 /** [PooledRunSlice] over native memory. */
@@ -258,11 +324,10 @@ internal class NativePooledRunSlice(
     inner: PlatformBuffer,
     linkId: Int,
     table: SegTable,
-    private val native: NativeMemoryAccess,
 ) : PooledRunSlice(inner, linkId, table),
     NativeMemoryAccess {
-    override val nativeAddress: Long get() = live().let { native.nativeAddress }
-    override val nativeSize: Long get() = native.nativeSize
+    override val nativeAddress: Long get() = live().nativeMemoryAccess!!.nativeAddress
+    override val nativeSize: Long get() = live().nativeMemoryAccess!!.nativeSize
 }
 
 /**
@@ -273,10 +338,8 @@ internal open class ReadRunSlice(
     inner: ReadBuffer,
     private val linkId: Int,
     private val table: SegTable,
-) : CheckedReadBuffer(inner, Lender.Itself, FIRST_TURN),
+) : ClaimedReadBuffer(inner),
     PoolReleasable {
-    private val claimed = AtomicInt(0)
-
     final override fun refuse(): Nothing = throw SegmentsGone()
 
     fun live(): ReadBuffer = liveBytes()
@@ -291,7 +354,7 @@ internal open class ReadRunSlice(
 
     final override fun releaseToPool() {
         endTurn()
-        if (claimed.compareAndSet(0, 1)) table.dropRetained(linkId)
+        if (claim()) table.dropRetained(linkId)
     }
 }
 

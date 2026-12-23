@@ -1254,6 +1254,7 @@ public final class com/ditchoom/buffer/codec/wire/WireFailure$ZeroNotAllowed : c
 }
 
 public final class com/ditchoom/buffer/codec/wire/WireFramesKt {
+	public static final fun checkLent (III)V
 	public static final fun lend (Lcom/ditchoom/buffer/ReadBuffer;IILkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 

@@ -38,8 +38,8 @@ class NSDataBuffer(
 ) : ReadBuffer,
     NativeMemoryAccess {
     private var position: Int = 0
-    private var limit: Int = data.length.toInt()
-    val capacity: Int = data.length.toInt()
+    val capacity: Int = data.length.toInt().also { checkCapacity(it) }
+    private var limit: Int = capacity
 
     @Suppress("UNCHECKED_CAST")
     private val bytePointer: CPointer<ByteVar> = data.bytes as CPointer<ByteVar>
@@ -264,7 +264,7 @@ internal class NSDataBufferSlice(
 ) : ReadBuffer,
     NativeMemoryAccess {
     private var position: Int = 0
-    private var limit: Int = capacity
+    private var limit: Int = capacity.also { checkAbsoluteRange(sliceOffset, it, parent.capacity) }
 
     // Pointer to the start of this slice's data
     val bytePointer: CPointer<ByteVar> = (parent.data.bytes as CPointer<ByteVar> + sliceOffset)!!

@@ -3,6 +3,8 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.CheckedBuffer
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.bytes
@@ -19,6 +21,7 @@ import com.ditchoom.buffer.bytes
  * odd sizes (which fragment freelist allocators, catastrophically on Android/ART — see
  * ANDROID_ART_ALLOCATOR.md) nor frees-and-reallocates on wrong-sized pops.
  */
+@OptIn(InternalBufferApi::class)
 internal class SingleThreadedBufferPool(
     private val maxPoolSize: Int,
     private val defaultBufferSize: Int,
@@ -56,12 +59,14 @@ internal class SingleThreadedBufferPool(
         byteOrder: ByteOrder,
     ): PlatformBuffer = factory.wrap(array, byteOrder)
 
+    private val lender = PoolLender(this)
+
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private var generations = 0
 
     override fun acquire(minSize: ByteCount): ReadWriteBuffer {
         val raw = takeUnwrapped(minSize)
-        return PooledBuffer(raw, this, ++generations)
+        return PooledBuffer(raw, lender, ++generations)
     }
 
     // Raw buffers out of this pool, counted only while the raw-release checks are on.
@@ -76,7 +81,8 @@ internal class SingleThreadedBufferPool(
 
     @RawPoolApi
     override fun releaseRaw(buffer: PlatformBuffer) {
-        if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
+        if (buffer is PooledBuffer || buffer is IoRun) throw RawReleaseException.PooledHandle()
+        if (buffer is CheckedBuffer) throw RawReleaseException.LentView()
         if (rawPoolChecks) {
             // Indexed, not any {}: an iterator would allocate on the path the checks must keep at 0 B.
             val cached = buckets[BufferSizeClass.bucketForCapacity(buffer.capacity)]
@@ -138,6 +144,11 @@ internal class SingleThreadedBufferPool(
                             )
                     }
                 is TrackedSlice -> return buffer.releaseToPool()
+                is IoRun ->
+                    throw IllegalArgumentException(
+                        "Cannot release a buffer to a different pool than the one it was acquired from",
+                    )
+                is CheckedBuffer -> throw RawReleaseException.LentView()
                 is PlatformBuffer -> buffer
                 else -> return
             }

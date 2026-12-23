@@ -356,10 +356,10 @@ private fun parseCanonicalEcdsaDer(
     } else {
         return null // 2+ length octets not needed for these curves ⇒ reject
     }
-    if (p + seqLen != sig.size) return null // exact match, no trailing garbage
+    if (sig.size - p != seqLen) return null // exact match, no trailing garbage
 
     fun readInt(): BigInteger? {
-        if (p + 2 > sig.size || u(p) != DER_TAG_INTEGER) return null
+        if (sig.size - p < 2 || u(p) != DER_TAG_INTEGER) return null
         val len = u(p + 1)
         if (len == 0 || len >= DER_LONG_FORM_FLAG) return null // empty or long-form ⇒ non-canonical
         val start = p + 2

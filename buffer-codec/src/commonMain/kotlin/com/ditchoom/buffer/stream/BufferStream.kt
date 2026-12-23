@@ -10,6 +10,7 @@ import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.blockViewOf
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ByteSegments
@@ -19,6 +20,7 @@ import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.byteSegmentsOfChunk
 import com.ditchoom.buffer.pool.handleOf
 import com.ditchoom.buffer.pool.isPooledChunk
+import com.ditchoom.buffer.pool.releaseSegmentsRun
 import com.ditchoom.buffer.pool.segmentsAppendChunk
 import com.ditchoom.buffer.pool.segmentsAppendShared
 import com.ditchoom.buffer.pool.segmentsBegin
@@ -889,7 +891,7 @@ internal class DefaultStreamProcessor(
 
     override fun readSegments(size: Int): ByteSegments {
         require(size >= 0) { "size must be non-negative: $size" }
-        require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
+        require(size in 0..totalAvailable) { "Not enough data: need $size, have $totalAvailable" }
         val target = segmentsBegin()
         var remaining = size
         while (remaining > 0) {
@@ -930,7 +932,7 @@ internal class DefaultStreamProcessor(
      * prefer [readBufferScoped].
      */
     override fun readBuffer(size: Int): ReadBuffer {
-        require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
+        require(size in 0..totalAvailable) { "Not enough data: need $size, have $totalAvailable" }
         require(chunks.isNotEmpty() || held.count != 0 || size == 0) { "No chunks available" }
         if (held.count != 0) return readBufferHeld(size)
 
@@ -1001,7 +1003,7 @@ internal class DefaultStreamProcessor(
         size: Int,
         block: ReadBuffer.() -> T,
     ): T {
-        require(totalAvailable >= size) { "Not enough data: need $size, have $totalAvailable" }
+        require(size in 0..totalAvailable) { "Not enough data: need $size, have $totalAvailable" }
         require(chunks.isNotEmpty() || held.count != 0 || size == 0) { "No chunks available" }
         if (held.count != 0) return readBufferScopedHeld(size, block)
 
@@ -1020,7 +1022,7 @@ internal class DefaultStreamProcessor(
             chunks.removeFirst()
             totalAvailable -= size
             return try {
-                block(chunk)
+                lend(chunk, block)
             } finally {
                 freeConsumedChunk(chunk)
             }
@@ -1036,7 +1038,7 @@ internal class DefaultStreamProcessor(
             chunk.position(chunk.position() + size)
             totalAvailable -= size
             return try {
-                block(slice)
+                lend(slice, block)
             } finally {
                 freeConsumedChunk(slice)
             }
@@ -1068,10 +1070,13 @@ internal class DefaultStreamProcessor(
             }
         }
         scratchLent = true
+        val view = blockViewOf(merged)
         try {
-            return block(merged)
+            return block(view)
         } finally {
-            scratchLent = false
+            view.finish()
+            // The block may have released the stream, which leaves the scratch to its last reader.
+            if (scratch === merged) scratchLent = false else pool.release(merged)
         }
     }
 
@@ -1088,12 +1093,26 @@ internal class DefaultStreamProcessor(
     }
 
     private fun releaseScratch() {
-        scratch?.let { pool.release(it) }
+        if (!scratchLent) scratch?.let { pool.release(it) }
         scratch = null
+        scratchLent = false
+    }
+
+    /** [bytes] for [block], refused after it, and what the block cut from them too. */
+    private inline fun <T> lend(
+        bytes: ReadBuffer,
+        block: ReadBuffer.() -> T,
+    ): T {
+        val view = blockViewOf(bytes)
+        try {
+            return view.block()
+        } finally {
+            view.finish()
+        }
     }
 
     override fun skip(count: Int) {
-        require(totalAvailable >= count) { "Not enough data to skip: need $count, have $totalAvailable" }
+        require(count in 0..totalAvailable) { "Not enough data to skip: need $count, have $totalAvailable" }
         var remaining = count
         if (held.count != 0) {
             while (remaining > 0) {
@@ -1255,13 +1274,18 @@ internal class DefaultStreamProcessor(
         }
         if (held.headIsRun()) {
             if (held.headRunRemaining() >= size) {
-                // The window itself, narrowed: the block cannot keep it, so nothing is sliced. The run is passed after.
-                val window = held.headWindow()
-                window.setLimit(window.position() + size)
+                // The window itself, narrowed: nothing is sliced. The stream is past it already, as in every branch, and a run that is
+                // used up goes back after the block.
+                val handle = held.headHandle()
+                val run = held.headRunIndex()
+                val view = held.lendHead(size)
+                totalAvailable -= size
+                val usedUp = held.runPassed(size)
                 return try {
-                    block(window)
+                    block(view)
                 } finally {
-                    consumeHead(size)
+                    held.lendingOver(view)
+                    if (usedUp) releaseSegmentsRun(handle, run)
                 }
             }
         } else {
@@ -1270,7 +1294,7 @@ internal class DefaultStreamProcessor(
                 popChunk()
                 totalAvailable -= size
                 return try {
-                    block(chunk)
+                    lend(chunk, block)
                 } finally {
                     freeConsumedChunk(chunk)
                 }
@@ -1280,7 +1304,7 @@ internal class DefaultStreamProcessor(
                 chunk.position(chunk.position() + size)
                 totalAvailable -= size
                 return try {
-                    block(slice)
+                    lend(slice, block)
                 } finally {
                     freeConsumedChunk(slice)
                 }
@@ -1290,7 +1314,7 @@ internal class DefaultStreamProcessor(
         @OptIn(RawPoolApi::class)
         val merged = copyFromHeadInto(pool.acquireRaw(size.bytes), size)
         return try {
-            block(merged)
+            lend(merged, block)
         } finally {
             @OptIn(RawPoolApi::class)
             pool.releaseRaw(merged)

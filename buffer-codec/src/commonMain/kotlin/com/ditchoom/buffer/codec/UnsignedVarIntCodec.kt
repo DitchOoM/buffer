@@ -124,7 +124,7 @@ object UnsignedVarIntCodec :
     ): FrameSize {
         var i = 0
         while (true) {
-            if (stream.available() - baseOffset < i + 1) return FrameSize.NeedsMoreData
+            if (stream.available() - baseOffset <= i) return FrameSize.NeedsMoreData
             val b = stream.peekByte(baseOffset + i).toInt() and 0xFF
             if (i == MAX_BYTES - 1 && b and FIFTH_BYTE_OVERFLOW_MASK != 0) {
                 throw DecodeException(
@@ -167,7 +167,7 @@ object UnsignedVarIntCodec :
         var shift = 0
         var i = 0
         while (true) {
-            if (stream.available() - baseOffset < i + 1) return needsMoreData()
+            if (stream.available() - baseOffset <= i) return needsMoreData()
             val b = stream.peekByte(baseOffset + i).toInt() and 0xFF
             // 5th byte: reject value bits beyond 2^32 (see decode) rather than truncate.
             if (i == MAX_BYTES - 1 && b and FIFTH_BYTE_OVERFLOW_MASK != 0) {

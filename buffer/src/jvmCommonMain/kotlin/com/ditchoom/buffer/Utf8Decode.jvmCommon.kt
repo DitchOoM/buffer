@@ -270,14 +270,14 @@ internal class Utf8DecodeScratch {
             when {
                 lead < 0xC2 -> throw MalformedInputException(1) // continuation byte, or C0/C1 overlong
                 lead < 0xE0 -> {
-                    if (pos + 2 > end) throw MalformedInputException(1)
+                    if (end - pos < 2) throw MalformedInputException(1)
                     val b1 = array[pos + 1].toInt()
                     if (b1 and 0xC0 != 0x80) throw MalformedInputException(1)
                     out[count++] = (((lead and 0x1F) shl 6) or (b1 and 0x3F)).toChar()
                     pos += 2
                 }
                 lead < 0xF0 -> {
-                    if (pos + 3 > end) throw MalformedInputException(1)
+                    if (end - pos < 3) throw MalformedInputException(1)
                     val b1 = array[pos + 1].toInt() and 0xFF
                     val b2 = array[pos + 2].toInt()
                     if (b1 and 0xC0 != 0x80 || b2 and 0xC0 != 0x80) throw MalformedInputException(1)
@@ -287,7 +287,7 @@ internal class Utf8DecodeScratch {
                     pos += 3
                 }
                 lead < 0xF5 -> {
-                    if (pos + 4 > end) throw MalformedInputException(1)
+                    if (end - pos < 4) throw MalformedInputException(1)
                     val b1 = array[pos + 1].toInt() and 0xFF
                     val b2 = array[pos + 2].toInt()
                     val b3 = array[pos + 3].toInt()

@@ -71,7 +71,7 @@ internal object Utf8TextEncoder {
                     out[o++] = (TWO_BYTE_LEAD or (code shr CONTINUATION_SHIFT)).toByte()
                     out[o++] = (CONTINUATION_MARKER or (code and CONTINUATION_PAYLOAD_MASK)).toByte()
                 }
-                ch.isHighSurrogate() && i + 1 < len && text[i + 1].isLowSurrogate() -> {
+                ch.isHighSurrogate() && i < len - 1 && text[i + 1].isLowSurrogate() -> {
                     val codePoint =
                         SUPPLEMENTARY_BASE +
                             ((code - Char.MIN_HIGH_SURROGATE.code) shl SURROGATE_SHIFT) +
@@ -113,7 +113,7 @@ internal object Utf8TextEncoder {
         while (i < len) {
             val ch = text[i]
             val code = ch.code
-            val paired = code > TWO_BYTE_MAX && isHighSurrogateCode(code) && i + 1 < len && isLowSurrogateCode(text[i + 1].code)
+            val paired = code > TWO_BYTE_MAX && isHighSurrogateCode(code) && i < len - 1 && isLowSurrogateCode(text[i + 1].code)
             when {
                 code <= ONE_BYTE_MAX -> out.writeByte(code.toByte())
                 code <= TWO_BYTE_MAX -> {
@@ -203,7 +203,7 @@ internal inline fun scanUtf8Chars(
             count++
         } else if (ch.code <= 0x7FF) {
             count += 2
-        } else if (ch.isHighSurrogate() && i + 1 < length && charAt(i + 1).isLowSurrogate()) {
+        } else if (ch.isHighSurrogate() && i < length - 1 && charAt(i + 1).isLowSurrogate()) {
             count += 4
             ++i
         } else {

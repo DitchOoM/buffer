@@ -24,9 +24,9 @@ package com.ditchoom.buffer.pool
 annotation class RawPoolApi
 
 /**
- * A [BufferPool.releaseRaw] that broke the raw contract; the buffer was not cached.
+ * A [BufferPool.releaseRaw] that broke the raw contract, or a [BufferPool.release] of a view; the buffer was not cached.
  *
- * [PooledHandle] is always checked. [AlreadyCached] and [MoreReleasesThanAcquires] are checked in
+ * [PooledHandle] and [LentView] are always checked. [AlreadyCached] and [MoreReleasesThanAcquires] are checked in
  * debug builds and tests only, without allocating: a walk of the buffer's size-class stack for the
  * same buffer, and a count of the pool's raw buffers out.
  */
@@ -35,6 +35,10 @@ sealed class RawReleaseException(
 ) : IllegalStateException(message) {
     /** A handle from [BufferPool.acquire]; return it with `freeNativeMemory()`. */
     class PooledHandle : RawReleaseException("a PooledBuffer handle goes back with freeNativeMemory(), not releaseRaw")
+
+    /** A view of memory that is lent (a run of segments, a slice): it ends with `freeNativeMemory()`, or with its owner. */
+    class LentView :
+        RawReleaseException("a view of lent memory is not the pool's to take back: free it, and release the buffer it was cut from")
 
     /** The buffer is cached in this pool already: a double release with nobody taking it in between. */
     class AlreadyCached : RawReleaseException("buffer released twice: it is already cached in this pool")

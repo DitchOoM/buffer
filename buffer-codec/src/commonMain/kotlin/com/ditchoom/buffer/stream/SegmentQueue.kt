@@ -1,7 +1,9 @@
 package com.ditchoom.buffer.stream
 
+import com.ditchoom.buffer.BlockView
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.blockViewOf
 import com.ditchoom.buffer.pool.byteSegmentsOf
 import com.ditchoom.buffer.pool.releaseSegmentsRun
 import com.ditchoom.buffer.pool.segmentsRunBytes
@@ -54,10 +56,33 @@ internal class SegmentQueue(
     fun headRunRemaining(): Int = headRunLen - runOff
 
     /** The head run's first unread byte onward: valid until the next call that names the same memory. */
-    fun headWindow(): ReadBuffer = segmentsRunWindow(handleAt(0), runIdx, runOff)
+    fun headWindow(): ReadBuffer = segmentsRunWindow(handleToRead(0), runIdx, runOff)
+
+    /** The windows that blocks are reading now, the innermost last. */
+    private val lent = ArrayList<BlockView>(0)
+
+    /** Whether the innermost of [lent] still reads with the memory's own cursor, which everything here moves. */
+    private var lentSharesCursor = false
+
+    /** The next [n] bytes of the head run for a block, with [headWindow]'s cursor until something else here moves it. */
+    fun lendHead(n: Int): BlockView {
+        val window = headWindow()
+        window.setLimit(window.position() + n)
+        val view = blockViewOf(window)
+        lent.add(view)
+        lentSharesCursor = true
+        return view
+    }
+
+    /** The block that reads [view] is over. */
+    fun lendingOver(view: BlockView) {
+        view.finish()
+        if (lent.isNotEmpty()) lent.removeAt(lent.size - 1) // empty when the block released the stream
+        lentSharesCursor = false
+    }
 
     /** Where the head run's first unread byte is in the run, for a slice that holds the run. */
-    fun headHandle(): Long = handleAt(0)
+    fun headHandle(): Long = handleToRead(0)
 
     fun headRunIndex(): Int = runIdx
 
@@ -87,24 +112,34 @@ internal class SegmentQueue(
 
     /** [n] bytes of the head run were read; the run goes back when it is used up. */
     fun runConsumed(n: Int) {
-        runOff += n
-        if (runOff < headRunLen) return
         val handle = handleAt(0)
-        releaseSegmentsRun(handle, runIdx)
+        val run = runIdx
+        if (runPassed(n)) releaseSegmentsRun(handle, run)
+    }
+
+    /** Moves past [n] bytes of the head run, and past the run when that is all of it: true then, and the caller gives the run back. */
+    fun runPassed(n: Int): Boolean {
+        runOff += n
+        if (runOff < headRunLen) return false
+        val handle = handleAt(0)
         runIdx++
         runOff = 0
         if (runIdx < headRuns) {
             headRunLen = segmentsRunBytes(handle, runIdx)
-            return
+            return true
         }
         first = (first + 1) and (handles.size - 1)
         count--
         if (count == 0) order.clear() else order.removeFirst()
         arm()
+        return true
     }
 
     /** Gives back every handle still held (a run partly read included). */
     fun releaseAll() {
+        for (i in lent.indices) lent[i].finish()
+        lent.clear()
+        lentSharesCursor = false
         while (count > 0) {
             byteSegmentsOf(handleAt(0)).close()
             first = (first + 1) and (handles.size - 1)
@@ -139,7 +174,7 @@ internal class SegmentQueue(
     /** The piece the walk is at: a chunk, or a run's unread bytes. */
     fun walkView(): ReadBuffer =
         if (order[wGroup]) {
-            segmentsRunWindow(handleAt(wHandle), wRun, if (wHead) runOff else 0)
+            segmentsRunWindow(handleToRead(wHandle), wRun, if (wHead) runOff else 0)
         } else {
             chunks[wChunk]
         }
@@ -162,7 +197,7 @@ internal class SegmentQueue(
     }
 
     /** The walk's run, for a slice that holds it: its handle, run index, and where its unread bytes start. */
-    fun walkHandle(): Long = handleAt(wHandle)
+    fun walkHandle(): Long = handleToRead(wHandle)
 
     fun walkRun(): Int = wRun
 
@@ -185,6 +220,15 @@ internal class SegmentQueue(
     }
 
     @PublishedApi internal fun handleAt(i: Int): Long = handles[(first + i) and (handles.size - 1)]
+
+    /** [handleAt] for a caller about to read the run: a block that reads one has a cursor of its own from here on. */
+    private fun handleToRead(i: Int): Long {
+        if (lentSharesCursor) {
+            lentSharesCursor = false
+            lent.last().standAlone()
+        }
+        return handleAt(i)
+    }
 
     /** The head group changed: when it is a handle, its cursor starts at its first run. */
     private fun arm() {

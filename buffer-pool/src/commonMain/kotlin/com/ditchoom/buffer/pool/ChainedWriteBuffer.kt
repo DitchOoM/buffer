@@ -1020,7 +1020,7 @@ private inline fun encodeLatin1(
             if (p >= end) break
             put(p++, c)
         } else if (c < 0x100) {
-            if (p + 2 > end) break
+            if (end - p < 2) break
             put(p, 0xC0 or (c shr 6))
             put(p + 1, 0x80 or (c and 0x3F))
             p += 2
@@ -1055,20 +1055,20 @@ private inline fun encodeUtf8(
             put(p++, c)
             i++
         } else if (c < 0x800) {
-            if (p + 2 > end) break
+            if (end - p < 2) break
             put(p, 0xC0 or (c shr 6))
             put(p + 1, 0x80 or (c and 0x3F))
             p += 2
             i++
         } else if (c and 0xF800 != 0xD800) {
-            if (p + 3 > end) break
+            if (end - p < 3) break
             put(p, 0xE0 or (c shr 12))
             put(p + 1, 0x80 or ((c shr 6) and 0x3F))
             put(p + 2, 0x80 or (c and 0x3F))
             p += 3
             i++
-        } else if (c < 0xDC00 && i + 1 < length && text[i + 1].code and 0xFC00 == 0xDC00) {
-            if (p + 4 > end) break
+        } else if (c < 0xDC00 && i < length - 1 && text[i + 1].code and 0xFC00 == 0xDC00) {
+            if (end - p < 4) break
             val cp = 0x10000 + ((c - 0xD800) shl 10) + (text[i + 1].code - 0xDC00)
             put(p, 0xF0 or (cp shr 18))
             put(p + 1, 0x80 or ((cp shr 12) and 0x3F))
@@ -1077,7 +1077,7 @@ private inline fun encodeUtf8(
             p += 4
             i += 2
         } else {
-            if (p + 3 > end) break
+            if (end - p < 3) break
             put(p, 0xEF)
             put(p + 1, 0xBF)
             put(p + 2, 0xBD)

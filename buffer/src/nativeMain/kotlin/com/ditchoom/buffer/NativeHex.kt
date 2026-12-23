@@ -56,11 +56,10 @@ internal fun ReadBuffer.nativeEncodeHexInto(
     upperCase: Boolean,
 ) {
     val destNative = dest.nativeMemoryAccess
-    val outBytes = length * 2
-    if (destNative != null && outBytes <= dest.remaining()) {
+    if (destNative != null && length <= dest.remaining() / 2) {
         val destPos = dest.position()
         nativeHexEncodeAddr(srcAddress + offset, destNative.nativeAddress + destPos, length, upperCase)
-        dest.position(destPos + outBytes)
+        dest.position(destPos + length * 2)
     } else {
         encodeHexCommon(offset, length, upperCase, dest)
     }

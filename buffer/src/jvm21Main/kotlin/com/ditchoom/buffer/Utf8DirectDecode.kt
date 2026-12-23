@@ -70,7 +70,7 @@ internal fun decodeUtf8FromNative(
             b0 < 0xC2 -> throw malformed() // 0x80..0xBF lone continuation, or 0xC0/0xC1 overlong lead
             b0 < 0xE0 -> {
                 // 2-byte scalar 0x80..0x7FF.
-                if (pos + 2 > endPosition) throw malformed()
+                if (endPosition - pos < 2) throw malformed()
                 val b1 = directGetByte(base + pos + 1).toInt() and 0xFF
                 if (b1 and 0xC0 != 0x80) throw malformed()
                 chars[ci++] = (((b0 and 0x1F) shl 6) or (b1 and 0x3F)).toChar()
@@ -78,7 +78,7 @@ internal fun decodeUtf8FromNative(
             }
             b0 < 0xF0 -> {
                 // 3-byte scalar 0x800..0xFFFF, excluding the surrogate range 0xD800..0xDFFF.
-                if (pos + 3 > endPosition) throw malformed()
+                if (endPosition - pos < 3) throw malformed()
                 val b1 = directGetByte(base + pos + 1).toInt() and 0xFF
                 val b2 = directGetByte(base + pos + 2).toInt() and 0xFF
                 if (b1 and 0xC0 != 0x80 || b2 and 0xC0 != 0x80) throw malformed()
@@ -89,7 +89,7 @@ internal fun decodeUtf8FromNative(
             }
             b0 < 0xF5 -> {
                 // 4-byte scalar 0x10000..0x10FFFF → a UTF-16 surrogate pair.
-                if (pos + 4 > endPosition) throw malformed()
+                if (endPosition - pos < 4) throw malformed()
                 val b1 = directGetByte(base + pos + 1).toInt() and 0xFF
                 val b2 = directGetByte(base + pos + 2).toInt() and 0xFF
                 val b3 = directGetByte(base + pos + 3).toInt() and 0xFF

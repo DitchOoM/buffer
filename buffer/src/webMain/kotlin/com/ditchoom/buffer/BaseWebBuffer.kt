@@ -9,7 +9,7 @@ abstract class BaseWebBuffer(
     final override val byteOrder: ByteOrder,
 ) : PlatformBuffer {
     protected var positionValue: Int = 0
-    protected var limitValue: Int = capacity
+    protected var limitValue: Int = capacity.also { checkCapacity(it) }
     protected val littleEndian: Boolean = byteOrder == ByteOrder.LITTLE_ENDIAN
 
     // Abstract methods - platform specific memory access
@@ -55,6 +55,7 @@ abstract class BaseWebBuffer(
     override fun setLimit(limit: Int) {
         checkLimitBounds(limit, capacity)
         limitValue = limit
+        if (positionValue > limit) positionValue = limit
     }
 
     override fun resetForRead() {

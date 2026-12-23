@@ -146,10 +146,10 @@ private fun isCanonicalEcdsaDer(
         }
         else -> return false
     }
-    if (p + seqLen != n) return false
+    if (n - p != seqLen) return false
 
     fun readInt(): ByteArray? {
-        if (p + 2 > n || u(p) != DER_TAG_INTEGER) return null
+        if (n - p < 2 || u(p) != DER_TAG_INTEGER) return null
         val len = u(p + 1)
         if (len == 0 || len >= DER_LONG_FORM_FLAG) return null
         val s = p + 2

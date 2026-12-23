@@ -116,7 +116,7 @@ internal fun appleAesGcmSeal(
     dest: WriteBuffer,
 ) {
     val ptLen = plaintext.remaining()
-    require(dest.remaining() >= ptLen + AEAD_TAG_BYTES) {
+    require(dest.remaining() - AEAD_TAG_BYTES >= ptLen) {
         "dest needs ${ptLen + AEAD_TAG_BYTES} bytes remaining, has ${dest.remaining()}"
     }
     memScoped {
@@ -226,7 +226,7 @@ internal fun appleChaChaPolySeal(
     dest: WriteBuffer,
 ) {
     val ptLen = plaintext.remaining()
-    require(dest.remaining() >= ptLen + AEAD_TAG_BYTES) {
+    require(dest.remaining() - AEAD_TAG_BYTES >= ptLen) {
         "dest needs ${ptLen + AEAD_TAG_BYTES} bytes remaining, has ${dest.remaining()}"
     }
     memScoped {

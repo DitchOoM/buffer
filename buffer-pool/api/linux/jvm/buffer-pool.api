@@ -246,6 +246,10 @@ public final class com/ditchoom/buffer/pool/RawReleaseException$AlreadyCached : 
 	public fun <init> ()V
 }
 
+public final class com/ditchoom/buffer/pool/RawReleaseException$LentView : com/ditchoom/buffer/pool/RawReleaseException {
+	public fun <init> ()V
+}
+
 public final class com/ditchoom/buffer/pool/RawReleaseException$MoreReleasesThanAcquires : com/ditchoom/buffer/pool/RawReleaseException {
 	public fun <init> ()V
 }
@@ -267,6 +271,7 @@ public final class com/ditchoom/buffer/pool/SegmentRunsKt {
 	public static final fun acquireKept (Lcom/ditchoom/buffer/pool/BufferPool;I)Lcom/ditchoom/buffer/ReadWriteBuffer;
 	public static final fun byteSegmentsOfChunk (Lcom/ditchoom/buffer/ReadBuffer;)J
 	public static final fun byteSegmentsOfRun (Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/pool/RunRelease;)J
+	public static final fun forEachRunInPlace-PUpKoNI (JLkotlin/jvm/functions/Function1;)V
 	public static final fun foreignByteSegments (Ljava/util/List;Lkotlin/jvm/functions/Function1;)J
 	public static final fun releaseSegmentsRun (JI)V
 	public static final fun segmentsAppendChunk (JLcom/ditchoom/buffer/ReadBuffer;)V
@@ -277,6 +282,7 @@ public final class com/ditchoom/buffer/pool/SegmentRunsKt {
 	public static final fun segmentsRunSlice (JIII)Lcom/ditchoom/buffer/ReadBuffer;
 	public static final fun segmentsRunTotal (J)I
 	public static final fun segmentsRunWindow (JII)Lcom/ditchoom/buffer/ReadBuffer;
+	public static final fun writeInto-PUpKoNI (JLcom/ditchoom/buffer/WriteBuffer;)V
 }
 
 public final class com/ditchoom/buffer/pool/SegmentsGone : java/lang/IllegalStateException {

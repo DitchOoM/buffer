@@ -53,6 +53,7 @@ class ByteArrayBuffer(
     override fun setLimit(limit: Int) {
         checkLimitBounds(limit, capacity)
         limitValue = limit
+        if (positionValue > limit) positionValue = limit
     }
 
     override fun resetForRead() {
@@ -435,6 +436,7 @@ class ByteArrayBuffer(
     ) {
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return

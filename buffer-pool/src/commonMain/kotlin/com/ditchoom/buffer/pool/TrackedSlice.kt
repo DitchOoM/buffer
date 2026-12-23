@@ -33,10 +33,12 @@ import com.ditchoom.buffer.PoolReleasable
  */
 @OptIn(InternalBufferApi::class)
 internal class TrackedSlice(
-    internal val inner: PlatformBuffer,
-    private val parent: PooledBuffer,
-) : PooledState(0, parent.shared, inner, parent),
+    view: PlatformBuffer,
+    parent: PooledBuffer,
+) : PooledState(0, view, parent, parent.turnOfSlices, FIRST_TURN),
     PoolReleasable {
+    private val parent: PooledBuffer get() = lender as PooledBuffer
+
     // Mirrors [PooledBuffer]'s atomic-exactly-when-needed choice, and for the same reason: a
     // plain flag here is a lost update. Two threads releasing the SAME slice could both read
     // `released == false` before either wrote it, and each then call `parent.releaseRef()` — two
@@ -45,7 +47,7 @@ internal class TrackedSlice(
     // `TrackedSliceDoubleReleaseLincheckTest` reproduces.
     //
     // The flag is the slice's own [PooledState] word (0 live, 1 released), so no `AtomicInt` object is made beside the slice.
-    private val shared = parent.shared
+    private val shared: Boolean get() = parent.shared
 
     /** The chunk's handout: a slice is stale exactly when its chunk is. */
     override val generation: Int get() = parent.generation
@@ -78,7 +80,7 @@ internal class TrackedSlice(
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
         live()
         parent.addRef()
-        return TrackedSlice(inner.slice(byteOrder), parent)
+        return TrackedSlice(memory.slice(byteOrder), parent)
     }
 
     override fun slice(
@@ -91,7 +93,7 @@ internal class TrackedSlice(
         // The range is checked by the inner slice: a bad one must leave the reference count where it was.
         val view =
             try {
-                inner.slice(offset, length, byteOrder)
+                memory.slice(offset, length, byteOrder)
             } catch (e: Throwable) {
                 parent.releaseRef()
                 throw e

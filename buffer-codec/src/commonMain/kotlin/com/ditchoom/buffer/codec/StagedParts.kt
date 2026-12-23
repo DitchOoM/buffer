@@ -7,6 +7,7 @@ import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.pool.BufferPool
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.writeInto
 
 /**
  * The parts of one generated `encodeInto` whose size is not known before writing them: each is
@@ -44,7 +45,7 @@ class StagedParts private constructor() {
     fun writeNext(buffer: WriteBuffer) {
         val chain = chains[written++]
         val segments = byteSegmentsOf(chain.sealHandle())
-        segments.forEachRun { buffer.write(it) }
+        segments.writeInto(buffer)
         segments.close()
     }
 
