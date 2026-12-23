@@ -1077,6 +1077,8 @@ The copy has two speeds, about 25 and about 45 ns, and both occur before and aft
 
 **Not gained:** a loop that itself sees three or more classes of buffer at its call pays for the call, 2 to 2.5 ns, whatever the buffer does: 4 KiB byte by byte takes 6.6 to 9.8 us for every kind there, before and after. Read a header into an `Int` or `Long` where that matters.
 
+**A slice of a pooled buffer** also reads a plain flag of its chunk, since `BufferPool.release()` refuses the slices too. In a process that only reads slices nothing changes (every row within 3 % on JDK 17, 21 and 25). In a `mixed` one, 64 frames over a slice go from about 300 to about 400 ns on JDK 21 and 25 and `hashRange` takes 8 to 10 % longer; over the pooled buffer itself nothing changes. Nothing is allocated. **Rejected:** the throw moved out of the check and the flag read without its getter, which gains nothing (448 ns).
+
 **Held by** `NoVolatileReadPerByteTest` (class files of every buffer kind: no operation on a few bytes reaches a volatile field or an atomic outside strict mode) and `UseAfterOwnReleaseLincheckTest` (a thread that released a handle is refused afterwards, in every order of two releases).
 
 ## Word loops: `while (i < words)`, not `while (i + 8 <= length)`
