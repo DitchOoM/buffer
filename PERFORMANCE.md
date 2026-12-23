@@ -1111,6 +1111,31 @@ Over all kinds, JDKs and forks `hashRange` now takes 366 to 499 ns, before 401 t
 | `regionEquals` | 15093 / 15206 | 17016 / 17145 | 11344 / 11336 |
 | `indexOf`, nothing found | 29568 / 29455 | 29320 / 29121 | 6062 / 6004 |
 
-ART calls the buffer through its interface for each byte (10 to 18 ns) and does not hoist or unroll there, so a volatile read in the check was never what a byte cost. The first series ran the old build first in each pair and showed the new one 5 % slower on every row; with the order alternating the difference is gone. `indexOf` over pooled memory is five times slower than over `Default` there, before and after: not looked into.
+ART calls the buffer through its interface for each byte (10 to 18 ns) and does not hoist or unroll there, so a volatile read in the check was never what a byte cost. The first series ran the old build first in each pair and showed the new one 5 % slower on every row; with the order alternating the difference is gone. `indexOf` over pooled memory is five times slower than over `Default` there, before and after: see "Pooled memory on Android" below.
 
 **Not measured:** ARM desktops, Kotlin/Native, JS (the loops are shared code).
+
+## Pooled memory on Android: one check in a base class, and `indexOf` and `fill` by words
+
+**Cause.** `indexOf(byte)` and `fill` over memory from `BufferPool.io` called the buffer once for each byte. `BaseJvmBuffer` now takes its `ByteBuffer` once and reads or writes whole words. The check of a pooled handle is a final function of `CheckedReadBuffer` that compares two plain fields, which ART puts in line. The first form of that base asked an overridden function instead: 65 us for the byte row below.
+
+Release build, compiled ahead (`speed`), one arm64 phone, Android API 37, 6 alternating rounds, ns for 4 KiB unless it says otherwise, before / after:
+
+| | pooled | `Default` |
+|---|---|---|
+| `indexOf`, nothing found | 27582 / 2618 | 5955 / 2558 |
+| `fill` | 20028 / 4635 | |
+| each byte | 55208 / 45542 | no change |
+| `getLong`, each 8 bytes | 6984 / 5712 | no change |
+| `hashRange` | 7904 / 6848 | no change |
+| 64 frames | 3766 / 2924 | |
+| send and receive 1200 bytes through JNI | 4634 / 4566 | |
+| `acquire` and `release` | 120 / 135 | |
+
+On the JVM (`ScanInCompanyBenchmark`, JDK 21, two Apple M-series Macs, busy, base and new alternating) `indexOf` with nothing found goes from 411-567 to 133-241 ns, over pooled and direct memory alike. Byte by byte (about 950 to 1370 ns before, 950 to 1010 after), `getLong` (106 to 113), 64 frames (205 to 214) and `hashRange` (440 to 560) stay within the spread of the base, and nothing allocates. x86-64 was not measured again.
+
+**Slower, and left:** `acquire` and `release` together, by 15 ns on ART: the handle is a larger object.
+
+**Rejected for now:** slabs of the io pool from `ByteBuffer.allocateDirect`, whose memory on ART is a `byte[]` that does not move and has an address. Of eight rows only `fill` gains (4532 to 170 ns); the others are within 5 %. It costs Java heap: 8 MiB of runs take 8416 KiB of it, and today 64 KiB. And a trim gives nothing back until the collector runs.
+
+**Held by** `BulkAccessCountTest`, which counts the accesses of each operation and not its time.
