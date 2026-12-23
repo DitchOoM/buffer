@@ -14,6 +14,7 @@ import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ecdsa_sign_from_scalar
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_public_key
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_sign
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_ed25519_verify
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.toNSData
 import com.ditchoom.buffer.writeBytes
@@ -453,7 +454,7 @@ private fun generateEcdsa(
             signingKeyOf(scheme, scalar, verifyKey, factory)
         } finally {
             scalar.freeNativeMemory()
-            (x963 as? PlatformBuffer)?.freeNativeMemory()
+            x963.freeIfNeeded()
         }
     } finally {
         pair.close()

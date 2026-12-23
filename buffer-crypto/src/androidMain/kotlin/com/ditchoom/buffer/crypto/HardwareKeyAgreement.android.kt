@@ -95,7 +95,7 @@ internal fun p256PublicKey(encoded: ReadBuffer): PublicKey {
     }
     // ByteArray at the unavoidable JCA seam (BigInteger/ECPoint), never a library data structure.
     val point = ByteArray(n)
-    for (i in 0 until n) point[i] = view.get(view.position() + i)
+    view.readInto(point)
     return try {
         val x = BigInteger(1, point.copyOfRange(1, 1 + P256_FIELD_BYTES))
         val y = BigInteger(1, point.copyOfRange(1 + P256_FIELD_BYTES, n))

@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
@@ -16,6 +17,7 @@ import com.ditchoom.buffer.pool.BufferPool
  * platform bridges:
  *  - **heap** (managed `ByteArray`) → `managedMemoryAccess` array path / `SecretKeySpec(array, …)`
  *  - **direct** (native) → native-pointer / `ByteBuffer` path / `SecretKeySpec(copy)`
+ *  - **little-endian** (native too): what goes in words must come out as the same bytes
  *  - **pooled / slice** → wrapper delegation (the CLAUDE.md wrapper-transparency contract)
  *
  * A regression in one branch (e.g. a broken direct-dest fast path) would otherwise pass CI
@@ -23,10 +25,10 @@ import com.ditchoom.buffer.pool.BufferPool
  * runs its ops across [inputs] × [dests] so all branches are covered uniformly.
  */
 object CryptoBackings {
-    enum class Backing { HEAP, DIRECT, POOLED, SLICE }
+    enum class Backing { HEAP, DIRECT, LITTLE_ENDIAN, POOLED, SLICE }
 
     /** Backings valid as a read source (slice is read-only but readable). */
-    val inputs = listOf(Backing.HEAP, Backing.DIRECT, Backing.POOLED, Backing.SLICE)
+    val inputs = listOf(Backing.HEAP, Backing.DIRECT, Backing.LITTLE_ENDIAN, Backing.POOLED, Backing.SLICE)
 
     /** Backings valid as a writable destination (slice is read-only ⇒ excluded). */
     val dests = listOf(Backing.HEAP, Backing.DIRECT, Backing.POOLED)
@@ -46,6 +48,7 @@ object CryptoBackings {
             when (kind) {
                 Backing.HEAP, Backing.SLICE -> BufferFactory.managed().allocate(n.bytes)
                 Backing.DIRECT -> BufferFactory.Default.allocate(n.bytes)
+                Backing.LITTLE_ENDIAN -> BufferFactory.Default.allocate(n.bytes, ByteOrder.LITTLE_ENDIAN)
                 Backing.POOLED -> pool.acquire(n.bytes)
             }
         for (i in 0 until n) backing.writeByte(source.get(start + i))
@@ -62,6 +65,7 @@ object CryptoBackings {
         when (kind) {
             Backing.HEAP -> BufferFactory.managed().allocate(size.bytes)
             Backing.DIRECT -> BufferFactory.Default.allocate(size.bytes)
+            Backing.LITTLE_ENDIAN -> BufferFactory.Default.allocate(size.bytes, ByteOrder.LITTLE_ENDIAN)
             Backing.POOLED -> pool.acquire(size.bytes)
             Backing.SLICE -> error("slice is read-only; not a valid destination")
         }

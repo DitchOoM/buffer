@@ -33,8 +33,9 @@ internal class Sha512FamilyHmac(
             kh.finish()
             for (i in 0 until outBytes) kBlock.set(i, kh.digestByte(i))
         } else {
-            for (i in 0 until n) kBlock.set(i, key.get(start + i))
+            kBlock.set(0, key, start, n)
         }
+        // per-byte: one block of the key, padded and hashed as it goes
         for (i in 0 until SHA512_BLOCK_BYTES) {
             val kb = kBlock.get(i).toInt()
             inner.absorbByte((kb xor HMAC_IPAD).toByte()) // ipad
@@ -53,6 +54,7 @@ internal class Sha512FamilyHmac(
         for (i in 0 until SHA512_BLOCK_BYTES) outer.absorbByte(opad.get(i))
         for (i in 0 until outBytes) outer.absorbByte(inner.digestByte(i))
         outer.finish()
+        // per-byte: a digest of at most 64 bytes that lies in words
         for (i in 0 until outBytes) dest.writeByte(outer.digestByte(i))
         opad.fill(0)
     }

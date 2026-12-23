@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.bytes
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.readBytes
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -467,9 +468,7 @@ internal class SoftwareKeyStore(
         try {
             persist(alias, encodeBlob(KIND_AGREEMENT, agreementTag(curve), privateEncoded, pair.publicKey.encoded, secureFactory))
         } finally {
-            // exportEncoded is declared ReadBuffer but a secure factory yields a PlatformBuffer; free it
-            // to wipe the staged scalar. The as? is a defensive no-op if a future impl returns a view.
-            (privateEncoded as? PlatformBuffer)?.freeNativeMemory()
+            privateEncoded.freeIfNeeded()
         }
         return pair
     }

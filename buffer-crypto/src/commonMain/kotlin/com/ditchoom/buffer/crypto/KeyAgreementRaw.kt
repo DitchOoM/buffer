@@ -81,6 +81,7 @@ private fun isAllZeroSecret(buffer: ReadBuffer): Boolean {
     val start = buffer.position()
     val n = buffer.remaining()
     var acc = 0
+    // per-byte: a shared secret of at most 66 bytes, without an early end
     for (i in 0 until n) acc = acc or (buffer.get(start + i).toInt() and BYTE_MASK)
     return acc == 0
 }

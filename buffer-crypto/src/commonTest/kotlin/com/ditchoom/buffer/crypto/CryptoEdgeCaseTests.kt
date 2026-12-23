@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
+import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
@@ -103,5 +104,27 @@ class CryptoEdgeCaseTests {
         var anyNonZero = false
         repeat(SHA256_DIGEST_BYTES) { if (buf.readByte() != 0.toByte()) anyNonZero = true }
         assertTrue(anyNonZero, "random tail must not be all zero")
+    }
+
+    /** Random bytes come a word at a time on some platforms: every length is filled to its last byte and no further. */
+    @Test
+    fun cryptoRandomFillsEveryLengthToItsLastByte() {
+        for (order in listOf(ByteOrder.BIG_ENDIAN, ByteOrder.LITTLE_ENDIAN)) {
+            for (length in 0..11) {
+                val seen = BooleanArray(length)
+                repeat(64) {
+                    val buf = BufferFactory.Default.allocate((length + 2).bytes, order)
+                    buf.position(1)
+                    buf.setLimit(1 + length)
+                    cryptoRandomInto(buf)
+                    assertEquals(1 + length, buf.position())
+                    buf.setLimit(length + 2)
+                    for (at in 0 until length) if (buf.get(1 + at) != 0.toByte()) seen[at] = true
+                    assertEquals(0, buf.get(0))
+                    assertEquals(0, buf.get(length + 1))
+                }
+                assertTrue(seen.all { it }, "length $length: a byte was zero 64 times")
+            }
+        }
     }
 }

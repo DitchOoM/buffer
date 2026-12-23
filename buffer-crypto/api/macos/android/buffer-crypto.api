@@ -83,6 +83,9 @@ public final class com/ditchoom/buffer/crypto/AeadBlockingOps$DefaultImpls {
 	public static synthetic fun sealWithNonceBlocking$default (Lcom/ditchoom/buffer/crypto/AeadBlockingOps;Lcom/ditchoom/buffer/crypto/AeadKey;Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/ReadBuffer;Lcom/ditchoom/buffer/crypto/Aad;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/PlatformBuffer;
 }
 
+public abstract interface annotation class com/ditchoom/buffer/crypto/AeadImplementationApi : java/lang/annotation/Annotation {
+}
+
 public abstract interface class com/ditchoom/buffer/crypto/AeadKey {
 }
 
@@ -425,12 +428,6 @@ public final class com/ditchoom/buffer/crypto/ChaChaPolyKey$Companion {
 }
 
 public final class com/ditchoom/buffer/crypto/Ckr {
-	public static final field CKR_DEVICE_ERROR J
-	public static final field CKR_MECHANISM_INVALID J
-	public static final field CKR_PIN_INCORRECT J
-	public static final field CKR_PIN_LOCKED J
-	public static final field CKR_TOKEN_NOT_PRESENT J
-	public static final field CKR_VENDOR_DEFINED J
 	public static final synthetic fun box-impl (J)Lcom/ditchoom/buffer/crypto/Ckr;
 	public static final fun classify-impl (J)Lcom/ditchoom/buffer/crypto/CkrClass;
 	public static fun constructor-impl (J)J
@@ -524,7 +521,6 @@ public final class com/ditchoom/buffer/crypto/CryptoCapabilities {
 }
 
 public abstract class com/ditchoom/buffer/crypto/CryptoException : java/security/GeneralSecurityException {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
@@ -1038,7 +1034,6 @@ public abstract interface class com/ditchoom/buffer/crypto/HpkePrivateKey : java
 public final class com/ditchoom/buffer/crypto/HpkePsk : java/lang/AutoCloseable {
 	public static final field Companion Lcom/ditchoom/buffer/crypto/HpkePsk$Companion;
 	public static final field MIN_PSK_BYTES I
-	public synthetic fun <init> (Lcom/ditchoom/buffer/PlatformBuffer;Lcom/ditchoom/buffer/ReadBuffer;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 }
 
@@ -1103,7 +1098,6 @@ public final class com/ditchoom/buffer/crypto/HpkeSupport$Unsupported : com/ditc
 }
 
 public final class com/ditchoom/buffer/crypto/InMemoryKeyStorage : com/ditchoom/buffer/crypto/KeyStorage {
-	public fun <init> ()V
 	public fun aliases (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun get (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

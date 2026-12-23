@@ -8,6 +8,7 @@ import com.ditchoom.buffer.SecureBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.deterministic
+import com.ditchoom.buffer.freeIfNeeded
 import com.ditchoom.buffer.secure
 
 /*
@@ -636,7 +637,7 @@ internal fun ecdsaSigningKeyFromKeyAgreement(
         return try {
             signingKeyOf(scheme, scalar, verifyKey, factory)
         } finally {
-            (scalar as? PlatformBuffer)?.freeNativeMemory()
+            scalar.freeIfNeeded()
         }
     } finally {
         pair.close()
