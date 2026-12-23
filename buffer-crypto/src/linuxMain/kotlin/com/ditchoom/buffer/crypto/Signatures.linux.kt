@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, InternalBufferApi::class)
 
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
@@ -14,6 +15,7 @@ import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ecdsa_verify
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ed25519_keypair
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ed25519_sign
 import com.ditchoom.buffer.crypto.cinterop.boringssl.bcl_ed25519_verify
+import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.writeBytes
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -144,14 +146,14 @@ private fun isCanonicalEcdsaDer(
         }
         else -> return false
     }
-    if (p + seqLen != n) return false
+    if (n - p != seqLen) return false
 
     fun readInt(): ByteArray? {
-        if (p + 2 > n || u(p) != DER_TAG_INTEGER) return null
+        if (n - p < 2 || u(p) != DER_TAG_INTEGER) return null
         val len = u(p + 1)
         if (len == 0 || len >= DER_LONG_FORM_FLAG) return null
         val s = p + 2
-        if (s + len > n) return null
+        if (!rangeFits(s, len, n)) return null
         if (len > 1 && u(s) == 0x00 && (u(s + 1) and DER_LONG_FORM_FLAG) == 0) return null // superfluous 0x00
         if (u(s) and DER_LONG_FORM_FLAG != 0) return null // negative
         val out = ByteArray(len) { b[s + it] }

@@ -259,7 +259,7 @@ class UseCodecOnTypeValidatorTest {
     ): JvmCompilationResult = run(prelude + "\n" + body.trimIndent())
 
     private fun run(source: String): JvmCompilationResult =
-        KotlinCompilation()
+        codecCompilation()
             .also { kspDir = it.kspSourcesDir }
             .apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", source))

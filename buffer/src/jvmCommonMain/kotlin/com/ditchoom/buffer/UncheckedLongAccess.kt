@@ -6,7 +6,7 @@ import java.nio.ByteBuffer
 // xorMaskCopy) on direct buffers. DirectByteBuffer.getLong/putLong re-read the buffer's order, limit
 // and session on every access, which the JIT cannot fold for a buffer it did not just allocate.
 //
-// MRJAR: the jvmMain actuals use sun.misc.Unsafe (JDK 8-20); jvm21Main shadows them with a
+// MRJAR: the jvmMain actuals use sun.misc.Unsafe (JDK 17-20); jvm21Main shadows them with a
 // global-scope FFM segment (no Unsafe, no --add-opens). Android has no such path: its base is 0.
 
 /**

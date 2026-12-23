@@ -1,7 +1,11 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer.text
 
 import com.ditchoom.buffer.BufferUnderflowException
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.rangeFits
 
 // Utility functions for parsing base-10 numbers out of textual digit bytes.
 //
@@ -149,7 +153,7 @@ private fun ReadBuffer.requireRange(
     offset: Int,
     length: Int,
 ) {
-    if (offset < 0 || length < 0 || offset + length > limit()) {
-        throw BufferUnderflowException("range [$offset, ${offset + length}) exceeds limit ${limit()}")
+    if (!rangeFits(offset, length, limit())) {
+        throw BufferUnderflowException("$length byte(s) at index $offset exceed limit ${limit()}")
     }
 }

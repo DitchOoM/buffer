@@ -1,5 +1,3 @@
-import org.gradle.api.attributes.java.TargetJvmVersion
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     kotlin("jvm")
@@ -31,14 +29,15 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Java 17, as buffer-codec, whose classes it loads: a processor that said less would be chosen by a build it cannot run in.
 java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         freeCompilerArgs.add("-opt-in=org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi")
         freeCompilerArgs.add("-opt-in=com.ditchoom.buffer.codec.processor.ProcessorSupportApi")
     }
@@ -66,12 +65,6 @@ dependencies {
             version { strictly(libs.versions.kotlin.get()) }
         }
     }
-}
-
-// kctfork 0.14.0 and later are built for JVM 17. This module's own bytecode stays at 11 (the published processor); only
-// the test classpaths, which no consumer sees, ask for 17.
-configurations.matching { it.name == "testCompileClasspath" || it.name == "testRuntimeClasspath" }.configureEach {
-    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
 }
 
 val javadocJar: TaskProvider<Jar> by tasks.registering(Jar::class) {

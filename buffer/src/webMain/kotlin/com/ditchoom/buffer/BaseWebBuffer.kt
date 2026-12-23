@@ -9,7 +9,7 @@ abstract class BaseWebBuffer(
     final override val byteOrder: ByteOrder,
 ) : PlatformBuffer {
     protected var positionValue: Int = 0
-    protected var limitValue: Int = capacity
+    protected var limitValue: Int = capacity.also { checkCapacity(it) }
     protected val littleEndian: Boolean = byteOrder == ByteOrder.LITTLE_ENDIAN
 
     // Abstract methods - platform specific memory access
@@ -55,6 +55,7 @@ abstract class BaseWebBuffer(
     override fun setLimit(limit: Int) {
         checkLimitBounds(limit, capacity)
         limitValue = limit
+        if (positionValue > limit) positionValue = limit
     }
 
     override fun resetForRead() {
@@ -67,24 +68,12 @@ abstract class BaseWebBuffer(
         limitValue = capacity
     }
 
-    protected fun requireReadable(needed: Int) {
-        if (positionValue + needed > limitValue) {
-            throw BufferUnderflowException(
-                "read of $needed byte(s) at position $positionValue exceeds limit $limitValue",
-            )
-        }
-    }
+    protected fun requireReadable(needed: Int) = checkReadable(positionValue, needed, limitValue)
 
     protected fun requireIndex(
         index: Int,
         needed: Int,
-    ) {
-        if (index < 0 || index + needed > limitValue) {
-            throw BufferUnderflowException(
-                "absolute read of $needed byte(s) at index $index exceeds limit $limitValue",
-            )
-        }
-    }
+    ) = checkReadIndex(index, needed, limitValue)
 
     // ReadBuffer implementation using abstract load methods
     override fun readByte(): Byte {

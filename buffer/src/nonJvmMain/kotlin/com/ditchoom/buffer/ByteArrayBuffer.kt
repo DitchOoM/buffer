@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 import com.ditchoom.buffer.BufferConstants.BYTE_1_SHIFT
@@ -26,7 +28,7 @@ class ByteArrayBuffer(
 ) : PlatformBuffer,
     ManagedMemoryAccess {
     init {
-        require(offset >= 0 && length >= 0 && offset + length <= data.size) {
+        require(rangeFits(offset, length, data.size)) {
             "ByteArrayBuffer offset/length out of range: offset=$offset length=$length data.size=${data.size}"
         }
     }
@@ -51,6 +53,7 @@ class ByteArrayBuffer(
     override fun setLimit(limit: Int) {
         checkLimitBounds(limit, capacity)
         limitValue = limit
+        if (positionValue > limit) positionValue = limit
     }
 
     override fun resetForRead() {
@@ -63,24 +66,12 @@ class ByteArrayBuffer(
         limitValue = length
     }
 
-    private fun requireReadable(needed: Int) {
-        if (positionValue + needed > limitValue) {
-            throw BufferUnderflowException(
-                "read of $needed byte(s) at position $positionValue exceeds limit $limitValue",
-            )
-        }
-    }
+    private fun requireReadable(needed: Int) = checkReadable(positionValue, needed, limitValue)
 
     private fun requireIndex(
         index: Int,
         needed: Int,
-    ) {
-        if (index < 0 || index + needed > limitValue) {
-            throw BufferUnderflowException(
-                "absolute read of $needed byte(s) at index $index exceeds limit $limitValue",
-            )
-        }
-    }
+    ) = checkReadIndex(index, needed, limitValue)
 
     override fun readByte(): Byte {
         requireReadable(1)
@@ -129,6 +120,7 @@ class ByteArrayBuffer(
     ) {
         if (length == 0) return
         requireReadable(length)
+        checkArrayRange(dst, offset, length)
         val absStart = this.offset + positionValue
         data.copyInto(dst, destinationOffset = offset, startIndex = absStart, endIndex = absStart + length)
         positionValue += length
@@ -328,6 +320,7 @@ class ByteArrayBuffer(
         length: Int,
     ): WriteBuffer {
         checkWriteBounds(length)
+        checkArrayRange(bytes, offset, length)
         bytes.copyInto(data, this.offset + positionValue, offset, offset + length)
         positionValue += length
         return this
@@ -443,6 +436,7 @@ class ByteArrayBuffer(
     ) {
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return

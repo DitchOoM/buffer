@@ -104,8 +104,8 @@ interface SuspendingStreamProcessor : SuspendingSegmentSink {
     suspend fun readBuffer(size: Int): ReadBuffer
 
     /**
-     * Reads exactly [size] bytes and passes them to [block], then releases the buffer back to
-     * the pool. The buffer must not escape the [block] scope — copy data if you need it longer.
+     * As [StreamProcessor.readBufferScoped]: the bytes are read when [block] starts, also when it throws, are its own until it ends,
+     * and are refused afterwards.
      *
      * Prefer this over [readBuffer] when pool recycling matters.
      */

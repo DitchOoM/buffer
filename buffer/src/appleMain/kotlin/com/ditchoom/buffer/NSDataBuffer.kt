@@ -38,8 +38,8 @@ class NSDataBuffer(
 ) : ReadBuffer,
     NativeMemoryAccess {
     private var position: Int = 0
-    private var limit: Int = data.length.toInt()
-    val capacity: Int = data.length.toInt()
+    val capacity: Int = data.length.toInt().also { checkCapacity(it) }
+    private var limit: Int = capacity
 
     @Suppress("UNCHECKED_CAST")
     private val bytePointer: CPointer<ByteVar> = data.bytes as CPointer<ByteVar>
@@ -68,24 +68,12 @@ class NSDataBuffer(
         if (position > limit) position = limit
     }
 
-    private fun requireReadable(needed: Int) {
-        if (position + needed > limit) {
-            throw BufferUnderflowException(
-                "read of $needed byte(s) at position $position exceeds limit $limit",
-            )
-        }
-    }
+    private fun requireReadable(needed: Int) = checkReadable(position, needed, limit)
 
     private fun requireIndex(
         index: Int,
         needed: Int,
-    ) {
-        if (index < 0 || index + needed > limit) {
-            throw BufferUnderflowException(
-                "absolute read of $needed byte(s) at index $index exceeds limit $limit",
-            )
-        }
-    }
+    ) = checkReadIndex(index, needed, limit)
 
     override fun readByte(): Byte {
         requireReadable(1)
@@ -173,6 +161,7 @@ class NSDataBuffer(
     ) {
         if (length == 0) return
         requireReadable(length)
+        checkArrayRange(dst, offset, length)
         // memcpy from NSData-backed native memory into the pinned ByteArray.
         dst.usePinned { pinned ->
             memcpy(pinned.addressOf(offset), (bytePointer + position)!!, length.convert())
@@ -275,7 +264,7 @@ internal class NSDataBufferSlice(
 ) : ReadBuffer,
     NativeMemoryAccess {
     private var position: Int = 0
-    private var limit: Int = capacity
+    private var limit: Int = capacity.also { checkAbsoluteRange(sliceOffset, it, parent.capacity) }
 
     // Pointer to the start of this slice's data
     val bytePointer: CPointer<ByteVar> = (parent.data.bytes as CPointer<ByteVar> + sliceOffset)!!
@@ -295,24 +284,12 @@ internal class NSDataBufferSlice(
         if (position > limit) position = limit
     }
 
-    private fun requireReadable(needed: Int) {
-        if (position + needed > limit) {
-            throw BufferUnderflowException(
-                "read of $needed byte(s) at position $position exceeds limit $limit",
-            )
-        }
-    }
+    private fun requireReadable(needed: Int) = checkReadable(position, needed, limit)
 
     private fun requireIndex(
         index: Int,
         needed: Int,
-    ) {
-        if (index < 0 || index + needed > limit) {
-            throw BufferUnderflowException(
-                "absolute read of $needed byte(s) at index $index exceeds limit $limit",
-            )
-        }
-    }
+    ) = checkReadIndex(index, needed, limit)
 
     override fun readByte(): Byte {
         requireReadable(1)
@@ -399,6 +376,7 @@ internal class NSDataBufferSlice(
     ) {
         if (length == 0) return
         requireReadable(length)
+        checkArrayRange(dst, offset, length)
         dst.usePinned { pinned ->
             memcpy(pinned.addressOf(offset), (bytePointer + position)!!, length.convert())
         }

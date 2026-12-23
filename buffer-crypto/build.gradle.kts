@@ -208,7 +208,11 @@ kotlin {
         }
     }
     jvm {
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_1_8)
+        // Java 17 is the oldest this jar runs on; its classes are built against that API, so nothing newer is called by accident.
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        compilations.named("main") {
+            compileTaskProvider.configure { compilerOptions.freeCompilerArgs.add("-Xjdk-release=17") }
+        }
     }
     js {
         outputModuleName.set("buffer-crypto-kt")

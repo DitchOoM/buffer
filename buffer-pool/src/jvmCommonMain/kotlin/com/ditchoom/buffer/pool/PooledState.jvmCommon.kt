@@ -1,11 +1,22 @@
 package com.ditchoom.buffer.pool
 
+import com.ditchoom.buffer.CheckedBuffer
+import com.ditchoom.buffer.CheckedReadBuffer
+import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.Lender
+import com.ditchoom.buffer.PlatformBuffer
+import com.ditchoom.buffer.ReadBuffer
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicIntegerFieldUpdater
 
+@OptIn(InternalBufferApi::class)
 internal actual abstract class PooledState actual constructor(
     initial: Int,
-    @Suppress("UNUSED_PARAMETER") shared: Boolean,
-) {
+    memory: PlatformBuffer,
+    lender: Lender,
+    turn: Int,
+    ownTurn: Int,
+) : CheckedBuffer(memory, lender, turn, ownTurn) {
     // Public in the bytecode because the updater below reaches it from the companion class; `internal` keeps it out of Kotlin's API.
     @Volatile
     @JvmField
@@ -27,4 +38,14 @@ internal actual abstract class PooledState actual constructor(
         val UPDATER: AtomicIntegerFieldUpdater<PooledState> =
             AtomicIntegerFieldUpdater.newUpdater(PooledState::class.java, "word")
     }
+}
+
+@OptIn(InternalBufferApi::class)
+internal actual abstract class ClaimedReadBuffer actual constructor(
+    bytes: ReadBuffer,
+) : CheckedReadBuffer(bytes, Lender.Itself, FIRST_TURN) {
+    // An object: a second field updater is one more field named by reflection, and no platform buffer of the JVM is read-only.
+    private val claimed = AtomicInteger(0)
+
+    protected actual fun claim(): Boolean = claimed.compareAndSet(0, 1)
 }

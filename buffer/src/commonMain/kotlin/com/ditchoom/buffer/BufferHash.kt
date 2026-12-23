@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 // Fast 64-bit content digest over a byte region, for hash-table bucketing.
@@ -13,6 +15,19 @@ package com.ditchoom.buffer
 
 internal const val FNV64_OFFSET_BASIS: Long = -3750763034362895579L // 0xcbf29ce484222325
 internal const val FNV64_PRIME: Long = 0x100000001b3L
+
+/**
+ * How many of [length] bytes lie in whole words of [wordSize] bytes (a power of two): the bound of a word loop, `while (i < words)`.
+ *
+ * Worked out once before the loop, never as `while (i + 8 <= length)`: with the sum in the condition C2 does not see a counted
+ * loop, so it neither unrolls it nor moves the checks of the word read out of it, and in some processes it carries a register of
+ * the caller's through every turn, which takes longer than the work (PERFORMANCE.md, "Word loops").
+ */
+@Suppress("NOTHING_TO_INLINE")
+internal inline fun wholeWords(
+    length: Int,
+    wordSize: Int,
+): Int = length - (length and (wordSize - 1))
 
 /**
  * FNV-1a-64 over an absolute byte range, mixing whole 8-byte words then the byte tail.
@@ -32,7 +47,8 @@ internal inline fun fnv1aHashRange(
 ): Long {
     var h = seed
     var i = 0
-    while (i + Long.SIZE_BYTES <= length) {
+    val words = wholeWords(length, Long.SIZE_BYTES)
+    while (i < words) {
         h = (h xor getLong(offset + i)) * FNV64_PRIME
         i += Long.SIZE_BYTES
     }
@@ -59,10 +75,8 @@ internal fun ReadBuffer.requireRange(
     offset: Int,
     length: Int,
 ) {
-    if (offset < 0 || length < 0 || offset + length > limit()) {
-        throw BufferUnderflowException(
-            "range [$offset, ${offset + length}) exceeds limit ${limit()}",
-        )
+    if (!rangeFits(offset, length, limit())) {
+        throw BufferUnderflowException("$length byte(s) at index $offset exceed limit ${limit()}")
     }
 }
 

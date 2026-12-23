@@ -13,14 +13,16 @@ package com.ditchoom.buffer
  *
  * @param size Number of bytes to read
  * @return A zero-copy ReadBuffer view of the bytes, or [ReadBuffer.EMPTY_BUFFER] if size < 1
+ * @throws BufferUnderflowException when fewer than [size] bytes remain
  */
 fun ReadBuffer.readBytes(size: Int): ReadBuffer {
     if (size < 1) {
         return ReadBuffer.EMPTY_BUFFER
     }
+    checkReadBounds(size)
     val oldLimit = limit()
     val oldPosition = position()
-    setLimit(position() + size)
+    setLimit(oldPosition + size)
     val bytes = slice()
     position(oldPosition + size)
     setLimit(oldLimit)

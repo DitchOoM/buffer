@@ -58,7 +58,7 @@ internal actual fun aesGcmSeal(
     dest: WriteBuffer,
 ) {
     requireNodeNonce(nonce)
-    require(dest.remaining() >= plaintext.remaining() + AEAD_TAG_BYTES) {
+    require(dest.remaining() - AEAD_TAG_BYTES >= plaintext.remaining()) {
         "dest needs ${plaintext.remaining() + AEAD_TAG_BYTES} bytes remaining, has ${dest.remaining()}"
     }
     val sealed =

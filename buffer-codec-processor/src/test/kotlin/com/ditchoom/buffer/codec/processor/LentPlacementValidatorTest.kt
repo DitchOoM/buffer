@@ -115,7 +115,7 @@ class LentPlacementValidatorTest {
     }
 
     private fun compile(fields: String): JvmCompilationResult =
-        KotlinCompilation()
+        codecCompilation()
             .apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", SCHEMA.replace("FIELDS", fields.trimIndent())))
                 inheritClassPath = true

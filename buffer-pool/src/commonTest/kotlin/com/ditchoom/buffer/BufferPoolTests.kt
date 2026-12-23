@@ -1496,34 +1496,39 @@ class BufferPoolTests {
         }
 
     // ============================================================================
-    // Regression: release() must NOT corrupt buffer data (resetForWrite deferred to acquire)
+    // release() writes nothing: the reset belongs to acquire()
     // ============================================================================
 
+    /** Hands out one known buffer, so a test can look at the memory itself and not through a released handle. */
+    private class KnownMemory(
+        val memory: PlatformBuffer = BufferFactory.managed().allocate(1024.bytes),
+    ) : BufferFactory by BufferFactory.managed() {
+        override fun allocate(
+            size: ByteCount,
+            byteOrder: ByteOrder,
+        ): PlatformBuffer = memory
+    }
+
+    // A release that reset or wiped the buffer would change it under whoever still reads the memory by a right of its own
+    // (an operating system write under way, a slice of a freed handle). Bytes and cursor stay until the next acquire.
     @Test
-    fun releaseDoesNotCorruptBufferData() {
-        // Regression test: pool.release() must NOT call resetForWrite() on the buffer.
-        // If it did, any code that frees a buffer while downstream still reads from it
-        // (e.g., freeIfNeeded after socket.write) would see corrupted data.
-        // The reset should only happen at acquire() time.
-        val pool = BufferPool(defaultBufferSize = 1024.bytes, maxPoolSize = 4)
-        val buffer = pool.acquire(256.bytes)
+    fun releaseLeavesBytesAndCursorAlone() {
+        for (mode in listOf(ThreadingMode.SingleThreaded, ThreadingMode.MultiThreaded)) {
+            val known = KnownMemory()
+            val pool = BufferPool(mode, maxPoolSize = 4, defaultBufferSize = 1024.bytes, factory = known)
+            val buffer = pool.acquire(256.bytes)
+            buffer.writeInt(0x12345678)
+            buffer.writeInt(0xDEADBEEF.toInt())
+            buffer.resetForRead()
+            assertEquals(0x12345678, buffer.readInt())
 
-        // Write data and switch to read mode
-        buffer.writeInt(0x12345678)
-        buffer.writeInt(0xDEADBEEF.toInt())
-        buffer.resetForRead()
+            pool.release(buffer)
 
-        // Verify data is readable before release
-        assertEquals(0x12345678, buffer.readInt())
-
-        // Release the buffer back to pool (simulates freeIfNeeded)
-        pool.release(buffer)
-
-        // CRITICAL: data must still be intact after release
-        // position was at 4 (after reading first int), should still be there
-        assertEquals(0xDEADBEEF.toInt(), buffer.readInt())
-
-        pool.trim()
+            assertEquals(4, known.memory.position(), "$mode")
+            assertEquals(8, known.memory.limit(), "$mode")
+            assertEquals(0xDEADBEEF.toInt(), known.memory.readInt(), "$mode")
+            pool.trim()
+        }
     }
 
     @Test
@@ -1545,33 +1550,6 @@ class BufferPoolTests {
         assertFailsWith<IllegalStateException> {
             buffer.readInt()
         }
-
-        pool.trim()
-    }
-
-    @Test
-    fun releaseDoesNotCorruptMultiThreadedPool() {
-        // Same test for the lock-free pool variant
-        val pool =
-            BufferPool(
-                threadingMode = ThreadingMode.MultiThreaded,
-                defaultBufferSize = 1024.bytes,
-                maxPoolSize = 4,
-            )
-        val buffer = pool.acquire(256.bytes)
-
-        buffer.writeLong(0x0102030405060708L)
-        buffer.resetForRead()
-
-        // Read 4 bytes
-        val firstInt = buffer.readInt()
-        assertEquals(0x01020304, firstInt)
-
-        // Release back to pool
-        pool.release(buffer)
-
-        // Remaining data must still be intact
-        assertEquals(0x05060708, buffer.readInt())
 
         pool.trim()
     }

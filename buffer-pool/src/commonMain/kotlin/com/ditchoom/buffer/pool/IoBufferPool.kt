@@ -4,10 +4,11 @@
 package com.ditchoom.buffer.pool
 
 import com.ditchoom.buffer.BufferFactory
-import com.ditchoom.buffer.BufferWrapper
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.CheckedBuffer
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.Lender
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.bytes
@@ -78,7 +79,12 @@ internal class IoBufferPool(
     private val slabAlign: Long = PAGE,
     /** False for a small-run class: its slabs are not announced to a [SlabHook] and its runs are not slab runs. */
     internal val hooked: Boolean = true,
+    /** The pool this one is a class of. */
+    front: IoBufferPool? = null,
 ) : BufferPool {
+    /** The pool a caller took a run of this one from: itself, or the one it is a class of. */
+    internal val front: IoBufferPool = front ?: this
+
     init {
         require(stripes > 0 && stripes and (stripes - 1) == 0) { "stripes must be a power of two, was $stripes" }
     }
@@ -103,6 +109,7 @@ internal class IoBufferPool(
                 smallRunSizes = IntArray(0),
                 slabAlign = SMALL_ALIGN,
                 hooked = false,
+                front = this,
             )
         }
 
@@ -125,6 +132,7 @@ internal class IoBufferPool(
                     stripeHint = stripeHint,
                     smallRunSizes = IntArray(0),
                     hooked = false,
+                    front = this,
                 ),
             )
         }
@@ -162,6 +170,7 @@ internal class IoBufferPool(
     /** A stripe holding more than its share of the cap checks the whole pool against it. */
     private val stripeShareOfCap = idleCapRuns / (stripes)
 
+    private val lender = PoolLender(this)
     private val generations = AtomicInt(0)
     private val rawOut = AtomicInt(0)
 
@@ -170,7 +179,7 @@ internal class IoBufferPool(
     override fun acquire(minSize: ByteCount): ReadWriteBuffer =
         PooledBuffer(
             takeUnwrapped(minSize.toIntOrThrow()),
-            this,
+            lender,
             generations.fetchAndAdd(1) + 1,
         )
 
@@ -178,7 +187,7 @@ internal class IoBufferPool(
     internal fun acquireSmall(minSize: Int): ReadWriteBuffer =
         PooledBuffer(
             takeSmall(minSize) ?: takeUnwrapped(minSize),
-            this,
+            lender,
             generations.fetchAndAdd(1) + 1,
         )
 
@@ -221,6 +230,7 @@ internal class IoBufferPool(
                 birthSlab(home)
             }
         if (rawPoolChecks) check(taken.out.compareAndSet(0, 1)) { "io run handed out while still out" }
+        taken.taken()
         taken.resetForWrite()
         return taken
     }
@@ -293,12 +303,15 @@ internal class IoBufferPool(
             when (buffer) {
                 is PooledBuffer ->
                     when {
-                        buffer.pool === this -> buffer.inner
+                        buffer.pool === this -> buffer.takeBack() ?: return
                         else ->
                             throw IllegalArgumentException(
                                 "Cannot release a buffer to a different pool than the one it was acquired from",
                             )
                     }
+                is TrackedSlice -> return buffer.releaseToPool()
+                is IoRun -> buffer
+                is CheckedBuffer -> throw RawReleaseException.LentView()
                 is PlatformBuffer -> buffer
                 else -> return
             }
@@ -308,6 +321,7 @@ internal class IoBufferPool(
     @RawPoolApi
     override fun releaseRaw(buffer: PlatformBuffer) {
         if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
+        if (buffer is CheckedBuffer && buffer !is IoRun) throw RawReleaseException.LentView()
         if (rawPoolChecks) {
             if (buffer is IoRun && buffer.pool === this && buffer.out.load() == 0) throw RawReleaseException.AlreadyCached()
             if (rawOut.fetchAndAdd(-1) <= 0) {
@@ -332,6 +346,7 @@ internal class IoBufferPool(
             return
         }
         if (rawPoolChecks) check(buffer.out.compareAndSet(1, 0)) { "io run released twice" }
+        buffer.givenBack() // before the push, which publishes it to the next owner
         val home = homeStripe()
         push(home, buffer)
         // The cheap test is this stripe's own count; only when it is a stripe's share of the cap is the sum taken.
@@ -666,16 +681,18 @@ internal class IoBufferPool(
     }
 }
 
-/** One 64 KiB run: a view onto its slab, handed out and taken back as itself (no wrapper per take). */
+/**
+ * One 64 KiB run: a view onto its slab, handed out and taken back as itself (no wrapper per take). While it is in the pool it is
+ * refused, like a handle; once it is out again, an old reference to it reads the new owner's bytes, as [RawPoolApi] says of a raw buffer.
+ */
 @OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 internal class IoRun(
-    private val view: PlatformBuffer,
+    view: PlatformBuffer,
     val slab: IoSlab,
     val pool: IoBufferPool,
     private val k: Int,
     runSize: Int,
-) : PlatformBuffer by view,
-    BufferWrapper {
+) : CheckedBuffer(view, Lender.Itself, FIRST_TURN) {
     /** The run's id in the free stack: its slab's table index and its place in the slab. */
     val id: Int get() = (slab.index shl 4) or k
 
@@ -688,7 +705,31 @@ internal class IoRun(
     /** 1 while out of the pool; kept only while the raw-release checks are on. */
     val out = AtomicInt(0)
 
-    override fun wrapped(): PlatformBuffer = view
+    init {
+        end() // born in the pool
+    }
+
+    /** A caller has it from here on. Plain writes: the free stack's compare-and-set hands them to the next owner. */
+    fun taken() = begin()
+
+    /** The pool has it: refused until it is [taken]. */
+    fun givenBack() = end()
+
+    override fun refuse(): Nothing = throw IllegalStateException("io run used while it is in the pool")
+
+    /** The run itself, not its bytes: the pool and a transport keep runs in sets while they are idle too. */
+    override fun equals(other: Any?): Boolean = this === other
+
+    override fun hashCode(): Int = id
+
+    /** A plain view, for the run's owner: it is not refused when the run goes back. What is lent to others is a [RunView]. */
+    override fun slice(byteOrder: ByteOrder): PlatformBuffer = live().slice(byteOrder)
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer = live().slice(offset, length, byteOrder)
 
     override fun freeNativeMemory(): Unit =
         throw IllegalStateException("an io run goes back with BufferPool.release or releaseRaw, not freeNativeMemory()")

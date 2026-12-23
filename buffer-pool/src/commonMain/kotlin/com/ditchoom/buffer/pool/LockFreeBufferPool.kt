@@ -3,6 +3,8 @@ package com.ditchoom.buffer.pool
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.ByteCount
 import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.CheckedBuffer
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadWriteBuffer
 import com.ditchoom.buffer.bytes
@@ -32,7 +34,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * referenced at runtime with no declared dependency (NoClassDefFoundError). Mirrors
  * [com.ditchoom.buffer.codec.GrowableWriteBufferPool].
  */
-@OptIn(ExperimentalAtomicApi::class)
+@OptIn(ExperimentalAtomicApi::class, InternalBufferApi::class)
 internal class LockFreeBufferPool(
     maxPoolSize: Int,
     private val defaultBufferSize: Int,
@@ -68,11 +70,13 @@ internal class LockFreeBufferPool(
         byteOrder: ByteOrder,
     ): PlatformBuffer = factory.wrap(array, byteOrder)
 
+    private val lender = PoolLender(this)
+
     // One value per handout, so two handouts of the same storage never share a generation (until it wraps).
     private val generations = AtomicInt(0)
 
     override fun acquire(minSize: ByteCount): ReadWriteBuffer =
-        PooledBuffer(takeUnwrapped(minSize.toIntOrThrow()), this, generations.fetchAndAdd(1) + 1)
+        PooledBuffer(takeUnwrapped(minSize.toIntOrThrow()), lender, generations.fetchAndAdd(1) + 1)
 
     // Raw buffers out of this pool, counted only while the raw-release checks are on.
     private val rawOut = AtomicInt(0)
@@ -90,7 +94,8 @@ internal class LockFreeBufferPool(
     @RawPoolApi
     @Suppress("ktlint:standard:backing-property-naming") // `val _ =` drops an answer on purpose
     override fun releaseRaw(buffer: PlatformBuffer) {
-        if (buffer is PooledBuffer) throw RawReleaseException.PooledHandle()
+        if (buffer is PooledBuffer || buffer is IoRun) throw RawReleaseException.PooledHandle()
+        if (buffer is CheckedBuffer) throw RawReleaseException.LentView()
         val bucket = BufferSizeClass.bucketForCapacity(buffer.capacity)
         if (rawPoolChecks) {
             if (slots.holds(bucket, buffer)) throw RawReleaseException.AlreadyCached()
@@ -131,7 +136,7 @@ internal class LockFreeBufferPool(
             when (buffer) {
                 is PooledBuffer ->
                     when {
-                        buffer.pool === this -> buffer.inner
+                        buffer.pool === this -> buffer.takeBack() ?: return
                         // Defensive backstop for nested pools (BufferPool.invoke collapses these, so
                         // this only fires if one is built directly via the internal constructor): a
                         // buffer whose owner is THIS pool's own backing factory legitimately belongs to
@@ -146,6 +151,12 @@ internal class LockFreeBufferPool(
                                 "Cannot release a buffer to a different pool than the one it was acquired from",
                             )
                     }
+                is TrackedSlice -> return buffer.releaseToPool()
+                is IoRun ->
+                    throw IllegalArgumentException(
+                        "Cannot release a buffer to a different pool than the one it was acquired from",
+                    )
+                is CheckedBuffer -> throw RawReleaseException.LentView()
                 is PlatformBuffer -> buffer
                 else -> return
             }

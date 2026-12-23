@@ -1,3 +1,5 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer
 
 import org.khronos.webgl.Int8Array
@@ -45,7 +47,7 @@ fun ReadBuffer.asUint8Array(
     offset: Int,
     length: Int,
 ): Uint8Array {
-    require(offset >= 0 && length >= 0 && offset + length <= limit()) {
+    require(rangeFits(offset, length, limit())) {
         "offset=$offset length=$length outside limit=${limit()}"
     }
     val unwrapped = unwrapFully()

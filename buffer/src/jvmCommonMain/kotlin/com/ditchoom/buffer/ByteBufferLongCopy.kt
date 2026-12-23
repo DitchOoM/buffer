@@ -10,7 +10,7 @@ import java.nio.ByteBuffer
 private const val BULK_PUT_THRESHOLD = 32
 
 /**
- * The body of [copyByteBufferRange] for runtimes without the bulk absolute put (JDK 8-20, Android): short ranges move eight
+ * The body of [copyByteBufferRange] for runtimes without the bulk absolute put (JDK 17-20, Android): short ranges move eight
  * bytes at a time; longer ones use one bulk put from a duplicate of [src] limited to the range, which needs neither
  * `--add-opens` nor Unsafe and goes through the source's reusable duplicate ([BaseJvmBuffer.withRangeDuplicate]), so a steady state allocates nothing. Neither buffer's position or
  * limit changes: [dst]'s position is restored.
@@ -56,7 +56,7 @@ internal fun copyByteBufferRangeByLongs(
 private const val BULK_GET_THRESHOLD = 16
 
 /**
- * The body of [copyByteBufferRangeToArray] for runtimes without the bulk absolute get (JDK 8-12, Android below API 34 and the
+ * The body of [copyByteBufferRangeToArray] for runtimes without the bulk absolute get (Android below API 34 and the
  * JDK 17-20 plain tier): short ranges move a byte at a time; longer ones use one bulk get from the reusable duplicate of [owner] limited to
  * the range, so its own position and limit are never touched (views over one base can read at once).
  */

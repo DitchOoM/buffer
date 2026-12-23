@@ -28,9 +28,13 @@ abstract class BaseJvmBuffer protected constructor(
     /**
      * Who frees the memory behind [byteBuffer]. Every data operation checks it, so a buffer whose
      * memory was freed under it throws [IllegalStateException] instead of touching freed memory.
-     * Final classes only: the check is a type test and a field read, never a virtual call.
+     * Final classes only: the check is a reference compare and a field read, never a virtual call.
      */
     protected sealed class Lifetime {
+        /** False while the memory is there for certain. One field for every freeable kind, so that [checkAlive] needs no type test. */
+        @JvmField
+        internal var asks = false
+
         /** GC-managed, or not ours to free: nothing to check. */
         object Unmanaged : Lifetime()
 
@@ -43,16 +47,14 @@ abstract class BaseJvmBuffer protected constructor(
          * volatile read on every data operation measured about 7x slower reads on a slice.
          */
         class FreeFlag : Lifetime() {
-            private var freed = false
-
-            val isAlive: Boolean get() = !freed
+            val isAlive: Boolean get() = !asks
 
             fun free() {
-                freed = true
+                asks = true
             }
 
             fun checkAlive() {
-                if (freed) throw IllegalStateException("Buffer used after its native memory was freed")
+                if (asks) throw IllegalStateException("Buffer used after its native memory was freed")
             }
         }
 
@@ -60,20 +62,34 @@ abstract class BaseJvmBuffer protected constructor(
         class ParentState(
             private val isParentFreed: () -> Boolean,
         ) : Lifetime() {
+            init {
+                asks = true
+            }
+
             fun checkAlive() {
                 if (isParentFreed()) throw IllegalStateException("Slice used after parent buffer freed")
             }
         }
     }
 
-    /** Throws [IllegalStateException] if this buffer's memory has been freed. */
+    /**
+     * Throws [IllegalStateException] if this buffer's memory has been freed.
+     *
+     * Every scan is shared by all kinds of buffers, so the JIT compiles this for whatever a program mixes. Hence:
+     * - No call on a path that is taken: C2 left the one that was here out of line as soon as a program read deterministic
+     *   buffers now and then, and with a call in a loop nothing is hoisted out of it, for the unmanaged buffers too.
+     *   [refuse] only runs when a buffer was freed, or for [Lifetime.ParentState].
+     * - Nothing is read from [Lifetime.Unmanaged]: it is one object for the whole process, and its cache line is shared with
+     *   whatever the collector puts beside it. Reading a flag there made heap scans on eight threads 2.5 times as slow in every
+     *   third JVM.
+     */
     protected fun checkAlive() {
-        if (lifetime !== Lifetime.Unmanaged) checkFreeable()
+        val l = lifetime
+        if (l !== Lifetime.Unmanaged && l.asks) refuse(l)
     }
 
-    // Kept out of checkAlive so the unmanaged path every default buffer takes is one reference compare.
-    private fun checkFreeable() {
-        when (val l = lifetime) {
+    private fun refuse(l: Lifetime) {
+        when (l) {
             is Lifetime.FreeFlag -> l.checkAlive()
             is Lifetime.ParentState -> l.checkAlive()
             Lifetime.Unmanaged -> Unit
@@ -641,7 +657,7 @@ abstract class BaseJvmBuffer protected constructor(
             val array = destination.array()
             position(encodeUtf8SubstitutingToArray(text, array, destination.arrayOffset(), start, limit()))
         } else if (!tryWriteUtf8LenientToNative(text)) {
-            // No array and no native address (Android, JDK 8-20 without --add-opens): absolute puts.
+            // No array and no native address (Android, JDK 17-20 without --add-opens): absolute puts.
             position(encodeUtf8SubstitutingToByteBuffer(text, destination, start, limit()))
         }
         return position() - start
@@ -878,8 +894,8 @@ abstract class BaseJvmBuffer protected constructor(
     override fun position() = buffer.position()
 
     /**
-     * Optimized content comparison using ByteBuffer.mismatch() on Java 11+ via multi-release JAR.
-     * Falls back to default ReadBuffer.contentEquals() on Java 8 and Android.
+     * Optimized content comparison using ByteBuffer.mismatch() on the JVM.
+     * Falls back to default ReadBuffer.contentEquals() on Android.
      */
     override fun contentEquals(other: ReadBuffer): Boolean {
         if (remaining() != other.remaining()) return false
@@ -887,8 +903,8 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     /**
-     * Optimized mismatch using ByteBuffer.mismatch() on Java 11+ via multi-release JAR.
-     * Falls back to default ReadBuffer.mismatch() on Java 8 and Android.
+     * Optimized mismatch using ByteBuffer.mismatch() on the JVM.
+     * Falls back to default ReadBuffer.mismatch() on Android.
      */
     override fun mismatch(other: ReadBuffer): Int {
         val actualOther = other.unwrapFully()
@@ -902,30 +918,19 @@ abstract class BaseJvmBuffer protected constructor(
     }
 
     /**
-     * Optimized single byte indexOf using native array operations.
+     * Eight bytes at a time. A heap buffer is scanned in its array and any other through a local reference to its ByteBuffer: ART
+     * reads the field again for each byte otherwise.
      */
     override fun indexOf(byte: Byte): Int {
-        val pos = position()
-        val remaining = remaining()
-
-        if (byteBuffer.hasArray()) {
-            val array = byteBuffer.array()
-            val offset = byteBuffer.arrayOffset() + pos
-            for (i in 0 until remaining) {
-                if (array[offset + i] == byte) {
-                    return i
-                }
-            }
-            return -1
+        val bytes = byteBuffer
+        val start = bytes.position()
+        val length = bytes.remaining()
+        if (bytes.hasArray()) {
+            val array = bytes.array()
+            val offset = bytes.arrayOffset() + start
+            return bulkIndexOf(offset, length, byte, getLong = { bytes.getLong(it - offset + start) }, getByte = { array[it] })
         }
-
-        // Direct buffer - use get()
-        for (i in 0 until remaining) {
-            if (byteBuffer.get(pos + i) == byte) {
-                return i
-            }
-        }
-        return -1
+        return bulkIndexOf(start, length, byte, getLong = { bytes.getLong(it) }, getByte = { bytes.get(it) })
     }
 
     /** Hex decode, eight characters to four bytes at a time; the tail and a block with a bad character go byte by byte. */
@@ -1026,10 +1031,8 @@ abstract class BaseJvmBuffer protected constructor(
             java.util.Arrays.fill(array, offset, offset + count, value)
             buffer.position(buffer.position() + count)
         } else {
-            // Direct buffer - write byte by byte
-            for (i in 0 until count) {
-                byteBuffer.put(value)
-            }
+            fillRange(position(), count, value)
+            buffer.position(buffer.position() + count)
         }
         return this
     }

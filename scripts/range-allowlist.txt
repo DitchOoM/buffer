@@ -1,0 +1,67 @@
+# Production lines where a sum or a product decides a range (scripts/RangeCheck.java): file|count|reason it cannot be wrong.
+buffer-codec-kotlinx-serialization/src/commonMain/kotlin/com/ditchoom/buffer/codec/kotlinx/PolicyRawSource.kt|1|the bytes read are part of what the source had left
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/FrameStreaming.kt|1|the capacity is below 1 GiB, as the line before it checks
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/FramedEncoder.kt|2|the slack is the header width plus a prefix of a few bytes, and the body was written behind it into a buffer that checked its size
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/Leb128Codecs.kt|4|a length of 1 to 10 bytes found in a word that was read whole at the position
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/WireSize.kt|2|hint arithmetic over bucket indices, no buffer is read with them
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/wire/WireFrames.kt|2|checkLent proved offset and length against what is left before the limit
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/codec/wire/WireText.kt|2|checkLent proved start and length against the limit
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/stream/BufferStream.kt|24|every size was checked against the bytes the stream holds, or cut to what the chunk holds, before the cursor moves
+buffer-codec/src/commonMain/kotlin/com/ditchoom/buffer/stream/SegmentQueue.kt|1|the offset is how far this run was read, less than its length
+buffer-compression/src/appleMain/kotlin/com/ditchoom/buffer/compression/AppleCompression.kt|2|the cursor moves past bytes the bulk call before it has checked and moved, so the sum is at most the limit
+buffer-compression/src/appleMain/kotlin/com/ditchoom/buffer/compression/AppleStreamingCompression.kt|2|the cursor moves past bytes the bulk call before it has checked and moved, so the sum is at most the limit
+buffer-compression/src/jsMain/kotlin/com/ditchoom/buffer/compression/JsInteropActual.kt|1|position plus remaining is the limit
+buffer-compression/src/jvmCommonMain/kotlin/com/ditchoom/buffer/compression/JvmCommonStreamingCompression.kt|4|position plus remaining is the limit, or plus the count a bulk put has just checked
+buffer-compression/src/linuxMain/kotlin/com/ditchoom/buffer/compression/LinuxCompression.kt|2|the cursor moves past bytes the bulk call before it has checked and moved, so the sum is at most the limit
+buffer-compression/src/linuxMain/kotlin/com/ditchoom/buffer/compression/LinuxStreamingCompression.kt|2|the cursor moves past bytes the bulk call before it has checked and moved, so the sum is at most the limit
+buffer-compression/src/wasmJsMain/kotlin/com/ditchoom/buffer/compression/JsInteropActual.kt|4|position plus remaining is the limit
+buffer-crypto/src/appleMain/kotlin/com/ditchoom/buffer/crypto/AppleCryptoBridge.apple.kt|2|the count was checked against what is left before the native call
+buffer-crypto/src/commonMain/kotlin/com/ditchoom/buffer/crypto/Aead.kt|1|the two views are cut from a message whose length was checked to hold the nonce and the tag
+buffer-crypto/src/commonMain/kotlin/com/ditchoom/buffer/crypto/HpkeContext.kt|1|255 blocks of at most 64 bytes
+buffer-crypto/src/jsMain/kotlin/com/ditchoom/buffer/crypto/NodeCrypto.js.kt|1|the room in the destination was checked before the copy
+buffer-crypto/src/jvmCommonMain/kotlin/com/ditchoom/buffer/crypto/Aead.jvmCommon.kt|2|the room in the destination was checked before the cipher wrote
+buffer-crypto/src/jvmCommonMain/kotlin/com/ditchoom/buffer/crypto/JvmCryptoBridge.jvmCommon.kt|2|the digest was written there, which checked the room
+buffer-crypto/src/jvmCommonMain/kotlin/com/ditchoom/buffer/crypto/Pbkdf2.jvmCommon.kt|1|i counts the blocks of the length, so the product is less than the length
+buffer-crypto/src/jvmCommonMain/kotlin/com/ditchoom/buffer/crypto/Signatures.jvmCommon.kt|1|a fixed prefix and a fixed key length
+buffer-crypto/src/linuxMain/kotlin/com/ditchoom/buffer/crypto/LinuxCryptoBridge.linux.kt|2|the count was checked against what is left before the native call
+buffer-crypto/src/linuxMain/kotlin/com/ditchoom/buffer/crypto/Pkcs11Token.linux.kt|1|two bytes that were read just before
+buffer-kotlinx-io/src/commonMain/kotlin/com/ditchoom/buffer/kotlinxio/PlatformBufferRawSource.kt|1|n was cut to what is left
+buffer-kotlinx-io/src/jvmCommonMain/kotlin/com/ditchoom/buffer/kotlinxio/SegmentTransfer.kt|2|the length was cut to what is left in the buffer and in the segment
+buffer-okio/src/commonMain/kotlin/com/ditchoom/buffer/okio/PlatformBufferOkioSource.kt|2|n was cut to what is left, and the other sum is of Longs
+buffer-okio/src/jvmCommonMain/kotlin/com/ditchoom/buffer/okio/SegmentTransfer.kt|2|the length was cut to what is left in the buffer and in the segment
+buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/BufferSlots.kt|1|a slot index below the count of slots
+buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/ChainedWriteBuffer.kt|1|position plus the room left in the link is cut by the limit; both are offsets of one link
+buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/IoBufferPool.kt|3|offsets inside one slab, whose size is the product, and a counter of idle runs
+buffer-pool/src/commonMain/kotlin/com/ditchoom/buffer/pool/SegmentRuns.kt|1|checkInRun proved the bytes read against the run
+buffer-testkit/src/commonMain/kotlin/com/ditchoom/buffer/testkit/TrackingBufferFactory.kt|1|a counter of appended records
+buffer-text/src/commonMain/kotlin/com/ditchoom/buffer/text/DecimalParse.kt|2|the absolute read before it has checked the range
+buffer-text/src/commonMain/kotlin/com/ditchoom/buffer/text/Lines.kt|1|the line end was found inside the buffer
+buffer-text/src/wasmJsMain/kotlin/com/ditchoom/buffer/text/StringDecoding.wasmJs.kt|1|the whole words of the length, taken from the length
+buffer/src/appleMain/kotlin/com/ditchoom/buffer/MutableDataBuffer.kt|3|the cursor moves past bytes the bulk call before it has checked and moved, so the sum is at most the limit
+buffer/src/appleMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.apple.kt|4|the bytes the decoder took are part of what was left
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/Base64Codec.kt|3|position plus remaining is the limit; the line length is divided before it is multiplied
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/ByteCount.kt|1|a sum of Longs that the line itself checks for a wrap
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/CountingWriteBuffer.kt|1|position plus remaining is the limit
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/HexCodec.kt|2|position plus remaining is the limit
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/LengthPrefixedString.kt|1|the two bytes of the prefix were written there
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/ReadBufferExtensions.kt|2|checkReadBounds proved the size against what is left
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/ReadWriteBuffer.kt|2|the size is what the source has left, and every byte was written
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/TextPolicy.kt|2|the length was read before the cursor moves
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/Utf8Checked.kt|1|the length was checked against what is left
+buffer/src/commonMain/kotlin/com/ditchoom/buffer/Utf8Validate.kt|1|every caller has checked offset and length against its limit
+buffer/src/jsMain/kotlin/com/ditchoom/buffer/JsBuffer.kt|3|the size was checked against what is left
+buffer/src/jsMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.js.kt|3|position plus remaining is the limit
+buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/BaseJvmBuffer.kt|7|the bulk call before it has checked the length against what is left
+buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/ByteBufferLongCopy.kt|2|ByteBuffer.limit refuses a sum past the capacity and a negative one
+buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/CharsetDecoderHelper.kt|1|the product is of a float and saturates; it sizes a buffer of chars that grows
+buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/SliceRange.kt|1|ByteBuffer.limit refuses a sum past the capacity and a negative one
+buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.jvmCommon.kt|4|position plus remaining is the limit, or a few pending bytes on top of it
+buffer/src/jvmCommonMain/kotlin/com/ditchoom/buffer/Utf8Decode.jvmCommon.kt|4|the caller has checked the range; a reused array is doubled below its fixed largest size
+buffer/src/linuxMain/kotlin/com/ditchoom/buffer/NativeBuffer.kt|7|the size was checked against what is left before the native copy
+buffer/src/linuxMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.linux.kt|3|the bytes the decoder took are part of what was left
+buffer/src/nativeMain/kotlin/com/ditchoom/buffer/NativeBase64.kt|2|the bytes written, whose room was checked before the native call
+buffer/src/nativeMain/kotlin/com/ditchoom/buffer/NativeHex.kt|2|the bytes written, whose room was checked before the native call
+buffer/src/nonJvmMain/kotlin/com/ditchoom/buffer/ByteArrayBuffer.kt|2|the size was checked against what is left
+buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/LinearBuffer.kt|2|the size was checked against what is left
+buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/MemoryManager.kt|3|counts of pages and sizes under the 2 GiB of a wasm memory; a larger size is refused before it is rounded up
+buffer/src/wasmJsMain/kotlin/com/ditchoom/buffer/StreamingStringDecoder.wasmJs.kt|3|position plus remaining is the limit

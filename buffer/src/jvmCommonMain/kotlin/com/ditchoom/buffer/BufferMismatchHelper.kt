@@ -12,8 +12,7 @@ internal const val USE_DEFAULT_MISMATCH = Int.MIN_VALUE
  * or the actual result from native ByteBuffer.mismatch().
  *
  * Platform-specific implementations:
- * - JVM Java 8: Returns USE_DEFAULT_MISMATCH
- * - JVM Java 11+: Returns ByteBuffer.mismatch() result via multi-release JAR
+ * - JVM: Returns ByteBuffer.mismatch() result
  * - Android: Returns USE_DEFAULT_MISMATCH
  */
 internal expect object BufferMismatchHelper {

@@ -1,13 +1,9 @@
 package com.ditchoom.buffer.pool
 
-import com.ditchoom.buffer.BufferWrapper
 import com.ditchoom.buffer.ByteOrder
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.Lender
 import com.ditchoom.buffer.PlatformBuffer
-import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.WriteBuffer
-import com.ditchoom.buffer.bufferEquals
-import com.ditchoom.buffer.bufferHashCode
 
 /**
  * A buffer wrapper that returns its inner buffer to a pool when all references are released.
@@ -20,15 +16,46 @@ import com.ditchoom.buffer.bufferHashCode
  *
  * All read/write operations throw [IllegalStateException] after [freeNativeMemory] is called,
  * preventing use-after-free bugs where the inner buffer may have been reused by another caller.
+ *
+ * That holds on the thread that called it and on any thread that learned of the call (a channel, a lock, a join orders the
+ * two). A use on another thread that races the call is a bug in the caller, which this check does not promise to catch: it
+ * could always come between the check and the access.
+ *
+ * One is made per acquire, so it holds no field that another one answers: the generation, whether the count is atomic and whether the
+ * memory was taken back are its turn ([turnOf]), and a run of the io pool names its pool. Its lender never ends a turn: this handle ends by
+ * its own hand ([end]), its slices with its turn.
  */
 @OptIn(InternalBufferApi::class)
-internal class PooledBuffer(
-    internal val inner: PlatformBuffer,
-    internal val pool: BufferPool,
-    override val generation: Int,
-) : PooledState(1, pool.threadingMode == ThreadingMode.MultiThreaded), // 1 for the chunk reference in StreamProcessor
-    PlatformBuffer by inner,
-    BufferWrapper {
+internal class PooledBuffer private constructor(
+    memory: PlatformBuffer,
+    /** The [IoRun] the memory belongs to, or the [PoolLender] of the pool it goes back to. */
+    origin: Lender,
+    turnOfSlices: Int,
+) : PooledState(
+        1, // the chunk reference in StreamProcessor
+        memory,
+        origin,
+        origin.turn,
+        turnOfSlices,
+    ) {
+    constructor(inner: PlatformBuffer, pool: PoolLender, generation: Int) : this(
+        // A run's own check is this handle's too, so it is not asked twice.
+        if (inner is IoRun) inner.live() else inner,
+        if (inner is IoRun) inner else pool,
+        turnOf(generation, pool.pool.threadingMode == ThreadingMode.MultiThreaded),
+    )
+
+    /** What the pool gave: asked for when it goes back, not when it is read. */
+    internal val inner: PlatformBuffer get() = lender as? IoRun ?: memory
+
+    internal val pool: BufferPool get() = (lender as? IoRun)?.pool?.front ?: (lender as PoolLender).pool
+
+    /** One value per handout, 29 bits of the count its pool keeps. */
+    override val generation: Int get() = turn ushr TURN_FLAGS
+
+    /** The turn a slice of this handle is lent in: the one before [takeBack], also when that has just happened on another thread. */
+    internal val turnOfSlices: Int get() = turn and TURN_ENDED.inv()
+
     /**
      * Whether this chunk's references may be taken and dropped from more than one thread.
      *
@@ -47,14 +74,29 @@ internal class PooledBuffer(
      * choice for its own released flag, and it must make it the same way this does — a slice whose
      * guard is plain while its parent's is atomic is a lost update waiting to happen.
      */
-    internal val shared = pool.threadingMode == ThreadingMode.MultiThreaded
+    internal val shared: Boolean get() = turn and TURN_SHARED != 0
 
     // The reference count (low 30 bits) and the freed flag (bit 30) are ONE word, kept in this object ([PooledState]):
     // no counter objects beside the handle. A `SingleThreaded` pool's handle writes it with plain stores, a
     // `MultiThreaded` pool's with compare-and-set; the counting and the freed guard are as they were when each was its own field.
-    private fun checkNotFreed() {
-        if (loadState() and STATE_FREED != 0) throw IllegalStateException("Buffer has been freed and returned to pool")
-    }
+
+    // The check before every operation ([live]) reads plain fields, written before the count is touched, not [loadState]: a volatile read
+    // there cost a byte loop on the JVM 10 to 30 times its speed. A use that comes after [freeNativeMemory], on the freeing thread or on
+    // one that learned of it, is refused. One that races it is refused once the thread sees the write; it was never safe, because the free
+    // could always land between the check and the access.
+    //
+    // This handle ends itself ([end]); its slices go on until the pool takes the memory back over their heads ([takeBack], [endTurn]).
+
+    override fun refuse(): Nothing = throw IllegalStateException("Buffer has been freed and returned to pool")
+
+    // The position is the pool's buffer's own: it answers in this handle's time only.
+    override fun position(): Int = live().position()
+
+    override fun limit(): Int = live().limit()
+
+    override fun remaining(): Int = live().remaining()
+
+    override fun hasRemaining(): Boolean = live().hasRemaining()
 
     internal fun addRef() {
         if (!shared) {
@@ -88,6 +130,7 @@ internal class PooledBuffer(
                 var left: Int
                 while (true) {
                     val current = loadState()
+                    if (current and STATE_REFS == 0 && wasTakenBack(current)) return
                     check(current and STATE_REFS != 0) { OVER_RELEASED }
                     if (casState(current, current - 1)) {
                         left = (current and STATE_REFS) - 1
@@ -97,6 +140,7 @@ internal class PooledBuffer(
                 left
             } else {
                 val current = loadState()
+                if (current and STATE_REFS == 0 && wasTakenBack(current)) return
                 check(current and STATE_REFS != 0) { OVER_RELEASED }
                 storeState(current - 1)
                 (current and STATE_REFS) - 1
@@ -108,7 +152,32 @@ internal class PooledBuffer(
         }
     }
 
+    /** A slice given back after [takeBack] holds nothing. Where the word lives in a slab it may be retired already, then the flag says it. */
+    private fun wasTakenBack(state: Int): Boolean = state and STATE_TAKEN_BACK != 0 || turn and TURN_ENDED != 0
+
+    /**
+     * For [BufferPool.release]: the memory goes back now, whoever still holds a slice. Gives the raw buffer to the one caller
+     * that ends this handle, null to any other and after a [freeNativeMemory] (the slices' last reference returns it then).
+     * From here on the handle and every slice of it are refused.
+     */
+    internal fun takeBack(): PlatformBuffer? {
+        end()
+        while (true) {
+            val current = loadState()
+            if (current and STATE_FREED != 0) return null
+            if (!shared) {
+                storeState(STATE_FREED or STATE_TAKEN_BACK)
+                break
+            }
+            if (casState(current, STATE_FREED or STATE_TAKEN_BACK)) break
+        }
+        endTurn()
+        retireState()
+        return inner
+    }
+
     override fun freeNativeMemory() {
+        end() // also for a caller that loses the claim below: its own later use has to be refused
         // Claim the free before acting on it: exactly one caller sees the flag go up, and only that caller drops the reference.
         val claimed =
             if (shared) {
@@ -133,9 +202,9 @@ internal class PooledBuffer(
     }
 
     override fun slice(byteOrder: ByteOrder): PlatformBuffer {
-        checkNotFreed()
+        live()
         addRef()
-        return TrackedSlice(inner.slice(byteOrder), this)
+        return TrackedSlice(memory.slice(byteOrder), this)
     }
 
     override fun slice(
@@ -143,12 +212,12 @@ internal class PooledBuffer(
         length: Int,
         byteOrder: ByteOrder,
     ): PlatformBuffer {
-        checkNotFreed()
+        live()
         addRef()
         // The range is checked by the inner slice: a bad one must leave the reference count where it was.
         val view =
             try {
-                inner.slice(offset, length, byteOrder)
+                memory.slice(offset, length, byteOrder)
             } catch (e: Throwable) {
                 releaseRef()
                 throw e
@@ -159,308 +228,29 @@ internal class PooledBuffer(
     fun close() {
         freeNativeMemory()
     }
-
-    override fun wrapped(): PlatformBuffer {
-        checkNotFreed()
-        return inner
-    }
-
-    // ========================================================================
-    // PositionBuffer
-    // ========================================================================
-
-    override val byteOrder: ByteOrder get() = inner.byteOrder
-
-    override fun position(): Int = inner.position()
-
-    override fun position(newPosition: Int) {
-        checkNotFreed()
-        inner.position(newPosition)
-    }
-
-    override fun limit(): Int = inner.limit()
-
-    override fun setLimit(limit: Int) {
-        checkNotFreed()
-        inner.setLimit(limit)
-    }
-
-    // ========================================================================
-    // ReadWriteBuffer
-    // ========================================================================
-
-    override val capacity: Int get() = inner.capacity
-
-    // ========================================================================
-    // ReadBuffer — relative reads
-    // ========================================================================
-
-    override fun resetForRead() {
-        checkNotFreed()
-        inner.resetForRead()
-    }
-
-    override fun readByte(): Byte {
-        checkNotFreed()
-        return inner.readByte()
-    }
-
-    override fun readByteArray(size: Int): ByteArray {
-        checkNotFreed()
-        return inner.readByteArray(size)
-    }
-
-    override fun readInto(
-        dst: ByteArray,
-        offset: Int,
-        length: Int,
-    ) {
-        checkNotFreed()
-        inner.readInto(dst, offset, length)
-    }
-
-    override fun readShort(): Short {
-        checkNotFreed()
-        return inner.readShort()
-    }
-
-    override fun readInt(): Int {
-        checkNotFreed()
-        return inner.readInt()
-    }
-
-    override fun readLong(): Long {
-        checkNotFreed()
-        return inner.readLong()
-    }
-
-    override fun readFloat(): Float {
-        checkNotFreed()
-        return inner.readFloat()
-    }
-
-    override fun readDouble(): Double {
-        checkNotFreed()
-        return inner.readDouble()
-    }
-
-    // ========================================================================
-    // ReadBuffer — absolute reads
-    // ========================================================================
-
-    override fun get(index: Int): Byte {
-        checkNotFreed()
-        return inner.get(index)
-    }
-
-    override fun getShort(index: Int): Short {
-        checkNotFreed()
-        return inner.getShort(index)
-    }
-
-    override fun getInt(index: Int): Int {
-        checkNotFreed()
-        return inner.getInt(index)
-    }
-
-    override fun getLong(index: Int): Long {
-        checkNotFreed()
-        return inner.getLong(index)
-    }
-
-    override fun getFloat(index: Int): Float {
-        checkNotFreed()
-        return inner.getFloat(index)
-    }
-
-    override fun getDouble(index: Int): Double {
-        checkNotFreed()
-        return inner.getDouble(index)
-    }
-
-    // ========================================================================
-    // WriteBuffer — relative writes
-    // ========================================================================
-
-    override fun resetForWrite() {
-        checkNotFreed()
-        inner.resetForWrite()
-    }
-
-    override fun writeByte(byte: Byte): WriteBuffer {
-        checkNotFreed()
-        inner.writeByte(byte)
-        return this
-    }
-
-    override fun writeBytes(
-        bytes: ByteArray,
-        offset: Int,
-        length: Int,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.writeBytes(bytes, offset, length)
-        return this
-    }
-
-    override fun writeShort(short: Short): WriteBuffer {
-        checkNotFreed()
-        inner.writeShort(short)
-        return this
-    }
-
-    override fun writeInt(int: Int): WriteBuffer {
-        checkNotFreed()
-        inner.writeInt(int)
-        return this
-    }
-
-    override fun writeLong(long: Long): WriteBuffer {
-        checkNotFreed()
-        inner.writeLong(long)
-        return this
-    }
-
-    override fun writeFloat(float: Float): WriteBuffer {
-        checkNotFreed()
-        inner.writeFloat(float)
-        return this
-    }
-
-    override fun writeDouble(double: Double): WriteBuffer {
-        checkNotFreed()
-        inner.writeDouble(double)
-        return this
-    }
-
-    override fun write(buffer: ReadBuffer) {
-        checkNotFreed()
-        inner.write(buffer)
-    }
-
-    override fun write(
-        source: ReadBuffer,
-        sourceOffset: Int,
-        length: Int,
-    ) {
-        checkNotFreed()
-        inner.write(source, sourceOffset, length)
-    }
-
-    // ========================================================================
-    // WriteBuffer — absolute writes
-    // ========================================================================
-
-    override fun set(
-        index: Int,
-        byte: Byte,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.set(index, byte)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        short: Short,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.set(index, short)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        int: Int,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.set(index, int)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        long: Long,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.set(index, long)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        float: Float,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.set(index, float)
-        return this
-    }
-
-    override fun set(
-        index: Int,
-        double: Double,
-    ): WriteBuffer {
-        checkNotFreed()
-        inner.set(index, double)
-        return this
-    }
-
-    // ========================================================================
-    // ReadWriteBuffer — masking
-    // ========================================================================
-
-    override fun xorMask(
-        mask: Int,
-        maskOffset: Int,
-    ) {
-        checkNotFreed()
-        inner.xorMask(mask, maskOffset)
-    }
-
-    override fun xorMaskCopy(
-        source: ReadBuffer,
-        mask: Int,
-        maskOffset: Int,
-    ) {
-        checkNotFreed()
-        inner.xorMaskCopy(source, mask, maskOffset)
-    }
-
-    // ========================================================================
-    // ReadBuffer — search & comparison (delegate to inner for optimized impls)
-    // ========================================================================
-
-    override fun contentEquals(other: ReadBuffer): Boolean {
-        checkNotFreed()
-        return inner.contentEquals(other)
-    }
-
-    override fun mismatch(other: ReadBuffer): Int {
-        checkNotFreed()
-        return inner.mismatch(other)
-    }
-
-    override fun indexOf(byte: Byte): Int {
-        checkNotFreed()
-        return inner.indexOf(byte)
-    }
-
-    // ========================================================================
-    // WriteBuffer — fill (delegate to inner for optimized impls)
-    // ========================================================================
-
-    override fun fill(value: Byte): WriteBuffer {
-        checkNotFreed()
-        inner.fill(value)
-        return this
-    }
-
-    override fun equals(other: Any?): Boolean = bufferEquals(this, other)
-
-    override fun hashCode(): Int = bufferHashCode(this)
 }
+
+/** Taken back: what [Lender.endTurn] adds, once, to a turn that starts even. */
+private const val TURN_ENDED = 1
+
+/** The count is written by more than one thread. */
+private const val TURN_SHARED = 2
+private const val TURN_FLAGS = 2
+
+/** The first turn of a handout: never negative, so never the turn of something that ended. */
+private fun turnOf(
+    generation: Int,
+    shared: Boolean,
+): Int = ((generation shl TURN_FLAGS) and Int.MAX_VALUE) or if (shared) TURN_SHARED else 0
 
 /** The freed flag, above the 30 bits that count references. */
 private const val STATE_FREED = 1 shl 30
 private const val STATE_REFS = STATE_FREED - 1
+private const val STATE_TAKEN_BACK = 1 shl 31
 private const val OVER_RELEASED = "PooledBuffer.releaseRef() called more times than it was retained"
+
+/** The pool as the lender of its handles, one object for all of them. Its turn never moves, and nobody writes beside it. */
+@OptIn(InternalBufferApi::class)
+internal class PoolLender(
+    val pool: BufferPool,
+) : Lender()

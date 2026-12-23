@@ -82,7 +82,7 @@ class UseCodecLookupTest {
                     }
             }
         val result =
-            KotlinCompilation()
+            codecCompilation()
                 .apply {
                     sources = listOf(SourceFile.kotlin("Test.kt", source))
                     inheritClassPath = true

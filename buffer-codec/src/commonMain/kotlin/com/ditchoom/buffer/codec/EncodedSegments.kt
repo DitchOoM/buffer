@@ -13,6 +13,7 @@ import com.ditchoom.buffer.pool.ByteSegments
 import com.ditchoom.buffer.pool.ChainedWriteBuffer
 import com.ditchoom.buffer.pool.HELD_COMPACT_BELOW
 import com.ditchoom.buffer.pool.byteSegmentsOf
+import com.ditchoom.buffer.pool.writeInto
 
 private const val MAX_ENCODE_BYTES = 1 shl 30 // 1 GiB safety ceiling
 
@@ -116,7 +117,7 @@ internal fun <T> Encoder<T>.encodeUnknownSizeToPlatformBuffer(
     try {
         val buffer = factory.allocate(maxOf(segments.size.toIntOrThrow(), 1).bytes)
         try {
-            segments.forEachRun { buffer.write(it) }
+            segments.writeInto(buffer)
             buffer.resetForRead()
             return buffer
         } catch (

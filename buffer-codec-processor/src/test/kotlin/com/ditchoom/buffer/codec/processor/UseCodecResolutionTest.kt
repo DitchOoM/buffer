@@ -145,7 +145,7 @@ class UseCodecResolutionTest {
         val reported = mutableListOf<String>()
         val probe = probeProvider(reported)
         val result =
-            KotlinCompilation()
+            codecCompilation()
                 .apply {
                     sources = listOf(SourceFile.kotlin("Test.kt", source + "\n" + body.trimIndent()))
                     inheritClassPath = true

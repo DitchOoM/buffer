@@ -47,7 +47,7 @@ private inline fun encodeToArray(
             array[arrayOffset + pos] = c.toByte()
             pos += 1
         } else if (c < 0x100) {
-            if (pos + 2 > limit) throw utf8Overflow(pos, limit)
+            if (limit - pos < 2) throw utf8Overflow(pos, limit)
             array[arrayOffset + pos] = (0xC0 or (c ushr 6)).toByte()
             array[arrayOffset + pos + 1] = (0x80 or (c and 0x3F)).toByte()
             pos += 2
@@ -70,7 +70,7 @@ private inline fun encodeToArray(
     val window = heapTextWindow.get()
     while (from < length) {
         var count = minOf(window.size, length - from)
-        if (from + count < length && Character.isHighSurrogate(text[from + count - 1])) count--
+        if (count < length - from && Character.isHighSurrogate(text[from + count - 1])) count--
         if (text is String) {
             text.toCharArray(window, 0, from, from + count)
         } else {

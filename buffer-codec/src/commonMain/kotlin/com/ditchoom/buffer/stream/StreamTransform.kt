@@ -119,7 +119,7 @@ interface StreamTransform {
     companion object {
         /**
          * Lends each run of what is appended to [block] (read-only, valid only inside the call), then passes the
-         * segments on unchanged: a checksum, a counter, a trace. Allocates nothing per append.
+         * segments on unchanged: a checksum, a counter, a trace. An append allocates one small view per run and nothing else.
          */
         fun observing(block: (ReadBuffer) -> Unit): StreamTransform = Observing(block)
 

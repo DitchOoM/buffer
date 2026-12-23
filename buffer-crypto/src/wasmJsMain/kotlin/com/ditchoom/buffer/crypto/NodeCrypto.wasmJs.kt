@@ -1,15 +1,17 @@
-@file:OptIn(ExperimentalWasmJsInterop::class, UnsafeWasmMemoryApi::class)
+@file:OptIn(ExperimentalWasmJsInterop::class, UnsafeWasmMemoryApi::class, InternalBufferApi::class)
 
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.LinearBuffer
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.bytes
 import com.ditchoom.buffer.nativeMemoryAccess
+import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.unwrapFully
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
@@ -122,7 +124,7 @@ internal actual fun NodeBytes.writeTo(
     offset: Int,
     length: Int,
 ) {
-    require(offset >= 0 && length >= 0 && offset + length <= size) { "range $offset+$length outside $size bytes" }
+    require(rangeFits(offset, length, size)) { "$length bytes at $offset are outside $size bytes" }
     require(dest.remaining() >= length) { "dest needs $length bytes remaining, has ${dest.remaining()}" }
     if (length == 0) return
     val target = (dest as? ReadBuffer)?.unwrapFully()

@@ -226,7 +226,7 @@ class PackedValidatorTest {
     private fun compile(
         @Language("kotlin") body: String,
     ): JvmCompilationResult =
-        KotlinCompilation()
+        codecCompilation()
             .also { kspDir = it.kspSourcesDir }
             .apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", imports + "\n" + body.trimIndent()))

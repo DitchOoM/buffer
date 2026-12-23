@@ -138,6 +138,7 @@ interface ReadWriteBuffer :
     ) {
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return

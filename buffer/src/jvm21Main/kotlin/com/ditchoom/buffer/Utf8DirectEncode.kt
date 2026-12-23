@@ -5,7 +5,7 @@
 package com.ditchoom.buffer
 
 // SHADOW TWIN: an identical copy lives in src/jvmMain. The algorithm is JDK-agnostic; only the
-// directPutByte it binds to differs (Unsafe on JVM 8-20, FFM in the jvm21 copy). The
+// directPutByte it binds to differs (Unsafe on JVM 17-20, FFM in the jvm21 copy). The
 // multi-release JAR loads the jvm21 copy on JDK 21+, exactly like DirectUncheckedAccess.kt. Keep in sync.
 
 import java.nio.charset.MalformedInputException
@@ -45,7 +45,7 @@ internal fun encodeUtf8LenientToNative(
     base: Long,
 ): Int =
     encodeUtf8Windowed(text, startPosition, limit, base) { pos ->
-        if (pos + 3 > limit) throw overflow(pos, limit)
+        if (limit - pos < 3) throw overflow(pos, limit)
         directPutByte(base + pos, 0xEF.toByte())
         directPutByte(base + pos + 1, 0xBF.toByte())
         directPutByte(base + pos + 2, 0xBD.toByte())
@@ -100,23 +100,23 @@ private inline fun encodeChars(
                 pos += 1
             }
             c < 0x800 -> {
-                if (pos + 2 > limit) throw overflow(pos, limit)
+                if (limit - pos < 2) throw overflow(pos, limit)
                 directPutByte(base + pos, (0xC0 or (c ushr 6)).toByte())
                 directPutByte(base + pos + 1, (0x80 or (c and 0x3F)).toByte())
                 pos += 2
             }
             c < 0xD800 || c >= 0xE000 -> {
                 // BMP scalar (excludes the surrogate range 0xD800..0xDFFF): 3 bytes.
-                if (pos + 3 > limit) throw overflow(pos, limit)
+                if (limit - pos < 3) throw overflow(pos, limit)
                 directPutByte(base + pos, (0xE0 or (c ushr 12)).toByte())
                 directPutByte(base + pos + 1, (0x80 or ((c ushr 6) and 0x3F)).toByte())
                 directPutByte(base + pos + 2, (0x80 or (c and 0x3F)).toByte())
                 pos += 3
             }
-            c < 0xDC00 && i + 1 < count && charAt(i + 1) in 0xDC00..0xDFFF -> {
+            c < 0xDC00 && i < count - 1 && charAt(i + 1) in 0xDC00..0xDFFF -> {
                 // High surrogate with a real low surrogate: one supplementary scalar, 4 bytes.
                 val cp = 0x10000 + ((c - 0xD800) shl 10) + (charAt(i + 1) - 0xDC00)
-                if (pos + 4 > limit) throw overflow(pos, limit)
+                if (limit - pos < 4) throw overflow(pos, limit)
                 directPutByte(base + pos, (0xF0 or (cp ushr 18)).toByte())
                 directPutByte(base + pos + 1, (0x80 or ((cp ushr 12) and 0x3F)).toByte())
                 directPutByte(base + pos + 2, (0x80 or ((cp ushr 6) and 0x3F)).toByte())
@@ -149,7 +149,7 @@ private fun CharSequence.copyToWindow(
     } else {
         for (k in 0 until count) window[k] = this[from + k]
     }
-    if (from + count < length && Character.isHighSurrogate(window[count - 1])) count--
+    if (count < length - from && Character.isHighSurrogate(window[count - 1])) count--
     return count
 }
 

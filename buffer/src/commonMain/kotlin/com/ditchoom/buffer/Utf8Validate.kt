@@ -146,7 +146,7 @@ internal inline fun utf8Validate(
     while (i < end) {
         var w = 0L
         var avail = 0 // bytes of `w` not yet consumed; the low byte of `w` is byte i
-        if (i + UTF8_WORD <= end) {
+        if (end - i >= UTF8_WORD) {
             w = word(i)
             val high = w and UTF8_HIGH_BITS
             if (high == 0L) {

@@ -1,5 +1,6 @@
 @file:OptIn(ExperimentalWasmDsl::class)
 
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
@@ -114,19 +115,13 @@ kotlin {
         }
     }
     jvm {
-        // Keep Java 8 bytecode for maximum compatibility; Java 11+ optimizations in META-INF/versions/11/
-        compilerOptions.jvmTarget.set(JvmTarget.JVM_1_8)
+        // Java 17 is the oldest this jar runs on; its classes are built against that API, so nothing newer is called by accident.
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        compilations.named("main") {
+            compileTaskProvider.configure { compilerOptions.freeCompilerArgs.add("-Xjdk-release=17") }
+        }
         compilations.create("benchmark") {
             associateWith(this@jvm.compilations.getByName("main"))
-        }
-        // Java 11 compilation for ByteBuffer.mismatch() optimization
-        compilations.create("java11") {
-            compilerOptions.configure {
-                jvmTarget.set(JvmTarget.JVM_11)
-            }
-            defaultSourceSet {
-                kotlin.srcDir("src/jvm11Main/kotlin")
-            }
         }
         // Java 21 compilation for FFM (Foreign Function & Memory) API
         compilations.create("java21") {
@@ -393,6 +388,7 @@ android {
     ndkVersion = "28.2.13676358"
     defaultConfig {
         minSdk = 28
+        consumerProguardFiles("consumer-rules.pro")
         testInstrumentationRunner = "androidx.benchmark.junit4.AndroidBenchmarkRunner"
         testInstrumentationRunnerArguments["androidx.benchmark.output.enable"] = "true"
         // Allow benchmarks to run on an emulator. Real timings still aren't representative
@@ -519,6 +515,33 @@ mavenPublishing {
         }
     }
 }
+
+// The instrumented tests run on :buffer as R8 shrinks it alone, beside modules that were compiled against the unshrunk classes. That is two
+// builds in one program, which no compiler checks, and a class that does not link is found by the first test on a device. This looks at the
+// same classes without one (scripts/ClassLinkCheck.java, self-tested by .github/scripts/tests/class-link.test.sh).
+val checkBenchmarkTestClassesLink by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails when a class of the instrumented tests' APK does not link against the shrunk :buffer"
+    val shrunk = tasks.named("minifyBenchmarkWithR8").map { it.outputs.files.filter { f -> f.name == "shrunkClasses.jar" } }
+    val beside =
+        configurations.named("benchmarkAndroidTestRuntimeClasspath").map { classpath ->
+            classpath.incoming
+                .artifactView {
+                    attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+                    componentFilter { it !is ProjectComponentIdentifier || it.projectPath != ":buffer" }
+                }.files
+        }
+    inputs.files(shrunk, beside)
+    outputs.upToDateWhen { false }
+    workingDir = rootProject.layout.projectDirectory.asFile
+    val androidJar = androidComponents.sdkComponents.bootClasspath.map { it.first().asFile.path }
+    commandLine("java", "scripts/ClassLinkCheck.java")
+    argumentProviders.add {
+        check(shrunk.get().files.size == 1) { "R8's output is not where it was: ${shrunk.get().files}" }
+        listOf("--android", androidJar.get()) + (shrunk.get().files + beside.get().files).map { it.path }
+    }
+}
+tasks.matching { it.name == "connectedBenchmarkAndroidTest" }.configureEach { dependsOn(checkBenchmarkTestClassesLink) }
 
 // kotlinx-benchmark configuration
 benchmark {
@@ -695,20 +718,10 @@ benchmark {
     }
 }
 
-// Configure multi-release JAR for Java 11+ and Java 21+ optimizations
+// Multi-release JAR: Java 17 classes, and the FFM ones a JDK 21+ loads instead
 tasks.named<Jar>("jvmJar") {
     manifest {
         attributes("Multi-Release" to "true")
-    }
-    // Include Java 11 classes in META-INF/versions/11/
-    into("META-INF/versions/11") {
-        from(
-            kotlin
-                .jvm()
-                .compilations["java11"]
-                .output
-                .allOutputs,
-        )
     }
     // Include Java 21 classes in META-INF/versions/21/
     into("META-INF/versions/21") {
@@ -737,10 +750,10 @@ kotlin
         runtimeDependencyFiles += java21Output
     }
 
-// jvmFfmTest: runs ALL JVM tests with java21, then java11 classes first on classpath, the order a
+// jvmFfmTest: runs ALL JVM tests with the java21 classes first on the classpath, the order a
 // JDK 21 resolves the multi-release JAR in. This makes BufferFactoryJvm from jvm21Main shadow
 // jvmMain's version (BufferFactory.Default.allocate() returns FfmBuffer instead of
-// DirectJvmBuffer), and jvm11Main's classes shadow theirs.
+// DirectJvmBuffer).
 // Configured in afterEvaluate so jvmTest's classpath is fully resolved by all plugins.
 tasks.register<Test>("jvmFfmTest") {
     description = "Runs JVM tests with FFM-backed BufferFactory (Java 21+)"
@@ -751,14 +764,13 @@ afterEvaluate {
     tasks.named<Test>("jvmFfmTest") {
         val jvmTestTask = tasks.named<Test>("jvmTest").get()
         // Depend on test class compilation, not on jvmTest execution
-        dependsOn("compileTestKotlinJvm", "compileJava21KotlinJvm", "compileJava11KotlinJvm")
+        dependsOn("compileTestKotlinJvm", "compileJava21KotlinJvm")
         // ByteBufferOwnsMemoryTest checks that this lane really runs the FFM classes.
         systemProperty("buffer.test.lane", "ffm")
         testClassesDirs = jvmTestTask.testClassesDirs
         val compilations = kotlin.jvm().compilations
         val java21Output = compilations["java21"].output.classesDirs
-        val java11Output = compilations["java11"].output.classesDirs
-        classpath = java21Output + java11Output + jvmTestTask.classpath
+        classpath = java21Output + jvmTestTask.classpath
         // -PjvmTestLauncher=25 runs the lane on that JDK. From JDK 23 the lane also DENIES sun.misc.Unsafe's memory-access methods
         // (JEP 471/498): the multi-release tier must not call one, so a call fails the test that made it.
         providers.gradleProperty("jvmTestLauncher").orNull?.let { version ->
@@ -908,8 +920,12 @@ tasks.register("nextVersion") {
     println(getNextVersion(false))
 }
 
-tasks.matching { it.name == "testBenchmarkUnitTest" }.configureEach {
-    enabled = false
+// The host tests of the Android sources run on the classes as compiled: what R8 makes of them is for a device (HotSpot refuses to verify it).
+tasks.withType<Test>().matching { it.name == "testBenchmarkUnitTest" }.configureEach {
+    val compiled = tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileBenchmarkKotlinAndroid")
+    val classes = files(compiled.flatMap { it.destinationDirectory })
+    inputs.files(classes)
+    doFirst { classpath = classes + classpath }
 }
 
 // Allow reflective access to internal JDK fields:

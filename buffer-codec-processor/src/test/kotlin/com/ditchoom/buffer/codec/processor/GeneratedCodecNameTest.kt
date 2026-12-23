@@ -84,7 +84,7 @@ class GeneratedCodecNameTest {
     @Test
     fun theNameIsTheObjectTheProcessorWrites() {
         val compilation =
-            KotlinCompilation().apply {
+            codecCompilation().apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", source))
                 inheritClassPath = true
                 messageOutputStream = System.out

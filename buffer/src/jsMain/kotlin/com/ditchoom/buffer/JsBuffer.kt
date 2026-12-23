@@ -142,6 +142,7 @@ class JsBuffer(
     ) {
         if (length == 0) return
         requireReadable(length)
+        checkArrayRange(dst, offset, length)
         // ByteArray on Kotlin/JS IS Int8Array at runtime — typed-array .set is a
         // bulk memcpy between the underlying ArrayBuffers, honoring dstOffset.
         val subArray = buffer.subarray(positionValue, positionValue + length)
@@ -176,6 +177,7 @@ class JsBuffer(
     ): WriteBuffer {
         if (length == 0) return this
         checkWriteBounds(length)
+        checkArrayRange(bytes, offset, length)
         val int8Array = bytes.unsafeCast<Int8Array>().subarray(offset, offset + length)
         this.buffer.set(int8Array, positionValue)
         positionValue += int8Array.length
@@ -329,6 +331,7 @@ class JsBuffer(
     ) {
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return

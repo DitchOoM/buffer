@@ -29,7 +29,7 @@ class LentGenerationOrderTest {
     private fun generate(packets: List<String>): Map<String, String> {
         val files = listOf(SHARED) + packets.mapIndexed { i, text -> SourceFile.kotlin("Packet$i.kt", text) }
         val compilation =
-            KotlinCompilation().apply {
+            codecCompilation().apply {
                 sources = files
                 inheritClassPath = true
                 messageOutputStream = System.out

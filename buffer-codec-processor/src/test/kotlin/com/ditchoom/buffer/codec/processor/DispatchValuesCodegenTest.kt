@@ -110,7 +110,7 @@ class DispatchValuesCodegenTest {
         @Language("kotlin") source: String,
     ): String {
         val compilation =
-            KotlinCompilation().apply {
+            codecCompilation().apply {
                 sources = listOf(SourceFile.kotlin("Test.kt", source))
                 inheritClassPath = true
                 messageOutputStream = System.out

@@ -6,9 +6,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder as JavaByteOrder
 
 /**
- * Word reads from a byte array for the heap validator. JDK 11+ reads eight bytes through a byte-array
+ * Word reads from a byte array for the heap validator. The JVM reads eight bytes through a byte-array
  * view, which C2 compiles to plain loads; `ByteBuffer.getLong` goes through `ScopedMemoryAccess` and
- * measured about 15% slower on CJK text. JDK 8-10 and Android have no such view and keep the
+ * measured about 15% slower on CJK text. Android has no such view and keep the
  * `ByteBuffer` reads ([AVAILABLE] is false there).
  */
 internal expect object Utf8ArrayWords {

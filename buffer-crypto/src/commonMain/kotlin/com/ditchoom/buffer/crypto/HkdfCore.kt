@@ -79,9 +79,9 @@ internal class HkdfEngine(
         dest: WriteBuffer,
     ) {
         require(length >= 0) { "length must be non-negative, was $length" }
-        val blocks = (length + hashLen - 1) / hashLen
-        require(blocks <= HKDF_MAX_BLOCKS) { "HKDF cannot expand to $length bytes (max $maxOutput)" }
+        require(length <= maxOutput) { "HKDF cannot expand to $length bytes (max $maxOutput)" }
         require(dest.remaining() >= length) { "dest needs $length bytes remaining, has ${dest.remaining()}" }
+        val blocks = (length + hashLen - 1) / hashLen
 
         // Two ping-pong T blocks plus a one-byte counter, all wiped in `finally`.
         // A single try/finally (rather than three nested `use {}`) keeps the inlined

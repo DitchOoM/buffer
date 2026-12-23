@@ -1,9 +1,13 @@
+@file:OptIn(InternalBufferApi::class)
+
 package com.ditchoom.buffer.crypto
 
+import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.JsBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.asUint8Array
+import com.ditchoom.buffer.rangeFits
 import com.ditchoom.buffer.unwrapFully
 import org.khronos.webgl.Uint8Array
 
@@ -85,7 +89,7 @@ internal actual fun NodeBytes.writeTo(
     offset: Int,
     length: Int,
 ) {
-    require(offset >= 0 && length >= 0 && offset + length <= size) { "range $offset+$length outside $size bytes" }
+    require(rangeFits(offset, length, size)) { "$length bytes at $offset are outside $size bytes" }
     require(dest.remaining() >= length) { "dest needs $length bytes remaining, has ${dest.remaining()}" }
     val target = (dest as? ReadBuffer)?.unwrapFully()
     if (target is JsBuffer) {

@@ -89,11 +89,12 @@ class InMemoryKeyStorageRaceTest {
         val b = Outcome()
         armed = true
         aThread =
-            thread {
+            thread(start = false) {
                 a.runGet(storage, "k")
                 aAtLimit.release() // a no-op for the wait if A already stopped at its limit
                 aDone.release()
             }
+        aThread.start() // only now: its first step compares itself with this variable
         aAtLimit.await("A has the stored cursor at its limit")
         b.runGet(storage, "k")
         bProgress.release()
@@ -152,17 +153,19 @@ class InMemoryKeyStorageRaceTest {
         val b = Outcome()
         armed = true
         bThread =
-            thread {
+            thread(start = false) {
                 b.runGet(storage, "k")
                 bProgress.release() // a no-op for the wait if B already released it at its restore step
             }
+        bThread.start() // only now: its first step compares itself with this variable
         bChecked.await("B passed its check that there is something to copy")
         aThread =
-            thread {
+            thread(start = false) {
                 a.runGet(storage, "k")
                 aAtLimit.release() // a no-op for the wait if A already stopped at its limit
                 aDone.release()
             }
+        aThread.start() // only now: its first step compares itself with this variable
         aThread.join(CEILING_SECONDS * 1000)
         bThread.join(CEILING_SECONDS * 1000)
         val later = Outcome().also { it.runGet(storage, "k") }

@@ -55,7 +55,7 @@ jobs:
             # not depend on it and jvmTest excludes it.
             # jvmFfmTest reruns the JVM suite against the JDK 21+ classes of the multi-release jar
             # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
-            # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
+            # ever sees the base classes (DirectJvmBuffer). Not part of `check` either.
             tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer-pool:jvmFfmTest :buffer-codec:jvmJava8Test :buffer-codec:lincheckTest :buffer:lincheckTest"
           # :buffer-pool's model checking is 13 of the 14 minutes of work the jvm entry used to hold, one test class
           # after another in one JVM (a Lincheck run is single-threaded), so it is its own entry and its classes run in
@@ -88,7 +88,7 @@ jobs:
           # the full suite on a real emulator (ART, API 35) and is the source of
           # truth for Android behavior.
           - name: android-ktlint
-            tasks: "ktlintCheck checkKotlinAbi :buffer:verifyRuntimeGraph :buffer-bom:verifyBom testDebugUnitTest testBenchmarkUnitTest"
+            tasks: "ktlintCheck checkKotlinAbi :buffer:verifyRuntimeGraph :buffer:checkBenchmarkTestClassesLink :buffer-bom:verifyBom testDebugUnitTest testBenchmarkUnitTest"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -1007,3 +1007,154 @@ macOS native (release):
 
 The whole-message rows and the exact-capacity 32 to 4096-byte rows (512, 1200, 1400, 4096) are within the spread of old on both platforms (the head version doubled the 512 to 1400-byte rows). What is slower, and why: a piece that wastes memory is copied, so 1 and 16-byte pieces cost 1.6x (about 12 ns a piece plus about 100 ns a block), and pooled pieces of 512 to 1400 bytes, each pinning a 64 KiB run, cost 1.2x to 1.4x (one copy of at most 1400 bytes), which is what keeps a held stream of them at about 2x its bytes instead of 64 KiB a piece. The pooled 1-byte row is far faster than old because old holds a 64 KiB run per byte and exhausts the pool (4096 runs a message).
 Rejected: copying every small append (the head version: doubled every 512 to 1400-byte row for no memory gain); a separate size floor (holding is faster than copying at every size, so the object's cost belongs in the pinned total); keeping a consumed block as a spare (a slice handed out of it may still read it); a plain buffer for a tail block on a pool whose acquire is oversized (a slice of it dies with the block on wasm).
+
+## Scans on the JVM: the use-after-free check no longer slows every kind of buffer
+
+**Found with** the 1BRC solver (`buffer-1brc`): on JDK 21 and 25 it read a mapped file in 0.5 to 0.6 s and the same bytes in buffers of `BufferFactory.Default` in up to 1.5 times that, one thread up to 1.8 times. The copy into those buffers is not it: 100 million rows (1.3 GB) take 22 to 31 ms on 8 threads into reused 1 MiB buffers, 55 to 61 ms into fresh memory, page faults included. The memory is not it either: the same bytes in deterministic buffers were as fast as the mapping.
+
+**Cause.** Every data operation of every JVM buffer asks `BaseJvmBuffer.checkAlive()`. For a deterministic buffer it called `checkFreeable()`, 63 bytes of bytecode. C2 inlines a method above 35 bytes only where it is hot. In a program that reads mostly ordinary buffers and now and then a deterministic one (the solver keeps its station names in one) it was not, so C2 left a call in the shared scans ("too big" in its log), and with a call in a loop nothing is hoisted out of it: limit, session and check are loaded for every byte, for the ordinary buffers too. Two proofs: forcing that one method inline (`-XX:CompileCommand=inline`) takes the solver from 881 to 522 ms with no other change, and so does a process without any deterministic buffer (516 ms).
+
+**Now** the check is a reference compare and one field read, and the only call sits behind the flag that a freed buffer sets. What it checks and throws is unchanged. `AliveCheckShapeTest` holds the shape in the class file, without a clock.
+
+Solver, `Default` buffers already filled, ms, median [least..most] of 5 JVMs, interleaved (x86-64 Linux desktop, shared with other work):
+
+| | JDK 17 | JDK 21 | JDK 25 |
+|---|---|---|---|
+| `Default`, 1 thread, 15 M rows, before | 552 [541..566] | 877 [871..894] | 885 [878..928] |
+| after | 521 [504..528] | 542 [533..555] | 531 [520..543] |
+| mapping, before | 536 [522..546] | 610 [488..768] | 598 [473..758] |
+| after | 523 [496..529] | 507 [491..531] | 517 [468..522] |
+| deterministic, before | 556 [547..570] | 518 [508..562] | 526 [524..590] |
+| after | 541 [535..548] | 533 [512..554] | 543 [506..564] |
+| heap, before | 594 [583..602] | 687 [676..710] | 722 [711..740] |
+| after | 602 [584..603] | 619 [588..634] | 609 [596..629] |
+| `Default`, 8 threads, 100 M rows, before | 497 [475..509] | 582 [463..887] | 638 [448..904] |
+| after | 525 [511..530] | 460 [441..637] | 467 [455..502] |
+
+`ScanInCompanyBenchmark`, 4 KiB, ns, median of 5 forks, interleaved, same machine; `alone` still has one deterministic buffer in the process, filled once:
+
+| `Default` buffers, `alone` | JDK 17 before / after | JDK 21 | JDK 25 |
+|---|---|---|---|
+| `get(index)`, each byte | 862 / 874 | 4201 / 255 | 4143 / 257 |
+| `getLong(index)`, each 8 bytes | 268 / 278 | 657 / 187 | 622 / 183 |
+| `indexOf`, nothing found | 449 / 425 | 4537 / 372 | 4544 / 377 |
+| `indexOf`, 16-byte lines | 1720 / 1480 | 4881 / 1042 | 4892 / 1014 |
+| line, hash, compare with a deterministic key | 3543 / 3005 | 11185 / 2740 | 9598 / 2737 |
+| `write(buffer)` | 58 / 57 | 45 / 31 | 28 / 46 |
+
+The copy has two speeds, about 25 and about 45 ns, and both occur before and after. Heap buffers gain on `get` (3190 to 256 ns on JDK 21, 3144 to 249 on 25); deterministic and pooled ones stay within their spread. No operation allocates more than before (`getLong` in a `mixed` loop shows 48 B a call before and after).
+
+**Slower, and left:** `indexOf` over 4 KiB without a match, on JDK 17 only, in a process that mixes buffer kinds: 11 to 19 % in three runs, direct and deterministic (660 to 733 ns). The slow `hashRange` this change first brought is gone, see "Word loops" below.
+
+**Rejected:** the old check cut to 35 bytes (helps the solver as much, but C2 still leaves the call where it is rare: the `alone` rows above stayed at 3.6 to 9.5 us on JDK 21 and 25, and `indexOf` on JDK 17 became 6 times slower); one flag read for every buffer with no compare (as fast on one thread, but the flag of the object that all ordinary buffers share lies beside whatever the collector puts there: heap scans on 8 threads took 1.0 to 1.7 s instead of 0.6 in 13 of 35 JVMs, in 0 of 10 with objects 128 bytes apart, and in 0 of 15 with the compare); taking the `ByteBuffer` once before the loops of `indexOf` and `fill` (no difference left to gain).
+
+**Not measured:** Android, ARM servers. The same benchmarks on an Apple M-series Mac, which was busy, agree on the large differences (`Default` on JDK 21 and 25: `get` 5 times, `indexOf` 10 times, line lookup 6 times faster) and are too noisy for the small ones.
+
+## Pooled buffers: the use-after-release check reads a plain field
+
+**Found with** `ScanInCompanyBenchmark`: a byte loop over 4 KiB of a buffer from `BufferPool.io` took 7.8 us on JDK 21 and 25 where the same loop over `BufferFactory.Default` takes 0.25. Network memory is pooled, and decoders read headers, lengths and varints from it one by one.
+
+**Cause.** Not a call: C2's log shows everything inlined. `PooledBuffer.checkNotFreed` and `TrackedSlice.checkNotReleased` read the word that also holds the reference count, a volatile field. After a volatile read the compiler has to load again whatever it held from the byte before: the buffer behind the wrapper, its memory, its limit, its session. With a plain field in its place and nothing else changed the loop takes 0.25 us. An opaque read (`VarHandle.getOpaque`) in its place does not help (8.8 us). `LoopView`, which lends a loop callback its bytes, had the same read in front of every operation.
+
+**Now** each handle has a plain flag for the check, written before the count is touched, by every caller of a release and not only by the one that wins it. The counting is unchanged and atomic where it was. A use that comes after the release, on the thread that released or on one that learned of it, gets the same exception as before. A use that races a release on another thread, with nothing between them, is a bug in the calling code; strict mode (`StrictBorrows`) catches it. Deterministic buffers have had this contract, for the same reason.
+
+4 KiB, ns, before / after, median of 4 forks each, interleaved (x86-64 Linux desktop, shared with other work):
+
+| | JDK 17 | JDK 21 | JDK 25 |
+|---|---|---|---|
+| pooled, `get(index)`, each byte | 5067 / 830 | 7880 / 250 | 7805 / 244 |
+| pooled, `getLong(index)`, each 8 bytes | 729 / 123 | 939 / 30 | 902 / 26 |
+| pooled, 64 frames: 4 `readByte()` and a `readInto` of 60 | 609 / 304 | 852 / 211 | 797 / 204 |
+| pooled, `indexOf`, nothing found | 682 / 430 | 392 / 383 | 408 / 382 |
+| pooled, `indexOf`, 16-byte lines | 2224 / 1379 | 1677 / 998 | 1655 / 995 |
+| pooled, `write(buffer)` | 87 / 87 | 32 / 31 | 30 / 29 |
+| `LoopView` on a pooled buffer, each byte | 7149 / 825 | 9751 / 249 | 10011 / 244 |
+| `LoopView`, 64 frames | 807 / 344 | 1030 / 213 | 1036 / 211 |
+| pooled, each byte, `mixed` | 5607 / 833 | 7894 / 1072 | 7910 / 1069 |
+| pooled, 64 frames, `mixed` | 625 / 417 | 1005 / 483 | 969 / 772 |
+
+`mixed`: the process has run every operation over heap, `Default`, pooled and deterministic buffers first. There `getLong` over a pooled buffer has two speeds on JDK 21 and 25, 26 to 32 ns and 1200 to 1300 (before: 820 to 1280 always). With C1 only (`-XX:TieredStopAtLevel=1`) every row is within a few percent of before. Nothing allocates more.
+
+**Not gained:** a loop that itself sees three or more classes of buffer at its call pays for the call, 2 to 2.5 ns, whatever the buffer does: 4 KiB byte by byte takes 6.6 to 9.8 us for every kind there, before and after. Read a header into an `Int` or `Long` where that matters.
+
+**A slice of a pooled buffer** also reads a plain flag of its chunk, since `BufferPool.release()` refuses the slices too. In a process that only reads slices nothing changes (every row within 3 % on JDK 17, 21 and 25). In a `mixed` one, 64 frames over a slice go from about 300 to about 400 ns on JDK 21 and 25 and `hashRange` takes 8 to 10 % longer; over the pooled buffer itself nothing changes. Nothing is allocated. **Rejected:** the throw moved out of the check and the flag read without its getter, which gains nothing (448 ns).
+
+**Held by** `NoVolatileReadPerByteTest` (class files of every buffer kind: no operation on a few bytes reaches a volatile field or an atomic outside strict mode) and `UseAfterOwnReleaseLincheckTest` (a thread that released a handle is refused afterwards, in every order of two releases).
+
+## Word loops: `while (i < words)`, not `while (i + 8 <= length)`
+
+**Found with** `hashRange`, which had two speeds, about 450 and about 1100 ns for 4 KiB, chosen anew in each process. The machine code of the two differs in one thing: in the slow one a value that belongs to the caller travels from a general register to a vector register and back in every turn, about 11 cycles, longer than the hash step itself. C2 does that where it has a loop with a safepoint in it, and it kept one because it did not take the loop for a counted loop: the condition compared `i + 8`, not `i`. For the same reason it neither unrolled the loop nor moved the checks of `getLong` out of it.
+
+**Now** the bound is worked out before the loop (`wholeWords`), in `hashRange`, `hashCode`, `regionEquals`, `contentEquals`, `mismatch`, `indexOf` and the XOR mask. 4 KiB, ns, before / after, median of 8 forks for `hashRange` and 4 for `regionEquals`:
+
+| | JDK 17 | JDK 21 | JDK 25 |
+|---|---|---|---|
+| `hashRange`, `Default` | 432 / 379 | 1057 / 381 | 1080 / 384 |
+| `hashRange`, heap | 998 / 390 | 1000 / 377 | 1015 / 379 |
+| `hashRange`, deterministic | 1093 / 376 | 1015 / 377 | 1036 / 380 |
+| `hashRange`, pooled (4 forks) | 1163 / 398 | 1054 / 408 | 1066 / 430 |
+| `regionEquals`, `Default` | 239 / 129 | 273 / 135 | 269 / 135 |
+| `regionEquals`, pooled | 370 / 141 | 1013 / 135 | 1007 / 140 |
+
+Over all kinds, JDKs and forks `hashRange` now takes 366 to 499 ns, before 401 to 1162. In a `mixed` process the gain is 5 to 30 %. `indexOf` and `hashCode` do not change.
+
+**Held by** `WordLoopShapeTest`, which finds the old form in the class files of the module. The UTF-8 loops are left out: they are judged on the text matrix. A caller's own `for (i in 0 until n step 8)` has the same two speeds on JDK 17; `while (i < n)` does not.
+
+**On Android neither change shows.** Release build, `speed-profile`, two alternating builds on one arm64 phone, ns for 4 KiB, before / after, median of 12 runs each:
+
+| | pooled | `LoopView` on a pooled buffer | `Default` |
+|---|---|---|---|
+| each byte | 58065 / 57998 | 73909 / 74467 | 41232 / 40754 |
+| `getLong`, each 8 bytes | 7056 / 7109 | 9119 / 9139 | 5123 / 5109 |
+| 64 frames | 5344 / 5307 | 6641 / 6679 | 3348 / 3339 |
+| `hashRange` | 7868 / 7931 | 9685 / 9765 | 5888 / 5933 |
+| `regionEquals` | 15093 / 15206 | 17016 / 17145 | 11344 / 11336 |
+| `indexOf`, nothing found | 29568 / 29455 | 29320 / 29121 | 6062 / 6004 |
+
+ART calls the buffer through its interface for each byte (10 to 18 ns) and does not hoist or unroll there, so a volatile read in the check was never what a byte cost. The first series ran the old build first in each pair and showed the new one 5 % slower on every row; with the order alternating the difference is gone. `indexOf` over pooled memory is five times slower than over `Default` there, before and after: see "Pooled memory on Android" below.
+
+**Not measured:** ARM desktops, Kotlin/Native, JS (the loops are shared code).
+
+## Pooled memory on Android: one check in a base class, and `indexOf` and `fill` by words
+
+**Cause.** `indexOf(byte)` and `fill` over memory from `BufferPool.io` called the buffer once for each byte. `BaseJvmBuffer` now takes its `ByteBuffer` once and reads or writes whole words. The check of a pooled handle is a final function of `CheckedReadBuffer` that compares two plain fields, which ART puts in line. The first form of that base asked an overridden function instead: 65 us for the byte row below.
+
+Release build, compiled ahead (`speed`), one arm64 phone, Android API 37, 6 alternating rounds, ns for 4 KiB unless it says otherwise, before / after:
+
+| | pooled | `Default` |
+|---|---|---|
+| `indexOf`, nothing found | 27582 / 2618 | 5955 / 2558 |
+| `fill` | 20028 / 4635 | |
+| each byte | 55208 / 45542 | no change |
+| `getLong`, each 8 bytes | 6984 / 5712 | no change |
+| `hashRange` | 7904 / 6848 | no change |
+| 64 frames | 3766 / 2924 | |
+| send and receive 1200 bytes through JNI | 4634 / 4566 | |
+| `acquire` and `release` | 120 / 135 | |
+
+On the JVM (`ScanInCompanyBenchmark`, JDK 21, two Apple M-series Macs, busy, base and new alternating) `indexOf` with nothing found goes from 411-567 to 133-241 ns, over pooled and direct memory alike. Byte by byte (about 950 to 1370 ns before, 950 to 1010 after), `getLong` (106 to 113), 64 frames (205 to 214) and `hashRange` (440 to 560) stay within the spread of the base, and nothing allocates. x86-64 was not measured again.
+
+**Slower, and left:** `acquire` and `release` together, by 15 ns on ART: the handle is a larger object.
+
+**Rejected for now:** slabs of the io pool from `ByteBuffer.allocateDirect`, whose memory on ART is a `byte[]` that does not move and has an address. Of eight rows only `fill` gains (4532 to 170 ns); the others are within 5 %. It costs Java heap: 8 MiB of runs take 8416 KiB of it, and today 64 KiB. And a trim gives nothing back until the collector runs.
+
+**Held by** `BulkAccessCountTest`, in part: it counts the reads of the shared word loops (`indexOf`, `mismatch`, comparison, hash, XOR mask) over a counting memory, not their time. Nothing counts for a pooled handle, for `fill`, or for the loops of `BaseJvmBuffer`; those rows are this table alone.
+
+## What a lent run costs
+
+A reader outside the library that walks `ByteSegments.forEachRun` gets a view of its own per run: only an object that is never lent again can be refused for good once the run went back. The library's own readers walk `forEachRunInPlace`, which lends the memory.
+
+| JVM, bytes per run lent | |
+|---|---|
+| `forEachRun` | 32: the view |
+| `forEachRunInPlace` | 0 |
+| either, while a second handle holds the run's memory (`share()`) | the same and one platform slice: each reader needs a cursor of its own |
+| `StreamProcessor.readBufferScoped`, `readFrame` | 32 for each block: the view that ends with it |
+
+The compiler may take a view away when the block is inlined and keeps nothing; the figures are for a view that is passed on.
+
+A pooled handle is 32 B on the JVM: a header and five fields.
+
+**Rejected:** the view kept on its link and lent again. Across values, a reader that kept it cannot tell the two lends apart. Within one value, a close on another thread can land while the view is made, and the next value is then lent a view of nothing.
+
+**Held by** `ByteSegmentsAllocationTest` (the walks), `StreamProcessorSegmentsAllocationTest` and `StreamProcessorChunkAllocationTest` (the blocks) and `LockFreeBufferPoolAllocationTest` (the handle), each to the byte.

@@ -50,7 +50,7 @@ class MutableDataBuffer private constructor(
 ) : PlatformBuffer,
     NativeMemoryAccess {
     private var position: Int = 0
-    private var limit: Int = capacity
+    private var limit: Int = capacity.also { checkCapacity(it) }
 
     /** Standard constructor wrapping an NSMutableData. */
     @Suppress("UNCHECKED_CAST")
@@ -100,24 +100,12 @@ class MutableDataBuffer private constructor(
         if (position > limit) position = limit
     }
 
-    private fun requireReadable(needed: Int) {
-        if (position + needed > limit) {
-            throw BufferUnderflowException(
-                "read of $needed byte(s) at position $position exceeds limit $limit",
-            )
-        }
-    }
+    private fun requireReadable(needed: Int) = checkReadable(position, needed, limit)
 
     private fun requireIndex(
         index: Int,
         needed: Int,
-    ) {
-        if (index < 0 || index + needed > limit) {
-            throw BufferUnderflowException(
-                "absolute read of $needed byte(s) at index $index exceeds limit $limit",
-            )
-        }
-    }
+    ) = checkReadIndex(index, needed, limit)
 
     override fun readByte(): Byte {
         requireReadable(1)
@@ -224,6 +212,7 @@ class MutableDataBuffer private constructor(
     ) {
         if (length == 0) return
         requireReadable(length)
+        checkArrayRange(dst, offset, length)
         dst.usePinned { pinned ->
             memcpy(pinned.addressOf(offset), (bytePointer + position)!!, length.convert())
         }
@@ -321,10 +310,11 @@ class MutableDataBuffer private constructor(
         offset: Int,
         length: Int,
     ): WriteBuffer {
-        if (length < 1) {
+        if (length == 0) {
             return this
         }
         checkWriteBounds(length)
+        checkArrayRange(bytes, offset, length)
         if (ownsData) {
             val range = NSMakeRange(position.convert(), length.convert())
             bytes.usePinned { pin ->
@@ -486,6 +476,7 @@ class MutableDataBuffer private constructor(
     ) {
         val size = source.remaining()
         if (size == 0) return
+        checkWriteBounds(size)
         if (mask == 0) {
             write(source)
             return
@@ -640,7 +631,7 @@ class MutableDataBufferSlice(
     NativeMemoryAccess {
     override val capacity: Int get() = sliceLength
     private var position: Int = 0
-    private var limit: Int = sliceLength
+    private var limit: Int = sliceLength.also { checkAbsoluteRange(sliceOffset, it, parent.capacity) }
 
     // Pointer to the start of this slice's data (uses parent's cached pointer, not NSMutableData)
     val bytePointer: CPointer<ByteVar> = (parent.nativeAddress.toCPointer<ByteVar>()!! + sliceOffset)!!
@@ -660,24 +651,12 @@ class MutableDataBufferSlice(
         if (position > limit) position = limit
     }
 
-    private fun requireReadable(needed: Int) {
-        if (position + needed > limit) {
-            throw BufferUnderflowException(
-                "read of $needed byte(s) at position $position exceeds limit $limit",
-            )
-        }
-    }
+    private fun requireReadable(needed: Int) = checkReadable(position, needed, limit)
 
     private fun requireIndex(
         index: Int,
         needed: Int,
-    ) {
-        if (index < 0 || index + needed > limit) {
-            throw BufferUnderflowException(
-                "absolute read of $needed byte(s) at index $index exceeds limit $limit",
-            )
-        }
-    }
+    ) = checkReadIndex(index, needed, limit)
 
     override fun readByte(): Byte {
         requireReadable(1)
@@ -781,6 +760,7 @@ class MutableDataBufferSlice(
     ) {
         if (length == 0) return
         requireReadable(length)
+        checkArrayRange(dst, offset, length)
         dst.usePinned { pinned ->
             memcpy(pinned.addressOf(offset), (bytePointer + position)!!, length.convert())
         }
@@ -878,8 +858,9 @@ class MutableDataBufferSlice(
         offset: Int,
         length: Int,
     ): WriteBuffer {
-        if (length < 1) return this
+        if (length == 0) return this
         checkWriteBounds(length)
+        checkArrayRange(bytes, offset, length)
         bytes.usePinned { pin ->
             memcpy((bytePointer + position)!!, pin.addressOf(offset), length.convert())
         }

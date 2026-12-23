@@ -1,7 +1,9 @@
 package com.ditchoom.buffer.codec
 
-import com.ditchoom.buffer.BufferWrapper
+import com.ditchoom.buffer.ByteOrder
+import com.ditchoom.buffer.CheckedBuffer
 import com.ditchoom.buffer.InternalBufferApi
+import com.ditchoom.buffer.Lender
 import com.ditchoom.buffer.PlatformBuffer
 
 /**
@@ -24,15 +26,23 @@ import com.ditchoom.buffer.PlatformBuffer
 internal class OwnerTransferringSlice(
     private val inner: PlatformBuffer,
     private val chunk: PlatformBuffer,
-) : PlatformBuffer by inner,
-    BufferWrapper {
+) : CheckedBuffer(inner, Lender.Itself, FIRST_TURN) {
     private var released = false
 
-    override fun wrapped(): PlatformBuffer = inner
+    override fun refuse(): Nothing = throw IllegalStateException("Encoded buffer used after it was freed")
+
+    override fun slice(byteOrder: ByteOrder): PlatformBuffer = live().slice(byteOrder)
+
+    override fun slice(
+        offset: Int,
+        length: Int,
+        byteOrder: ByteOrder,
+    ): PlatformBuffer = live().slice(offset, length, byteOrder)
 
     override fun freeNativeMemory() {
         if (released) return
         released = true
+        end()
         inner.freeNativeMemory()
         chunk.freeNativeMemory()
     }

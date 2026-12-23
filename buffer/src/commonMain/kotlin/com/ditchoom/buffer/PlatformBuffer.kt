@@ -37,6 +37,12 @@ interface PlatformBuffer : ReadWriteBuffer {
      * Frees native memory resources.
      * No-op on platforms where GC handles cleanup (JVM, JS, Apple ARC).
      * For pool-acquired buffers, returns the buffer to its pool instead of freeing.
+     *
+     * For a pooled or [deterministic] buffer every read and write after this call throws [IllegalStateException], on the
+     * thread that called it and on any thread that learned of it (through a channel, a lock, a join). Using the buffer on
+     * another thread while this call runs, with nothing that orders the two, is a bug in the caller: the use may still go
+     * through, on memory that already belongs to someone else, and be refused only later. The strict mode of the test kit
+     * finds such races in borrowed bytes.
      */
     fun freeNativeMemory() {}
 

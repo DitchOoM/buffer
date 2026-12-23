@@ -87,8 +87,9 @@ internal actual fun deterministicBufferFactory(threadConfined: Boolean): BufferF
 @SuppressLint("NewApi")
 internal actual val sharedBufferFactory: BufferFactory =
     object : BufferFactory {
-        // SharedMemory-backed buffers (ParcelableSharedMemoryBuffer) expose no NativeMemoryAccess; only the direct fallback does.
-        override val allocatesNativeMemory: Boolean get() = false
+        // SharedMemory-backed buffers (ParcelableSharedMemoryBuffer) expose no NativeMemoryAccess; only the direct fallback does, which is
+        // what every allocation gets where there is no SharedMemory.
+        override val allocatesNativeMemory: Boolean get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1
 
         override fun allocate(
             size: ByteCount,
@@ -120,6 +121,9 @@ actual fun PlatformBuffer.Companion.wrapNativeAddress(
     size: Int,
     byteOrder: ByteOrder,
 ): PlatformBuffer {
+    // Asked here, because ART ends the process when NewDirectByteBuffer gets either of the two; it throws nothing.
+    checkCapacity(size)
+    require(address != 0L || size == 0) { "Cannot wrap null address (0)" }
     // JNI NewDirectByteBuffer is the supported Android path; reflective
     // DirectByteBuffer(long, int) is hidden-API-gated on non-debuggable
     // test APKs from API 28+.

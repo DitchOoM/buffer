@@ -2,6 +2,7 @@ package com.ditchoom.buffer
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -22,6 +23,13 @@ class WrapNativeAddressTest {
         } catch (_: UnsupportedOperationException) {
             null
         }
+    }
+
+    @Test
+    fun aSizeBelowZeroIsRefused() {
+        val original = BufferFactory.Default.allocate(64.bytes)
+        if (tryWrap(original) == null) return
+        for (size in listOf(-1, -64, Int.MIN_VALUE)) assertFailsWith<IllegalArgumentException>("$size") { tryWrap(original, size) }
     }
 
     // ========== Basic read/write through ==========

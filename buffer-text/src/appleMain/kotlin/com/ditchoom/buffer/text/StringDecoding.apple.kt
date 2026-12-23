@@ -104,7 +104,7 @@ private fun String.withUnpairedSurrogatesReplaced(): String {
     var out: StringBuilder? = null
     while (i < length) {
         val c = this[i]
-        val paired = c.isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()
+        val paired = c.isHighSurrogate() && i < length - 1 && this[i + 1].isLowSurrogate()
         when {
             paired -> {
                 out?.append(c)?.append(this[i + 1])

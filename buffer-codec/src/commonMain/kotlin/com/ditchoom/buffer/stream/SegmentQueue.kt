@@ -1,9 +1,8 @@
 package com.ditchoom.buffer.stream
 
+import com.ditchoom.buffer.BlockView
 import com.ditchoom.buffer.InternalBufferApi
 import com.ditchoom.buffer.ReadBuffer
-import com.ditchoom.buffer.pool.byteSegmentsOf
-import com.ditchoom.buffer.pool.releaseSegmentsRun
 import com.ditchoom.buffer.pool.segmentsRunBytes
 import com.ditchoom.buffer.pool.segmentsRunTotal
 import com.ditchoom.buffer.pool.segmentsRunWindow
@@ -17,13 +16,14 @@ import com.ditchoom.buffer.pool.segmentsRunWindow
  * empty, which is the case the processor reads exactly as it did before segments existed.
  *
  * The head group's cursor is the run being read ([runIdx]) and how far into it ([runOff]). A run is read through one
- * re-pointed window; the run goes back to its pool as the cursor passes it.
+ * re-pointed window; the run goes back to its pool as the cursor passes it ([BlockLoans]: once no block reads).
  *
  * Single-threaded, like the processor.
  */
 @OptIn(InternalBufferApi::class)
 internal class SegmentQueue(
     private val chunks: ArrayDeque<ReadBuffer>,
+    private val loans: BlockLoans,
 ) {
     // true = a segments handle, false = a chunk. Empty while no handle is held.
     private val order = ArrayDeque<Boolean>()
@@ -54,10 +54,17 @@ internal class SegmentQueue(
     fun headRunRemaining(): Int = headRunLen - runOff
 
     /** The head run's first unread byte onward: valid until the next call that names the same memory. */
-    fun headWindow(): ReadBuffer = segmentsRunWindow(handleAt(0), runIdx, runOff)
+    fun headWindow(): ReadBuffer = segmentsRunWindow(handleToRead(0), runIdx, runOff)
+
+    /** The next [n] bytes of the head run for a block. The caller moves past them ([runConsumed]) before the block runs. */
+    fun lendHead(n: Int): BlockView {
+        val window = headWindow()
+        window.setLimit(window.position() + n)
+        return loans.lendWindow(window)
+    }
 
     /** Where the head run's first unread byte is in the run, for a slice that holds the run. */
-    fun headHandle(): Long = handleAt(0)
+    fun headHandle(): Long = handleToRead(0)
 
     fun headRunIndex(): Int = runIdx
 
@@ -90,7 +97,7 @@ internal class SegmentQueue(
         runOff += n
         if (runOff < headRunLen) return
         val handle = handleAt(0)
-        releaseSegmentsRun(handle, runIdx)
+        loans.giveBack(handle, runIdx)
         runIdx++
         runOff = 0
         if (runIdx < headRuns) {
@@ -106,7 +113,8 @@ internal class SegmentQueue(
     /** Gives back every handle still held (a run partly read included). */
     fun releaseAll() {
         while (count > 0) {
-            byteSegmentsOf(handleAt(0)).close()
+            val handle = handleAt(0)
+            loans.giveBack(handle, segmentsRunTotal(handle) - 1)
             first = (first + 1) and (handles.size - 1)
             count--
         }
@@ -139,7 +147,7 @@ internal class SegmentQueue(
     /** The piece the walk is at: a chunk, or a run's unread bytes. */
     fun walkView(): ReadBuffer =
         if (order[wGroup]) {
-            segmentsRunWindow(handleAt(wHandle), wRun, if (wHead) runOff else 0)
+            segmentsRunWindow(handleToRead(wHandle), wRun, if (wHead) runOff else 0)
         } else {
             chunks[wChunk]
         }
@@ -162,7 +170,7 @@ internal class SegmentQueue(
     }
 
     /** The walk's run, for a slice that holds it: its handle, run index, and where its unread bytes start. */
-    fun walkHandle(): Long = handleAt(wHandle)
+    fun walkHandle(): Long = handleToRead(wHandle)
 
     fun walkRun(): Int = wRun
 
@@ -185,6 +193,12 @@ internal class SegmentQueue(
     }
 
     @PublishedApi internal fun handleAt(i: Int): Long = handles[(first + i) and (handles.size - 1)]
+
+    /** [handleAt] for a caller about to read the run: a block that reads one has a cursor of its own from here on. */
+    private fun handleToRead(i: Int): Long {
+        loans.cursorMoves()
+        return handleAt(i)
+    }
 
     /** The head group changed: when it is a handle, its cursor starts at its first run. */
     private fun arm() {

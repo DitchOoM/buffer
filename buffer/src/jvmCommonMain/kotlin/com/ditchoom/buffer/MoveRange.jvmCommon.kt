@@ -14,7 +14,7 @@ internal actual fun moveNativeMemory(
  * `memmove` of `[from, from + length)` to `[to, ...)` inside one ByteBuffer by absolute index, moving no position and
  * allocating nothing. A heap buffer is one `System.arraycopy`; any other goes through [moveByteBufferRange]
  * (JDK 16+: the bulk absolute put, documented to copy "as if through an intermediate location" when source and
- * destination share memory; JDK 8-20 and Android: eight-byte words in the safe direction). No address is needed,
+ * destination share memory; JDK 17-20 and Android: eight-byte words in the safe direction). No address is needed,
  * so ART's array-less direct buffers (where `ByteBuffer.compact()` throws) and JVMs without `--add-opens` work.
  */
 internal fun moveWithinByteBuffer(

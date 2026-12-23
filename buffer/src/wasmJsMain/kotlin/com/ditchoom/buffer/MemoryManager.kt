@@ -1,4 +1,4 @@
-@file:OptIn(UnsafeWasmMemoryApi::class, ExperimentalWasmJsInterop::class)
+@file:OptIn(InternalBufferApi::class, UnsafeWasmMemoryApi::class, ExperimentalWasmJsInterop::class)
 
 package com.ditchoom.buffer
 
@@ -315,6 +315,9 @@ object LinearMemoryAllocator {
             failRuntimeScratchBreach()
         }
 
+        // Rounded up to 8 bytes, no larger size is an Int: it is more than the pool may ever hold.
+        if (size > Int.MAX_VALUE - ALIGN_8_MASK) outOfPool(size)
+
         // 8-byte alignment for optimal memory access
         val aligned = (size + ALIGN_8_MASK) and ALIGN_8_MASK.inv()
         lastAlignedSize = aligned
@@ -352,20 +355,23 @@ object LinearMemoryAllocator {
 
         // Out of pre-allocated room: ask the engine for more before giving up.
         if (heapEnd - nextOffset < aligned && !growMemory(aligned)) {
-            throw OutOfMemoryError(
-                "LinearBuffer allocation of $size bytes failed: the linear-memory pool is at " +
-                    "${poolBytes / BYTES_PER_MB}MB of the ${LinearMemoryConfig.maxSizeMB}MB limit. " +
-                    "Release LinearBuffers with use { } / freeNativeMemory() — linear memory is not " +
-                    "garbage collected, so an unreleased buffer is leaked for the life of the process. " +
-                    "Use BufferFactory.managed() for high-frequency allocations, or raise the limit with " +
-                    "PlatformBuffer.configureWasmMemory(initialSize, maxSize) before the first allocation.",
-            )
+            outOfPool(size)
         }
 
         val offset = nextOffset
         nextOffset += aligned
         return offset
     }
+
+    private fun outOfPool(size: Int): Nothing =
+        throw OutOfMemoryError(
+            "LinearBuffer allocation of $size bytes failed: the linear-memory pool is at " +
+                "${poolBytes / BYTES_PER_MB}MB of the ${LinearMemoryConfig.maxSizeMB}MB limit. " +
+                "Release LinearBuffers with use { } / freeNativeMemory() — linear memory is not " +
+                "garbage collected, so an unreleased buffer is leaked for the life of the process. " +
+                "Use BufferFactory.managed() for high-frequency allocations, or raise the limit with " +
+                "PlatformBuffer.configureWasmMemory(initialSize, maxSize) before the first allocation.",
+        )
 
     /**
      * Drop the corrupt size class, then report it. Its own function so neither the message building
@@ -509,10 +515,10 @@ object LinearMemoryAllocator {
         val aligned = (size + ALIGN_8_MASK) and ALIGN_8_MASK.inv()
         // Reject anything that was never handed out by this allocator (e.g. a wrapped external
         // address). Blocks are always fully below the watermark at the time they are freed.
-        val ours = initialized && aligned > 0 && offset >= heapBase && offset + aligned <= nextOffset
+        val ours = initialized && aligned > 0 && offset >= heapBase && rangeFits(offset, aligned, nextOffset)
         if (!ours) return
 
-        if (offset + aligned == nextOffset) {
+        if (nextOffset - offset == aligned) {
             // Top of heap: give the bytes back outright.
             //
             // This can never strand a free-list entry above the new watermark. Allocations do not
@@ -663,7 +669,7 @@ object LinearMemoryAllocator {
             initializeMemory()
         }
         // Just the comparison, don't actually grow (we have 1MB)
-        if (nextOffset + size > heapEnd) {
+        if (!rangeFits(nextOffset, size, heapEnd)) {
             return -1 // Signal overflow without calling growMemory
         }
         val offset = nextOffset

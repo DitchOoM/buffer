@@ -14,29 +14,12 @@ import kotlin.test.assertTrue
  *       -jar buffer/build/libs/buffer-jvm-*.jar
  */
 class ValidateMultiReleaseJarTest {
+    /** The oldest Java this jar runs on, in the class file itself: major version 61 is Java 17. */
     @Test
-    fun `BufferMismatchHelper loads correct implementation`() {
-        val javaVersion = System.getProperty("java.specification.version")
-        val majorVersion = javaVersion?.substringBefore('.')?.toIntOrNull() ?: 8
-
-        val helperClass = BufferMismatchHelper::class.java
-        val resourceName = helperClass.name.replace('.', '/') + ".class"
-        val classUrl = helperClass.classLoader?.getResource(resourceName)
-        val urlStr = classUrl?.toString() ?: ""
-
-        // Verify class loads successfully
-        assertTrue(urlStr.isNotEmpty(), "BufferMismatchHelper class should be loadable")
-
-        // On Java 11+, should use META-INF/versions/11 if running from JAR
-        // When running from build directory, this check is skipped
-        if (urlStr.contains(".jar!")) {
-            if (majorVersion >= 11) {
-                assertTrue(
-                    urlStr.contains("META-INF/versions/11"),
-                    "On Java $majorVersion, should load from META-INF/versions/11",
-                )
-            }
-        }
+    fun `the base classes are Java 17 classes`() {
+        val file = checkNotNull(javaClass.getResourceAsStream("/com/ditchoom/buffer/BaseJvmBuffer.class"))
+        val header = file.use { it.readNBytes(8) }
+        assertEquals(61, header[7].toInt())
     }
 
     @Test
@@ -79,11 +62,7 @@ class ValidateMultiReleaseJarTest {
 
         val result = BufferMismatchHelper.mismatch(buffer1, buffer2)
 
-        if (result != USE_DEFAULT_MISMATCH) {
-            // On Java 11+, ByteBuffer.mismatch is used
-            assertEquals(500, result, "Mismatch should be at position 500")
-        }
-        // On Java 8, USE_DEFAULT_MISMATCH is returned and ReadBuffer.mismatch handles it
+        assertEquals(500, result, "Mismatch should be at position 500")
     }
 
     @Test
