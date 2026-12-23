@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.io.RandomAccessFile
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -57,6 +58,33 @@ class CachedFileReadTest {
                 assumeTrue("this system has no such read", got != CachedFileRead.NOT_SUPPORTED && got != -OsConstants.EOPNOTSUPP.toLong())
                 assertEquals(3, got)
                 assertEquals("..bcd...", room.readText(8))
+            }
+        }
+
+    /** Past the last byte the answer is 0, which is no word on the end, and no byte of the room is touched. */
+    @Test
+    fun pastTheLastByteNothingIsTold() =
+        withFile { file, open ->
+            file.writeText("abc")
+            withRoom { room, address ->
+                val some = CachedFileRead.read(open.fd, address, 8, 0)
+                assumeTrue("this system has no such read", some != CachedFileRead.NOT_SUPPORTED && some != -OsConstants.EOPNOTSUPP.toLong())
+                assertEquals(3, some)
+                assertEquals(CachedFileRead.NOTHING_TOLD, CachedFileRead.read(open.fd, address, 8, 3))
+                assertEquals("abc.....", room.readText(8))
+            }
+        }
+
+    /** The system takes -1 as "at the file's own position", which another reader of the descriptor moves. */
+    @Test
+    fun aNegativeOffsetIsRefused() =
+        withFile { file, open ->
+            file.writeText("bytes")
+            withRoom { room, address ->
+                for (offset in listOf(-1L, Long.MIN_VALUE)) {
+                    assertFailsWith<IllegalArgumentException> { CachedFileRead.read(open.fd, address, 5, offset) }
+                }
+                assertEquals("........", room.readText(8))
             }
         }
 
