@@ -1138,4 +1138,23 @@ On the JVM (`ScanInCompanyBenchmark`, JDK 21, two Apple M-series Macs, busy, bas
 
 **Rejected for now:** slabs of the io pool from `ByteBuffer.allocateDirect`, whose memory on ART is a `byte[]` that does not move and has an address. Of eight rows only `fill` gains (4532 to 170 ns); the others are within 5 %. It costs Java heap: 8 MiB of runs take 8416 KiB of it, and today 64 KiB. And a trim gives nothing back until the collector runs.
 
-**Held by** `BulkAccessCountTest`, which counts the accesses of each operation and not its time.
+**Held by** `BulkAccessCountTest`, in part: it counts the reads of the shared word loops (`indexOf`, `mismatch`, comparison, hash, XOR mask) over a counting memory, not their time. Nothing counts for a pooled handle, for `fill`, or for the loops of `BaseJvmBuffer`; those rows are this table alone.
+
+## What a lent run costs
+
+A reader outside the library that walks `ByteSegments.forEachRun` gets a view of its own per run: only an object that is never lent again can be refused for good once the run went back. The library's own readers walk `forEachRunInPlace`, which lends the memory.
+
+| JVM, bytes per run lent | |
+|---|---|
+| `forEachRun` | 32: the view |
+| `forEachRunInPlace` | 0 |
+| either, while a second handle holds the run's memory (`share()`) | the same and one platform slice: each reader needs a cursor of its own |
+| `StreamProcessor.readBufferScoped`, `readFrame` | 32 for each block: the view that ends with it |
+
+The compiler may take a view away when the block is inlined and keeps nothing; the figures are for a view that is passed on.
+
+A pooled handle is 32 B on the JVM: a header and five fields.
+
+**Rejected:** the view kept on its link and lent again. Across values, a reader that kept it cannot tell the two lends apart. Within one value, a close on another thread can land while the view is made, and the next value is then lent a view of nothing.
+
+**Held by** `ByteSegmentsAllocationTest` (the walks), `StreamProcessorSegmentsAllocationTest` and `StreamProcessorChunkAllocationTest` (the blocks) and `LockFreeBufferPoolAllocationTest` (the handle), each to the byte.
