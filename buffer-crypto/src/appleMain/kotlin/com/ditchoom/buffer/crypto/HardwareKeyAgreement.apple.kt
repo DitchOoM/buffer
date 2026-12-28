@@ -23,6 +23,7 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.value
 import platform.posix.size_tVar
+import kotlin.coroutines.cancellation.CancellationException
 
 /*
  * Secure Enclave ECDH P-256 key agreement, plus the durable record framing both Enclave key kinds
@@ -136,6 +137,59 @@ internal fun enclaveAgreeFailure(status: Int): Throwable =
         // The key's protection class is unavailable while the device is locked; it works again after the unlock.
         BCKS_ERR_LOCKED -> HardwareKeyException.DeviceLocked()
         else -> HardwareKeyException.TransientHardwareFailure(retryable = false)
+    }
+
+/**
+ * Probes the Enclave's ECDH support end to end: generate a throwaway advisory agreement key, then
+ * run one real agreement against a freshly generated software peer through the production
+ * [enclaveAgreeP256] path. Generation alone would over-promise: an element that mints the key
+ * and then refuses the DH must not report hardware custody.
+ */
+internal fun probeEnclaveAgreement(): Settlement<AgreementSupport> =
+    enclaveAgreementOutcome {
+        val key = enclaveGenerateKaP256()
+        try {
+            val peer = generateKeyPairPlatform(KeyAgreementCurve.P256)
+            try {
+                // A refused authentication on a key bound to none says nothing about agreement.
+                val secret =
+                    enclaveAgreeP256(key.blob, peer.publicKey.encoded, laHandle = 0L)
+                        ?: throw HardwareKeyException.UserAuthenticationRequired()
+                val agreed = secret.remaining() == KeyAgreementCurve.P256.sharedSecretBytes
+                secret.freeNativeMemory()
+                if (agreed) AgreementSupport.Supported else AgreementSupport.NotSupported
+            } finally {
+                peer.close()
+            }
+        } finally {
+            key.blob.freeNativeMemory()
+            key.point.freeNativeMemory()
+        }
+    }
+
+/**
+ * How one agreement [probe] that answered, or failed, is held. A binary that may not use the Enclave, and an element
+ * that ran the agreement and declined a valid peer, have answered: agreement is settled off. A locked device is not
+ * held at all, so the call after the unlock probes again. Any other failure says nothing about the element and is
+ * asked again after the probe window, but not for ever: after [UNDECIDED_PROBES] windows that ended undecided the
+ * element has answered as clearly as it will, so a device whose agreement always fails does not mint and discard a key
+ * every few seconds for the process life. Cancellation and errors pass through.
+ */
+internal inline fun enclaveAgreementOutcome(probe: () -> AgreementSupport): Settlement<AgreementSupport> =
+    try {
+        Settlement.Settled(probe())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: HardwareKeyException.AccessDenied) {
+        Settlement.Settled(AgreementSupport.NotSupported)
+    } catch (_: InvalidPublicKey) {
+        Settlement.Settled(AgreementSupport.NotSupported)
+    } catch (_: HardwareKeyException.DeviceLocked) {
+        Settlement.ThisCallOnly(AgreementSupport.DeviceLocked)
+    } catch (
+        @Suppress("TooGenericExceptionCaught") _: Exception,
+    ) {
+        Settlement.Undecided(AgreementSupport.Undecided, settlesAs = AgreementSupport.NotSupported)
     }
 
 // =============================================================================

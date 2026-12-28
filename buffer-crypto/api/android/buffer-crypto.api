@@ -186,7 +186,6 @@ public abstract interface class com/ditchoom/buffer/crypto/AndroidKeystoreCode {
 }
 
 public final class com/ditchoom/buffer/crypto/AndroidKeystoreCode$Public : com/ditchoom/buffer/crypto/AndroidKeystoreCode {
-	public final fun component1 ()I
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCode ()I
 	public fun hashCode ()I
@@ -201,7 +200,6 @@ public final class com/ditchoom/buffer/crypto/AndroidKeystoreCode$Unpublished : 
 }
 
 public final class com/ditchoom/buffer/crypto/AndroidKeystoreFallbackDetail : com/ditchoom/buffer/crypto/SecureElementFallbackDetail {
-	public final fun component1 ()Lcom/ditchoom/buffer/crypto/AndroidKeystoreCode;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCode ()Lcom/ditchoom/buffer/crypto/AndroidKeystoreCode;
 	public fun hashCode ()I
@@ -340,6 +338,20 @@ public abstract interface class com/ditchoom/buffer/crypto/CapabilityFinding {
 }
 
 public abstract interface class com/ditchoom/buffer/crypto/CapabilityFinding$Enclave : com/ditchoom/buffer/crypto/CapabilityFinding {
+}
+
+public final class com/ditchoom/buffer/crypto/CapabilityFinding$Enclave$DeviceLocked : com/ditchoom/buffer/crypto/CapabilityFinding$Enclave {
+	public static final field INSTANCE Lcom/ditchoom/buffer/crypto/CapabilityFinding$Enclave$DeviceLocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/ditchoom/buffer/crypto/CapabilityFinding$Enclave$NotEntitled : com/ditchoom/buffer/crypto/CapabilityFinding$Enclave {
+	public static final field INSTANCE Lcom/ditchoom/buffer/crypto/CapabilityFinding$Enclave$NotEntitled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/ditchoom/buffer/crypto/CapabilityFinding$Enclave$NotPresent : com/ditchoom/buffer/crypto/CapabilityFinding$Enclave {
@@ -1286,12 +1298,13 @@ public abstract interface class com/ditchoom/buffer/crypto/KeyAgreementPrivateKe
 	public static synthetic fun exportEncoded$default (Lcom/ditchoom/buffer/crypto/KeyAgreementPrivateKey;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
 	public abstract fun getCurve ()Lcom/ditchoom/buffer/crypto/KeyAgreementCurve;
 	public abstract fun getCustody ()Lcom/ditchoom/buffer/crypto/KeyCustody;
-	public abstract fun getProvenance ()Lcom/ditchoom/buffer/crypto/KeyProvenance;
+	public fun getProvenance ()Lcom/ditchoom/buffer/crypto/KeyProvenance;
 	public fun getSecureElementFallback ()Lcom/ditchoom/buffer/crypto/SecureElementFallback;
 }
 
 public final class com/ditchoom/buffer/crypto/KeyAgreementPrivateKey$DefaultImpls {
 	public static synthetic fun exportEncoded$default (Lcom/ditchoom/buffer/crypto/KeyAgreementPrivateKey;Lcom/ditchoom/buffer/BufferFactory;ILjava/lang/Object;)Lcom/ditchoom/buffer/ReadBuffer;
+	public static fun getProvenance (Lcom/ditchoom/buffer/crypto/KeyAgreementPrivateKey;)Lcom/ditchoom/buffer/crypto/KeyProvenance;
 	public static fun getSecureElementFallback (Lcom/ditchoom/buffer/crypto/KeyAgreementPrivateKey;)Lcom/ditchoom/buffer/crypto/SecureElementFallback;
 }
 
@@ -1506,7 +1519,6 @@ public abstract interface class com/ditchoom/buffer/crypto/OfferedCustody {
 }
 
 public final class com/ditchoom/buffer/crypto/OfferedCustody$Tier : com/ditchoom/buffer/crypto/OfferedCustody {
-	public final fun component1 ()Lcom/ditchoom/buffer/crypto/CustodyTier;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getTier ()Lcom/ditchoom/buffer/crypto/CustodyTier;
 	public fun hashCode ()I
@@ -1931,8 +1943,6 @@ public final class com/ditchoom/buffer/crypto/SecureElementFallback$NotRecorded 
 }
 
 public final class com/ditchoom/buffer/crypto/SecureElementFallback$ToWeakerSecureTier : com/ditchoom/buffer/crypto/SecureElementFallback {
-	public final fun component1 ()Lcom/ditchoom/buffer/crypto/SecureElementFallbackReason;
-	public final fun component2 ()Lcom/ditchoom/buffer/crypto/SecureElementFallbackDetail;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDetail ()Lcom/ditchoom/buffer/crypto/SecureElementFallbackDetail;
 	public final fun getReason ()Lcom/ditchoom/buffer/crypto/SecureElementFallbackReason;

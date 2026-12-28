@@ -342,49 +342,54 @@ tracked to completion:
   provisioned from [`DitchOoM/boringssl-kmp`](https://github.com/DitchOoM/boringssl-kmp) (one
   canonical, single-pinned commit shared across `buffer`/`socket`), verified by SHA-256 before use.
   See §8 for how that external artifact's provenance folds into the build-integrity model.
-- **`KeyStore` durable backends per platform** — the persistent `KeyStore` (see §4) now ships a
-  durable backend on **every** target: a durable on-disk `ExportableSoftware` medium on JVM (one
-  PKCS#8 DER file per alias) and Linux (the same, over POSIX stdio); a **`NonExportable.Hardware`**
-  store on **Android** (an `AndroidKeyStore` entry keyed `<name>:<alias>` — StrongBox where present,
-  else TEE) and **Apple** (a Secure Enclave P-256 key whose restore record is held in a Keychain
-  generic-password item keyed by `kSecAttrService`/`kSecAttrAccount`); and a **`NonExportable.Software`**
-  store on **web** (a non-extractable WebCrypto `CryptoKey` held in IndexedDB). Each store reports its
-  true custody, so a `requireTier(Hardware)` caller is refused rather than silently downgraded on a
-  weaker platform. Availability is probed, not assumed: the web store requires both `crypto.subtle`
-  and IndexedDB, Android needs an `AndroidKeyStore` provider (absent in a host-JVM unit run), and
-  Apple needs CryptoKit to report a Secure Enclave. Only an environment that **has no such backend at
-  all** uses a software medium, and it reports the weaker tier honestly: bare Node without IndexedDB, a
-  host JVM without `AndroidKeyStore`, and every Apple host without an Enclave (the simulators, an Intel
-  Mac without a T2 chip, a virtual machine). The Apple medium is in-process and does **not** survive a
-  process restart. Where the backend exists but refuses — a keystore that fails to load, an Enclave probe
-  that fails — the store **never** falls back: the call fails with a typed `KeyStoreException`
-  (`StorageFailure(retryable = true)`, `AccessDenied` for a binary without the Enclave entitlement, or
-  `DeviceLocked` for an Enclave probe the OS refused with `errSecInteractionNotAllowed`) and the backend is
-  opened again on the next call. A consumer that needs durability without the platform backend supplies
-  its own `KeyStoreConfig.storage`. (JVM and Linux always use their durable on-disk store.)
-- **Android custody is read back per key.** After every generation and reattach the store reads the
-  key's `KeyInfo` security level. A key the call just generated must be at `TRUSTED_ENVIRONMENT`,
-  `STRONGBOX` or `UNKNOWN_SECURE` (secure hardware of an unnamed kind, at the TEE floor); any other level
-  deletes it and fails with `InsufficientKeyCustody`, naming what the keystore reported:
-  `OfferedCustody.Tier(NonExportableSoftware)` for a software level, `OfferedCustody.Unreported` for a level
-  it will not name (`InsufficientKeyCustody.available` is then `ExportableSoftware`). A key persisted
-  earlier is never refused or deleted for its level, so a key an earlier release stored outside secure
-  hardware stays usable: it is handed out as `NonExportable.Software` (the keystore never exports it, and
-  nothing vouches for hardware), and a caller that needs hardware checks the key's own `custody`.
-  `KeyInfo` is the keystore's own report: only key attestation, verified off the device, proves where a key
-  lives. Before API 31 a secure key counts at the TEE floor, since a StrongBox request can be served in the
-  TEE without a word. The provider's `custody` (and so `custodyFor`) is the TEE floor; the deprecated
-  provider-wide `HardwareKeyProvider.dedicatedSecureElement` is the one-time StrongBox probe it was in the
-  last release (always `true` on Apple); each key's `custody` says whether StrongBox holds it.
+- **`KeyStore` durable backends per platform** — the persistent `KeyStore` (see §4) now ships a durable backend on
+  **every** target: a durable on-disk `ExportableSoftware` medium on JVM (one PKCS#8 DER file per alias) and Linux (the
+  same, over POSIX stdio); a **`NonExportable.Hardware`** store on **Android** (an `AndroidKeyStore` entry keyed
+  `<name>:<alias>` — StrongBox where present, else TEE) and **Apple** (a Secure Enclave P-256 key whose restore record
+  is held in a Keychain generic-password item keyed by `kSecAttrService`/`kSecAttrAccount`); and a
+  **`NonExportable.Software`** store on **web** (a non-extractable WebCrypto `CryptoKey` held in IndexedDB). Each store
+  reports its true custody, so a `requireTier(Hardware)` caller is refused rather than silently downgraded on a weaker
+  platform. Availability is probed, not assumed: the web store requires both `crypto.subtle` and IndexedDB, Android
+  needs an `AndroidKeyStore` provider (absent in a host-JVM unit run), and Apple needs CryptoKit to report a Secure
+  Enclave. Only an environment that **has no such backend at all** uses a software medium, and it reports the weaker
+  tier honestly: bare Node without IndexedDB, a host JVM without `AndroidKeyStore`, and every Apple host without an
+  Enclave (the simulators, an Intel Mac without a T2 chip, a virtual machine). The Apple medium is in-process and does
+  **not** survive a process restart. Where the backend exists but refuses — a keystore that fails to load, an Enclave
+  probe that fails — the store **never** falls back: the call fails with a typed `KeyStoreException`
+  (`StorageFailure(retryable = true)`, `AccessDenied` for a binary without the Enclave entitlement, or `DeviceLocked`
+  for an Enclave probe the OS refused with `errSecInteractionNotAllowed`). A locked device is asked again on the next
+  call; any other passing refusal stands for the probe's retry window (a few seconds), then the next call opens the
+  backend again; a missing entitlement is settled for the process. A consumer that needs durability without the platform
+  backend supplies its own `KeyStoreConfig.storage`. (JVM and Linux always use their durable on-disk store.)
+- **Android custody is read back per key.** After every generation and reattach the store reads the key's `KeyInfo`
+  security level. A key the call just generated must be at `TRUSTED_ENVIRONMENT`, `STRONGBOX` or `UNKNOWN_SECURE`
+  (secure hardware of an unnamed kind, at the TEE floor); any other level deletes it and fails with
+  `InsufficientKeyCustody`, naming what the keystore reported: `OfferedCustody.Tier(NonExportableSoftware)` for a
+  software level, `OfferedCustody.Unreported` for a level it will not name (`InsufficientKeyCustody.available` is then
+  `ExportableSoftware`). A key persisted earlier is never refused or deleted for its level, so a key an earlier release
+  stored outside secure hardware stays usable: it is handed out as `NonExportable.Software` (the keystore never exports
+  it, and nothing vouches for hardware), below the floor `custodyFor` and `requireTier` answer for generated keys, so a
+  caller that needs hardware checks the key's own `custody`. A refused key the keystore will not delete stays refused in
+  this process: the next lookup of its alias deletes it first, or repeats the refusal. That is not remembered across a
+  restart, after which such a key is a stored key outside secure hardware like the ones above. `KeyInfo` is the
+  keystore's own report: only key attestation, verified off the device, proves where a key lives. Before API 31 a secure
+  key counts at the TEE floor, since a StrongBox request can be served in the TEE without a word and `KeyInfo` does not
+  say which holds it. The provider's `custody` (and so `custodyFor`) is the TEE floor; the deprecated provider-wide
+  `HardwareKeyProvider.dedicatedSecureElement` is the one-time StrongBox probe it was in the last release (always `true`
+  on Apple); each key's `custody` says whether StrongBox holds it.
 - **StrongBox falls back to the TEE, with the reason recorded.** A transient StrongBox refusal gets one more StrongBox
   attempt (two in all), then the key is made in the TEE; every other refusal goes to the TEE at once. A key made that
   way carries `SecureElementFallback.ToWeakerSecureTier(reason, detail)` (the `secureElementFallback` member of
   `SigningKey`, `AesGcmKey` and `KeyAgreementPrivateKey`), so a caller can log why a key is not in StrongBox. The
   `reason` is platform-neutral (`ElementAbsent`, `UnsupportedParameters`, `ElementBusy`, `ElementFailed`,
   `Unclassified`); the `detail` is what the platform reported, on Android an `AndroidKeystoreFallbackDetail` with the
-  keystore's `AndroidKeystoreCode`. Before API 33 the keystore publishes no code, and the fallback says `Unclassified`
-  / `Unpublished`. A key reattached from the store reports `SecureElementFallback.NotRecorded`: the keystore keeps no
-  record of how its generation went. `None` means no fallback happened.
+  keystore's `AndroidKeystoreCode`. Before API 33 the keystore publishes no code (`Unpublished`), and the reason is
+  `Unclassified` unless the exception's type names it: `StrongBoxUnavailableException` is `ElementAbsent`, an
+  `InvalidAlgorithmParameterException` is `UnsupportedParameters`. From API 31 a StrongBox request the keystore served
+  in the TEE without refusing it is a fallback too, `Unclassified` / `Unpublished`. `NotRecorded` means not known: a
+  key reattached from the store (the keystore keeps no record of how its generation went), or a new key whose level
+  cannot tell StrongBox from the TEE (before API 31, or `UNKNOWN_SECURE`). `None` means the key is in the element it
+  asked for, or never asked for one.
 - **Apple keys and records use the after-first-unlock class.** Enclave keys that are not bound to user authentication
   are created `AfterFirstUnlockThisDeviceOnly` with `privateKeyUsage`; Keychain records are added with the same class.
   On iOS, watchOS and tvOS the records live in the data protection keychain, which enforces the class: they are
@@ -406,21 +411,25 @@ tracked to completion:
   keychain item. Whether Security.framework takes keychain-wide locks internally for them is not something this
   library controls or has measured.
 - **Existing Keychain records are moved to the new class without an opt-in.** Records written by earlier releases under
-  `WhenUnlockedThisDeviceOnly` are moved to `AfterFirstUnlockThisDeviceOnly` on first use and before a listing; the
-  move matches only records still under the earlier class, so records already moved are not rewritten. The move is
-  one-way; on iOS-family it makes those records readable while the device is locked, after its first unlock since
-  boot. A record is opaque restore data, not a private key: the private scalar stays in the Enclave, and an older key
-  keeps its own class. A listing that would silently miss a record the OS withholds with
-  `errSecInteractionNotAllowed` is `KeyStoreException.DeviceLocked` instead. The move is asked again only while it may
-  still pass (a locked device, a busy or not-yet-available keychain); a store whose move is refused for any other
-  reason stops asking.
+  `WhenUnlockedThisDeviceOnly` are moved to `AfterFirstUnlockThisDeviceOnly` on each store instance's first use and
+  before a listing, on iOS, watchOS and tvOS. The move matches only records still under that earlier class: records
+  already moved are not rewritten, and one under a stricter class is never loosened. It is one-way, and it makes those
+  records readable while the device is locked, after its first unlock since boot. On macOS nothing is moved: the file
+  keychain keeps no class, and an update would rewrite the items on every call and could prompt for access. A record is
+  opaque restore data, not a private key: the private scalar stays in the Enclave, and an older key keeps its own class.
+  A listing that would silently miss a record the OS withholds with `errSecInteractionNotAllowed` is
+  `KeyStoreException.DeviceLocked` instead. The move is asked again while it may still pass (a locked device, a busy or
+  not-yet-available keychain); once refused for any other reason only a listing, which could miss a record, still asks.
+  Whether it is done is remembered per store instance.
 - **Failures are typed by family.** A failure of a key operation is a `HardwareKeyException`: an Enclave generate,
   sign or agreement the OS refuses with `errSecInteractionNotAllowed` is `HardwareKeyException.DeviceLocked` (observed
   for an access-controlled generation on a Mac whose screen was locked; the other calls' statuses on a locked iPhone
   are not observed here), and an Enclave refused for lack of an entitlement is `HardwareKeyException.AccessDenied`.
   A failure of the store is a `KeyStoreException`. On Android
-  that covers the store's lookups, loads, `KeyInfo` reads, listings and deletes: a keystore failure in one of them is
-  `StorageFailure(retryable = true)`, while a key generation that fails stays a `HardwareKeyException`. On Apple:
+  that covers the store's lookups, loads, `KeyInfo` reads of stored keys, listings and deletes: a keystore failure in
+  one of them is `StorageFailure`, retryable unless the next call would only repeat it (no such algorithm or provider,
+  an unreadable key spec), while a key generation that fails, its own `KeyInfo` read included, stays a
+  `HardwareKeyException`. On Apple:
 
   | Keychain status | `KeyStoreException` |
   |---|---|
@@ -430,15 +439,21 @@ tracked to completion:
   | `errSecUserCanceled`, `errSecAuthFailed` on iOS, watchOS, tvOS (no prompt: the records carry no access control) | `StorageFailure(retryable = false)` |
   | `errSecMissingEntitlement`, `errSecNoAccessForItem` | `AccessDenied` |
   | `errSecDecode`, an empty or truncated record | `CorruptEntry` |
-  | `errSecIO`, `errSecAllocate`, `errSecNotAvailable` (no keychain yet, as early in boot) | `StorageFailure(retryable = true)` |
+  | `errSecIO`, `errSecAllocate` | `StorageFailure(retryable = true)` |
+  | `errSecNotAvailable`, `errSecNoDefaultKeychain`, `errSecNoSuchKeychain` (no keychain, or none yet, as early in boot) | `StorageFailure(retryable = true)` |
   | hardware with no Enclave (settled for the process) | `StorageFailure(retryable = false)` |
   | any other status | `StorageFailure(retryable = false)` |
 
 - **A refused backend is probed again, not on every call.** A refused probe stands for a few seconds (measured on
   `TimeSource.Monotonic` in production), so asking `eligible` or `custodyFor` repeatedly does not mint and discard a
-  probe key each time. The Apple agreement probe settles on a definite answer (an entitlement refusal, a declined
-  agreement) and, after three retry windows that each ended undecided (a refusal with `errSecInteractionNotAllowed` is
-  not counted), settles agreement off. Callers that probe at once during one window count as one.
+  probe key each time. A locked device's refusal is not held: a caller told `DeviceLocked` asks again right after the
+  unlock, so while the device is locked every such question probes. The Apple agreement probe settles on a definite
+  answer (an entitlement refusal, a declined agreement) and, after three retry windows that each ended undecided (a
+  refusal with `errSecInteractionNotAllowed` is not counted), settles agreement off. Callers that probe at once during
+  one window count as one. While an agreement probe has no answer, `eligible(EcdhP256)` is `false` (and can turn `true`
+  later), and the calls that need the answer throw the probe's own failure, `HardwareKeyException.DeviceLocked` or a
+  retryable `TransientHardwareFailure`; `AlgorithmNotEligible` is only the element's own no. `keyProvider()` routes by
+  `eligible`, so an agreement key asked of it in that state is a software key, and says so on its `custody`.
 - **`custodyFor`, `eligible` and `requireTier` may throw and may probe on the caller's thread.** On a platform
   `KeyStore` they open the backend first, so a backend that cannot open right now throws its typed
   `KeyStoreException` from them rather than answering for a store that is not there, and `custodyFor` for an
@@ -447,18 +462,21 @@ tracked to completion:
   synchronously on the calling thread: on Apple a generate-and-discard Enclave key (and, for `EcdhP256`, one
   agreement); on Android the keystore load and, for `EcdhP256`, a throwaway agreement key. Call them off the main
   thread where that matters.
-- **Android get-or-generate never writes a key over another, and a stored key is never reported absent.** Every
-  lookup goes through `getKey` (which answers `null` only for a missing key), not `containsAlias` or `getEntry`:
-  `AndroidKeyStoreSpi` answers both of those from a metadata read that logs any keystore error and returns `null`, so
-  they answer `false` / `null` for a key that is there. A get-or-generate looks the alias up and generates in the same
-  keystore critical section, so two callers in one process cannot both generate under one alias, and a generation
-  that fails deletes only the key it made. A lookup that fails, or finds a key of a type the store never writes (only
-  P-256 keys are; an RSA or P-384 key is another type), refuses rather than generating over it. `contains`, `delete`
-  and the loads read the alias the same way: a keystore that cannot answer is `StorageFailure(retryable = true)`,
-  never a `false` or a `null` while a key is stored, and a load whose entry read then misses the key the lookup found
-  is that failure too. `aliases()` is the exception the platform imposes: `AndroidKeyStoreSpi` ends its listing early,
-  without an error, when the keystore fails partway, so a listing can miss aliases. Separate processes of one app
-  share the keystore without this lock.
+- **From API 31, Android get-or-generate never writes a key over another, and a stored key is never reported absent.**
+  Every lookup goes through `getKey` (which from API 31 answers `null` only for a missing key), not `containsAlias` or
+  `getEntry`: `AndroidKeyStoreSpi` answers both of those from a metadata read that logs any keystore error and returns
+  `null`, so they answer `false` / `null` for a key that is there. A get-or-generate looks the alias up and generates in
+  the same keystore critical section, so two callers in one process cannot both generate under one alias, and a
+  generation that fails deletes only the key it made. A lookup that fails, or finds a key of a type the store never
+  writes (only P-256 keys are; an RSA or P-384 key is another type), refuses rather than generating over it. `contains`,
+  `delete` and the loads read the alias the same way: a keystore that cannot answer is `StorageFailure(retryable =
+  true)`, never a `false` or a `null` while a key is stored, and a load whose entry read then misses the key the lookup
+  found is that failure too. `aliases()` is the exception the platform imposes: `AndroidKeyStoreSpi` ends its listing
+  early, without an error, when the keystore fails partway, so a listing can miss aliases. On API 28–30 the platform
+  gives no such answer: `getKey` itself first asks the keystore whether the alias exists and reads any error as no, and
+  a generation first deletes whatever is under its alias. So there a keystore that fails exactly during the lookup and
+  answers the generation right after can lead a get-or-generate to replace a stored key, and `contains` or a load to
+  miss one. Separate processes of one app share the keystore without this lock.
 - **Desktop JVM / Linux non-exportable custody** — desktop JVM / Linux expose no portable
   non-exportable store (DPAPI / Keychain / Secret Service are platform-native, none reachable from
   pure KMP), so both `keyProvider()` and `keyStore()` resolve to the exportable software tier (see

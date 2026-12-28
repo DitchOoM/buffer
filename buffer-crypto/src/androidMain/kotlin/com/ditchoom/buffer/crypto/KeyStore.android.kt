@@ -8,8 +8,8 @@ import kotlinx.coroutines.sync.withLock
  * `AndroidKeyStore` and never leave it ([KeyCustody.NonExportable.Hardware] — StrongBox or TEE, as
  * each key's own custody reports; a key an earlier release stored outside secure hardware reports
  * [KeyCustody.NonExportable.Software]). The keystore is opened on first use; one that fails to load answers
- * that call with a retryable [KeyStoreException.StorageFailure] and is opened again on the next, so a
- * device never falls back to a weaker store. A host-JVM unit-test run has no `AndroidKeyStore`
+ * with a retryable [KeyStoreException.StorageFailure] and is opened again once the load's retry window (a few seconds)
+ * has passed, so a device never falls back to a weaker store. A host-JVM unit-test run has no `AndroidKeyStore`
  * provider at all, so it uses the durable on-disk software store ([KeyCustody.ExportableSoftware]); a
  * caller that requires hardware custody there is correctly refused by [KeyProvider.requireTier]. A
  * consumer may still force a software medium (e.g. an encrypted DB) via [KeyStoreConfig.storage].
@@ -18,7 +18,7 @@ internal actual fun platformKeyStore(config: KeyStoreConfig): KeyStore =
     when {
         config.storage != null -> SoftwareKeyStore(config.storage)
         !androidKeystoreProviderRegistered() -> SoftwareKeyStore(FileKeyStorage(config.name, config.location))
-        else -> RetryingKeyStore { openAndroidKeystoreStore(config.name) }
+        else -> RetryingKeyStore { openAndroidKeystoreStore(config.name, platformProtectedKeyResolution()) }
     }
 
 /**
@@ -50,11 +50,15 @@ internal class AndroidKeystoreKeyStore(
     private val aliasLock = Mutex()
 
     /**
-     * The TEE floor for an algorithm the keystore holds (a StrongBox key reports more on its own custody); for one it
-     * cannot hold, [HardwareKeyException.AlgorithmNotEligible], since no key of it will ever come from this store.
+     * The TEE floor for an algorithm the keystore holds (a StrongBox key reports more on its own custody, and a key an
+     * earlier release stored outside secure hardware reports less); for one it cannot hold,
+     * [HardwareKeyException.AlgorithmNotEligible], since no key of it will ever come from this store; for key agreement
+     * while the agreement probe is undecided, that probe's failure.
      */
-    override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody =
-        if (provider.eligible(alg)) provider.custody else throw HardwareKeyException.AlgorithmNotEligible()
+    override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody {
+        provider.requireEligible(alg)
+        return provider.custody
+    }
 
     override fun eligible(alg: ProtectedKeyAlgorithm): Boolean = provider.eligible(alg)
 
@@ -86,7 +90,7 @@ internal class AndroidKeystoreKeyStore(
         spec: ProtectedKeySpec,
     ): SigningKey {
         requireValidAlias(alias)
-        if (!provider.eligible(scheme.toProtectedKeyAlgorithm())) throw HardwareKeyException.AlgorithmNotEligible()
+        provider.requireEligible(scheme.toProtectedKeyAlgorithm())
         val ns = namespaced(alias)
         return provider
             .getOrGenerateEntry(
@@ -131,9 +135,8 @@ internal class AndroidKeystoreKeyStore(
         requireValidAlias(alias)
         // Only ECDH P-256, and only where the keystore-probed PURPOSE_AGREE_KEY support holds
         // (API 31+); X25519 has no AndroidKeystore agreement backing on any API level.
-        if (curve != KeyAgreementCurve.P256 || !provider.eligible(ProtectedKeyAlgorithm.EcdhP256)) {
-            throw HardwareKeyException.AlgorithmNotEligible()
-        }
+        if (curve != KeyAgreementCurve.P256) throw HardwareKeyException.AlgorithmNotEligible()
+        provider.requireEligible(ProtectedKeyAlgorithm.EcdhP256)
         val ns = namespaced(alias)
         return provider
             .getOrGenerateEntry(
@@ -184,19 +187,34 @@ internal class AndroidKeystoreKeyStore(
 }
 
 /**
- * One attempt to open the persistent [AndroidKeystoreKeyStore] named [name]. A keystore that fails to
- * load is a retryable [KeyStoreException.StorageFailure] for this attempt, never a software store.
+ * One attempt to open the persistent [AndroidKeystoreKeyStore] named [name] over [resolution]. A keystore that failed
+ * to load is a retryable [KeyStoreException.StorageFailure], never a software store.
  */
-internal fun openAndroidKeystoreStore(name: String): PlatformStoreOpening =
-    when (val resolution = platformProtectedKeyResolution()) {
+internal fun openAndroidKeystoreStore(
+    name: String,
+    resolution: ProtectedKeyResolution,
+): PlatformStoreOpening =
+    when (resolution) {
         is ProtectedKeyResolution.Available ->
             when (val provider = resolution.provider) {
                 is AndroidKeystoreHardwareKeyProvider ->
                     PlatformStoreOpening.Opened(AndroidKeystoreKeyStore(provider, name))
                 else -> PlatformStoreOpening.Refused(KeyStoreException.StorageFailure(retryable = false))
             }
-        is ProtectedKeyResolution.Refused, ProtectedKeyResolution.None ->
-            PlatformStoreOpening.Refused(KeyStoreException.StorageFailure(retryable = true))
+        is ProtectedKeyResolution.Refused ->
+            PlatformStoreOpening.Refused(KeyStoreException.StorageFailure(retryable = mayPass(resolution.finding)))
+        ProtectedKeyResolution.None -> PlatformStoreOpening.Refused(KeyStoreException.StorageFailure(retryable = false))
+    }
+
+/** Whether a later attempt may not repeat [finding]: only a keystore that failed to load is asked again. */
+private fun mayPass(finding: CapabilityFinding): Boolean =
+    when (finding) {
+        CapabilityFinding.Keystore.LoadFailed -> true
+        CapabilityFinding.Keystore.ProviderMissing,
+        is CapabilityFinding.Enclave,
+        is CapabilityFinding.Web,
+        is CapabilityFinding.Tpm2,
+        -> false
     }
 
 private fun <K> AliasEntry<K>.keyOrMismatch(

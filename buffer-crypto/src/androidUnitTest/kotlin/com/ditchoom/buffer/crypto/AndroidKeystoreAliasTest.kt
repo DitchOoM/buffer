@@ -11,6 +11,7 @@ import java.security.Key
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.KeyStoreSpi
+import java.security.UnrecoverableKeyException
 import java.security.cert.Certificate
 import java.security.spec.ECGenParameterSpec
 import java.util.Collections
@@ -18,6 +19,7 @@ import java.util.Date
 import java.util.Enumeration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -133,11 +135,44 @@ class AndroidKeystoreAliasTest {
             spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
             val provider = providerOver(spi)
 
-            // The entry is there, and reading its KeyInfo fails (no AndroidKeyStore provider on a host JVM).
+            // The entry is there, and reading its KeyInfo fails: a host JVM has no AndroidKeyStore provider, which the
+            // next call would only find again.
             val failure =
                 assertFailsWith<KeyStoreException.StorageFailure> { provider.reattachAesGcm(ALIAS, ProtectedKeySpec()) }
-            assertTrue(failure.retryable)
+            assertTrue(!failure.retryable)
         }
+
+    /** A refused key is deleted even when `containsAlias` answers `false` for a keystore that could not answer. */
+    @Test
+    fun aRefusedKeyThatContainsAliasCannotSeeIsStillDeleted() {
+        val spi = FakeKeystoreSpi()
+        spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+        spi.containsAliasBlind = true
+        DiscardedKeys(keyStoreOver(spi)).discard(ALIAS, outsideHardware)
+        assertTrue(!spi.entries.containsKey(ALIAS))
+    }
+
+    /** While the keystore will not delete a refused key, a lookup repeats the refusal; it never reattaches the key. */
+    @Test
+    fun aRefusedKeyThatCouldNotBeDeletedNeverComesBackAsAStoredKey() {
+        val spi = FakeKeystoreSpi()
+        spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+        spi.failing = true
+        val discarded = DiscardedKeys(keyStoreOver(spi))
+        discarded.discard(ALIAS, outsideHardware)
+
+        val refusal = assertFailsWith<InsufficientKeyCustody> { discarded.clearOrRefuse(ALIAS) }
+        assertEquals(OfferedCustody.Unreported, refusal.offered)
+        assertTrue(spi.entries.containsKey(ALIAS))
+
+        spi.failing = false
+        discarded.clearOrRefuse(ALIAS)
+        assertTrue(!spi.entries.containsKey(ALIAS), "the lookup that finds the keystore answering deletes it first")
+
+        spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+        discarded.clearOrRefuse(ALIAS)
+        assertTrue(spi.entries.containsKey(ALIAS), "a key made afterwards is not the refused one")
+    }
 
     @Test
     fun aPrivateKeyThatIsNotP256IsAKeyOfAnotherTypeNotASigningKey() =
@@ -159,6 +194,27 @@ class AndroidKeystoreAliasTest {
             }
         }
 
+    /** An entry the keystore holds and cannot build a key from is a corrupt entry: there, never generated over. */
+    @Test
+    fun anEntryTheKeystoreCannotBuildIsCorruptAndThere() =
+        runTest {
+            val spi = FakeKeystoreSpi()
+            spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+            spi.unbuildable = true
+            val provider = providerOver(spi)
+
+            assertTrue(provider.containsAlias(ALIAS))
+            assertFailsWith<KeyStoreException.CorruptEntry> { provider.reattachAesGcm(ALIAS, ProtectedKeySpec()) }
+            assertFailsWith<KeyStoreException.CorruptEntry> {
+                provider.getOrGenerateEntry(
+                    ALIAS,
+                    ProtectedKeyAlgorithm.AesGcm,
+                    reattach = { error("never reattached") },
+                    generate = { error("never generated over") },
+                )
+            }
+        }
+
     private fun softwarePrivateKey(
         algorithm: String,
         curve: String?,
@@ -170,11 +226,17 @@ class AndroidKeystoreAliasTest {
             .private
 
     private fun TestScope.providerOver(spi: FakeKeystoreSpi): AndroidKeystoreHardwareKeyProvider {
+        // A dispatcher of its own, so each keystore section suspends the caller and the two racers interleave.
+        return AndroidKeystoreHardwareKeyProvider(keyStoreOver(spi), StandardTestDispatcher(testScheduler))
+    }
+
+    private fun keyStoreOver(spi: FakeKeystoreSpi): KeyStore {
         val keyStore = object : KeyStore(spi, null, "fake") {}
         keyStore.load(null)
-        // A dispatcher of its own, so each keystore section suspends the caller and the two racers interleave.
-        return AndroidKeystoreHardwareKeyProvider(keyStore, StandardTestDispatcher(testScheduler))
+        return keyStore
     }
+
+    private val outsideHardware = Undeleted.OutsideHardware(ProtectedKeyAlgorithm.AesGcm, OfferedCustody.Unreported)
 
     private fun keyOf(entry: AliasEntry<SecretKeySpec>): SecretKeySpec =
         when (entry) {
@@ -187,8 +249,14 @@ class AndroidKeystoreAliasTest {
     private class FakeKeystoreSpi : KeyStoreSpi() {
         val entries = ConcurrentHashMap<String, Key>()
 
-        /** The keystore cannot answer: `getKey` throws and `containsAlias` answers `false`. */
+        /**
+         * The keystore cannot answer: `getKey` throws what a device throws, an `UnrecoverableKeyException` caused by an
+         * `android.security.KeyStoreException`, and `containsAlias` answers `false`.
+         */
         @Volatile var failing = false
+
+        /** The entry is there and cannot be turned into a key: `UnrecoverableKeyException` with no keystore cause. */
+        @Volatile var unbuildable = false
 
         /** `containsAlias` and `isKeyEntry` answer `false` whatever is stored, as the platform's do on a failure. */
         @Volatile var containsAliasBlind = false
@@ -197,9 +265,20 @@ class AndroidKeystoreAliasTest {
             alias: String,
             password: CharArray?,
         ): Key? {
-            if (failing) throw JcaKeyStoreException("keystore unavailable")
+            if (failing) throw UnrecoverableKeyException("unavailable").apply { initCause(androidKeystoreFailure()) }
+            if (unbuildable && entries.containsKey(alias)) throw UnrecoverableKeyException("no certificate")
             return entries[alias]
         }
+
+        /** The platform reads an entry without a password, and answers `null` for one its metadata read misses. */
+        override fun engineGetEntry(
+            alias: String,
+            protParam: KeyStore.ProtectionParameter?,
+        ): KeyStore.Entry? =
+            when (val key = if (engineContainsAlias(alias)) engineGetKey(alias, null) else null) {
+                is SecretKey -> KeyStore.SecretKeyEntry(key)
+                else -> null
+            }
 
         override fun engineContainsAlias(alias: String): Boolean =
             when {
@@ -258,6 +337,19 @@ class AndroidKeystoreAliasTest {
     }
 
     private companion object {
+        /**
+         * An `android.security.KeyStoreException`, the cause a device's `getKey` failure carries. The host's
+         * android.jar stubs throw from every constructor, so the instance is allocated without one; only its type is
+         * read.
+         */
+        fun androidKeystoreFailure(): Throwable {
+            val unsafeField = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe")
+            unsafeField.isAccessible = true
+            val unsafe = unsafeField.get(null)
+            val allocate = unsafe.javaClass.getMethod("allocateInstance", Class::class.java)
+            return allocate.invoke(unsafe, android.security.KeyStoreException::class.java) as Throwable
+        }
+
         const val ALIAS = "store:identity"
         const val KEY_BYTES = 16
         const val RSA_BITS = 1024

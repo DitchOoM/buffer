@@ -925,8 +925,9 @@ private func classifyKeychain(_ status: OSStatus) -> Int32 {
         #endif
     case errSecDecode: return BCKS_ERR_CORRUPT
     case errSecDuplicateItem: return BCKS_ERR_DUPLICATE
-    // "No keychain is available": a process without one, or a keychain not up yet early in boot.
-    case errSecNotAvailable: return BCKS_ERR_NO_KEYCHAIN
+    // No keychain answered: a process without one (or, on macOS, without a default one, or whose keychain file is
+    // gone), or a keychain not up yet early in boot.
+    case errSecNotAvailable, errSecNoDefaultKeychain, errSecNoSuchKeychain: return BCKS_ERR_NO_KEYCHAIN
     case errSecIO, errSecAllocate: return BCKS_ERR_RETRY
     default: return BCKS_ERR_INTERNAL
     }
@@ -952,31 +953,26 @@ public func bcks_keychain_put(
     }
 }
 
-// Moves an item written under an older protection class to the current one. Best effort: a failed
-// update leaves the item readable exactly as before, and the next read tries again.
-private func upgradeAccessibility(_ query: [String: Any], _ attributes: [String: Any]) {
-    guard let current = attributes[kSecAttrAccessible as String] as? String else { return }
-    if current == (keychainAccessibility as String) { return }
-    _ = SecItemUpdate(query as CFDictionary, [kSecAttrAccessible as String: keychainAccessibility] as CFDictionary)
-}
-
-// The protection class earlier releases wrote records under.
-private let legacyKeychainAccessibility = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-
-// Moves the items of `service` written under the earlier class to the current one; items already under it are not
-// matched, so they are not rewritten. BCKS_OK when no item has the earlier class (or there is none); BCKS_ERR_LOCKED
-// while an earlier-class item is withheld because the device is locked.
+// Moves the items of `service` written under the class earlier releases used to the current one; items under any other
+// class are not matched, so a stricter one is never loosened. BCKS_OK when no item has the earlier class (or there is
+// none); BCKS_ERR_LOCKED while an earlier-class item is withheld because the device is locked. On macOS the file
+// keychain keeps no class, so there is nothing to move, and an update would rewrite items on every call and could ask
+// the user for access: always BCKS_OK there, without a keychain call.
 @_cdecl("bcks_keychain_migrate")
 public func bcks_keychain_migrate(_ service: UnsafePointer<CChar>?) -> Int32 {
+    #if os(macOS)
+    return BCKS_OK
+    #else
     return keychainQueue.sync {
         var query = keychainBaseQuery(service, nil)
-        query[kSecAttrAccessible as String] = legacyKeychainAccessibility
+        query[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         let status = SecItemUpdate(
             query as CFDictionary,
             [kSecAttrAccessible as String: keychainAccessibility] as CFDictionary
         )
         return status == errSecItemNotFound ? BCKS_OK : classifyKeychain(status)
     }
+    #endif
 }
 
 @_cdecl("bcks_keychain_get")
@@ -985,18 +981,13 @@ public func bcks_keychain_get(
     _ out: UnsafeMutablePointer<UInt8>?, _ outCap: Int, _ outLenOut: UnsafeMutablePointer<Int>?
 ) -> Int32 {
     return keychainQueue.sync {
-        let base = keychainBaseQuery(service, account)
-        var query = base
+        var query = keychainBaseQuery(service, account)
         query[kSecReturnData as String] = true
-        query[kSecReturnAttributes as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
         if status != errSecSuccess { return classifyKeychain(status) }
-        guard let attributes = item as? [String: Any], let data = attributes[kSecValueData as String] as? Data else {
-            return BCKS_ERR_CORRUPT
-        }
-        upgradeAccessibility(base, attributes)
+        guard let data = item as? Data else { return BCKS_ERR_CORRUPT }
         return emit(data, out, outCap, outLenOut)
     }
 }

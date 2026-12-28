@@ -31,7 +31,7 @@ class EnclaveBoundKeyAgreementTest {
     /** The Enclave provider narrowed to user-auth capability, or null where it cannot be driven. */
     private fun boundProvider(): PerUseAgreementCapable? {
         val auth = authenticator().takeIf { it.available } ?: return null
-        return appleEnclaveProviderOrNull()?.userAuthenticated(auth) as? PerUseAgreementCapable
+        return usableEnclaveProvider()?.userAuthenticated(auth) as? PerUseAgreementCapable
     }
 
     /**
@@ -56,7 +56,7 @@ class EnclaveBoundKeyAgreementTest {
 
     @Test
     fun enclaveProviderAdvertisesPerDeriveAgreement() {
-        val provider = appleEnclaveProviderOrNull() ?: return
+        val provider = usableEnclaveProvider() ?: return
         val auth = authenticator()
         if (!auth.available) return
         // Unlike Android (window-only), the Enclave binds authentication to the exact derive, so the

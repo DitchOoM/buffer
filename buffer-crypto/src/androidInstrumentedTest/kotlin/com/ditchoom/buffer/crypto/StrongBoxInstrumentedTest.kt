@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.crypto
 
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ditchoom.buffer.crypto.CryptoTestVectors.ascii
 import com.ditchoom.buffer.crypto.CryptoTestVectors.toHex
@@ -19,7 +20,8 @@ import kotlin.test.assertTrue
  * via `FEATURE_STRONGBOX_KEYSTORE`, and that the real provider round-trips.
  *
  * On a StrongBox device (Pixel 3+, recent Samsung, …) an ECDSA P-256 key — which every StrongBox must
- * hold — reports `dedicatedSecureElement == true`; on a TEE-only device `false`. The provider's custody
+ * hold — reports `dedicatedSecureElement == true` where the keystore names the level (API 31+) and did not
+ * fall back; on a TEE-only device `false`. The provider's custody
  * reports the TEE floor either way, because which element holds a key is known only per key; the
  * deprecated provider-wide `dedicatedSecureElement` keeps its StrongBox probe.
  */
@@ -43,12 +45,18 @@ class StrongBoxInstrumentedTest {
             val signing = provider.generateSigning(SignatureScheme.EcdsaP256, ProtectedKeySpec())
             try {
                 assertEquals(KeyProvenance.Hardware, signing.provenance)
-                // The key's own custody must equal the device's StrongBox capability.
-                assertEquals(
-                    KeyCustody.NonExportable.Hardware(dedicatedSecureElement = hasStrongBox),
-                    signing.custody,
-                    "an ECDSA P-256 key's custody must equal the device StrongBox feature ($hasStrongBox)",
-                )
+                val fallback = signing.secureElementFallback
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    // KeyInfo cannot tell StrongBox from the TEE, so the key claims neither StrongBox nor a fallback
+                    // it did not see: a refusal is recorded, a silent one is not.
+                    assertEquals(false, signing.custody.dedicatedSecureElement)
+                    assertTrue(fallback != SecureElementFallback.None, "before API 31 'no fallback' is unknowable")
+                } else {
+                    // In StrongBox exactly when nothing fell back, and nothing falls back to a StrongBox that is
+                    // absent.
+                    assertEquals(fallback == SecureElementFallback.None, signing.custody.dedicatedSecureElement)
+                    assertTrue(hasStrongBox || fallback != SecureElementFallback.None, "no StrongBox, yet no fallback")
+                }
                 assertEquals(false, provider.custody.dedicatedSecureElement, "the provider reports the TEE floor")
                 @Suppress("DEPRECATION")
                 val probed = provider.dedicatedSecureElement

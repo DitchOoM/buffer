@@ -35,7 +35,8 @@
 #define BCKS_ERR_RETRY (-10)
 // An item already exists under the alias a put named; the put left it untouched.
 #define BCKS_ERR_DUPLICATE (-11)
-// No keychain answered (errSecNotAvailable): a process without one, or one that is not up yet early in boot.
+// No keychain answered (errSecNotAvailable, errSecNoDefaultKeychain, errSecNoSuchKeychain): a process without one, or
+// one that is not up yet early in boot.
 #define BCKS_ERR_NO_KEYCHAIN (-12)
 // macOS: the keychain needs the user to unlock it or approve access, and this process may not prompt
 // (errSecInteractionNotAllowed outside a UI session).
@@ -250,8 +251,7 @@ int32_t bcks_keychain_put(
     const uint8_t *dataPtr, size_t dataLen);
 
 // Reads the item under (service, account) into out/outCap, writing its length to outLenOut. BCKS_OK
-// when found, BCKS_ERR_INPUT when no such item exists, BCKS_ERR_BUFFER when out is too small. An item
-// written under an older protection class is moved to AfterFirstUnlock + ThisDeviceOnly on read.
+// when found, BCKS_ERR_INPUT when no such item exists, BCKS_ERR_BUFFER when out is too small.
 int32_t bcks_keychain_get(
     const char *service, const char *account,
     uint8_t *out, size_t outCap, size_t *outLenOut);
@@ -271,8 +271,9 @@ int32_t bcks_keychain_aliases(
     uint8_t *out, size_t outCap, size_t *outLenOut);
 
 // Moves the items of `service` still under the earlier protection class (WhenUnlockedThisDeviceOnly) to
-// the current one; items already under it are not rewritten. BCKS_ERR_LOCKED while an earlier-class
-// item is withheld because the device is locked.
+// the current one; items under any other class are left as they are. BCKS_ERR_LOCKED while an earlier-class
+// item is withheld because the device is locked. On macOS, whose file keychain keeps no class, always BCKS_OK
+// without a keychain call.
 int32_t bcks_keychain_migrate(const char *service);
 
 // The BCKS status a keychain OSStatus classifies to (BCKS_OK for errSecSuccess, BCKS_ERR_INPUT for

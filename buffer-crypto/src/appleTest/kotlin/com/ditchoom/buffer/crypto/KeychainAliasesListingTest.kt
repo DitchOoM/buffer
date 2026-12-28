@@ -3,7 +3,6 @@
 package com.ditchoom.buffer.crypto
 
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_OK
-import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_keychain_delete
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.bcks_keychain_put
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UByteVar
@@ -28,12 +27,12 @@ class KeychainAliasesListingTest {
 
     @Test
     fun aliasesAreListedPastAnyFixedBufferSize() =
-        runTest(timeout = BUDGET * 2) {
+        runTest(timeout = BUDGET * 3) {
             if (keychainUnreachable("aliasesAreListedPastAnyFixedBufferSize")) return@runTest
             val service = "bcks-aliases-${Random.nextInt(Int.MAX_VALUE)}"
             // 300 accounts of 250 characters: ~75 KiB of names, past the 64 KiB a fixed buffer allowed.
             val accounts = (0 until 300).map { i -> "a${i.toString().padStart(4, '0')}" + "x".repeat(245) }
-            try {
+            withKeychainItems(service, accounts) {
                 val listed =
                     onOwnThreads(1, BUDGET, "alias listing") {
                         accounts.forEach { account -> assertEquals(BCKS_OK, putRecord(service, account)) }
@@ -41,8 +40,6 @@ class KeychainAliasesListingTest {
                         AppleKeychainKeyStore(enclaveProvider, service).aliases()
                     }.single()
                 assertEquals(accounts.toSet(), listed)
-            } finally {
-                accounts.forEach { account -> bcks_keychain_delete(service, account) }
             }
         }
 

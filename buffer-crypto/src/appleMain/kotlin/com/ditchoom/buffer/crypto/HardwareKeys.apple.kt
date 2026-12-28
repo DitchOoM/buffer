@@ -74,30 +74,42 @@ import kotlin.time.TimeSource
  * no bound-key request ever reaches this provider without a usable prompt host.
  */
 @OptIn(ExperimentalAtomicApi::class)
-internal class SecureEnclaveHardwareKeyProvider : HardwareKeyProvider {
+internal class SecureEnclaveHardwareKeyProvider(
+    probeAgreement: () -> Settlement<AgreementSupport>,
+) : HardwareKeyProvider {
     @Suppress("OVERRIDE_DEPRECATION")
     override val dedicatedSecureElement: Boolean get() = true
 
     /**
-     * `true` once an Enclave `SecureEnclave.P256.KeyAgreement` key both generates *and* completes one
-     * real agreement against a software peer. Probed (generate-and-agree with a throwaway key)
-     * rather than inferred from OS version or [bcks_secure_enclave_available]: the answer that
-     * matters is whether *this* element performs the DH, which is what an unentitled binary, a
-     * simulator, or a locked device diverge on. Same shape as the signing generate-and-discard probe
-     * in [appleEnclaveProbe] — a failure routes key agreement to the software floor instead of
-     * over-promising hardware custody.
+     * [AgreementSupport.Supported] once an Enclave `SecureEnclave.P256.KeyAgreement` key both generates *and* completes
+     * one real agreement against a software peer. Probed (generate-and-agree with a throwaway key) rather than inferred
+     * from OS version or [bcks_secure_enclave_available]: the answer that matters is whether *this* element performs
+     * the DH, which is what an unentitled binary, a simulator, or a locked device diverge on. Same shape as the signing
+     * generate-and-discard probe in [appleEnclaveProbe] — until it holds, key agreement is not eligible, rather than
+     * over-promising hardware custody. How a failed probe is read is [enclaveAgreementOutcome].
      */
     private val agreementSupport =
-        SettlingLazy(PROBE_RETRY_AFTER, TimeSource.Monotonic, undecidedLimit = UNDECIDED_PROBES) { probeAgreement() }
-
-    private val agreementSupported: Boolean get() = agreementSupport.get()
+        SettlingLazy(PROBE_RETRY_AFTER, TimeSource.Monotonic, UNDECIDED_PROBES, probeAgreement)
 
     override fun eligible(alg: ProtectedKeyAlgorithm): Boolean =
         when (alg) {
             ProtectedKeyAlgorithm.EcdsaP256 -> true
-            ProtectedKeyAlgorithm.EcdhP256 -> agreementSupported
+            ProtectedKeyAlgorithm.EcdhP256 -> agreementSupport.get().supported
             else -> false
         }
+
+    /**
+     * Returns when this provider can generate a key for [alg]. Otherwise throws
+     * [HardwareKeyException.AlgorithmNotEligible] for an algorithm the Enclave cannot hold, or the agreement probe's
+     * own failure while that probe has no answer, so a locked device is not reported as one without agreement.
+     */
+    internal fun requireEligible(alg: ProtectedKeyAlgorithm) {
+        when (alg) {
+            ProtectedKeyAlgorithm.EcdsaP256 -> Unit
+            ProtectedKeyAlgorithm.EcdhP256 -> agreementSupport.get().requireSupported()
+            else -> throw HardwareKeyException.AlgorithmNotEligible()
+        }
+    }
 
     override suspend fun generateAesGcm(spec: ProtectedKeySpec): AesGcmKey =
         // No app-controlled non-exportable symmetric Enclave key exists on Apple.
@@ -114,9 +126,8 @@ internal class SecureEnclaveHardwareKeyProvider : HardwareKeyProvider {
     ): KeyAgreementKeyPair {
         // Only ECDH P-256, and only where the probed Enclave agreement support holds. X25519 and the
         // larger NIST curves have no Secure Enclave backing on any OS version.
-        if (curve != KeyAgreementCurve.P256 || !eligible(ProtectedKeyAlgorithm.EcdhP256)) {
-            throw HardwareKeyException.AlgorithmNotEligible()
-        }
+        if (curve != KeyAgreementCurve.P256) throw HardwareKeyException.AlgorithmNotEligible()
+        requireEligible(ProtectedKeyAlgorithm.EcdhP256)
         val generated = enclaveGenerateKaP256()
         // Ephemeral: nothing was persisted (the blob is in-process bytes, not a Keychain item), so
         // there is no out-of-process resource for close to release.
@@ -235,7 +246,7 @@ internal class SecureEnclaveHardwareKeyProvider : HardwareKeyProvider {
      * Keychain item, so close releases nothing out of process.
      */
     internal fun generateKeyAgreementBound(policy: ResolvedApplePolicy): KeyAgreementKeyPair {
-        if (!eligible(ProtectedKeyAlgorithm.EcdhP256)) throw HardwareKeyException.AlgorithmNotEligible()
+        requireEligible(ProtectedKeyAlgorithm.EcdhP256)
         val generated =
             when (policy) {
                 is ResolvedApplePolicy.Advisory -> enclaveGenerateKaP256()
@@ -245,55 +256,6 @@ internal class SecureEnclaveHardwareKeyProvider : HardwareKeyProvider {
         return buildBoundKeyAgreement(policy, generated.blob, generated.point)
     }
 
-    /**
-     * Probes the Enclave's ECDH support end to end: generate a throwaway advisory agreement key, then
-     * run one real agreement against a freshly generated software peer through the production
-     * [enclaveAgreeP256] path. Generation alone would over-promise — an element that mints the key
-     * and then refuses the DH must route to the software floor, not report hardware custody.
-     */
-    private fun probeAgreement(): Settlement<Boolean> =
-        try {
-            val key = enclaveGenerateKaP256()
-            try {
-                val peer = generateKeyPairPlatform(KeyAgreementCurve.P256)
-                try {
-                    when (val secret = enclaveAgreeP256(key.blob, peer.publicKey.encoded, laHandle = 0L)) {
-                        // A refused authentication on a key bound to none says nothing about agreement.
-                        null -> undecided()
-                        else -> {
-                            val ok = secret.remaining() == KeyAgreementCurve.P256.sharedSecretBytes
-                            secret.freeNativeMemory()
-                            Settlement.Settled(ok)
-                        }
-                    }
-                } finally {
-                    peer.close()
-                }
-            } finally {
-                key.blob.freeNativeMemory()
-                key.point.freeNativeMemory()
-            }
-        } catch (_: HardwareKeyException.AccessDenied) {
-            // The binary may not use the Enclave at all: a definite answer.
-            Settlement.Settled(false)
-        } catch (_: InvalidPublicKey) {
-            // The element ran the agreement and declined this valid peer: it answered, and will answer the same.
-            Settlement.Settled(false)
-        } catch (_: HardwareKeyException.DeviceLocked) {
-            // Locked: the answer after the unlock may differ, and a locked device does not count toward giving up.
-            Settlement.Unsettled(false)
-        } catch (_: CryptoException) {
-            undecided()
-        }
-
-    /**
-     * A failure that says nothing about the element is asked again after the probe window, but not for ever: after
-     * [UNDECIDED_PROBES] windows that ended undecided (a locked device is not counted), the element has answered as
-     * clearly as it will, and agreement is settled off, so a device whose agreement always fails does not mint and
-     * discard a key every few seconds for the process life.
-     */
-    private fun undecided(): Settlement<Boolean> = Settlement.Undecided(false)
-
     private fun requireP256(peer: KeyAgreementPublicKey) =
         require(peer.curve == KeyAgreementCurve.P256) { "private/public key curve mismatch" }
 
@@ -302,7 +264,7 @@ internal class SecureEnclaveHardwareKeyProvider : HardwareKeyProvider {
         policy: ResolvedApplePolicy,
         scheme: SignatureScheme,
     ): SigningKey {
-        if (!eligible(scheme.toProtectedKeyAlgorithm())) throw HardwareKeyException.AlgorithmNotEligible()
+        requireEligible(scheme.toProtectedKeyAlgorithm())
         val generated =
             when (policy) {
                 is ResolvedApplePolicy.Advisory -> enclaveGenerateP256()
@@ -515,9 +477,8 @@ internal class AppleUserAuthenticatedKeyProvider(
         curve: KeyAgreementCurve,
         policy: UserAuthenticationPolicy,
     ): KeyAgreementKeyPair {
-        if (curve != KeyAgreementCurve.P256 || !base.eligible(ProtectedKeyAlgorithm.EcdhP256)) {
-            throw HardwareKeyException.AlgorithmNotEligible()
-        }
+        if (curve != KeyAgreementCurve.P256) throw HardwareKeyException.AlgorithmNotEligible()
+        base.requireEligible(ProtectedKeyAlgorithm.EcdhP256)
         return base.generateKeyAgreementBound(policy.resolve())
     }
 
@@ -719,7 +680,7 @@ internal sealed interface EnclaveProbe {
     /** The Enclave refuses this binary for lack of an entitlement — stable for the life of the process. */
     data object NotEntitled : EnclaveProbe
 
-    /** The probe was refused with `errSecInteractionNotAllowed` (a locked device): probed again later. */
+    /** The probe was refused with `errSecInteractionNotAllowed` (a locked device): probed again on the next call. */
     data object Locked : EnclaveProbe
 
     /** The Enclave refused for another reason, which a later probe may not repeat. */
@@ -727,14 +688,14 @@ internal sealed interface EnclaveProbe {
 }
 
 /**
- * The probe outcome a [bcks_secure_enclave_probe] status names; [EnclaveProbe.Locked] and [EnclaveProbe.Refused] are
- * not settled.
+ * The probe outcome a [bcks_secure_enclave_probe] status names. [EnclaveProbe.Refused] is held for the retry window;
+ * [EnclaveProbe.Locked] is not held, since a caller told of it asks again as soon as the device is unlocked.
  */
 internal fun enclaveProbeOf(status: Int): Settlement<EnclaveProbe> =
     when (status) {
         BCKS_OK -> Settlement.Settled(EnclaveProbe.Usable)
         BCKS_ERR_DENIED -> Settlement.Settled(EnclaveProbe.NotEntitled)
-        BCKS_ERR_LOCKED -> Settlement.Unsettled(EnclaveProbe.Locked)
+        BCKS_ERR_LOCKED -> Settlement.ThisCallOnly(EnclaveProbe.Locked)
         else -> Settlement.Unsettled(EnclaveProbe.Refused)
     }
 
@@ -742,7 +703,8 @@ internal fun enclaveProbeOf(status: Int): Settlement<EnclaveProbe> =
  * The Secure Enclave probe, through a [SettlingLazy]: presence ([bcks_secure_enclave_available]) and
  * a generate-and-discard ([bcks_secure_enclave_probe]) that fails closed on an unentitled binary or
  * hardware without an Enclave, keeping [CryptoCapabilities.hardware] honestly [HardwareSupport.Unavailable] there.
- * A refusal for any other reason is probed again on the next resolution rather than pinned.
+ * A locked device is probed again on the next resolution, a refusal for any other reason once the retry window has
+ * passed.
  */
 private val enclaveProbe =
     SettlingLazy<EnclaveProbe>(PROBE_RETRY_AFTER, TimeSource.Monotonic) {
@@ -756,29 +718,24 @@ private val enclaveProbe =
 /** The probe's answer for this call: settled, or this attempt's refusal. */
 internal fun appleEnclaveProbe(): EnclaveProbe = enclaveProbe.get()
 
-internal val enclaveProvider: SecureEnclaveHardwareKeyProvider by lazy { SecureEnclaveHardwareKeyProvider() }
+internal val enclaveProvider: SecureEnclaveHardwareKeyProvider by lazy {
+    SecureEnclaveHardwareKeyProvider(::probeEnclaveAgreement)
+}
 
-internal actual fun platformProtectedKeyResolution(): ProtectedKeyResolution =
-    when (appleEnclaveProbe()) {
+internal actual fun platformProtectedKeyResolution(): ProtectedKeyResolution = enclaveResolution(appleEnclaveProbe())
+
+internal fun enclaveResolution(probe: EnclaveProbe): ProtectedKeyResolution =
+    when (probe) {
         EnclaveProbe.Usable ->
             ProtectedKeyResolution.Available(ProtectedKeyBackend.AppleSecureEnclave, enclaveProvider)
         EnclaveProbe.NotPresent -> enclaveRefused(CapabilityFinding.Enclave.NotPresent)
-        EnclaveProbe.NotEntitled, EnclaveProbe.Locked, EnclaveProbe.Refused ->
-            enclaveRefused(CapabilityFinding.Enclave.ProbeFailed)
+        EnclaveProbe.NotEntitled -> enclaveRefused(CapabilityFinding.Enclave.NotEntitled)
+        EnclaveProbe.Locked -> enclaveRefused(CapabilityFinding.Enclave.DeviceLocked)
+        EnclaveProbe.Refused -> enclaveRefused(CapabilityFinding.Enclave.ProbeFailed)
     }
 
 private fun enclaveRefused(finding: CapabilityFinding.Enclave): ProtectedKeyResolution =
     ProtectedKeyResolution.Refused(ProtectedKeyBackend.AppleSecureEnclave, finding)
-
-/**
- * The Secure Enclave provider where the probe says it is usable, or `null` where the Enclave is
- * unavailable for this call (simulator, an unentitled binary, a refused probe).
- */
-internal fun appleEnclaveProviderOrNull(): SecureEnclaveHardwareKeyProvider? =
-    when (appleEnclaveProbe()) {
-        EnclaveProbe.Usable -> enclaveProvider
-        EnclaveProbe.NotPresent, EnclaveProbe.NotEntitled, EnclaveProbe.Locked, EnclaveProbe.Refused -> null
-    }
 
 /** Undecided agreement probes, in all, after which agreement is settled off. */
 internal const val UNDECIDED_PROBES = 3
