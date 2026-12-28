@@ -23,7 +23,7 @@ Buffer on JVM wraps `java.nio.ByteBuffer` for optimal performance.
 val buffer = BufferFactory.Default.allocate(1024)
 ```
 
-- On JVM 21+, allocated outside JVM heap via the FFM API (`Arena.ofAuto()`); on pre-21 JVMs, falls back to `ByteBuffer.allocateDirect()`
+- On JVM 21+, allocated outside JVM heap with `ByteBuffer.allocateDirect()`
 - Zero-copy I/O with NIO channels
 - Minimal / No GC overhead
 - Best for network and file I/O

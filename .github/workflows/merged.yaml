@@ -1,9 +1,13 @@
 name: "Build Test and Deploy"
+# Runs on `push` to main, NOT `pull_request_target`. GitHub's default policy blocks
+# `pull_request_target` on public repositories ("GitHub restricts `pull_request_target` on
+# public repositories by default. To allow the event trigger, configure an Actions
+# policy"); once it applies to this repo the run ends in `startup_failure` with zero jobs,
+# so no merge ever released. `push` is a trusted event that no such policy covers. The merged
+# PR (labels, files, title) is looked up from the pushed commit instead of the event payload.
 on:
-  pull_request_target:
+  push:
     branches: [ main ]
-    types:
-      - closed
   workflow_dispatch:
     inputs:
       version-bump:
@@ -23,8 +27,8 @@ on:
           - dry-run
         default: release
 
-# Least privilege: this workflow runs on pull_request_target (merged PRs), so the default
-# token is read-only and write is granted per-job only where actually needed (tag/release).
+# Least privilege: the default token is read-only and write is granted per-job only where
+# actually needed (tag/release).
 permissions:
   contents: read
 
@@ -35,7 +39,6 @@ concurrency:
 jobs:
   check-release:
     name: Check if release is needed
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,10 +46,13 @@ jobs:
     outputs:
       flow: ${{ steps.check.outputs.flow }}
       gradle-args: ${{ steps.check.outputs.gradle-args }}
+      pr-title: ${{ steps.check.outputs.pr-title }}
+      pr-url: ${{ steps.check.outputs.pr-url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Determine release flow
         id: check
         env:
@@ -64,22 +70,43 @@ jobs:
             exit 0
           fi
 
+          # Find the PR this push merged. The commit->PR association can lag the push by a
+          # few seconds, so retry. No merged PR into main (a direct push) means nothing to
+          # release.
+          pr=""
+          for i in 1 2 3 4 5 6; do
+            pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | first // empty')
+            [ -n "$pr" ] && break
+            sleep 10
+          done
+          if [ -z "$pr" ]; then
+            echo "No merged PR for ${GITHUB_SHA}, skipping"
+            echo "flow=skip" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          pr_number=$(echo "$pr" | jq -r '.number')
+          echo "pr-title=$(echo "$pr" | jq -r '.title' | head -n1)" >> $GITHUB_OUTPUT
+          echo "pr-url=$(echo "$pr" | jq -r '.html_url')" >> $GITHUB_OUTPUT
+          labels=$(echo "$pr" | jq -r '.labels[].name')
+          has_label() { echo "$labels" | grep -qxF "$1"; }
+
           gradle_args=""
-          if ${{ contains(github.event.pull_request.labels.*.name, 'major') }}; then
+          if has_label major; then
             gradle_args="-PincrementMajor=true"
-          elif ${{ contains(github.event.pull_request.labels.*.name, 'minor') }}; then
+          elif has_label minor; then
             gradle_args="-PincrementMinor=true"
           fi
           echo "gradle-args=${gradle_args}" >> $GITHUB_OUTPUT
 
           # Check for skip-release label
-          if ${{ contains(github.event.pull_request.labels.*.name, 'skip-release') }}; then
+          if has_label skip-release; then
             echo "flow=dry-run" >> $GITHUB_OUTPUT
             exit 0
           fi
 
           # Check for draft-release label
-          if ${{ contains(github.event.pull_request.labels.*.name, 'draft-release') }}; then
+          if has_label draft-release; then
             echo "flow=draft" >> $GITHUB_OUTPUT
             exit 0
           fi
@@ -92,7 +119,7 @@ jobs:
           # The earlier `gh pr diff --name-only` shortcut emitted bare filenames;
           # switching to the API silently broke the loop when this used `.path`.
           changed_files=$(gh api --paginate \
-            "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" \
+            "repos/${GITHUB_REPOSITORY}/pulls/${pr_number}/files" \
             --jq '.[].filename')
           for file in $changed_files; do
             case "$file" in
@@ -119,7 +146,11 @@ jobs:
     with:
       gradle-args: ${{ needs.check-release.outputs.gradle-args }}
 
-  # Note: this run CANNOT write Actions caches, and no `permissions:` grant changes that.
+  # Historical note: this workflow ran on `pull_request_target` when the text below was
+  # written; it now runs on `push` to main, whose ref is writable, so cache saves work.
+  # Kept for the reasoning behind warm-cache.yaml.
+  #
+  # Note: a pull_request_target run CANNOT write Actions caches, and no `permissions:` grant changes that.
   #
   # `pull_request_target` on a CLOSED pr resolves to `refs/pull/N/merge`, which stops
   # being a writable cache scope once the PR is merged, so every cache save in these
@@ -165,11 +196,10 @@ jobs:
     with:
       publishing-type: ${{ needs.check-release.outputs.flow == 'draft' && 'USER_MANAGED' || 'AUTOMATIC' }}
       version: ${{ needs.version.outputs.version }}
-    secrets:
-      GPG_KEY_CONTENTS: ${{ secrets.GPG_KEY_CONTENTS }}
-      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+    # `inherit`, not by-name expressions: an expression here is read in this (environment-less) job, so it could only
+    # ever hold a repository or organization secret. The called job sets `environment: release`, which is where
+    # GitHub resolves the same names, with the environment's value winning (and its approval rule applying).
+    secrets: inherit
 
   finalize:
     name: Finalize Release
@@ -181,14 +211,15 @@ jobs:
       id-token: write # OIDC for SLSA build-provenance attestation
       attestations: write # write provenance + SBOM attestations to the GitHub attestation store
     steps:
+      # Credential kept: "Create tag and GitHub release" runs `git push origin "$tag"` with the persisted checkout credential.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create draft GitHub release
         if: needs.check-release.outputs.flow == 'draft' && needs.publish.result == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_TITLE: ${{ github.event.pull_request.title || 'Manual release' }}
-          PR_URL: ${{ github.event.pull_request.html_url || format('{0}/{1}', github.server_url, github.repository) }}
+          PR_TITLE: ${{ needs.check-release.outputs.pr-title || 'Manual release' }}
+          PR_URL: ${{ needs.check-release.outputs.pr-url || format('{0}/{1}', github.server_url, github.repository) }}
         run: |
           version="${{ needs.version.outputs.version }}"
           deployment_id="${{ needs.publish.outputs.deployment-id }}"
@@ -218,8 +249,8 @@ jobs:
         if: needs.check-release.outputs.flow == 'release' && needs.publish.result == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_TITLE: ${{ github.event.pull_request.title || 'Manual release' }}
-          PR_URL: ${{ github.event.pull_request.html_url || format('{0}/{1}', github.server_url, github.repository) }}
+          PR_TITLE: ${{ needs.check-release.outputs.pr-title || 'Manual release' }}
+          PR_URL: ${{ needs.check-release.outputs.pr-url || format('{0}/{1}', github.server_url, github.repository) }}
         run: |
           version="${{ needs.version.outputs.version }}"
           tag="v${version}"
@@ -298,9 +329,9 @@ jobs:
       # ---- Hold the `deploy` slot until Central can be read correctly again ----
       #
       # compute-version.yaml derives the next version from a LIVE read of Central's
-      # maven-metadata.xml <latest> (see getNextVersion in gradle/setup.gradle.kts).
+      # maven-metadata.xml <versions> (the newest stable X.Y.Z; see getLatestVersion in gradle/setup.gradle.kts).
       # Central serves the artifacts well before that file reflects them, so a release
-      # cut inside the lag window reads a stale <latest> and computes a version <= the
+      # cut inside the lag window reads a stale list and computes a version <= the
       # one just shipped.
       #
       # This is not hypothetical. v6.28.0 was tagged 2026-08-10T23:43:34Z; the next
@@ -331,20 +362,26 @@ jobs:
         run: |
           set -uo pipefail
           url="https://repo1.maven.org/maven2/com/ditchoom/buffer/maven-metadata.xml"
-          latest=""
+          # The version must be among the <versions> of its own major line. <latest> is not read: it is the newest of every line,
+          # prereleases included, so with 7.0.0-alphaNN on Central it never names a 6.x release (run 51025304130, 6.31.9: 30 minutes
+          # of waiting for a release that had been indexed from the first poll). .github/scripts/central-has-version.sh.
+          meta="$(mktemp)"
+          seen=""
           for i in $(seq 1 60); do
             # `|| true` so a transient network blip is just another poll, not a job failure.
-            latest="$(curl -sf --max-time 30 "$url" \
-                      | sed -n 's:.*<latest>\(.*\)</latest>.*:\1:p' || true)"
-            if [ "$latest" = "$VERSION" ]; then
-              echo "Central <latest> reports $latest after ~$((i * 30))s. Next release will read a current value."
-              exit 0
+            if curl -sf --max-time 30 -o "$meta" "$url"; then
+              if seen="$(bash .github/scripts/central-has-version.sh "$VERSION" "$meta")"; then
+                echo "Central lists $VERSION after ~$((i * 30))s ($seen). Next release will read a current value."
+                exit 0
+              fi
+            else
+              seen="metadata unreadable"
             fi
-            echo "poll $i/60: <latest>=${latest:-unreadable}, waiting for $VERSION"
+            echo "poll $i/60: $seen, waiting for $VERSION"
             sleep 30
           done
-          echo "::error::Central still reports <latest>=${latest:-unreadable} after 30m, not $VERSION. \
+          echo "::error::Central still does not list $VERSION after 30m ($seen). \
           The release SUCCEEDED — v$VERSION is tagged, released and uploaded, and nothing needs undoing. \
-          This gate protects the NEXT release, which reads <latest> to pick its version and would \
-          compute a stale one. Before releasing again, confirm $url shows $VERSION."
+          This gate protects the NEXT release, which reads the listed versions to pick its version and would \
+          compute a stale one. Before releasing again, confirm $url lists $VERSION."
           exit 1

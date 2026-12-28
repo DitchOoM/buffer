@@ -53,7 +53,10 @@ jobs:
           - name: jvm
             # lincheckTest is a SEPARATE task (Kover's agent silences Lincheck), so it must be
             # named explicitly here — `check` does not depend on it and jvmTest excludes it.
-            tasks: ":buffer-codec-processor:test jvmTest :buffer:lincheckTest"
+            # jvmFfmTest reruns the JVM suite against the JDK 21+ classes of the multi-release jar
+            # (FfmAutoBuffer / FfmBuffer), which is what a JDK 21+ consumer runs; jvmTest only
+            # ever sees the JDK 8 classes (DirectJvmBuffer). Not part of `check` either.
+            tasks: ":buffer-codec-processor:test jvmTest :buffer:jvmFfmTest :buffer:lincheckTest"
           - name: js-wasm
             tasks: "jsNodeTest jsBrowserTest wasmJsNodeTest wasmJsBrowserTest"
           # The host-JVM Android unit tasks run here so contributors can reproduce them on
@@ -71,6 +74,8 @@ jobs:
             tasks: "ktlintCheck testDebugUnitTest testBenchmarkUnitTest"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # No `cache: gradle` — it caches ~/.gradle/caches, the same path as the explicit
       # restore below, so enabling both stored the tree twice (482 MB on Linux) against a
@@ -145,6 +150,20 @@ jobs:
       - name: Run ${{ matrix.name }} tests
         run: ./gradlew ${{ matrix.tasks }} ${{ inputs.gradle-args }}
 
+      # The message of a failed test is in the log (testLogging in the root build); this is the rest of it: every test's output.
+      - name: Upload test reports
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: test-reports-linux-${{ matrix.name }}
+          path: |
+            */build/reports/tests/
+            */build/test-results/
+            */hs_err_pid*.log
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
   # ---------------------------------------------------------------------------
   # Linux native: run the linuxX64 tests here, and link (but do not run) every module's
   # linuxArm64 test binary for `linux-arm64` below.
@@ -158,6 +177,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -241,6 +262,20 @@ jobs:
           :buffer-codec:linuxX64Test :buffer-codec-test:linuxX64Test :buffer-crypto:linuxX64Test
           ${{ inputs.gradle-args }}
 
+      # The message of a failed test is in the log (testLogging in the root build); this is the rest of it: every test's output.
+      - name: Upload test reports
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: test-reports-linux-x64-native
+          path: |
+            */build/reports/tests/
+            */build/test-results/
+            */hs_err_pid*.log
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
       # Kotlin/Native links linuxArm64 from an x64 host. Left UNQUALIFIED on purpose so it
       # links every module that has linuxArm64 tests; the check below then fails if that set
       # differs from the list in linux-arm64-tests.sh, so a new module cannot be linked here
@@ -277,6 +312,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
+          persist-credentials: false
 
       - name: Download ARM64 test binaries
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -304,6 +340,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5

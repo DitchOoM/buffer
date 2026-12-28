@@ -9,10 +9,91 @@ import java.nio.CharBuffer
 // ByteBuffer.get/put(index, ...) and System.arraycopy; it is the most specific catchable
 // type here and is translated (with cause preserved) into the library's buffer exceptions.
 @Suppress("TooGenericExceptionCaught")
-abstract class BaseJvmBuffer(
-    open val byteBuffer: ByteBuffer,
-    val fileRef: RandomAccessFile? = null,
+abstract class BaseJvmBuffer protected constructor(
+    byteBuffer: ByteBuffer,
+    val fileRef: RandomAccessFile?,
+    protected val lifetime: Lifetime,
 ) : PlatformBuffer {
+    constructor(
+        byteBuffer: ByteBuffer,
+        fileRef: RandomAccessFile? = null,
+    ) : this(byteBuffer, fileRef, Lifetime.Unmanaged)
+
+    /** A view into [sliceOf]'s memory: freed when, and checked like, [sliceOf]. */
+    protected constructor(
+        byteBuffer: ByteBuffer,
+        sliceOf: BaseJvmBuffer,
+    ) : this(byteBuffer, null, sliceOf.lifetime)
+
+    /**
+     * Who frees the memory behind [byteBuffer]. Every data operation checks it, so a buffer whose
+     * memory was freed under it throws [IllegalStateException] instead of touching freed memory.
+     * Final classes only: the check is a type test and a field read, never a virtual call.
+     */
+    protected sealed class Lifetime {
+        /** GC-managed, or not ours to free: nothing to check. */
+        object Unmanaged : Lifetime()
+
+        /**
+         * Memory a deterministic buffer frees itself; [free] is called with the memory going.
+         *
+         * A plain field, not volatile: a free that happens-before a use (same thread, or handed over
+         * through any synchronization) is seen by it, and a free racing a use on another thread is
+         * outside the contract either way (it could land between the check and the access). A
+         * volatile read on every data operation measured about 7x slower reads on a slice.
+         */
+        class FreeFlag : Lifetime() {
+            private var freed = false
+
+            val isAlive: Boolean get() = !freed
+
+            fun free() {
+                freed = true
+            }
+
+            fun checkAlive() {
+                if (freed) throw IllegalStateException("Buffer used after its native memory was freed")
+            }
+        }
+
+        /** A slice made through a public constructor that only knows how to ask its parent. */
+        class ParentState(
+            private val isParentFreed: () -> Boolean,
+        ) : Lifetime() {
+            fun checkAlive() {
+                if (isParentFreed()) throw IllegalStateException("Slice used after parent buffer freed")
+            }
+        }
+    }
+
+    /** Throws [IllegalStateException] if this buffer's memory has been freed. */
+    protected fun checkAlive() {
+        if (lifetime !== Lifetime.Unmanaged) checkFreeable()
+    }
+
+    // Kept out of checkAlive so the unmanaged path every default buffer takes is one reference compare.
+    private fun checkFreeable() {
+        when (val l = lifetime) {
+            is Lifetime.FreeFlag -> l.checkAlive()
+            is Lifetime.ParentState -> l.checkAlive()
+            Lifetime.Unmanaged -> Unit
+        }
+    }
+
+    private val view: ByteBuffer = byteBuffer
+
+    /**
+     * The ByteBuffer every data operation goes through. The one getter in the hierarchy (left
+     * `open` only for binary compatibility; nothing in this library overrides it), so a call site
+     * that sees many buffer types still binds it statically: a field load and a reference compare,
+     * plus a type test and a plain field read for a deterministic buffer.
+     */
+    open val byteBuffer: ByteBuffer
+        get() {
+            checkAlive()
+            return view
+        }
+
     override val byteOrder =
         when (byteBuffer.order()) {
             java.nio.ByteOrder.BIG_ENDIAN -> ByteOrder.BIG_ENDIAN
@@ -470,44 +551,42 @@ abstract class BaseJvmBuffer(
                     "(limit=${limit()}, remaining=${remaining()})",
             )
         }
-        // Decode straight off the (possibly native) ByteBuffer with the JDK decoder in REPORT
-        // mode — one pass, no staging: for well-formed input any correct UTF-8 decoder produces
-        // identical UTF-16, so the cross-platform byte contract is safe. Only ill-formed input
-        // (the rare path) stages a copy for the reference decoder's canonical answer.
-        val window = byteBuffer.asReadOnlyBuffer()
-        (window as Buffer).limit(start + length)
+        // One strict pass on the happy path (Utf8DecodeScratch: straight off a heap array, or after
+        // one bulk copy out of native memory). The read-only window this replaced hid the backing
+        // array, so the JDK decoder took its byte-at-a-time buffer loop even on heap, and the
+        // window itself was a per-call allocation.
+        val source = byteBuffer
+        val scratch = utf8DecodeScratch.get()
         return try {
-            val decoded = Charset.UTF8.toDecoder().decodeReusing(window, length)
+            val decoded = scratch.decode(source, start, length)
             buffer.position(start + length)
             policy.decoded(decoded)
         } catch (
             @Suppress("SwallowedException") e: java.nio.charset.CharacterCodingException,
         ) {
-            // Deliberately swallowed: the JDK error is only a detection signal — the canonical
-            // answer comes from the reference contract below.
-            //
-            // The one staging copy in the read pipeline, and it serves BOTH results. U+FFFD
-            // placement and the reported byte offset are this library's implementation-
-            // independent contract, so the reference decoder is the single authority for each —
-            // never the platform decoder, whose replacement behavior AND whose stopping point on
-            // ill-formed input both vary (JDK versions, Android libcore). Reading the offset off
-            // `window.position()` would make this the one platform whose `byteOffset` is produced
-            // by different code than the contract it must match, leaving agreement to hold only
-            // for the vectors someone remembered to test.
-            val bytes = ByteArray(length)
-            val staging = byteBuffer.asReadOnlyBuffer()
-            (staging as Buffer).limit(start + length)
-            staging.get(bytes)
+            // Deliberately swallowed: the decode error is only a detection signal. U+FFFD placement
+            // and the reported byte offset are this library's implementation-independent contract,
+            // so the reference decoder is the single authority for both — never a platform
+            // decoder, whose replacement behavior and stopping point on ill-formed input vary
+            // (JDK versions, Android libcore).
+            val bytes: ByteArray
+            val offset: Int
+            if (source.hasArray()) {
+                bytes = source.array()
+                offset = source.arrayOffset() + start
+            } else {
+                bytes = scratch.stage(source, start, length)
+                offset = 0
+            }
             when (policy) {
                 Utf8.Lenient -> {
-                    val value = Utf8TextDecoder.decodeSubstituting(bytes, 0, length)
+                    val value = Utf8TextDecoder.decodeSubstituting(bytes, offset, length)
                     buffer.position(start + length)
                     policy.decoded(value)
                 }
-                // Atomic rejection: the decode ran against `window`, a duplicate, so this
-                // buffer's position never left `start`.
+                // Atomic rejection: the decode never moved this buffer's position off `start`.
                 Utf8.Strict, Utf8.Checked ->
-                    policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, 0, length))
+                    policy.malformedRead(Utf8TextDecoder.firstMalformedOffset(bytes, offset, length))
                 is CustomTextPolicy -> error("unreachable: handled above")
             }
         }
@@ -516,8 +595,12 @@ abstract class BaseJvmBuffer(
     /** Encodes with U+FFFD substitution and returns the bytes written. */
     private fun writeUtf8Substituting(text: CharSequence): Int {
         val start = position()
-        if (!tryWriteUtf8LenientToNative(text)) {
-            // Heap fallback: the REPLACE-configured encoder writes into the backing array directly.
+        val heap = byteBuffer
+        if (heap.hasArray()) {
+            // Straight into the backing array: no CharBuffer wrapper per write.
+            position(encodeUtf8SubstitutingToArray(text, heap.array(), heap.arrayOffset(), start, limit()))
+        } else if (!tryWriteUtf8LenientToNative(text)) {
+            // No array and no native address: the REPLACE-configured encoder.
             val encoder = utf8LenientEncoder.get()
             encoder.reset()
             val result = encoder.encode(CharBuffer.wrap(text), byteBuffer, true)

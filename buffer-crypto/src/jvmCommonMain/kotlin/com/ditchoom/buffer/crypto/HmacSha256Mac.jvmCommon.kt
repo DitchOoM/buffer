@@ -5,7 +5,6 @@ package com.ditchoom.buffer.crypto
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
 import com.ditchoom.buffer.managedMemoryAccess
-import com.ditchoom.buffer.toByteArray
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -26,7 +25,7 @@ actual class HmacSha256Mac actual constructor(
                         "HmacSHA256",
                     )
                 } else {
-                    SecretKeySpec(key.toByteArray(), "HmacSHA256")
+                    SecretKeySpec(key.keyBytes(), "HmacSHA256")
                 }
             init(spec)
         }

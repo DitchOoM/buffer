@@ -123,3 +123,51 @@ class LinearMemoryGrowthTest {
         private const val SMALL_OVERSHOOT_BYTES = 4 * MIB
     }
 }
+
+/**
+ * How much a growth step asks for, as a pure rule: the process-wide pool's state depends on every
+ * test that ran before, so only the rule itself can be pinned to exact numbers.
+ *
+ * The pool used to ask for the whole block, not its shortfall. With 160 MiB free at the top of a
+ * 161 MiB pool under a 256 MiB ceiling, a 170 MiB block needs 10 MiB more, but the request counted
+ * 170 MiB against 95 MiB of headroom and failed with OutOfMemoryError.
+ */
+class GrowthStepRuleTest {
+    @Test
+    fun aBlockThatMostlyFitsNeedsOnlyItsShortfall() {
+        assertEquals(SHORTFALL_MIB * PAGES_PER_MIB, LinearMemoryAllocator.pagesMissing(BLOCK_MIB * MIB, FREE_MIB * MIB))
+    }
+
+    @Test
+    fun theShortfallRoundsUpToAWholePage() {
+        assertEquals(1, LinearMemoryAllocator.pagesMissing(FREE_MIB * MIB + PAST_A_BOUNDARY, FREE_MIB * MIB))
+        assertEquals(2, LinearMemoryAllocator.pagesMissing(PAGE + PAST_A_BOUNDARY, 0))
+    }
+
+    @Test
+    fun anEmptyTopNeedsTheWholeBlock() {
+        assertEquals(WHOLE_PAGES, LinearMemoryAllocator.pagesMissing(WHOLE_PAGES * PAGE, 0))
+    }
+
+    @Test
+    fun aBlockThatFitsNeedsNothing() {
+        assertEquals(0, LinearMemoryAllocator.pagesMissing(PAGE, PAGE))
+        assertEquals(0, LinearMemoryAllocator.pagesMissing(PAST_A_BOUNDARY, PAGE))
+    }
+
+    private companion object {
+        /** The failure seen: 160 MiB free at the top of the pool, a 170 MiB block, 10 MiB short. */
+        const val FREE_MIB = 160
+        const val BLOCK_MIB = 170
+        const val SHORTFALL_MIB = BLOCK_MIB - FREE_MIB
+
+        /** A few bytes past a page boundary, which must cost one more whole page. */
+        const val PAST_A_BOUNDARY = 8
+
+        /** A block of whole pages with nothing free above it. */
+        const val WHOLE_PAGES = 3
+        const val PAGE = 64 * 1024
+        const val MIB = 1024 * 1024
+        const val PAGES_PER_MIB = MIB / PAGE
+    }
+}

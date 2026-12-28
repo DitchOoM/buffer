@@ -1,8 +1,8 @@
 package com.ditchoom.buffer
 
+import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * Verifies [DirectJvmBuffer]'s unchecked fast-path accessors ([ReadBuffer.getUnchecked] /
@@ -16,7 +16,9 @@ class DirectUncheckedAccessTest {
         size: Int,
         order: ByteOrder,
     ): PlatformBuffer {
-        val buf = BufferFactory.Default.allocate(size, order)
+        // Built directly rather than through BufferFactory.Default, which hands out an FfmAutoBuffer on
+        // JDK 21+ (jvmFfmTest): this test is about DirectJvmBuffer's own unchecked accessors.
+        val buf = DirectJvmBuffer(ByteBuffer.allocateDirect(size).order(order.toJava()))
         for (i in 0 until size) buf.writeByte((i * 7 + 1).toByte())
         buf.resetForRead()
         return buf
@@ -37,10 +39,7 @@ class DirectUncheckedAccessTest {
     @Test
     fun matchesCheckedBigEndian() {
         val size = 40
-        val buf = directBufferOf(size, ByteOrder.BIG_ENDIAN)
-        // Ensure we are actually exercising the direct native path, not a heap fallback.
-        assertTrue(buf.unwrapFully() is DirectJvmBuffer, "expected DirectJvmBuffer from Default.allocate")
-        assertUncheckedMatchesChecked(buf, size)
+        assertUncheckedMatchesChecked(directBufferOf(size, ByteOrder.BIG_ENDIAN), size)
     }
 
     @Test

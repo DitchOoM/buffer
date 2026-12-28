@@ -1,5 +1,8 @@
 package com.ditchoom.buffer.crypto
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 /**
  * Android: a durable [AndroidKeystoreKeyStore] on a device (or emulator) whose keys live in the
  * `AndroidKeyStore` and never leave it ([KeyCustody.NonExportable.Hardware] — StrongBox or TEE, as
@@ -40,6 +43,12 @@ internal class AndroidKeystoreKeyStore(
     private val provider: AndroidKeystoreHardwareKeyProvider,
     private val name: String,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     /**
      * The TEE floor for an algorithm the keystore holds (a StrongBox key reports more on its own custody); for one it
      * cannot hold, [HardwareKeyException.AlgorithmNotEligible], since no key of it will ever come from this store.
@@ -69,6 +78,12 @@ internal class AndroidKeystoreKeyStore(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    private suspend fun getOrGenerateSigningLocked(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
     ): SigningKey {
         requireValidAlias(alias)
         if (!provider.eligible(scheme.toProtectedKeyAlgorithm())) throw HardwareKeyException.AlgorithmNotEligible()
@@ -85,6 +100,11 @@ internal class AndroidKeystoreKeyStore(
     override suspend fun getOrGenerateAesGcm(
         alias: String,
         spec: ProtectedKeySpec,
+    ): AesGcmKey = aliasLock.withLock { getOrGenerateAesGcmLocked(alias, spec) }
+
+    private suspend fun getOrGenerateAesGcmLocked(
+        alias: String,
+        spec: ProtectedKeySpec,
     ): AesGcmKey {
         requireValidAlias(alias)
         val ns = namespaced(alias)
@@ -98,6 +118,12 @@ internal class AndroidKeystoreKeyStore(
     }
 
     override suspend fun getOrGenerateKeyAgreement(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
@@ -144,7 +170,9 @@ internal class AndroidKeystoreKeyStore(
         return provider.listAliases(prefix).mapTo(mutableSetOf()) { it.substring(prefix.length) }
     }
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return provider.deleteAlias(namespaced(alias))
     }

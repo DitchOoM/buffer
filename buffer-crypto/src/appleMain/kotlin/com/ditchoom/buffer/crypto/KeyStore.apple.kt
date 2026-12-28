@@ -39,6 +39,8 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.posix.size_tVar
 import kotlin.concurrent.atomics.AtomicInt
@@ -177,6 +179,12 @@ internal class AppleKeychainKeyStore(
     private val provider: SecureEnclaveHardwareKeyProvider,
     private val records: KeychainRecords,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     constructor(provider: SecureEnclaveHardwareKeyProvider, name: String) :
         this(provider, ShimKeychainRecords(name, DEFAULT_ALIASES_CAPACITY))
 
@@ -209,6 +217,12 @@ internal class AppleKeychainKeyStore(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    private suspend fun getOrGenerateSigningLocked(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
     ): SigningKey {
         requireValidAlias(alias)
         if (!provider.eligible(scheme.toProtectedKeyAlgorithm())) throw HardwareKeyException.AlgorithmNotEligible()
@@ -231,6 +245,12 @@ internal class AppleKeychainKeyStore(
     }
 
     override suspend fun getOrGenerateKeyAgreement(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    private suspend fun getOrGenerateKeyAgreementLocked(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
@@ -370,7 +390,9 @@ internal class AppleKeychainKeyStore(
             records.aliases()
         }
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return withContext(keychainDispatcher) { records.delete(alias) }
     }
