@@ -4,6 +4,7 @@ import android.os.Build
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
+import java.security.GeneralSecurityException
 import java.security.InvalidAlgorithmParameterException
 import java.security.Key
 import java.security.KeyFactory
@@ -187,6 +188,9 @@ internal sealed interface KeystoreFailureFact {
     /** `InvalidAlgorithmParameterException`: the spec itself was refused. */
     data object SpecRejected : KeystoreFailureFact
 
+    /** A [deterministic] failure: the provider does not offer what was asked, and the next call would repeat it. */
+    data object NotOffered : KeystoreFailureFact
+
     /** Any other link (a wrapping `ProviderException`, a `GeneralSecurityException`). */
     data object Wrapper : KeystoreFailureFact
 }
@@ -262,6 +266,8 @@ internal fun keystoreFailureFacts(failure: Throwable): List<KeystoreFailureFact>
                         KeystoreFailureFact.Unclassifiable
                     }
                 is InvalidAlgorithmParameterException -> KeystoreFailureFact.SpecRejected
+                is GeneralSecurityException ->
+                    if (deterministic(current)) KeystoreFailureFact.NotOffered else KeystoreFailureFact.Wrapper
                 else -> KeystoreFailureFact.Wrapper
             }
         current = current.cause

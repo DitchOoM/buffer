@@ -263,6 +263,9 @@ internal sealed interface Settlement<out T> {
  */
 internal val PROBE_RETRY_AFTER: Duration = 5.seconds
 
+/** Undecided agreement probes, in all, after which agreement is settled off. */
+internal const val UNDECIDED_PROBES = 3
+
 /**
  * A lazily computed value that caches a [Settlement.Settled] outcome for good and an [Settlement.Unsettled] one for
  * [retryAfter], measured on [timeSource]: within that window the unsettled answer is returned again, after it the next

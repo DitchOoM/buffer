@@ -42,14 +42,20 @@ class EnclaveAgreementEligibilityTest {
         runTest {
             val provider = usableEnclaveProvider() ?: return@runTest
             if (provider.eligible(ProtectedKeyAlgorithm.EcdhP256)) return@runTest
-            // Enclave signing resolved but the generate-and-agree probe did not: ECDH must be refused, as not
-            // eligible or with the probe's own failure, never served at a silently weaker custody.
-            assertFailsWith<HardwareKeyException> {
-                provider.generateKeyAgreement(KeyAgreementCurve.P256, ProtectedKeySpec())
-            }
-            assertFailsWith<HardwareKeyException> {
-                store().getOrGenerateKeyAgreement("unsupported-kex", KeyAgreementCurve.P256)
-            }
+            // Enclave signing resolved but the generate-and-agree probe did not: ECDH must be refused with what the
+            // probe found, never served at a silently weaker custody.
+            val found =
+                assertFailsWith<HardwareKeyException> { provider.requireEligible(ProtectedKeyAlgorithm.EcdhP256) }
+            val refusals =
+                listOf(
+                    assertFailsWith<HardwareKeyException> {
+                        provider.generateKeyAgreement(KeyAgreementCurve.P256, ProtectedKeySpec())
+                    },
+                    assertFailsWith<HardwareKeyException> {
+                        store().getOrGenerateKeyAgreement("unsupported-kex", KeyAgreementCurve.P256)
+                    },
+                )
+            refusals.forEach { assertEquals(found::class, it::class) }
         }
 
     /** Only the element's own no sends a caller to software: a probe that could not answer is reported as that. */
@@ -79,6 +85,7 @@ class EnclaveAgreementEligibilityTest {
         assertFailsWith<E> { provider.generateKeyAgreement(KeyAgreementCurve.P256, ProtectedKeySpec()) }
         assertFailsWith<E> { store.getOrGenerateKeyAgreement("never", KeyAgreementCurve.P256) }
         assertFailsWith<E> { store.custodyFor(ProtectedKeyAlgorithm.EcdhP256) }
+        assertFailsWith<E> { provider.requireTier(ProtectedKeyAlgorithm.EcdhP256, CustodyTier.Hardware) }
         assertFailsWith<E> { store.requireTier(ProtectedKeyAlgorithm.EcdhP256, CustodyTier.Hardware) }
     }
 

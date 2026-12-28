@@ -6,10 +6,10 @@ import java.security.GeneralSecurityException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
-import java.security.ProviderException
 import java.security.spec.ECGenParameterSpec
 import javax.crypto.KeyAgreement
 import kotlin.coroutines.cancellation.CancellationException
+import android.security.KeyStoreException as AndroidKeyStoreException
 
 /**
  * The Android Keystore provider's two device probes, each a throwaway key generated and deleted under [monitor], the
@@ -108,9 +108,8 @@ private val probeAdvisoryPolicy = ResolvedAndroidPolicy.Advisory(HardwareAuthori
 private const val P256_FIELD_BYTES = 32
 
 /**
- * How one agreement [probe] that answered, or failed, is held: the keystore's answer is settled; a transient keystore
- * refusal is [AgreementSupport.Undecided] for the retry window, so a busy keystore is not taken for one without
- * agreement; any other keystore refusal settles agreement off. A probe that fails in a way nothing here expects is
+ * How one agreement [probe] that answered, or failed, is held: the keystore's answer is settled, and a failure is read
+ * by [agreementRefusal]. A probe that fails in a way nothing here expects says nothing about the element, so it is
  * undecided too, never a crash of an eligibility question. Cancellation and errors pass through.
  */
 internal inline fun agreementProbeOutcome(probe: () -> AgreementSupport): Settlement<AgreementSupport> =
@@ -118,19 +117,30 @@ internal inline fun agreementProbeOutcome(probe: () -> AgreementSupport): Settle
         Settlement.Settled(probe())
     } catch (e: CancellationException) {
         throw e
-    } catch (e: GeneralSecurityException) {
-        keystoreProbeRefusal(e)
-    } catch (e: ProviderException) {
-        keystoreProbeRefusal(e)
     } catch (
-        @Suppress("TooGenericExceptionCaught") _: Exception,
+        @Suppress("TooGenericExceptionCaught") e: Exception,
     ) {
-        Settlement.Unsettled(AgreementSupport.Undecided)
+        agreementRefusal(keystoreFailureFacts(e))
     }
 
-internal fun keystoreProbeRefusal(failure: Throwable): Settlement<AgreementSupport> =
-    if (keystoreFailureFacts(failure).any { it is KeystoreFailureFact.Coded && it.transientFailure }) {
-        Settlement.Unsettled(AgreementSupport.Undecided)
-    } else {
-        Settlement.Settled(AgreementSupport.NotSupported)
+/**
+ * What a failed agreement probe's cause [chain] says. Only a refusal of the request itself settles agreement off. One
+ * the keystore calls transient is asked again after every retry window. Any other failure may be a keystore that could
+ * not answer (before API 33 it publishes nothing to tell), so it is asked again too, until [UNDECIDED_PROBES] windows
+ * have ended without an answer.
+ */
+internal fun agreementRefusal(chain: List<KeystoreFailureFact>): Settlement<AgreementSupport> {
+    val coded = chain.filterIsInstance<KeystoreFailureFact.Coded>().firstOrNull()
+    return when {
+        coded != null && coded.transientFailure -> Settlement.Unsettled(AgreementSupport.Undecided)
+        coded != null && coded.numericErrorCode in requestRefusedCodes ->
+            Settlement.Settled(AgreementSupport.NotSupported)
+        KeystoreFailureFact.SpecRejected in chain || KeystoreFailureFact.NotOffered in chain ->
+            Settlement.Settled(AgreementSupport.NotSupported)
+        else -> Settlement.Undecided(AgreementSupport.Undecided, settlesAs = AgreementSupport.NotSupported)
     }
+}
+
+/** The keystore codes that refuse the request itself, rather than report a failure to serve it. */
+private val requestRefusedCodes =
+    setOf(AndroidKeyStoreException.ERROR_UNIMPLEMENTED, AndroidKeyStoreException.ERROR_INCORRECT_USAGE)

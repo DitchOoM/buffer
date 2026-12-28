@@ -112,8 +112,8 @@
     <ID>TooManyFunctions:Aead.jvmCommon.kt:com.ditchoom.buffer.crypto.Aead.jvmCommon.kt</ID>
     <ID>TooManyFunctions:Aead.kt:com.ditchoom.buffer.crypto.Aead.kt</ID>
     <ID>TooManyFunctions:EcInterop.kt:com.ditchoom.buffer.crypto.EcInterop.kt</ID>
-    <ID>TooManyFunctions:HardwareKeys.android.kt:AndroidKeystoreHardwareKeyProvider : HardwareKeyProvider</ID>
-    <ID>TooManyFunctions:HardwareKeys.apple.kt:SecureEnclaveHardwareKeyProvider : HardwareKeyProvider</ID>
+    <ID>TooManyFunctions:HardwareKeys.android.kt:AndroidKeystoreHardwareKeyProvider : HardwareKeyProviderProbedEligibility</ID>
+    <ID>TooManyFunctions:HardwareKeys.apple.kt:SecureEnclaveHardwareKeyProvider : HardwareKeyProviderProbedEligibility</ID>
     <ID>TooManyFunctions:HardwareKeys.jvm.kt:Tpm2Pkcs11HardwareKeyProvider : HardwareKeyProvider</ID>
     <ID>TooManyFunctions:HardwareKeys.js.kt:com.ditchoom.buffer.crypto.HardwareKeys.js.kt</ID>
     <ID>TooManyFunctions:HardwareKeys.jsAndWasmJs.kt:WebCryptoKeyStore : KeyStore</ID>

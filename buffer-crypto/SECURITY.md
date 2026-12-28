@@ -370,8 +370,11 @@ tracked to completion:
   stored outside secure hardware stays usable: it is handed out as `NonExportable.Software` (the keystore never exports
   it, and nothing vouches for hardware), below the floor `custodyFor` and `requireTier` answer for generated keys, so a
   caller that needs hardware checks the key's own `custody`. A refused key the keystore will not delete stays refused in
-  this process: the next lookup of its alias deletes it first, or repeats the refusal. That is not remembered across a
-  restart, after which such a key is a stored key outside secure hardware like the ones above. `KeyInfo` is the
+  this process: the next load, get-or-generate or `contains` of its alias deletes it first, or repeats the refusal, and
+  `aliases()` leaves it out. A second process of the same app that stored a new key under that alias meanwhile would
+  have that key deleted. The refusal is not remembered across a restart, after which such a key is a stored key outside
+  secure hardware like the ones above. Deleting an ephemeral key, when it is closed or its caller was cancelled, is best
+  effort: one the keystore will not delete stays under an alias nothing looks up. `KeyInfo` is the
   keystore's own report: only key attestation, verified off the device, proves where a key lives. Before API 31 a secure
   key counts at the TEE floor, since a StrongBox request can be served in the TEE without a word and `KeyInfo` does not
   say which holds it. The provider's `custody` (and so `custodyFor`) is the TEE floor; the deprecated provider-wide
@@ -447,9 +450,12 @@ tracked to completion:
 - **A refused backend is probed again, not on every call.** A refused probe stands for a few seconds (measured on
   `TimeSource.Monotonic` in production), so asking `eligible` or `custodyFor` repeatedly does not mint and discard a
   probe key each time. A locked device's refusal is not held: a caller told `DeviceLocked` asks again right after the
-  unlock, so while the device is locked every such question probes. The Apple agreement probe settles on a definite
-  answer (an entitlement refusal, a declined agreement) and, after three retry windows that each ended undecided (a
-  refusal with `errSecInteractionNotAllowed` is not counted), settles agreement off. Callers that probe at once during
+  unlock, so while the device is locked every such question probes. The agreement probes settle on a definite
+  answer (on Apple an entitlement refusal or a declined agreement; on Android a request the keystore says it does not
+  support, or a key outside secure hardware) and, after three retry windows that each ended undecided, settle agreement
+  off for the process. A refusal with `errSecInteractionNotAllowed`, or one Android names transient (from API 33), is
+  not counted. Before API 33 the keystore names nothing, so a keystore that stays busy through three windows is taken
+  for one without agreement. Callers that probe at once during
   one window count as one. While an agreement probe has no answer, `eligible(EcdhP256)` is `false` (and can turn `true`
   later), and the calls that need the answer throw the probe's own failure, `HardwareKeyException.DeviceLocked` or a
   retryable `TransientHardwareFailure`; `AlgorithmNotEligible` is only the element's own no. `keyProvider()` routes by

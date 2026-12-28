@@ -76,7 +76,8 @@ import kotlin.time.TimeSource
 @OptIn(ExperimentalAtomicApi::class)
 internal class SecureEnclaveHardwareKeyProvider(
     probeAgreement: () -> Settlement<AgreementSupport>,
-) : HardwareKeyProvider {
+) : HardwareKeyProvider,
+    ProbedEligibility {
     @Suppress("OVERRIDE_DEPRECATION")
     override val dedicatedSecureElement: Boolean get() = true
 
@@ -98,12 +99,7 @@ internal class SecureEnclaveHardwareKeyProvider(
             else -> false
         }
 
-    /**
-     * Returns when this provider can generate a key for [alg]. Otherwise throws
-     * [HardwareKeyException.AlgorithmNotEligible] for an algorithm the Enclave cannot hold, or the agreement probe's
-     * own failure while that probe has no answer, so a locked device is not reported as one without agreement.
-     */
-    internal fun requireEligible(alg: ProtectedKeyAlgorithm) {
+    override fun requireEligible(alg: ProtectedKeyAlgorithm) {
         when (alg) {
             ProtectedKeyAlgorithm.EcdsaP256 -> Unit
             ProtectedKeyAlgorithm.EcdhP256 -> agreementSupport.get().requireSupported()
@@ -736,6 +732,3 @@ internal fun enclaveResolution(probe: EnclaveProbe): ProtectedKeyResolution =
 
 private fun enclaveRefused(finding: CapabilityFinding.Enclave): ProtectedKeyResolution =
     ProtectedKeyResolution.Refused(ProtectedKeyBackend.AppleSecureEnclave, finding)
-
-/** Undecided agreement probes, in all, after which agreement is settled off. */
-internal const val UNDECIDED_PROBES = 3

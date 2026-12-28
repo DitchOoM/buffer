@@ -99,7 +99,10 @@ internal class AndroidKeystoreHardwareKeyProvider(
     private val keyStore: KeyStore,
     /** Where keystore work runs, off the caller's thread. */
     private val keystoreDispatcher: CoroutineDispatcher,
-) : HardwareKeyProvider {
+    private val discarded: DiscardedKeys = DiscardedKeys(keyStore),
+    probeAgreement: (KeystoreProbes) -> Settlement<AgreementSupport> = KeystoreProbes::agreement,
+) : HardwareKeyProvider,
+    ProbedEligibility {
     private val gcmTagBits = AEAD_TAG_BYTES * Byte.SIZE_BITS
 
     /**
@@ -112,7 +115,6 @@ internal class AndroidKeystoreHardwareKeyProvider(
     private val keystoreLock = Mutex()
     private val keystoreMonitor = Any()
     private val probes = KeystoreProbes(keyStore, keystoreMonitor)
-    private val discarded = DiscardedKeys(keyStore)
 
     /**
      * `true` once a `setIsStrongBoxBacked(true)` generation succeeds and, on API 31+, the throwaway key
@@ -130,10 +132,11 @@ internal class AndroidKeystoreHardwareKeyProvider(
      * ECDH against a software peer succeeds. Probed (generate-and-agree with a throwaway key) rather
      * than inferred from the API level: `PURPOSE_AGREE_KEY` exists from API 31, but whether the
      * device's KeyMint actually implements agreement in hardware — rather than in a software KeyMint
-     * behind a compatibility layer — is exactly what devices diverge on. A transient keystore refusal
-     * is held for the probe window only, so a later eligibility check probes again.
+     * behind a compatibility layer — is exactly what devices diverge on. How a failed probe is read is
+     * [agreementRefusal].
      */
-    private val agreementSupport = SettlingLazy(PROBE_RETRY_AFTER, TimeSource.Monotonic) { probes.agreement() }
+    private val agreementSupport =
+        SettlingLazy(PROBE_RETRY_AFTER, TimeSource.Monotonic, UNDECIDED_PROBES) { probeAgreement(probes) }
 
     override fun eligible(alg: ProtectedKeyAlgorithm): Boolean =
         when (alg) {
@@ -142,12 +145,7 @@ internal class AndroidKeystoreHardwareKeyProvider(
             else -> false
         }
 
-    /**
-     * Returns when this provider can generate a key for [alg]. Otherwise throws
-     * [HardwareKeyException.AlgorithmNotEligible] for an algorithm the keystore cannot hold, or the agreement probe's
-     * own failure while that probe is undecided, so a busy keystore is not reported as one without agreement.
-     */
-    internal fun requireEligible(alg: ProtectedKeyAlgorithm) {
+    override fun requireEligible(alg: ProtectedKeyAlgorithm) {
         when (alg) {
             ProtectedKeyAlgorithm.AesGcm, ProtectedKeyAlgorithm.EcdsaP256 -> Unit
             ProtectedKeyAlgorithm.EcdhP256 -> agreementSupport.get().requireSupported()
@@ -574,7 +572,7 @@ internal class AndroidKeystoreHardwareKeyProvider(
         entry.certificate.publicKey as? ECPublicKey ?: throw com.ditchoom.buffer.crypto.KeyStoreException
             .CorruptEntry()
 
-    /** [lookup] for a load or a get-or-generate, after a refused key this provider could not delete is dealt with. */
+    /** [lookup] for every read of [alias], after a refused key this provider could not delete is dealt with. */
     private fun keyLookup(alias: String): EntryLookup {
         discarded.clearOrRefuse(alias)
         return lookup(alias)
@@ -618,7 +616,7 @@ internal class AndroidKeystoreHardwareKeyProvider(
         }
 
     /** Whether any keystore entry exists under [alias]; a keystore that cannot answer throws, never answers `false`. */
-    internal suspend fun containsAlias(alias: String): Boolean = storeOp { entryPresent(lookup(alias)) }
+    internal suspend fun containsAlias(alias: String): Boolean = storeOp { entryPresent(keyLookup(alias)) }
 
     /** Deletes [alias]; `true` if an entry was removed, `false` if none existed, a typed failure when unknown. */
     internal suspend fun deleteAlias(alias: String): Boolean =
@@ -632,6 +630,7 @@ internal class AndroidKeystoreHardwareKeyProvider(
                 discarded.forget(alias)
                 true
             } else {
+                discarded.forget(alias)
                 false
             }
         }
@@ -640,10 +639,14 @@ internal class AndroidKeystoreHardwareKeyProvider(
      * Every keystore alias beginning with [prefix] (the store's namespace). The platform ends its
      * listing early, without an error, when the keystore fails partway (`AndroidKeyStoreSpi` logs the
      * failure and returns an empty batch), so a listing can miss aliases; [containsAlias] and the loads
-     * answer per alias and do throw.
+     * answer per alias and do throw. A refused key the keystore still will not delete is not a stored key, so it is
+     * left out.
      */
     internal suspend fun listAliases(prefix: String): Set<String> =
-        storeOp { keyStore.aliases().toList().filterTo(mutableSetOf()) { it.startsWith(prefix) } }
+        storeOp {
+            val refused = discarded.clear()
+            keyStore.aliases().toList().filterTo(mutableSetOf()) { it.startsWith(prefix) && it !in refused }
+        }
 
     /** The bit length of an AndroidKeystore AES [key] handle, read back from its [KeyInfo]. */
     private fun aesKeySizeBits(key: SecretKey): Int {
@@ -711,9 +714,10 @@ internal class AndroidKeystoreHardwareKeyProvider(
 
     /**
      * [keystoreOp] for an ephemeral generation under the scratch [alias]: a caller cancelled while the key was made
-     * gets the cancellation, and the key it will never receive, and so never close, is deleted rather than left behind.
+     * gets the cancellation, and the key it will never receive, and so never close, is deleted. Best effort, like the
+     * delete when a key is closed: one the keystore refuses leaves the entry under an alias nothing looks up.
      */
-    private suspend fun <T> ephemeralOp(
+    internal suspend fun <T> ephemeralOp(
         alias: String,
         block: () -> T,
     ): T =

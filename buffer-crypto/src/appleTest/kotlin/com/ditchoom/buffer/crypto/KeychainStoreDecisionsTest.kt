@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
@@ -122,6 +123,30 @@ class KeychainStoreDecisionsTest {
             assertTrue(caller.isCancelled)
             assertEquals(1, records.puts)
             assertEquals(1, released, "the handle the cancelled caller never received is released")
+        }
+
+    /** The same for a load: the handle reattached for a caller cancelled meanwhile is released. */
+    @Test
+    fun aKeyLoadedForACallerCancelledMeanwhileIsReleased() =
+        runTest {
+            val records = FakeRecords().apply { put("one", signingRecord()) }
+            val released = mutableListOf<String>()
+            lateinit var caller: Job
+            caller =
+                launch(Dispatchers.Default, start = CoroutineStart.LAZY) {
+                    AppleKeychainKeyStore(enclaveProvider, records).loadRecord(
+                        "one",
+                        ProtectedKeyAlgorithm.EcdsaP256,
+                        release = { released += it },
+                    ) {
+                        caller.cancel()
+                        "attached"
+                    }
+                }
+            caller.start()
+            caller.join()
+            assertTrue(caller.isCancelled)
+            assertEquals(listOf("attached"), released)
         }
 
     /**

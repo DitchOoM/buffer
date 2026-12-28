@@ -162,13 +162,50 @@ class KeystorePlacementTest {
 
         val supported = agreementProbeOutcome { AgreementSupport.Supported }
         assertEquals(AgreementSupport.Supported, assertIs<Settlement.Settled<AgreementSupport>>(supported).value)
-        listOf(java.security.ProviderException(), java.security.InvalidKeyException()).forEach { refusal ->
-            val settled = assertIs<Settlement.Settled<AgreementSupport>>(failedWith(refusal))
-            assertEquals(AgreementSupport.NotSupported, settled.value, "$refusal is the keystore's no")
+        listOf(
+            java.security.InvalidAlgorithmParameterException(),
+            java.security.NoSuchAlgorithmException(),
+            java.security.ProviderException(java.security.spec.InvalidKeySpecException()),
+        ).forEach { refusal ->
+            val settled = assertIs<Settlement.Settled<AgreementSupport>>(failedWith(refusal), "$refusal")
+            assertEquals(AgreementSupport.NotSupported, settled.value, "$refusal refuses the request itself")
         }
-        val unexpected = failedWith(IllegalStateException("a failure nothing expects"))
-        assertEquals(AgreementSupport.Undecided, assertIs<Settlement.Unsettled<AgreementSupport>>(unexpected).value)
+        listOf(
+            java.security.ProviderException(),
+            java.security.InvalidKeyException(),
+            IllegalStateException("a failure nothing expects"),
+        ).forEach { failure -> assertAskedAgainThenOff(failedWith(failure), "$failure") }
         assertFailsWith<CancellationException> { failedWith(CancellationException("cancelled")) }
+    }
+
+    /**
+     * Before API 33 a busy keystore and one without agreement fail alike, so neither settles agreement off at once.
+     * From API 33 only a code that refuses the request does.
+     */
+    @Test
+    fun aKeystoreRefusalSettlesAgreementOffOnlyWhenItRefusesTheRequest() {
+        assertAskedAgainThenOff(
+            agreementRefusal(listOf(KeystoreFailureFact.Wrapper, KeystoreFailureFact.Unclassifiable)),
+            "before API 33",
+        )
+        listOf(Ks.ERROR_KEYMINT_FAILURE, Ks.ERROR_INTERNAL_SYSTEM_ERROR, Ks.ERROR_KEYSTORE_FAILURE).forEach { code ->
+            assertAskedAgainThenOff(agreementRefusal(listOf(KeystoreFailureFact.Wrapper, coded(code))), "code $code")
+        }
+        listOf(Ks.ERROR_UNIMPLEMENTED, Ks.ERROR_INCORRECT_USAGE).forEach { code ->
+            val settled = assertIs<Settlement.Settled<AgreementSupport>>(agreementRefusal(listOf(coded(code))))
+            assertEquals(AgreementSupport.NotSupported, settled.value, "code $code")
+        }
+        val busy = agreementRefusal(listOf(coded(Ks.ERROR_KEYMINT_FAILURE, transient = true)))
+        assertEquals(AgreementSupport.Undecided, assertIs<Settlement.Unsettled<AgreementSupport>>(busy).value)
+    }
+
+    private fun assertAskedAgainThenOff(
+        outcome: Settlement<AgreementSupport>,
+        what: String,
+    ) {
+        val undecided = assertIs<Settlement.Undecided<AgreementSupport>>(outcome, what)
+        assertEquals(AgreementSupport.Undecided, undecided.value, what)
+        assertEquals(AgreementSupport.NotSupported, undecided.settlesAs, what)
     }
 
     @Test

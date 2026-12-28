@@ -1,7 +1,9 @@
 package com.ditchoom.buffer.crypto
 
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -174,6 +176,73 @@ class AndroidKeystoreAliasTest {
         assertTrue(spi.entries.containsKey(ALIAS), "a key made afterwards is not the refused one")
     }
 
+    /**
+     * The provider's own reads honour the refusal: a refused key the keystore will not delete is not loaded, not
+     * generated over, not reported present, and not listed, and the first read that can deletes it.
+     */
+    @Test
+    fun everyReadOfARefusedKeyRepeatsTheRefusalUntilItIsGone() =
+        runTest {
+            val spi = FakeKeystoreSpi()
+            spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+            spi.entries[OTHER_ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+            spi.undeletable = true
+            val discarded = DiscardedKeys(keyStoreOver(spi)).apply { discard(ALIAS, outsideHardware) }
+            val provider = providerOver(spi, discarded)
+
+            assertFailsWith<InsufficientKeyCustody> { provider.reattachAesGcm(ALIAS, ProtectedKeySpec()) }
+            assertFailsWith<InsufficientKeyCustody> {
+                provider.getOrGenerateEntry(
+                    ALIAS,
+                    ProtectedKeyAlgorithm.AesGcm,
+                    reattach = { error("never reattached") },
+                    generate = { error("never generated over") },
+                )
+            }
+            assertFailsWith<InsufficientKeyCustody> { provider.containsAlias(ALIAS) }
+            assertEquals(setOf(OTHER_ALIAS), provider.listAliases(STORE))
+            assertTrue(spi.entries.containsKey(ALIAS))
+
+            spi.undeletable = false
+            assertEquals(false, provider.containsAlias(ALIAS), "the read that can delete it does")
+            assertEquals(setOf(OTHER_ALIAS), spi.entries.keys.toSet())
+        }
+
+    /** A key made for a caller cancelled meanwhile is deleted from the keystore: nobody holds it to close it. */
+    @Test
+    fun anEphemeralKeyItsCallerWasCancelledOutOfIsDeleted() =
+        runTest {
+            val spi = FakeKeystoreSpi()
+            val provider = providerOver(spi)
+            lateinit var caller: Job
+            caller =
+                launch {
+                    provider.ephemeralOp(ALIAS) {
+                        spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+                        caller.cancel()
+                    }
+                }
+            caller.join()
+            assertTrue(caller.isCancelled)
+            assertTrue(!spi.entries.containsKey(ALIAS), "the key nobody received is deleted")
+        }
+
+    /** A tier assertion on the bare provider reports the probe that could not answer, not an ineligible algorithm. */
+    @Test
+    fun aTierAssertionOnTheProviderSurfacesAnUnansweredProbe() =
+        runTest {
+            val busy = agreementRefusal(listOf(KeystoreFailureFact.Unclassifiable))
+            val provider = providerOver(FakeKeystoreSpi(), probed = busy)
+            assertTrue(!provider.eligible(ProtectedKeyAlgorithm.EcdhP256))
+            assertFailsWith<HardwareKeyException.TransientHardwareFailure> {
+                provider.requireTier(ProtectedKeyAlgorithm.EcdhP256, CustodyTier.Hardware)
+            }
+            assertFailsWith<HardwareKeyException.AlgorithmNotEligible> {
+                provider.requireTier(ProtectedKeyAlgorithm.Ed25519, CustodyTier.Hardware)
+            }
+            provider.requireTier(ProtectedKeyAlgorithm.EcdsaP256, CustodyTier.Hardware)
+        }
+
     @Test
     fun aPrivateKeyThatIsNotP256IsAKeyOfAnotherTypeNotASigningKey() =
         runTest {
@@ -225,10 +294,17 @@ class AndroidKeystoreAliasTest {
             .generateKeyPair()
             .private
 
-    private fun TestScope.providerOver(spi: FakeKeystoreSpi): AndroidKeystoreHardwareKeyProvider {
-        // A dispatcher of its own, so each keystore section suspends the caller and the two racers interleave.
-        return AndroidKeystoreHardwareKeyProvider(keyStoreOver(spi), StandardTestDispatcher(testScheduler))
-    }
+    // A dispatcher of its own, so each keystore section suspends the caller and the two racers interleave.
+    private fun TestScope.providerOver(
+        spi: FakeKeystoreSpi,
+        discarded: DiscardedKeys = DiscardedKeys(keyStoreOver(spi)),
+        probed: Settlement<AgreementSupport> = Settlement.Settled(AgreementSupport.NotSupported),
+    ) = AndroidKeystoreHardwareKeyProvider(
+        keyStoreOver(spi),
+        StandardTestDispatcher(testScheduler),
+        discarded,
+        probeAgreement = { probed },
+    )
 
     private fun keyStoreOver(spi: FakeKeystoreSpi): KeyStore {
         val keyStore = object : KeyStore(spi, null, "fake") {}
@@ -254,6 +330,9 @@ class AndroidKeystoreAliasTest {
          * `android.security.KeyStoreException`, and `containsAlias` answers `false`.
          */
         @Volatile var failing = false
+
+        /** The keystore answers lookups and refuses every delete. */
+        @Volatile var undeletable = false
 
         /** The entry is there and cannot be turned into a key: `UnrecoverableKeyException` with no keystore cause. */
         @Volatile var unbuildable = false
@@ -287,7 +366,7 @@ class AndroidKeystoreAliasTest {
             }
 
         override fun engineDeleteEntry(alias: String) {
-            if (failing) throw JcaKeyStoreException("keystore unavailable")
+            if (failing || undeletable) throw JcaKeyStoreException("keystore unavailable")
             entries.remove(alias)
         }
 
@@ -350,7 +429,9 @@ class AndroidKeystoreAliasTest {
             return allocate.invoke(unsafe, android.security.KeyStoreException::class.java) as Throwable
         }
 
+        const val STORE = "store:"
         const val ALIAS = "store:identity"
+        const val OTHER_ALIAS = "store:other"
         const val KEY_BYTES = 16
         const val RSA_BITS = 1024
     }

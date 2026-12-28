@@ -47,6 +47,15 @@ internal fun AgreementSupport.requireSupported() {
     }
 }
 
+/** A provider whose eligibility is probed: the probe can fail to answer, where [KeyProvider.eligible] only says no. */
+internal interface ProbedEligibility {
+    /**
+     * Returns when a key for [alg] can be generated. Otherwise throws [HardwareKeyException.AlgorithmNotEligible] for
+     * an algorithm the element cannot hold, or the probe's own failure while it has no answer.
+     */
+    fun requireEligible(alg: ProtectedKeyAlgorithm)
+}
+
 /** What [withContextReleasingOnCancel]'s block came to by the time its caller was cancelled. */
 private sealed interface Production<out T> {
     data object Unfinished : Production<Nothing>

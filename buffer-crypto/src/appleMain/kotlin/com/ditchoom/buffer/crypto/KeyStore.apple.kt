@@ -348,7 +348,7 @@ internal class AppleKeychainKeyStore(
 
     override suspend fun loadSigning(alias: String): SigningKey? {
         requireValidAlias(alias)
-        return loadRecord(alias, ProtectedKeyAlgorithm.EcdsaP256) { record ->
+        return loadRecord(alias, ProtectedKeyAlgorithm.EcdsaP256, SigningKey::close) { record ->
             provider.signingFromRecord(record, ProtectedKeySpec())
         }
     }
@@ -361,7 +361,7 @@ internal class AppleKeychainKeyStore(
 
     override suspend fun loadKeyAgreement(alias: String): KeyAgreementKeyPair? {
         requireValidAlias(alias)
-        return loadRecord(alias, ProtectedKeyAlgorithm.EcdhP256) { record ->
+        return loadRecord(alias, ProtectedKeyAlgorithm.EcdhP256, KeyAgreementKeyPair::close) { record ->
             provider.keyAgreementFromRecord(record, ProtectedKeySpec())
         }
     }
@@ -369,14 +369,16 @@ internal class AppleKeychainKeyStore(
     /**
      * The shared load path: reads the record under [alias] and re-attaches it through [attach] only
      * when its kind byte says [expected]. A record of the other kind answers `null` — the load
-     * contract is "absent or a different kind", never a mistyped handle.
+     * contract is "absent or a different kind", never a mistyped handle. A handle its caller was cancelled out of
+     * is passed to [release].
      */
-    internal suspend fun <T> loadRecord(
+    internal suspend fun <T : Any> loadRecord(
         alias: String,
         expected: ProtectedKeyAlgorithm,
+        release: (T) -> Unit,
         attach: (ReadBuffer) -> T,
     ): T? =
-        withContext(keychainDispatcher) {
+        withContextReleasingOnCancel<T?>(keychainDispatcher, release = { made -> made?.let(release) }) {
             migrateOnce()
             records.get(alias)?.let { record ->
                 try {

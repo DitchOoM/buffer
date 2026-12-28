@@ -102,8 +102,9 @@ fun CryptoCapabilities.keyProvider(): KeyProvider = ResolvingKeyProvider(strong 
  *    comparison;
  *  - a platform [KeyStore] whose backend cannot be opened right now throws the typed [KeyStoreException] that refused
  *    it ([KeyStoreException.StorageFailure], [KeyStoreException.AccessDenied], [KeyStoreException.DeviceLocked]),
- *    and may probe the backend on the calling thread first, as [KeyProvider.custodyFor] does. One whose key-agreement
- *    probe could not answer throws that probe's failure, not an algorithm it cannot hold.
+ *    and may probe the backend on the calling thread first, as [KeyProvider.custodyFor] does. A store or
+ *    secure-element provider whose key-agreement probe could not answer throws that probe's failure, not an algorithm
+ *    it cannot hold.
  *
  * The assertion is about keys the provider *generates*. A key an Android [KeyStore] reattaches, persisted outside
  * secure hardware by an earlier release, is handed out as [KeyCustody.NonExportable.Software] even after
@@ -124,7 +125,8 @@ fun KeyProvider.requireTier(
     tier: CustodyTier,
 ): KeyProvider =
     also {
-        // Custody first: a backend whose probe could not answer says so there, where `eligible` can only say no.
+        // A probe that could not answer says so here, or a store's `custodyFor` does; `eligible` can only say no.
+        if (this is ProbedEligibility) requireEligible(alg)
         val got = custodyFor(alg).tier
         if (!eligible(alg)) throw HardwareKeyException.AlgorithmNotEligible()
         if (got < tier) throw InsufficientKeyCustody(alg = alg, required = tier, available = got)

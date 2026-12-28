@@ -221,7 +221,13 @@ internal class DiscardedKeys(
         undeleted.remove(alias)
     }
 
-    /** [alias] was deleted by the store's own delete. */
+    /** Deletes every refused key the keystore now lets go of; returns the aliases of those it still will not. */
+    fun clear(): Set<String> {
+        undeleted.keys.removeAll { deleted(it) }
+        return undeleted.keys.toSet()
+    }
+
+    /** The store's own delete found nothing under [alias], or deleted it. */
     fun forget(alias: String) {
         undeleted.remove(alias)
     }
