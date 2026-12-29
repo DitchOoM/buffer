@@ -208,6 +208,23 @@ class AndroidKeystoreAliasTest {
             assertEquals(setOf(OTHER_ALIAS), spi.entries.keys.toSet())
         }
 
+    /** A delete the keystore answers with "no such key" while it is there, as API 28–30 can, keeps the refusal. */
+    @Test
+    fun aDeleteThatMissesARefusedKeyKeepsItRefused() =
+        runTest {
+            val spi = FakeKeystoreSpi()
+            spi.entries[ALIAS] = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+            spi.undeletable = true
+            val discarded = DiscardedKeys(keyStoreOver(spi)).apply { discard(ALIAS, outsideHardware) }
+            val provider = providerOver(spi, discarded)
+
+            spi.reportsAbsent = true
+            assertEquals(false, provider.deleteAlias(ALIAS))
+            spi.reportsAbsent = false
+
+            assertFailsWith<InsufficientKeyCustody> { provider.reattachAesGcm(ALIAS, ProtectedKeySpec()) }
+        }
+
     /** A key made for a caller cancelled meanwhile is deleted from the keystore: nobody holds it to close it. */
     @Test
     fun anEphemeralKeyItsCallerWasCancelledOutOfIsDeleted() =
@@ -334,6 +351,9 @@ class AndroidKeystoreAliasTest {
         /** The keystore answers lookups and refuses every delete. */
         @Volatile var undeletable = false
 
+        /** `getKey` answers `null` for a stored key, as API 28–30 can when the keystore could not answer. */
+        @Volatile var reportsAbsent = false
+
         /** The entry is there and cannot be turned into a key: `UnrecoverableKeyException` with no keystore cause. */
         @Volatile var unbuildable = false
 
@@ -346,7 +366,7 @@ class AndroidKeystoreAliasTest {
         ): Key? {
             if (failing) throw UnrecoverableKeyException("unavailable").apply { initCause(androidKeystoreFailure()) }
             if (unbuildable && entries.containsKey(alias)) throw UnrecoverableKeyException("no certificate")
-            return entries[alias]
+            return if (reportsAbsent) null else entries[alias]
         }
 
         /** The platform reads an entry without a password, and answers `null` for one its metadata read misses. */

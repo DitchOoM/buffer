@@ -126,8 +126,8 @@ internal inline fun agreementProbeOutcome(probe: () -> AgreementSupport): Settle
 /**
  * What a failed agreement probe's cause [chain] says. Only a refusal of the request itself settles agreement off. One
  * the keystore calls transient is asked again after every retry window. Any other failure may be a keystore that could
- * not answer (before API 33 it publishes nothing to tell), so it is asked again too, until [UNDECIDED_PROBES] windows
- * have ended without an answer.
+ * not answer (before API 33 it publishes nothing to tell), so it is asked again too, until the
+ * [UNDECIDED_PROBES]th undecided probe settles agreement off.
  */
 internal fun agreementRefusal(chain: List<KeystoreFailureFact>): Settlement<AgreementSupport> {
     val coded = chain.filterIsInstance<KeystoreFailureFact.Coded>().firstOrNull()

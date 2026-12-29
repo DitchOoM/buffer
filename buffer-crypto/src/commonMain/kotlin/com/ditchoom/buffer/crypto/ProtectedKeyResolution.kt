@@ -232,7 +232,7 @@ internal expect fun platformProtectedKeyResolution(): ProtectedKeyResolution
  * What one resolution attempt came to: [Settled] is the answer for the rest of the process (a backend
  * that works, or one that cannot work in this process at all); [Unsettled] is held for the retry window
  * only, so a transient refusal is never pinned for the process lifetime. [Undecided] is held like
- * [Unsettled] but counts toward the [SettlingLazy]'s limit of undecided windows, after which [Undecided.settlesAs]
+ * [Unsettled] but counts toward the [SettlingLazy]'s limit of undecided probes, at which [Undecided.settlesAs]
  * is settled. [ThisCallOnly] is not held at all: the next read computes again (a locked device, which a caller is
  * told to retry after the unlock).
  */
@@ -263,7 +263,7 @@ internal sealed interface Settlement<out T> {
  */
 internal val PROBE_RETRY_AFTER: Duration = 5.seconds
 
-/** Undecided agreement probes, in all, after which agreement is settled off. */
+/** The undecided agreement probe, counted from one, that settles agreement off. */
 internal const val UNDECIDED_PROBES = 3
 
 /**
@@ -271,15 +271,15 @@ internal const val UNDECIDED_PROBES = 3
  * [retryAfter], measured on [timeSource]: within that window the unsettled answer is returned again, after it the next
  * [get] computes again. So a refused probe is neither pinned for the process lifetime nor repeated on every call.
  * Concurrent reads may compute twice; the first settled value wins and every later read sees it. A
- * [Settlement.Undecided] answer is held like an unsettled one, and after [undecidedLimit] retry windows that each
- * ended undecided its [Settlement.Undecided.settlesAs] is settled; concurrent undecided answers within one window
+ * [Settlement.Undecided] answer is held like an unsettled one, and the [undecidedLimit]th settles its
+ * [Settlement.Undecided.settlesAs]; concurrent undecided answers within one window
  * count once. A [Settlement.ThisCallOnly] answer is returned and not held.
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal class SettlingLazy<T : Any>(
     private val retryAfter: Duration,
     private val timeSource: TimeSource.WithComparableMarks,
-    /** After this many [Settlement.Undecided] windows the last one's [Settlement.Undecided.settlesAs] is settled. */
+    /** The [Settlement.Undecided] answer, counted from one, whose [Settlement.Undecided.settlesAs] is settled. */
     private val undecidedLimit: Int = Int.MAX_VALUE,
     private val compute: () -> Settlement<T>,
 ) {
@@ -321,7 +321,7 @@ internal class SettlingLazy<T : Any>(
 
     /**
      * Holds an undecided [value] for the retry window, and counts it only when it is the answer that opened the window:
-     * reads that probed at once during one failure, and lost the race to store their hold, are one undecided window.
+     * reads that probed at once during one failure, and lost the race to store their hold, are one undecided probe.
      */
     private fun undecide(
         value: T,

@@ -630,7 +630,7 @@ internal class AndroidKeystoreHardwareKeyProvider(
                 discarded.forget(alias)
                 true
             } else {
-                discarded.forget(alias)
+                // Not proof the key is gone (see [lookup]), so a refusal of it stands.
                 false
             }
         }
@@ -639,8 +639,8 @@ internal class AndroidKeystoreHardwareKeyProvider(
      * Every keystore alias beginning with [prefix] (the store's namespace). The platform ends its
      * listing early, without an error, when the keystore fails partway (`AndroidKeyStoreSpi` logs the
      * failure and returns an empty batch), so a listing can miss aliases; [containsAlias] and the loads
-     * answer per alias and do throw. A refused key the keystore still will not delete is not a stored key, so it is
-     * left out.
+     * answer per alias and do throw. Refused keys are deleted first; one the keystore still will not delete is not a
+     * stored key, so it is left out.
      */
     internal suspend fun listAliases(prefix: String): Set<String> =
         storeOp {

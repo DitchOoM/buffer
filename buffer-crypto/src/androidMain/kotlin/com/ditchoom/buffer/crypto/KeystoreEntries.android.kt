@@ -227,7 +227,7 @@ internal class DiscardedKeys(
         return undeleted.keys.toSet()
     }
 
-    /** The store's own delete found nothing under [alias], or deleted it. */
+    /** [alias] was deleted by the store's own delete. */
     fun forget(alias: String) {
         undeleted.remove(alias)
     }

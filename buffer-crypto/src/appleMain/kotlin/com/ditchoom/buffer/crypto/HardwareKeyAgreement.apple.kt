@@ -171,7 +171,7 @@ internal fun probeEnclaveAgreement(): Settlement<AgreementSupport> =
  * How one agreement [probe] that answered, or failed, is held. A binary that may not use the Enclave, and an element
  * that ran the agreement and declined a valid peer, have answered: agreement is settled off. A locked device is not
  * held at all, so the call after the unlock probes again. Any other failure says nothing about the element and is
- * asked again after the probe window, but not for ever: after [UNDECIDED_PROBES] windows that ended undecided the
+ * asked again after the probe window, but not for ever: at the [UNDECIDED_PROBES]th undecided probe the
  * element has answered as clearly as it will, so a device whose agreement always fails does not mint and discard a key
  * every few seconds for the process life. Cancellation and errors pass through.
  */
