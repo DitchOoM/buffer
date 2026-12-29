@@ -32,7 +32,7 @@ class EnclaveKeyAgreementTest {
 
     /** The Enclave provider, but only when its probed ECDH support actually holds. */
     private fun agreeingEnclave(): SecureEnclaveHardwareKeyProvider? =
-        appleEnclaveProviderOrNull()?.takeIf { it.eligible(ProtectedKeyAlgorithm.EcdhP256) }
+        usableEnclaveProvider()?.takeIf { it.eligible(ProtectedKeyAlgorithm.EcdhP256) }
 
     private fun ops() = assertNotNull(keyAgreementAsyncOrNull(KeyAgreementCurve.P256))
 
@@ -115,7 +115,7 @@ class EnclaveKeyAgreementTest {
     @Test
     fun persistedSigningKeysStillRoundTripUnderTheKindTaggedRecord() =
         runTest {
-            if (appleEnclaveProviderOrNull() == null) return@runTest
+            if (usableEnclaveProvider() == null) return@runTest
             val s = store()
             val alias = "sign-roundtrip"
             try {

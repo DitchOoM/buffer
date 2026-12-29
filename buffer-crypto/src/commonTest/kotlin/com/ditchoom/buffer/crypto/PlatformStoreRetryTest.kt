@@ -10,9 +10,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
 /**
- * A platform store whose backend fails to open answers with a typed [KeyStoreException] and opens
- * again on the next call — it never switches to a weaker store for the rest of the process — and a
- * resolution caches only a settled answer.
+ * A platform store whose backend fails to open answers with a typed [KeyStoreException] and asks its opener
+ * again on the next call (the platform's probe behind it holds a refusal for its retry window) — it never switches to a
+ * weaker store for the rest of the process — and a resolution caches only a settled answer.
  */
 class PlatformStoreRetryTest {
     @Test
@@ -38,6 +38,35 @@ class PlatformStoreRetryTest {
             assertTrue(store.contains("identity"))
             assertEquals(2, attempts, "an opened store is kept; only the refused attempt is repeated")
         }
+
+    /**
+     * Two first calls open at once: the inner one stores its store first, so the outer one's store is never used and
+     * is closed rather than left open.
+     */
+    @Test
+    fun aStoreOpenedByALosingFirstCallIsClosed() {
+        val stores = mutableListOf<ClosingStore>()
+        lateinit var store: RetryingKeyStore
+        store =
+            RetryingKeyStore {
+                val mine = ClosingStore().also { stores += it }
+                // The first opening is overtaken by a second call that opens and stores its store first.
+                if (stores.size == 1) store.custodyFor(ProtectedKeyAlgorithm.EcdsaP256)
+                PlatformStoreOpening.Opened(mine)
+            }
+        store.custodyFor(ProtectedKeyAlgorithm.EcdsaP256)
+        assertEquals(2, stores.size)
+        assertTrue(stores[0].closed, "the store that lost the race is closed")
+        assertTrue(!stores[1].closed, "the store every call uses stays open")
+    }
+
+    private class ClosingStore : KeyStore by SoftwareKeyStore(InMemoryKeyStorage()) {
+        var closed = false
+
+        override fun close() {
+            closed = true
+        }
+    }
 
     @Test
     fun aStoreThatNeverOpensNeverHandsOutAKey() =
@@ -112,7 +141,7 @@ class PlatformStoreRetryTest {
             SettlingLazy(1.seconds, clock, undecidedLimit = 3) {
                 computed++
                 if (computed < 3) lazy.get()
-                Settlement.Undecided("undecided")
+                Settlement.Undecided("undecided", settlesAs = "given up")
             }
         assertEquals("undecided", lazy.get())
         assertEquals(3, computed, "three reads probed at once")
@@ -120,10 +149,31 @@ class PlatformStoreRetryTest {
         lazy.get()
         assertEquals(4, computed, "one window of contention did not settle the answer")
         clock += 1.seconds
-        lazy.get()
+        assertEquals("given up", lazy.get(), "the third undecided window settles the answer it names")
         assertEquals(5, computed)
         clock += 1.seconds
-        lazy.get()
-        assertEquals(5, computed, "the third undecided window settled it")
+        assertEquals("given up", lazy.get())
+        assertEquals(5, computed, "a settled answer is never recomputed")
+    }
+
+    @Test
+    fun anAnswerForOneCallIsNotHeldAndNeverHidesASettledOne() {
+        var computed = 0
+        lateinit var lazy: SettlingLazy<String>
+        lazy =
+            SettlingLazy(1.seconds, TestTimeSource()) {
+                computed++
+                when (computed) {
+                    1 -> Settlement.ThisCallOnly("locked")
+                    2 -> {
+                        assertEquals("available", lazy.get(), "the read that started second settles first")
+                        Settlement.ThisCallOnly("locked")
+                    }
+                    else -> Settlement.Settled("available")
+                }
+            }
+        assertEquals("locked", lazy.get())
+        assertEquals("available", lazy.get(), "asked again at once, and the answer settled meanwhile wins")
+        assertEquals(3, computed)
     }
 }

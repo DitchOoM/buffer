@@ -5,6 +5,7 @@ import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
 import com.ditchoom.buffer.WriteBuffer
+import com.ditchoom.buffer.pool.PoolReleasable
 
 /*
  * Authenticated Encryption with Associated Data (AEAD).
@@ -255,8 +256,8 @@ private suspend fun ProtectedAesGcmKey.openFramed(
     aad: Aad,
     factory: BufferFactory,
 ): PlatformBuffer {
-    val (nonce, ctAndTag, _) = splitFramed(sealed)
-    return gatedOpen(nonce, aad.bytesOrNull, ctAndTag, factory)
+    val parts = splitFramed(sealed)
+    return parts.use { gatedOpen(parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, factory) }
 }
 
 /** Copies [source]'s remaining bytes into a fresh read-ready buffer (non-destructive). */
@@ -454,11 +455,12 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
         aad: Aad,
         factory: BufferFactory,
     ): PlatformBuffer {
-        val (nonce, ctAndTag, ptLen) = splitFramed(sealed)
-        val out = factory.allocate(ptLen)
-        aesGcmOpen(key, nonce, aad.bytesOrNull, ctAndTag, out)
-        out.resetForRead()
-        return out
+        val parts = splitFramed(sealed)
+        return parts.use {
+            allocateOrGiveBack(factory, parts.plaintextLen) { out ->
+                aesGcmOpen(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, out)
+            }
+        }
     }
 
     override fun sealWithNonceBlocking(
@@ -484,10 +486,9 @@ internal object AesGcmBlockingOps : AeadBlockingOps<AesGcmKey, SyncCapableAesGcm
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
         requireCiphertextAndTag(ciphertextAndTag)
-        val out = factory.allocate(ciphertextAndTag.remaining() - AEAD_TAG_BYTES)
-        aesGcmOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
-        out.resetForRead()
-        return out
+        return allocateOrGiveBack(factory, ciphertextAndTag.remaining() - AEAD_TAG_BYTES) { out ->
+            aesGcmOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
+        }
     }
 
     // Native async == sync for the explicit-nonce ops too.
@@ -588,8 +589,10 @@ internal object AesGcmAsyncOps : AeadAsyncOps<AesGcmKey, SyncCapableAesGcmKey> {
     ): PlatformBuffer =
         when (key) {
             is InMemoryAesGcmKey -> {
-                val (nonce, ctAndTag, _) = splitFramed(sealed)
-                aesGcmOpenWithNonceAsync(key, nonce, aad.bytesOrNull, ctAndTag, factory)
+                val parts = splitFramed(sealed)
+                parts.use {
+                    aesGcmOpenWithNonceAsync(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, factory)
+                }
             }
             is ProtectedAesGcmKey -> key.openFramed(sealed, aad, factory)
         }
@@ -616,11 +619,12 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
         aad: Aad,
         factory: BufferFactory,
     ): PlatformBuffer {
-        val (nonce, ctAndTag, ptLen) = splitFramed(sealed)
-        val out = factory.allocate(ptLen)
-        chaChaPolyOpen(key, nonce, aad.bytesOrNull, ctAndTag, out)
-        out.resetForRead()
-        return out
+        val parts = splitFramed(sealed)
+        return parts.use {
+            allocateOrGiveBack(factory, parts.plaintextLen) { out ->
+                chaChaPolyOpen(key, parts.nonce, aad.bytesOrNull, parts.ciphertextAndTag, out)
+            }
+        }
     }
 
     override fun sealWithNonceBlocking(
@@ -646,10 +650,9 @@ internal object ChaChaPolyBlockingOps : AeadBlockingOps<ChaChaPolyKey, ChaChaPol
     ): PlatformBuffer {
         requireExplicitNonce(nonce)
         requireCiphertextAndTag(ciphertextAndTag)
-        val out = factory.allocate(ciphertextAndTag.remaining() - AEAD_TAG_BYTES)
-        chaChaPolyOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
-        out.resetForRead()
-        return out
+        return allocateOrGiveBack(factory, ciphertextAndTag.remaining() - AEAD_TAG_BYTES) { out ->
+            chaChaPolyOpen(key, nonce, aad.bytesOrNull, ciphertextAndTag, out)
+        }
     }
 
     override suspend fun seal(
@@ -819,8 +822,10 @@ internal fun allocateFramed(
 internal fun writeFreshNonce(dest: WriteBuffer): ReadBuffer {
     val nonce = cryptoRandom(AEAD_NONCE_BYTES)
     // Bulk-copy the nonce into dest's framing slot, then hand back the standalone nonce buffer.
-    // copyInto is non-destructive, so the returned nonce stays read-ready at position 0.
-    copyInto(nonce, dest)
+    // The nonce is a local nobody else holds: write it straight out (no slice view on the seal path)
+    // and rewind it so the returned buffer stays read-ready at position 0.
+    dest.write(nonce)
+    nonce.position(0)
     return nonce
 }
 
@@ -854,6 +859,15 @@ private fun sliceView(
     return view
 }
 
+/** Runs [block], then gives the pooled input the two views took a reference on back to its pool. */
+internal inline fun <T> FramedParts.use(block: () -> T): T =
+    try {
+        block()
+    } finally {
+        (nonce as? PoolReleasable)?.releaseToPool()
+        (ciphertextAndTag as? PoolReleasable)?.releaseToPool()
+    }
+
 internal class FramedParts(
     val nonce: ReadBuffer,
     val ciphertextAndTag: ReadBuffer,
@@ -864,4 +878,30 @@ internal class FramedParts(
     operator fun component2() = ciphertextAndTag
 
     operator fun component3() = plaintextLen
+}
+
+/**
+ * Allocates the result buffer from [factory], lets [fill] write into it and returns it read-ready. When anything
+ * ends [fill] without a result (a tag that does not verify, a closed key, a cancelled coroutine) the buffer goes
+ * back to the factory before the failure propagates.
+ */
+@Suppress("TooGenericExceptionCaught") // whatever ends fill, the buffer goes back
+internal inline fun allocateOrGiveBack(
+    factory: BufferFactory,
+    size: Int,
+    fill: (PlatformBuffer) -> Unit,
+): PlatformBuffer {
+    val out = factory.allocate(size)
+    try {
+        fill(out)
+        out.resetForRead()
+        return out
+    } catch (t: Throwable) {
+        try {
+            out.freeNativeMemory()
+        } catch (suppressed: Throwable) {
+            t.addSuppressed(suppressed)
+        }
+        throw t
+    }
 }

@@ -187,9 +187,8 @@ internal class AndroidUserAuthenticatedKeyProvider(
         curve: KeyAgreementCurve,
         policy: UserAuthenticationPolicy.Windowed,
     ): KeyAgreementKeyPair {
-        if (curve != KeyAgreementCurve.P256 || !base.eligible(ProtectedKeyAlgorithm.EcdhP256)) {
-            throw HardwareKeyException.AlgorithmNotEligible()
-        }
+        if (curve != KeyAgreementCurve.P256) throw HardwareKeyException.AlgorithmNotEligible()
+        base.requireEligible(ProtectedKeyAlgorithm.EcdhP256)
         return base.generateKeyAgreementBound(policy.resolve())
     }
 

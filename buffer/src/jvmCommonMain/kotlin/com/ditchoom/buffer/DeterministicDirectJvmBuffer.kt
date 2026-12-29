@@ -9,55 +9,48 @@ import java.nio.ByteBuffer
  * implements [CloseableBuffer] and frees native memory immediately when
  * [freeNativeMemory] is called.
  *
- * Use-after-free safety: overrides the [byteBuffer] getter to throw
- * [IllegalStateException] when freed. Since ALL data operations in [BaseJvmBuffer]
- * go through [byteBuffer], this single guard protects every read/write method.
+ * Use-after-free safety: its [BaseJvmBuffer.Lifetime.FreeFlag] makes every data operation
+ * (all of which go through [byteBuffer]) throw [IllegalStateException] once freed.
  *
  * Slices return [DeterministicSliceBuffer] which does NOT implement [CloseableBuffer]
  * and checks the parent's freed state on [nativeAddress]/[nativeSize] access.
  */
-abstract class DeterministicDirectJvmBuffer(
-    byteBuffer: ByteBuffer,
-) : BaseJvmBuffer(byteBuffer),
+abstract class DeterministicDirectJvmBuffer private constructor(
+    private val direct: ByteBuffer,
+    private val freeFlag: Lifetime.FreeFlag,
+) : BaseJvmBuffer(direct, null, freeFlag),
     NativeMemoryAccess,
     CloseableBuffer {
+    constructor(byteBuffer: ByteBuffer) : this(byteBuffer, Lifetime.FreeFlag())
+
     init {
-        require(byteBuffer.isDirect) { "DeterministicDirectJvmBuffer requires a direct ByteBuffer" }
+        require(direct.isDirect) { "DeterministicDirectJvmBuffer requires a direct ByteBuffer" }
     }
-
-    // --- byteBuffer guard: throws on ALL data operations after free ---
-
-    override val byteBuffer: ByteBuffer
-        get() {
-            if (freed) throw IllegalStateException("Buffer has been freed")
-            return super.byteBuffer
-        }
 
     // --- NativeMemoryAccess ---
 
-    internal val directAddress: Long by lazy { getDirectBufferAddress(super.byteBuffer) }
+    internal val directAddress: Long by lazy { getDirectBufferAddress(direct) }
 
     override val nativeAddress: Long
         get() {
-            if (freed) throw IllegalStateException("Buffer has been freed")
+            checkAlive()
             return directAddress
         }
 
     override val nativeSize: Long
         get() {
-            if (freed) throw IllegalStateException("Buffer has been freed")
+            checkAlive()
             return capacity.toLong()
         }
 
     // --- CloseableBuffer ---
 
-    @Volatile private var freed = false
-    override val isFreed: Boolean get() = freed
+    override val isFreed: Boolean get() = !freeFlag.isAlive
 
     override fun freeNativeMemory() {
-        if (!freed) {
-            freed = true
-            invokeCleanerFn?.invoke(super.byteBuffer)
+        if (freeFlag.isAlive) {
+            freeFlag.free()
+            invokeCleanerFn?.invoke(direct)
         }
     }
 

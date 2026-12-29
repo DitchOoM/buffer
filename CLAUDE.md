@@ -636,6 +636,16 @@ class ProtocolConnection(
 ./gradlew connectedBenchmarkAndroidTest
 ```
 
+### Text changes are judged on the text matrix
+
+Any change to UTF-8 encode, decode or sizing (`writeText`, `readText`, `utf8Size`, `Utf8.*` policies) must
+pass `Utf8TextMatrixTests` on every platform and be judged on every cell of `Utf8TextMatrixBenchmark`, not
+on the cell it targets: operation x content (ASCII, Latin-1, CJK, emoji, mixed, lone surrogates) x length
+(0 to 64 KiB, with the 255/256/257 and window edges) x buffer kind x JVM profile (fresh and polluted).
+`scripts/text-matrix/` builds snapshots of two revisions, runs them interleaved and prints median [range]
+ns and B per cell with the new/base ratio, FLAGGING any cell slower beyond noise. A change that speeds one
+cell and slows another has moved the problem; the PR states the table.
+
 ### Benchmark Source Locations
 
 - `src/commonBenchmark/kotlin/` - Shared benchmarks for JVM, JS, WasmJS, Native

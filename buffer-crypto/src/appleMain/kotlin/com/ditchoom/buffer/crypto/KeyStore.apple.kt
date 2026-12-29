@@ -39,9 +39,11 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.posix.size_tVar
-import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
@@ -51,8 +53,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * `kSecAttrAccount` = alias). The Enclave is probed on first use; a refused probe answers that call
  * with a typed [KeyStoreException] ([KeyStoreException.AccessDenied] for a binary without the
  * entitlement, [KeyStoreException.DeviceLocked] for a probe the OS refused with `errSecInteractionNotAllowed`,
- * a retryable [KeyStoreException.StorageFailure] otherwise) and is probed again on the next, so a device with an
- * Enclave never ends up on a weaker or non-durable store.
+ * a retryable [KeyStoreException.StorageFailure] otherwise). A locked device is probed again on the next call, any
+ * other passing refusal once the probe's retry window (a few seconds) has passed, so a device with an Enclave never
+ * ends up on a weaker or non-durable store.
  *
  * Every Apple host where CryptoKit reports no Enclave (`SecureEnclave.isAvailable` is false: the simulators, an Intel
  * Mac without a T2 chip, a virtual machine) uses an in-process, **non-durable** software store
@@ -91,13 +94,15 @@ internal val keychainDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedPar
 /**
  * The failure an Enclave generate status names. [BCKS_ERR_LOCKED] is an Enclave call the OS refused with
  * `errSecInteractionNotAllowed`, which is what a locked device is documented to return; [BCKS_ERR_AUTH] is a
- * LocalAuthentication refusal while binding a key to user authentication (no passcode or biometry to bind it to).
+ * LocalAuthentication refusal while binding a key to user authentication: with no passcode or biometry to bind it to,
+ * the element makes no such key, like any other generation it declines.
  */
 internal fun enclaveGenerateFailure(status: Int): HardwareKeyException =
     when (status) {
         BCKS_ERR_LOCKED -> HardwareKeyException.DeviceLocked()
         // The binary lacks the entitlement the Enclave requires: a definite answer, not a passing failure.
         BCKS_ERR_DENIED -> HardwareKeyException.AccessDenied()
+        BCKS_ERR_AUTH -> HardwareKeyException.SecureElementUnavailable()
         else -> HardwareKeyException.SecureElementUnavailable()
     }
 
@@ -130,20 +135,24 @@ internal fun keychainFailure(status: Int): KeyStoreException =
         else -> KeyStoreException.StorageFailure(retryable = false)
     }
 
-/** Whether a protection-class move is asked again on the next call. */
-internal sealed interface MigrationStep {
-    /** Done, or refused in a way the next call would only repeat: not asked again for this store. */
-    data object Settled : MigrationStep
+/** How far one store instance's move of its records to the current protection class has come. */
+internal sealed interface ClassMove {
+    /** Not done yet, or refused for now (a locked device, a busy keychain): asked on the next call. */
+    data object Pending : ClassMove
 
-    /** Refused for now (a locked device, a busy keychain): asked again on the next call. */
-    data object TryAgain : MigrationStep
+    /** No record is left under the earlier class. */
+    data object Done : ClassMove
+
+    /** Refused in a way an ordinary operation would only repeat; a listing, which could miss a record, still asks. */
+    data object GaveUp : ClassMove
 }
 
-/** What a [bcks_keychain_migrate] status means for the next call. */
-internal fun migrationStep(status: Int): MigrationStep =
+/** Where a [bcks_keychain_migrate] status leaves the move. */
+internal fun classMoveAfter(status: Int): ClassMove =
     when (status) {
-        BCKS_ERR_LOCKED, BCKS_ERR_RETRY, BCKS_ERR_INTERACTION, BCKS_ERR_NO_KEYCHAIN -> MigrationStep.TryAgain
-        else -> MigrationStep.Settled
+        BCKS_OK -> ClassMove.Done
+        BCKS_ERR_LOCKED, BCKS_ERR_RETRY, BCKS_ERR_INTERACTION, BCKS_ERR_NO_KEYCHAIN -> ClassMove.Pending
+        else -> ClassMove.GaveUp
     }
 
 /**
@@ -167,9 +176,10 @@ internal fun migrationStep(status: Int): MigrationStep =
  * them apart: a kind-mismatched load answers `null` and a kind-mismatched get-or-generate raises
  * [KeyStoreException.AliasMismatch], never a mistyped handle.
  *
- * Records an earlier release wrote under `WhenUnlockedThisDeviceOnly` are moved to
- * `AfterFirstUnlockThisDeviceOnly` without an opt-in, on first use (`SECURITY.md` says where that class is enforced).
- * The move is one-way. A record is restore data, not a private key, and an older Enclave key keeps its own class.
+ * On iOS, watchOS and tvOS, records an earlier release wrote under `WhenUnlockedThisDeviceOnly` are moved to
+ * `AfterFirstUnlockThisDeviceOnly` without an opt-in, on each store instance's first use; a record under any other
+ * class is left as it is. macOS stores no class, so nothing is moved there (`SECURITY.md`). The move is one-way. A
+ * record is restore data, not a private key, and an older Enclave key keeps its own class.
  *
  * Every keychain call runs on [keychainDispatcher].
  */
@@ -177,15 +187,24 @@ internal class AppleKeychainKeyStore(
     private val provider: SecureEnclaveHardwareKeyProvider,
     private val records: KeychainRecords,
 ) : KeyStore {
+    // One suspend lock per store makes "is it stored? no: generate and persist" a single critical section,
+    // so two callers of one new alias cannot each generate a key. It also serialises delete against it.
+    // Never held across a call to another locked function of this store (Mutex is not reentrant); loads
+    // take no lock.
+    private val aliasLock = Mutex()
+
     constructor(provider: SecureEnclaveHardwareKeyProvider, name: String) :
         this(provider, ShimKeychainRecords(name, DEFAULT_ALIASES_CAPACITY))
 
     /**
      * The Enclave's custody for an algorithm it holds; for one it cannot hold,
-     * [HardwareKeyException.AlgorithmNotEligible], since no key of it will ever come from this store.
+     * [HardwareKeyException.AlgorithmNotEligible], since no key of it will ever come from this store; for key agreement
+     * while the agreement probe has no answer, that probe's failure.
      */
-    override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody =
-        if (provider.eligible(alg)) provider.custody else throw HardwareKeyException.AlgorithmNotEligible()
+    override fun custodyFor(alg: ProtectedKeyAlgorithm): KeyCustody {
+        provider.requireEligible(alg)
+        return provider.custody
+    }
 
     override fun eligible(alg: ProtectedKeyAlgorithm): Boolean = provider.eligible(alg)
 
@@ -209,9 +228,15 @@ internal class AppleKeychainKeyStore(
         alias: String,
         scheme: SignatureScheme,
         spec: ProtectedKeySpec,
+    ): SigningKey = aliasLock.withLock { getOrGenerateSigningLocked(alias, scheme, spec) }
+
+    private suspend fun getOrGenerateSigningLocked(
+        alias: String,
+        scheme: SignatureScheme,
+        spec: ProtectedKeySpec,
     ): SigningKey {
         requireValidAlias(alias)
-        if (!provider.eligible(scheme.toProtectedKeyAlgorithm())) throw HardwareKeyException.AlgorithmNotEligible()
+        provider.requireEligible(scheme.toProtectedKeyAlgorithm())
         return getOrGenerate(
             alias,
             ProtectedKeyAlgorithm.EcdsaP256,
@@ -234,13 +259,18 @@ internal class AppleKeychainKeyStore(
         alias: String,
         curve: KeyAgreementCurve,
         spec: ProtectedKeySpec,
+    ): KeyAgreementKeyPair = aliasLock.withLock { getOrGenerateKeyAgreementLocked(alias, curve, spec) }
+
+    private suspend fun getOrGenerateKeyAgreementLocked(
+        alias: String,
+        curve: KeyAgreementCurve,
+        spec: ProtectedKeySpec,
     ): KeyAgreementKeyPair {
         requireValidAlias(alias)
         // Only ECDH P-256, and only where the probed Enclave agreement support holds; X25519 has no
         // Secure Enclave backing on any OS version.
-        if (curve != KeyAgreementCurve.P256 || !provider.eligible(ProtectedKeyAlgorithm.EcdhP256)) {
-            throw HardwareKeyException.AlgorithmNotEligible()
-        }
+        if (curve != KeyAgreementCurve.P256) throw HardwareKeyException.AlgorithmNotEligible()
+        provider.requireEligible(ProtectedKeyAlgorithm.EcdhP256)
         return getOrGenerate(
             alias,
             ProtectedKeyAlgorithm.EcdhP256,
@@ -254,7 +284,8 @@ internal class AppleKeychainKeyStore(
      * Re-attaches the key under [alias] when its record says [expected], or generates one and adds its record. The add
      * never replaces: when another writer added a record under [alias] first, that one is the key, and the one this
      * call generated is released — an Enclave key exists only through its record, so nothing of it is left behind. A
-     * generated key whose record is not added is released too.
+     * generated key whose record is not added is released too, and so is the handle of a caller cancelled meanwhile;
+     * the record, once added, stays.
      *
      * An add refused as a duplicate while no record can be read is asked once more: a record deleted in between lets
      * the second add succeed, and a record still invisible to this process (another app's item, or one this process may
@@ -267,7 +298,7 @@ internal class AppleKeychainKeyStore(
         generate: () -> Pair<K, PlatformBuffer>,
         release: (K) -> Unit,
     ): K =
-        withContext(keychainDispatcher) {
+        withContextReleasingOnCancel(keychainDispatcher, release) {
             migrateOnce()
             existing(alias, expected, attach) ?: addGenerated(alias, expected, attach, generate, release)
         }
@@ -317,7 +348,7 @@ internal class AppleKeychainKeyStore(
 
     override suspend fun loadSigning(alias: String): SigningKey? {
         requireValidAlias(alias)
-        return loadRecord(alias, ProtectedKeyAlgorithm.EcdsaP256) { record ->
+        return loadRecord(alias, ProtectedKeyAlgorithm.EcdsaP256, SigningKey::close) { record ->
             provider.signingFromRecord(record, ProtectedKeySpec())
         }
     }
@@ -330,7 +361,7 @@ internal class AppleKeychainKeyStore(
 
     override suspend fun loadKeyAgreement(alias: String): KeyAgreementKeyPair? {
         requireValidAlias(alias)
-        return loadRecord(alias, ProtectedKeyAlgorithm.EcdhP256) { record ->
+        return loadRecord(alias, ProtectedKeyAlgorithm.EcdhP256, KeyAgreementKeyPair::close) { record ->
             provider.keyAgreementFromRecord(record, ProtectedKeySpec())
         }
     }
@@ -338,14 +369,16 @@ internal class AppleKeychainKeyStore(
     /**
      * The shared load path: reads the record under [alias] and re-attaches it through [attach] only
      * when its kind byte says [expected]. A record of the other kind answers `null` — the load
-     * contract is "absent or a different kind", never a mistyped handle.
+     * contract is "absent or a different kind", never a mistyped handle. A handle its caller was cancelled out of
+     * is passed to [release].
      */
-    internal suspend fun <T> loadRecord(
+    internal suspend fun <T : Any> loadRecord(
         alias: String,
         expected: ProtectedKeyAlgorithm,
+        release: (T) -> Unit,
         attach: (ReadBuffer) -> T,
     ): T? =
-        withContext(keychainDispatcher) {
+        withContextReleasingOnCancel<T?>(keychainDispatcher, release = { made -> made?.let(release) }) {
             migrateOnce()
             records.get(alias)?.let { record ->
                 try {
@@ -370,41 +403,42 @@ internal class AppleKeychainKeyStore(
             records.aliases()
         }
 
-    override suspend fun delete(alias: String): Boolean {
+    override suspend fun delete(alias: String): Boolean = aliasLock.withLock { deleteLocked(alias) }
+
+    private suspend fun deleteLocked(alias: String): Boolean {
         requireValidAlias(alias)
         return withContext(keychainDispatcher) { records.delete(alias) }
     }
 
     override fun close() = Unit
 
-    private val migrated = AtomicInt(0)
+    private val classMove = AtomicReference<ClassMove>(ClassMove.Pending)
 
     /**
-     * Moves this store's records written under an older protection class to the current one, until the move settles
-     * (see [migrationStep]). Best effort before an ordinary operation: a device locked right now leaves the move for
-     * the next call.
+     * Moves this store's records written under the earlier protection class to the current one, until the move is done
+     * or given up (see [classMoveAfter]). Best effort before an ordinary operation: a device locked right now leaves
+     * the move for the next call.
      */
     private fun migrateOnce() {
-        if (migrated.load() == 1) return
-        when (migrationStep(records.migrate())) {
-            MigrationStep.Settled -> migrated.store(1)
-            MigrationStep.TryAgain -> Unit
+        when (classMove.load()) {
+            ClassMove.Pending -> classMove.store(classMoveAfter(records.migrate()))
+            ClassMove.Done, ClassMove.GaveUp -> Unit
         }
     }
 
     /**
-     * The same move before a listing, until it has once succeeded. While a record under the older class is withheld
-     * by a locked device a listing would silently leave it out, so that, and only that, is
-     * [KeyStoreException.DeviceLocked]; any other failure of the move is left for the next call and the listing goes
-     * ahead.
+     * The same move before a listing, until it is done. While a record under the earlier class is withheld by a locked
+     * device a listing would silently leave it out, so that, and only that, is [KeyStoreException.DeviceLocked]; after
+     * any other failure of the move the listing goes ahead and the next one asks again.
      */
     private fun migrateBeforeListing() {
-        if (migrated.load() == 1) return
-        val status = records.migrate()
-        if (status == BCKS_ERR_LOCKED) throw KeyStoreException.DeviceLocked()
-        when (migrationStep(status)) {
-            MigrationStep.Settled -> migrated.store(1)
-            MigrationStep.TryAgain -> Unit
+        when (classMove.load()) {
+            ClassMove.Done -> Unit
+            ClassMove.Pending, ClassMove.GaveUp -> {
+                val status = records.migrate()
+                if (status == BCKS_ERR_LOCKED) throw KeyStoreException.DeviceLocked()
+                classMove.store(classMoveAfter(status))
+            }
         }
     }
 
@@ -444,7 +478,7 @@ internal interface KeychainRecords {
 
     fun aliases(): Set<String>
 
-    /** Moves records under an older protection class to the current one; the shim's status. */
+    /** Moves records under the earlier protection class to the current one; the shim's status. */
     fun migrate(): Int
 }
 

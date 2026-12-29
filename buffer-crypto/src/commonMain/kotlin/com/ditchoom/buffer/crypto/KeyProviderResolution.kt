@@ -48,10 +48,11 @@ internal fun KeyAgreementCurve.toProtectedKeyAlgorithm(): ProtectedKeyAlgorithm 
 
 /**
  * The router handed to consumers by [keyProvider]. Routes each request to the strongest tier that is
- * *eligible for that algorithm*, with [SoftwareKeyProvider] as the floor — so it never hands back a
- * provider that throws for custody reasons at the default, and never routes P-521 to a secure element
- * that only backs P-256. It is a [KeyProvider] but deliberately **not** a [ConcreteKeyProvider],
- * because its custody varies per algorithm.
+ * *eligible for that algorithm*, with [SoftwareKeyProvider] as the floor, and never routes P-521 to a secure element
+ * that only backs P-256. A request routed to the secure element can still be refused there for custody: on Android a
+ * key the keystore places outside secure hardware is deleted and refused with [InsufficientKeyCustody], never handed
+ * out as a weaker key the caller did not ask for. It is a [KeyProvider] but deliberately **not** a
+ * [ConcreteKeyProvider], because its custody varies per algorithm.
  */
 internal class ResolvingKeyProvider(
     private val strong: ProtectedKeyProvider?,
@@ -78,8 +79,9 @@ internal class ResolvingKeyProvider(
 /**
  * The **total**, non-null key-provider entry point: a [KeyProvider] that always works, routing each
  * request per algorithm to the strongest custody the platform offers and falling back to the
- * commonMain [SoftwareKeyProvider] floor. Never returns null and never throws for custody reasons at
- * the default — the only `?:` is internal, against the [platformProtectedKeyProvider] seam.
+ * commonMain [SoftwareKeyProvider] floor. Never returns null — the only `?:` is internal, against the
+ * [platformProtectedKeyProvider] seam. A generation it routes to the Android Keystore throws [InsufficientKeyCustody]
+ * when the keystore places that key outside secure hardware (see [ResolvingKeyProvider]).
  *
  * "I require a stronger tier" is expressed as an assertion on the inspectable custody
  * ([KeyProvider.requireTier] / [KeyProvider.custodyFor]), not as a nullable return. The two capability
@@ -90,7 +92,7 @@ fun CryptoCapabilities.keyProvider(): KeyProvider = ResolvingKeyProvider(strong 
 
 /**
  * Asserts this provider can serve [alg] at **at least** [tier], and returns the same [KeyProvider] for
- * chaining. Two rejection paths, both structured (no nullable, no `!!`):
+ * chaining. The rejections are structured (no nullable, no `!!`):
  *  - if the provider cannot serve [alg] *at all* ([KeyProvider.eligible] is `false` — e.g. a hardware
  *    [KeyStore] asked to hold Ed25519), it throws [HardwareKeyException.AlgorithmNotEligible] — the
  *    same signal a subsequent `generate*` would raise, so the assertion never green-lights a key that
@@ -100,7 +102,13 @@ fun CryptoCapabilities.keyProvider(): KeyProvider = ResolvingKeyProvider(strong 
  *    comparison;
  *  - a platform [KeyStore] whose backend cannot be opened right now throws the typed [KeyStoreException] that refused
  *    it ([KeyStoreException.StorageFailure], [KeyStoreException.AccessDenied], [KeyStoreException.DeviceLocked]),
- *    and may probe the backend on the calling thread first, as [KeyProvider.custodyFor] does.
+ *    and may probe the backend on the calling thread first, as [KeyProvider.custodyFor] does. A store or
+ *    secure-element provider whose key-agreement probe could not answer throws that probe's failure, not an algorithm
+ *    it cannot hold.
+ *
+ * The assertion is about keys the provider *generates*. A key an Android [KeyStore] reattaches, persisted outside
+ * secure hardware by an earlier release, is handed out as [KeyCustody.NonExportable.Software] even after
+ * `requireTier(alg, CustodyTier.Hardware)` passed; check a stored key's own `custody` where that matters.
  *
  * On the total [keyProvider] resolver every algorithm is eligible (it routes to the software floor),
  * so only a single-backend provider — a secure-element/WebCrypto [KeyStore] — ever takes the
@@ -117,7 +125,9 @@ fun KeyProvider.requireTier(
     tier: CustodyTier,
 ): KeyProvider =
     also {
-        if (!eligible(alg)) throw HardwareKeyException.AlgorithmNotEligible()
+        // A probe that could not answer says so here, or a store's `custodyFor` does; `eligible` can only say no.
+        if (this is ProbedEligibility) requireEligible(alg)
         val got = custodyFor(alg).tier
+        if (!eligible(alg)) throw HardwareKeyException.AlgorithmNotEligible()
         if (got < tier) throw InsufficientKeyCustody(alg = alg, required = tier, available = got)
     }

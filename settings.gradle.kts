@@ -53,3 +53,21 @@ include(":buffer-kotlinx-io")
 include(":buffer-ktor")
 include(":buffer-okio")
 include(":buffer-sqldelight")
+
+// Gradle's `latest.release` picks the highest version whose status is "release", and Maven Central has no notion of a
+// prerelease, so the status in the published Gradle Module Metadata is what keeps an alpha from being anyone's
+// default. Gradle writes "release" for every non-SNAPSHOT Maven publication and ignores `project.status`
+// (gradle/gradle#12600), so a prerelease's metadata is rewritten to "milestone" right after it is generated, before
+// signing. A release (plain x.y.z) is untouched.
+gradle.afterProject {
+    if (Regex("""-(alpha|beta|rc)""", RegexOption.IGNORE_CASE).containsMatchIn(version.toString())) {
+        tasks.withType(org.gradle.api.publish.tasks.GenerateModuleMetadata::class.java).configureEach {
+            doLast {
+                val metadata = outputFile.get().asFile
+                val rewritten = metadata.readText().replace("\"org.gradle.status\": \"release\"", "\"org.gradle.status\": \"milestone\"")
+                check(rewritten != metadata.readText()) { "no release status to rewrite in $metadata" }
+                metadata.writeText(rewritten)
+            }
+        }
+    }
+}

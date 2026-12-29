@@ -11,14 +11,19 @@ import com.ditchoom.buffer.BufferFactory
 import com.ditchoom.buffer.Default
 import com.ditchoom.buffer.PlatformBuffer
 import com.ditchoom.buffer.ReadBuffer
+import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_INTERNAL
+import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_ERR_LOCKED
 import com.ditchoom.buffer.crypto.cinterop.cryptokit.BCKS_OK
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -93,6 +98,70 @@ class KeychainStoreDecisionsTest {
             assertEquals(0, released)
         }
 
+    /**
+     * The caller is cancelled while its record is being added: the record is kept (the key is stored), and the key
+     * handle the caller will never receive is released.
+     */
+    @Test
+    fun aKeyAddedForACallerCancelledMeanwhileIsReleased() =
+        runTest {
+            val records = FakeRecords()
+            var released = 0
+            val caller =
+                launch(Dispatchers.Default, start = CoroutineStart.LAZY) {
+                    AppleKeychainKeyStore(enclaveProvider, records).getOrGenerate<String>(
+                        "one",
+                        ProtectedKeyAlgorithm.EcdsaP256,
+                        attach = { "attached" },
+                        generate = { "generated" to signingRecord() },
+                        release = { released++ },
+                    )
+                }
+            records.onPut = { caller.cancel() }
+            caller.start()
+            caller.join()
+            assertTrue(caller.isCancelled)
+            assertEquals(1, records.puts)
+            assertEquals(1, released, "the handle the cancelled caller never received is released")
+        }
+
+    /** The same for a load: the handle reattached for a caller cancelled meanwhile is released. */
+    @Test
+    fun aKeyLoadedForACallerCancelledMeanwhileIsReleased() =
+        runTest {
+            val records = FakeRecords().apply { put("one", signingRecord()) }
+            val released = mutableListOf<String>()
+            lateinit var caller: Job
+            caller =
+                launch(Dispatchers.Default, start = CoroutineStart.LAZY) {
+                    AppleKeychainKeyStore(enclaveProvider, records).loadRecord(
+                        "one",
+                        ProtectedKeyAlgorithm.EcdsaP256,
+                        release = { released += it },
+                    ) {
+                        caller.cancel()
+                        "attached"
+                    }
+                }
+            caller.start()
+            caller.join()
+            assertTrue(caller.isCancelled)
+            assertEquals(listOf("attached"), released)
+        }
+
+    /**
+     * A class move that settled by failing does not let a listing skip its guard: while the device is locked, a record
+     * still under the earlier class is withheld, so the listing is DeviceLocked, not a listing that misses it.
+     */
+    @Test
+    fun aListingAfterAMoveThatFailedStillRefusesWhileLocked() =
+        runTest {
+            val records = FakeRecords().apply { migrateStatuses = mutableListOf(BCKS_ERR_INTERNAL, BCKS_ERR_LOCKED) }
+            val store = AppleKeychainKeyStore(enclaveProvider, records)
+            store.contains("one")
+            assertFailsWith<KeyStoreException.DeviceLocked> { store.aliases() }
+        }
+
     @Test
     fun anEmptyOrTruncatedRecordIsACorruptEntry() {
         assertFailsWith<KeyStoreException.CorruptEntry> { enclaveRecordAlgorithm(BufferFactory.Default.allocate(0)) }
@@ -121,12 +190,13 @@ class KeychainStoreDecisionsTest {
     }
 
     /**
-     * One keychain call blocks (a macOS access prompt nobody answers) while many more callers arrive. They must wait
-     * suspended, not each hold a thread blocked behind it: on Darwin `Dispatchers.Default` is GCD's pool, which adds a
-     * thread for every blocked caller until its limit, where every GCD client in the process stalls.
+     * One keychain call blocks (a macOS access prompt nobody answers) while many more callers arrive. Only one may be
+     * inside the keychain at a time; the rest wait suspended, not each on a thread blocked behind it: on Darwin
+     * `Dispatchers.Default` is GCD's pool, which adds a thread for every blocked caller until its limit, where every
+     * GCD client in the process stalls.
      */
     @Test
-    fun callersWaitingOnABlockedKeychainCallHoldNoThread() =
+    fun onlyOneCallerIsInsideTheKeychainAtATime() =
         runTest(timeout = TEST_BUDGET) {
             val open = AtomicInt(0)
             val records = FakeRecords().apply { blockContainsUntil = open }
@@ -145,7 +215,7 @@ class KeychainStoreDecisionsTest {
                 open.store(1)
                 withContext(checker) { withTimeoutOrNull(TEST_BUDGET) { waiting.awaitAll() } }
                     ?: fail("the waiting callers did not finish after the blocked call returned")
-                assertEquals(1, blockedAtOnce, "callers waiting on the blocked keychain call each held a thread")
+                assertEquals(1, blockedAtOnce, "callers entered the keychain while another call was blocked in it")
                 assertEquals(1, records.mostInsideAtOnce.load())
             } finally {
                 open.store(1)
@@ -164,6 +234,8 @@ class KeychainStoreDecisionsTest {
     private class FakeRecords : KeychainRecords {
         private val stored = mutableMapOf<String, Byte>()
         var putFailure: (() -> KeyStoreException)? = null
+        var onPut: () -> Unit = {}
+        var migrateStatuses = mutableListOf<Int>()
         var invisibleDuplicate = false
         var duplicateThenGone = false
         var blockContainsUntil: AtomicInt? = null
@@ -177,6 +249,7 @@ class KeychainStoreDecisionsTest {
             record: ReadBuffer,
         ): KeychainPut {
             puts++
+            onPut()
             putFailure?.let { throw it() }
             val present = invisibleDuplicate || (duplicateThenGone && puts == 1) || stored.containsKey(alias)
             if (!present) stored[alias] = record.get(record.position())
@@ -211,7 +284,7 @@ class KeychainStoreDecisionsTest {
 
         override fun aliases(): Set<String> = stored.keys.toSet()
 
-        override fun migrate(): Int = BCKS_OK
+        override fun migrate(): Int = if (migrateStatuses.isEmpty()) BCKS_OK else migrateStatuses.removeAt(0)
     }
 
     private companion object {

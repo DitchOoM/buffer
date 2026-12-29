@@ -24,6 +24,6 @@ class AndroidDeterministicDirectJvmBuffer(
     override fun slice(byteOrder: ByteOrder): PlatformBuffer =
         AndroidDeterministicSliceBuffer(
             super.byteBuffer.slice().order(byteOrder.toJava()),
-            ::isFreed,
+            this,
         )
 }

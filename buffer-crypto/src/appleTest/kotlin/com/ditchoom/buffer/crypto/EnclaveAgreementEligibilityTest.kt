@@ -1,6 +1,7 @@
 package com.ditchoom.buffer.crypto
 
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +26,7 @@ class EnclaveAgreementEligibilityTest {
     @Test
     fun ineligibleCurvesAreRefused() =
         runTest {
-            val provider = appleEnclaveProviderOrNull() ?: return@runTest
+            val provider = usableEnclaveProvider() ?: return@runTest
             // X25519 has no Secure Enclave backing on any OS version, whatever the P-256 probe said.
             assertTrue(!provider.eligible(ProtectedKeyAlgorithm.X25519), "X25519 is never Enclave-backed")
             assertFailsWith<HardwareKeyException.AlgorithmNotEligible> {
@@ -39,17 +40,59 @@ class EnclaveAgreementEligibilityTest {
     @Test
     fun anElementThatCannotAgreeRefusesRatherThanOverPromising() =
         runTest {
-            val provider = appleEnclaveProviderOrNull() ?: return@runTest
+            val provider = usableEnclaveProvider() ?: return@runTest
             if (provider.eligible(ProtectedKeyAlgorithm.EcdhP256)) return@runTest
-            // Enclave signing resolved but the generate-and-agree probe did not: ECDH must be refused
-            // outright, never served at a silently weaker custody through the hardware store.
-            assertFailsWith<HardwareKeyException.AlgorithmNotEligible> {
-                provider.generateKeyAgreement(KeyAgreementCurve.P256, ProtectedKeySpec())
-            }
-            assertFailsWith<HardwareKeyException.AlgorithmNotEligible> {
-                store().getOrGenerateKeyAgreement("unsupported-kex", KeyAgreementCurve.P256)
-            }
+            // Enclave signing resolved but the generate-and-agree probe did not: ECDH must be refused with what the
+            // probe found, never served at a silently weaker custody.
+            val found =
+                assertFailsWith<HardwareKeyException> { provider.requireEligible(ProtectedKeyAlgorithm.EcdhP256) }
+            val refusals =
+                listOf(
+                    assertFailsWith<HardwareKeyException> {
+                        provider.generateKeyAgreement(KeyAgreementCurve.P256, ProtectedKeySpec())
+                    },
+                    assertFailsWith<HardwareKeyException> {
+                        store().getOrGenerateKeyAgreement("unsupported-kex", KeyAgreementCurve.P256)
+                    },
+                )
+            refusals.forEach { assertEquals(found::class, it::class) }
         }
+
+    /** Only the element's own no sends a caller to software: a probe that could not answer is reported as that. */
+    @Test
+    fun aProbeWithoutAnAnswerIsThatFailureNotAnIneligibleAlgorithm() =
+        runTest {
+            assertRefusedWith<HardwareKeyException.TransientHardwareFailure> {
+                throw HardwareKeyException.SecureElementUnavailable()
+            }
+            assertRefusedWith<HardwareKeyException.TransientHardwareFailure> {
+                throw IllegalStateException("a failure nothing expects")
+            }
+            assertRefusedWith<HardwareKeyException.DeviceLocked> { throw HardwareKeyException.DeviceLocked() }
+            assertRefusedWith<HardwareKeyException.AlgorithmNotEligible> {
+                throw HardwareKeyException.AccessDenied()
+            }
+            assertRefusedWith<HardwareKeyException.AlgorithmNotEligible> {
+                throw InvalidPublicKey(KeyAgreementCurve.P256)
+            }
+            assertRefusedWith<HardwareKeyException.AlgorithmNotEligible> { AgreementSupport.NotSupported }
+        }
+
+    private suspend inline fun <reified E : Throwable> assertRefusedWith(noinline probe: () -> AgreementSupport) {
+        val provider = SecureEnclaveHardwareKeyProvider { enclaveAgreementOutcome(probe) }
+        val store = AppleKeychainKeyStore(provider, "bcks-never-reached")
+        assertTrue(!provider.eligible(ProtectedKeyAlgorithm.EcdhP256))
+        assertFailsWith<E> { provider.generateKeyAgreement(KeyAgreementCurve.P256, ProtectedKeySpec()) }
+        assertFailsWith<E> { store.getOrGenerateKeyAgreement("never", KeyAgreementCurve.P256) }
+        assertFailsWith<E> { store.custodyFor(ProtectedKeyAlgorithm.EcdhP256) }
+        assertFailsWith<E> { provider.requireTier(ProtectedKeyAlgorithm.EcdhP256, CustodyTier.Hardware) }
+        assertFailsWith<E> { store.requireTier(ProtectedKeyAlgorithm.EcdhP256, CustodyTier.Hardware) }
+    }
+
+    @Test
+    fun aCancelledProbeIsNotAnAnswer() {
+        assertFailsWith<CancellationException> { enclaveAgreementOutcome { throw CancellationException("cancelled") } }
+    }
 
     @Test
     fun withoutAnEnclaveTheStoreDegradesToAnHonestSoftwareTier() =

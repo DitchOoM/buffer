@@ -112,4 +112,14 @@ class FfmAutoBufferTest {
         val leByte = bufferLE.readByte()
         assertNotEquals(beByte, leByte, "Byte order should affect raw byte layout")
     }
+
+    @Test
+    fun `asMemorySegment covers the remaining bytes`() {
+        val buffer = createAutoBuffer(64)
+        buffer.position(8)
+        buffer.setLimit(24)
+        val segment = buffer.asMemorySegment()!!
+        assertEquals(buffer.nativeAddress + 8, segment.address())
+        assertEquals(16L, segment.byteSize())
+    }
 }

@@ -308,7 +308,7 @@ private inline fun emitPartialBuffer(
  * [emitPartialBuffer] alone skips that empty buffer; nulling the field then leaked one
  * output-sized allocation per operation under explicit-free factories (deterministic
  * FfmBuffer, native NativeBuffer, direct ByteBuffer) — ~1 GiB of direct memory across an
- * Autobahn category-12 no-context-takeover run. GC-managed factories (Arena.ofAuto) masked it.
+ * Autobahn category-12 no-context-takeover run. GC-managed factories masked it.
  */
 private inline fun emitOrFreePartialBuffer(
     output: ReadWriteBuffer?,
