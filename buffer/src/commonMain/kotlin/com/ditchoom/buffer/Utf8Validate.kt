@@ -29,8 +29,11 @@ sealed interface Utf8Progress {
         override fun toString(): String = "Valid(pendingBytes=$pendingBytes)"
 
         companion object {
+            // Read each time, not kept here: [Utf8Machine] makes its states of this class, so a class that needed the machine to be
+            // initialised could wait for ever for a thread that began with the machine.
+
             /** The state before any byte: valid, on a boundary. */
-            val Start: Valid = Utf8Machine.state(0, 0)
+            val Start: Valid get() = Utf8Machine.state(0, 0)
         }
     }
 
