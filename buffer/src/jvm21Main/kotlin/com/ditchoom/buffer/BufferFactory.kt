@@ -140,7 +140,7 @@ internal fun allocateFfmBuffer(
     size: Int,
     byteOrder: ByteOrder,
 ): FfmBuffer {
-    val arena = Arena.ofShared()
+    val arena = ForeignMemory.sharedArena()
     val segment = arena.allocate(size.toLong())
     val byteOrderNative = byteOrder.toJavaByteOrder()
     val globalView =
@@ -162,7 +162,7 @@ internal fun allocateConfinedFfmBuffer(
     size: Int,
     byteOrder: ByteOrder,
 ): FfmBuffer {
-    val arena = Arena.ofConfined()
+    val arena = ForeignMemory.confinedArena()
     val segment = arena.allocate(size.toLong())
     val byteOrderNative = byteOrder.toJavaByteOrder()
     val globalView =
