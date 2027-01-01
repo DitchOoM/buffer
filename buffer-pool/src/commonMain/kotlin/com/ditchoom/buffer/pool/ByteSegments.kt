@@ -298,7 +298,7 @@ internal class SegLink(
     var buffer: ReadBuffer = NoBuffer
     var kind: RunKind = DropReference
 
-    /** The link's limit when it was sealed: restored before a slice, so every run's end is inside it. */
+    /** The link's limit when it was sealed: every run's end is inside it. */
     var cap: Int = 0
 
     /**
@@ -620,11 +620,32 @@ internal open class SegTable(
         } else {
             // Another handle holds it, possibly reading it now: leave its cursor alone and lend a slice.
             // Cut from the memory itself: a slice of a pooled handle holds a reference that nobody would give back.
-            lent = view(link, buffer.unwrapFully().slice(start, end - start, buffer.byteOrder))
+            lent = view(link, reaching(link, buffer, end) { it.unwrapFully().slice(start, end - start, it.byteOrder) })
         }
         // A third, after: a close that raced the write above is refused rather than handed a view of a returned buffer.
         if (slot.state.load() != open) throw SegmentsGone()
         return lent
+    }
+
+    /**
+     * [cut], which slices [buffer], the memory of [link], up to [end]. A run lent in place left the limit at its own end, which is enough for a
+     * slice of that run; for one further on the limit is opened and, while this handle alone holds the link, set back: somebody may still read
+     * what was lent, up to its limit. A link with other holders keeps the open limit: they may be slicing now, and each is lent slices.
+     */
+    private inline fun <R> reaching(
+        link: SegLink,
+        buffer: ReadBuffer,
+        end: Int,
+        cut: (ReadBuffer) -> R,
+    ): R {
+        val limit = buffer.limit()
+        if (end <= limit) return cut(buffer)
+        buffer.setLimit(link.cap)
+        try {
+            return cut(buffer)
+        } finally {
+            if (link.refs.load() == 1) buffer.setLimit(limit)
+        }
     }
 
     /** Whether run [run] of [handle] is a pooled run of the io pool. */
@@ -644,8 +665,6 @@ internal open class SegTable(
         val target = slotOf(copy)
         for (i in 0 until source.linkCount) {
             val link = source.linkObjs[i]!!
-            // A run lent in place left its limit short; a slice of it needs the whole link. Only this handle holds it yet.
-            if (link.refs.load() == 1) link.buffer.setLimit(link.cap)
             val _ = link.refs.fetchAndAdd(1)
             target.appendLink(link)
         }
@@ -673,8 +692,6 @@ internal open class SegTable(
         val t = live(target)
         s.checkInRun(run, from, length)
         val link = s.runLinkObj[run]!!
-        // A run lent in place left its limit short; a second holder needs the whole link (only [source] holds it yet).
-        if (link.refs.load() == 1) link.buffer.setLimit(link.cap)
         val _ = link.refs.fetchAndAdd(1)
         t.appendLink(link)
         val start = s.runStart[run] + from
@@ -824,10 +841,8 @@ internal open class SegTable(
         slot.checkInRun(run, from, length)
         val id = slot.runLink[run]
         val link = slot.runLinkObj[run]!!
-        val buffer = link.buffer
-        // A run lent in place left its limit short; a slice needs the whole link (only this handle holds it if refs is 1).
-        if (link.refs.load() == 1) buffer.setLimit(link.cap)
-        val inner = buffer.slice(slot.runStart[run] + from, length)
+        val start = slot.runStart[run] + from
+        val inner = reaching(link, link.buffer, start + length) { it.slice(start, length) }
         val _ = link.refs.fetchAndAdd(1)
         // The slice keeps what the run is: a writable platform buffer, or a read-only one (an Apple NW chunk), and native memory
         // access when the run has it. Chosen once per slice, not per read.
