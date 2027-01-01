@@ -89,6 +89,7 @@ fun releaseSegmentsRun(
  * Bytes `[from, from + length)` of run [run] as a buffer of its own: it keeps the run's memory out of the pool until
  * it is freed (`freeIfNeeded()`: [PlatformBuffer.freeNativeMemory] for a platform run, [PoolReleasable.releaseToPool] for a read-only one such as an
  * Apple NW chunk), whatever the handle does meanwhile. It exposes [NativeMemoryAccess] when the run does.
+ * A window lent before keeps its position and limit.
  */
 @InternalBufferApi
 fun segmentsRunSlice(
